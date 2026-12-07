@@ -21,6 +21,9 @@ interface MaintenanceDao {
     suspend fun getRuleById(ruleId: Long): MaintenanceRuleEntity?
 
     @Query("SELECT * FROM maintenance_rules WHERE isActive = 1 ORDER BY id ASC")
+    fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>>
+
+    @Query("SELECT * FROM maintenance_rules WHERE isActive = 1 ORDER BY id ASC")
     suspend fun getAllActiveRules(): List<MaintenanceRuleEntity>
 
     @Insert

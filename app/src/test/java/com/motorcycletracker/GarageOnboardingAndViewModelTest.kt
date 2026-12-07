@@ -1,0 +1,300 @@
+package com.motorcycletracker
+
+import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.repository.EditMotorcycleInput
+import com.motorcycletracker.data.repository.LocalGarageRepository
+import com.motorcycletracker.data.repository.LocalMaintenanceRepository
+import com.motorcycletracker.data.repository.NewMotorcycleInput
+import com.motorcycletracker.data.repository.TransactionRunner
+import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
+import com.motorcycletracker.ui.garage.AddEditFieldError
+import com.motorcycletracker.ui.garage.AddEditMotorcycleViewModel
+import com.motorcycletracker.ui.garage.MotorcycleDetailViewModel
+import com.motorcycletracker.ui.garage.OdometerDialogError
+import com.motorcycletracker.ui.garage.OdometerDialogMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GarageOnboardingAndViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createRepos(): Triple<LocalGarageRepository, LocalMaintenanceRepository, TestGarageStore> {
+        val store = TestGarageStore()
+        val tx = object : TransactionRunner {
+            override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+        }
+        val garageRepo = LocalGarageRepository(
+            motorcycleDao = store.motorcycleDao,
+            odometerDao = store.odometerDao,
+            transactionRunner = tx,
+            maintenanceDao = store.maintenanceDao
+        )
+        val maintenanceRepo = LocalMaintenanceRepository(
+            motorcycleDao = store.motorcycleDao,
+            maintenanceDao = store.maintenanceDao,
+            transactionRunner = tx
+        )
+        return Triple(garageRepo, maintenanceRepo, store)
+    }
+
+    @Test
+    fun addMotorcycleWithVixionPreset_createsGenericRulesAndUpdatesProfileWithoutLosingOdometer() = runTest {
+        val (garageRepo, maintenanceRepo, _) = createRepos()
+
+        val bikeId = garageRepo.addMotorcycleWithPreset(
+            input = NewMotorcycleInput(
+                name = "Vixion Lama",
+                brand = "Yamaha",
+                model = "Vixion",
+                year = 2011,
+                isVariantConfirmed = false,
+                initialOdometerKm = 41_200,
+                hasUnknownServiceHistory = true
+            ),
+            preset = MotorcycleTemplatePreset.VIXION_GENERIC_BASELINE,
+            recordedAtEpochMillis = 1_000L
+        )
+
+        val rules = maintenanceRepo.observeRules(bikeId).first()
+        assertEquals(6, rules.size)
+        assertTrue(rules.all { it.source == ScheduleSource.GENERIC })
+
+        garageRepo.updateMotorcycleProfile(
+            EditMotorcycleInput(
+                id = bikeId,
+                name = "Vixion 2011 Harian",
+                brand = "Yamaha",
+                model = "Vixion",
+                year = 2011,
+                variant = "Old Vixion",
+                isVariantConfirmed = true,
+                hasUnknownServiceHistory = false,
+                notes = "Verified STNK"
+            ),
+            updatedAtEpochMillis = 2_000L
+        )
+
+        val updated = garageRepo.getMotorcycle(bikeId)!!
+        assertEquals("Vixion 2011 Harian", updated.name)
+        assertEquals(41_200, updated.currentOdometerKm)
+        assertTrue(updated.isVariantConfirmed)
+        assertFalse(updated.hasUnknownServiceHistory)
+    }
+
+    @Test
+    fun addEditViewModel_validatesRequiredFieldsAndSavesWithPreset() = runTest {
+        val (garageRepo, maintenanceRepo, _) = createRepos()
+        val vm = AddEditMotorcycleViewModel(motorcycleId = null, garageRepository = garageRepo)
+
+        var savedId: Long? = null
+        vm.save { savedId = it }
+        assertEquals(AddEditFieldError.REQUIRED, vm.uiState.value.nameError)
+        assertEquals(AddEditFieldError.INVALID_ODOMETER, vm.uiState.value.odometerError)
+        assertEquals(null, savedId)
+
+        vm.onNameChange("Genio Harian")
+        vm.onBrandChange("Honda")
+        vm.onModelChange("Genio")
+        vm.onYearChange("2022")
+        vm.onInitialOdometerChange("12300")
+        vm.onPresetSelected(MotorcycleTemplatePreset.GENERIC_COMMUTER)
+
+        vm.save { savedId = it }
+        advanceUntilIdle()
+
+        assertTrue(savedId != null)
+        val nonNullSavedId = savedId!!
+        val savedBike = garageRepo.getMotorcycle(nonNullSavedId)!!
+        assertFalse(savedBike.isVariantConfirmed)
+        assertTrue(savedBike.hasUnknownServiceHistory)
+        assertEquals(5, maintenanceRepo.observeRules(nonNullSavedId).first().size)
+    }
+
+    @Test
+    fun detailViewModel_blocksNormalDecreaseThenCommitsAuditedCorrection() = runTest {
+        val (garageRepo, maintenanceRepo, _) = createRepos()
+        val bikeId = garageRepo.addMotorcycleWithPreset(
+            input = NewMotorcycleInput(
+                name = "Vixion",
+                brand = "Yamaha",
+                model = "Vixion",
+                year = 2011,
+                initialOdometerKm = 35_000
+            ),
+            preset = MotorcycleTemplatePreset.VIXION_GENERIC_BASELINE,
+            recordedAtEpochMillis = 1_000L
+        )
+
+        val vm = MotorcycleDetailViewModel(
+            motorcycleId = bikeId,
+            garageRepository = garageRepo,
+            maintenanceRepository = maintenanceRepo,
+            clockMillis = { 5_000L }
+        )
+        val collector = backgroundScope.launch { vm.uiState.collect() }
+        advanceUntilIdle()
+
+        vm.openNormalUpdateDialog()
+        vm.onDialogKmChange("34500")
+        vm.submitOdometerDialog()
+        advanceUntilIdle()
+
+        assertEquals(OdometerDialogMode.NORMAL_UPDATE, vm.uiState.value.odometerDialog.mode)
+        assertEquals(OdometerDialogError.DECREASE_BLOCKED, vm.uiState.value.odometerDialog.error)
+
+        vm.switchDecreaseToCorrection()
+        advanceUntilIdle()
+        assertEquals(OdometerDialogMode.CORRECTION, vm.uiState.value.odometerDialog.mode)
+        vm.submitOdometerDialog()
+        advanceUntilIdle()
+        assertEquals(OdometerDialogError.REASON_REQUIRED, vm.uiState.value.odometerDialog.error)
+
+        vm.onDialogReasonChange("Typo input awal")
+        vm.submitOdometerDialog()
+        advanceUntilIdle()
+
+        assertEquals(OdometerDialogMode.NONE, vm.uiState.value.odometerDialog.mode)
+        assertEquals(34_500, vm.uiState.value.motorcycle?.currentOdometerKm)
+        val latestAudit = vm.uiState.value.odometerHistory.first()
+        assertTrue(latestAudit.isCorrection)
+        assertEquals(35_000, latestAudit.previousReadingKm)
+        assertEquals("Typo input awal", latestAudit.correctionReason)
+        collector.cancel()
+    }
+}
+
+private class TestGarageStore {
+    private var nextBikeId = 1L
+    private var nextOdoId = 1L
+    private var nextRuleId = 1L
+    private var nextRecordId = 1L
+    private var nextExpenseId = 1L
+
+    private val bikes = MutableStateFlow<List<MotorcycleEntity>>(emptyList())
+    private val entries = MutableStateFlow<List<OdometerEntryEntity>>(emptyList())
+    private val rules = MutableStateFlow<List<MaintenanceRuleEntity>>(emptyList())
+    private val records = MutableStateFlow<List<MaintenanceRecordEntity>>(emptyList())
+    private val expenses = MutableStateFlow<List<ExpenseEntity>>(emptyList())
+
+    val motorcycleDao = object : MotorcycleDao {
+        override fun observeAll(): Flow<List<MotorcycleEntity>> = bikes
+        override fun observeById(id: Long): Flow<MotorcycleEntity?> = bikes.map { l -> l.firstOrNull { it.id == id } }
+        override suspend fun getById(id: Long): MotorcycleEntity? = bikes.value.firstOrNull { it.id == id }
+        override suspend fun insert(motorcycle: MotorcycleEntity): Long {
+            val id = nextBikeId++
+            bikes.value = bikes.value + motorcycle.copy(id = id)
+            return id
+        }
+        override suspend fun update(motorcycle: MotorcycleEntity) {
+            bikes.value = bikes.value.map { if (it.id == motorcycle.id) motorcycle else it }
+        }
+        override suspend fun updateCurrentOdometer(id: Long, newOdometerKm: Int, updatedAtEpochMillis: Long) {
+            bikes.value = bikes.value.map {
+                if (it.id == id) it.copy(currentOdometerKm = newOdometerKm, updatedAtEpochMillis = updatedAtEpochMillis) else it
+            }
+        }
+        override suspend fun deleteById(id: Long) {
+            bikes.value = bikes.value.filterNot { it.id == id }
+        }
+    }
+
+    val odometerDao = object : OdometerDao {
+        override fun observeForMotorcycle(motorcycleId: Long): Flow<List<OdometerEntryEntity>> =
+            entries.map { list ->
+                list.filter { it.motorcycleId == motorcycleId }
+                    .sortedWith(compareByDescending<OdometerEntryEntity> { it.recordedAtEpochMillis }.thenByDescending { it.id })
+            }
+        override suspend fun getForMotorcycle(motorcycleId: Long): List<OdometerEntryEntity> =
+            entries.value.filter { it.motorcycleId == motorcycleId }
+                .sortedWith(compareByDescending<OdometerEntryEntity> { it.recordedAtEpochMillis }.thenByDescending { it.id })
+        override suspend fun insert(entry: OdometerEntryEntity): Long {
+            val id = nextOdoId++
+            entries.value = entries.value + entry.copy(id = id)
+            return id
+        }
+    }
+
+    val maintenanceDao = object : MaintenanceDao {
+        override fun observeRulesForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>> =
+            rules.map { l -> l.filter { it.motorcycleId == motorcycleId } }
+        override suspend fun getRulesForMotorcycle(motorcycleId: Long): List<MaintenanceRuleEntity> =
+            rules.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun getRuleById(ruleId: Long): MaintenanceRuleEntity? =
+            rules.value.firstOrNull { it.id == ruleId }
+        override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> =
+            rules.map { l -> l.filter { it.isActive } }
+        override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> =
+            rules.value.filter { it.isActive }
+        override suspend fun insertRule(rule: MaintenanceRuleEntity): Long {
+            val id = nextRuleId++
+            rules.value = rules.value + rule.copy(id = id)
+            return id
+        }
+        override suspend fun updateRule(rule: MaintenanceRuleEntity) {
+            rules.value = rules.value.map { if (it.id == rule.id) rule else it }
+        }
+        override suspend fun updateRuleBaseline(ruleId: Long, baselineOdometerKm: Int, baselineDateEpochMillis: Long) {
+            rules.value = rules.value.map {
+                if (it.id == ruleId) it.copy(baselineOdometerKm = baselineOdometerKm, baselineDateEpochMillis = baselineDateEpochMillis) else it
+            }
+        }
+        override suspend fun deleteRuleById(ruleId: Long) {
+            rules.value = rules.value.filterNot { it.id == ruleId }
+        }
+        override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
+            records.map { l -> l.filter { it.motorcycleId == motorcycleId } }
+        override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> =
+            records.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun insertRecord(record: MaintenanceRecordEntity): Long {
+            val id = nextRecordId++
+            records.value = records.value + record.copy(id = id)
+            return id
+        }
+        override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> =
+            expenses.map { l -> l.filter { it.motorcycleId == motorcycleId } }
+        override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
+            expenses.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun insertExpense(expense: ExpenseEntity): Long {
+            val id = nextExpenseId++
+            expenses.value = expenses.value + expense.copy(id = id)
+            return id
+        }
+    }
+}

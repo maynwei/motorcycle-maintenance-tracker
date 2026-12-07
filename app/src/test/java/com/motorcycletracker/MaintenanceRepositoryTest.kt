@@ -260,6 +260,9 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
     override suspend fun getRuleById(ruleId: Long): MaintenanceRuleEntity? =
         rules.value.firstOrNull { it.id == ruleId }
 
+    override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> =
+        rules.map { list -> list.filter { it.isActive } }
+
     override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> =
         rules.value.filter { it.isActive }
 

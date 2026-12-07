@@ -2,10 +2,15 @@ package com.motorcycletracker.data.repository
 
 import androidx.room.withTransaction
 import com.motorcycletracker.data.local.AppDatabase
+import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.domain.schedule.RuleValidationResult
+import com.motorcycletracker.domain.schedule.ScheduleSourcePolicy
+import com.motorcycletracker.domain.template.MaintenanceTemplateCatalog
+import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -34,15 +39,42 @@ data class NewMotorcycleInput(
     val notes: String? = null
 )
 
+data class EditMotorcycleInput(
+    val id: Long,
+    val name: String,
+    val brand: String,
+    val model: String,
+    val year: Int? = null,
+    val variant: String? = null,
+    val isVariantConfirmed: Boolean,
+    val hasUnknownServiceHistory: Boolean,
+    val notes: String? = null
+)
+
 interface GarageRepository {
     fun observeMotorcycles(): Flow<List<MotorcycleEntity>>
     fun observeMotorcycle(motorcycleId: Long): Flow<MotorcycleEntity?>
     fun observeOdometerHistory(motorcycleId: Long): Flow<List<OdometerEntryEntity>>
 
+    suspend fun getMotorcycle(motorcycleId: Long): MotorcycleEntity?
+
     suspend fun addMotorcycle(
         input: NewMotorcycleInput,
         recordedAtEpochMillis: Long = System.currentTimeMillis()
     ): Long
+
+    suspend fun addMotorcycleWithPreset(
+        input: NewMotorcycleInput,
+        preset: MotorcycleTemplatePreset,
+        recordedAtEpochMillis: Long = System.currentTimeMillis()
+    ): Long
+
+    suspend fun updateMotorcycleProfile(
+        input: EditMotorcycleInput,
+        updatedAtEpochMillis: Long = System.currentTimeMillis()
+    ): Boolean
+
+    suspend fun deleteMotorcycle(motorcycleId: Long)
 
     suspend fun recordOdometerReading(
         motorcycleId: Long,
@@ -64,7 +96,8 @@ interface GarageRepository {
 class LocalGarageRepository(
     private val motorcycleDao: MotorcycleDao,
     private val odometerDao: OdometerDao,
-    private val transactionRunner: TransactionRunner
+    private val transactionRunner: TransactionRunner,
+    private val maintenanceDao: MaintenanceDao? = null
 ) : GarageRepository {
 
     override fun observeMotorcycles(): Flow<List<MotorcycleEntity>> =
@@ -76,8 +109,21 @@ class LocalGarageRepository(
     override fun observeOdometerHistory(motorcycleId: Long): Flow<List<OdometerEntryEntity>> =
         odometerDao.observeForMotorcycle(motorcycleId)
 
+    override suspend fun getMotorcycle(motorcycleId: Long): MotorcycleEntity? =
+        motorcycleDao.getById(motorcycleId)
+
     override suspend fun addMotorcycle(
         input: NewMotorcycleInput,
+        recordedAtEpochMillis: Long
+    ): Long = addMotorcycleWithPreset(
+        input = input,
+        preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+        recordedAtEpochMillis = recordedAtEpochMillis
+    )
+
+    override suspend fun addMotorcycleWithPreset(
+        input: NewMotorcycleInput,
+        preset: MotorcycleTemplatePreset,
         recordedAtEpochMillis: Long
     ): Long {
         val trimmedName = input.name.trim()
@@ -112,8 +158,55 @@ class LocalGarageRepository(
                     isCorrection = false
                 )
             )
+
+            if (preset != MotorcycleTemplatePreset.CUSTOM_EMPTY) {
+                val ruleDao = requireNotNull(maintenanceDao) {
+                    "MaintenanceDao is required when applying a preset template"
+                }
+                val presetRules = MaintenanceTemplateCatalog.buildRules(motorcycleId, preset)
+                presetRules.forEach { rule ->
+                    require(ScheduleSourcePolicy.validate(rule) == RuleValidationResult.Valid) {
+                        "Preset rule failed validation: ${rule.componentName}"
+                    }
+                    ruleDao.insertRule(rule)
+                }
+            }
             motorcycleId
         }
+    }
+
+    override suspend fun updateMotorcycleProfile(
+        input: EditMotorcycleInput,
+        updatedAtEpochMillis: Long
+    ): Boolean {
+        val trimmedName = input.name.trim()
+        val trimmedBrand = input.brand.trim()
+        val trimmedModel = input.model.trim()
+        require(trimmedName.isNotEmpty()) { "Motorcycle name must not be blank" }
+        require(trimmedBrand.isNotEmpty()) { "Motorcycle brand must not be blank" }
+        require(trimmedModel.isNotEmpty()) { "Motorcycle model must not be blank" }
+
+        return transactionRunner.runInTransaction {
+            val existing = motorcycleDao.getById(input.id) ?: return@runInTransaction false
+            motorcycleDao.update(
+                existing.copy(
+                    name = trimmedName,
+                    brand = trimmedBrand,
+                    model = trimmedModel,
+                    year = input.year,
+                    variant = input.variant?.trim()?.ifEmpty { null },
+                    isVariantConfirmed = input.isVariantConfirmed,
+                    hasUnknownServiceHistory = input.hasUnknownServiceHistory,
+                    notes = input.notes?.trim()?.ifEmpty { null },
+                    updatedAtEpochMillis = updatedAtEpochMillis
+                )
+            )
+            true
+        }
+    }
+
+    override suspend fun deleteMotorcycle(motorcycleId: Long) {
+        motorcycleDao.deleteById(motorcycleId)
     }
 
     override suspend fun recordOdometerReading(

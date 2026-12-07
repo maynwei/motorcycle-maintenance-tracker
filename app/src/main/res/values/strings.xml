@@ -1,8 +1,92 @@
 <resources>
     <string name="app_name">Motorcycle Maintenance Tracker</string>
     <string name="mvp_subtitle">Personal local-first maintenance log</string>
-    <string name="mvp_badge">MVP Milestone 1 • Ready</string>
     <string name="empty_garage_title">No motorcycles added yet</string>
-    <string name="empty_garage_description">Your Android app shell is running. Upcoming milestones will add multi-bike tracking, odometer audit history, maintenance schedules (Manufacturer, Generic, Custom), IDR expenses, and JSON/CSV backup.</string>
+    <string name="empty_garage_description">Add your first motorcycle with a generic baseline template or custom schedule to start tracking odometer readings and maintenance intervals.</string>
     <string name="mvp_scope_note">Note: Unconfirmed motorcycle variants and schedules without an official source are never labeled as manufacturer recommendations.</string>
+
+    <string name="action_add_motorcycle">Add Motorcycle</string>
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+    <string name="action_update_odometer">Update Odometer</string>
+    <string name="action_correct_odometer">Correct Odometer</string>
+    <string name="action_switch_to_correction">Switch to Audited Correction</string>
+
+    <string name="language_english_short">EN</string>
+    <string name="language_indonesian_short">ID</string>
+    <string name="language_toggle_cd">Switch application language</string>
+
+    <string name="badge_variant_unconfirmed">Variant unconfirmed</string>
+    <string name="badge_variant_confirmed">Variant confirmed</string>
+    <string name="badge_unknown_history">Unknown service history</string>
+    <string name="label_odometer_km">%1$,d km</string>
+    <string name="label_no_rules">No maintenance rules yet</string>
+    <string name="summary_overdue">%1$d overdue</string>
+    <string name="summary_due_soon">%1$d due soon</string>
+    <string name="summary_unknown_baseline">%1$d unknown baseline</string>
+    <string name="summary_ok">%1$d OK</string>
+
+    <string name="title_add_motorcycle">Add Motorcycle</string>
+    <string name="title_edit_motorcycle">Edit Motorcycle</string>
+    <string name="field_bike_name">Display name (e.g. Daily Vixion)</string>
+    <string name="field_brand">Brand (e.g. Yamaha, Honda)</string>
+    <string name="field_model">Model (e.g. Vixion, Genio)</string>
+    <string name="field_year">Year (optional, e.g. 2011)</string>
+    <string name="field_variant">Variant (optional)</string>
+    <string name="field_initial_odometer">Initial odometer (km)</string>
+    <string name="field_notes">Notes (optional)</string>
+    <string name="toggle_variant_confirmed">Year and variant are officially confirmed</string>
+    <string name="toggle_unknown_history">Prior service history is unknown</string>
+    <string name="label_template_preset">Initial schedule template</string>
+    <string name="preset_vixion_generic">Yamaha Vixion (Generic Preset)</string>
+    <string name="preset_generic_commuter">Generic Commuter Motorcycle</string>
+    <string name="preset_custom_empty">Empty (add custom rules later)</string>
+    <string name="preset_disclaimer">Presets use Generic baselines (not official manufacturer manuals). Unknown service history leaves rule baselines unset.</string>
+
+    <string name="error_required_field">This field is required</string>
+    <string name="error_invalid_year">Enter a valid 4-digit year</string>
+    <string name="error_invalid_odometer">Enter a valid non-negative integer (km)</string>
+
+    <string name="title_motorcycle_detail">Motorcycle Detail</string>
+    <string name="section_current_odometer">Current Odometer</string>
+    <string name="section_schedules">Maintenance Schedules</string>
+    <string name="section_odometer_history">Odometer Audit History</string>
+    <string name="empty_schedules">No schedule rules assigned yet.</string>
+    <string name="empty_odometer_history">No odometer readings recorded yet.</string>
+
+    <string name="activity_replacement">Replacement</string>
+    <string name="activity_inspection">Inspection</string>
+    <string name="source_manufacturer">Manufacturer</string>
+    <string name="source_generic">Generic</string>
+    <string name="source_custom">Custom</string>
+    <string name="status_overdue">Overdue</string>
+    <string name="status_due_soon">Due Soon</string>
+    <string name="status_ok">OK</string>
+    <string name="status_unknown_baseline">Unknown Baseline</string>
+
+    <string name="due_trigger_distance">Trigger: Distance</string>
+    <string name="due_trigger_time">Trigger: Time</string>
+    <string name="due_trigger_both">Trigger: Distance &amp; Time</string>
+    <string name="rule_interval_km">Every %1$,d km</string>
+    <string name="rule_interval_days">Every %1$d days</string>
+    <string name="rule_interval_hybrid">Every %1$,d km or %2$d days</string>
+    <string name="rule_next_due_km">Next due: %1$,d km</string>
+    <string name="rule_next_due_date">Next due: %1$s</string>
+    <string name="rule_unknown_baseline_hint">Baseline unset — prior service is unknown</string>
+
+    <string name="dialog_update_odometer_title">Update Odometer</string>
+    <string name="dialog_correct_odometer_title">Audited Odometer Correction</string>
+    <string name="field_new_odometer">Odometer reading (km)</string>
+    <string name="field_correction_reason">Correction reason (required)</string>
+    <string name="error_odometer_decrease">Decreasing odometer readings are blocked by default (current: %1$,d km). Use Audited Correction if you need to fix a prior typo.</string>
+    <string name="error_correction_reason_required">Please enter a reason for this odometer correction.</string>
+    <string name="audit_correction_badge">Audited Correction</string>
+    <string name="audit_previous_to_new">%1$,d km → %2$,d km</string>
+    <string name="audit_reason_prefix">Reason: %1$s</string>
+
+    <string name="dialog_delete_title">Delete motorcycle?</string>
+    <string name="dialog_delete_message">This removes %1$s along with its local odometer history and maintenance rules.</string>
 </resources>
