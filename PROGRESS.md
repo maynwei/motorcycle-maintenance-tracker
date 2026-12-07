@@ -10,15 +10,16 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (seluruh build & test Milestone 2 lulus)
-- **Checkpoint Terverifikasi Terakhir:** `milestone-2-verified`
-- **Milestone Berikutnya:** **Milestone 3 — Mesin Perhitungan Jadwal (Jarak, Waktu, Hybrid) & Aturan Bisnis**
+- **Branch Stabil:** `main` (`milestone-2-verified`)
+- **Branch Aktif Sekarang:** `milestone/03-schedule-engine` *(Milestone 3 dipecah menjadi **M3A** dan **M3B** agar aman dari batas token)*
+- **Checkpoint Terverifikasi Terakhir:** M3A selesai & lulus unit test di `milestone/03-schedule-engine` (tag `milestone-2-verified` tetap menjadi checkpoint stabil terakhir di `main`)
+- **Langkah Berikutnya:** **Milestone 3B — `MaintenanceRepository` (Replacement vs Inspection & Transaksi Room)** di branch `milestone/03-schedule-engine`
 - **Catatan Sesi Terakhir (2026-12-07):**
   - **M0 selesai:** Android Studio `2026.2`, JBR OpenJDK `25.0.4.1`, SDK `android-37.0`, AVD `Medium_Phone_API_37.0`, dan **Samsung Galaxy S23 (`SM_S911B`, Android 17 / API 37, `RRCW304F2YW`)** terverifikasi.
-  - **M1 selesai (`milestone-1-verified`):** Kerangka proyek Gradle `9.6.0` / AGP `9.5.2` / Kotlin `2.4.0` / Compose BOM `2026.02.01` lulus unit test, build debug, dan instrumentation test di S23.
-  - **M2 selesai (`milestone-2-verified`):** Room `2.8.5` + KSP `2.3.15` aktif (schema `app/schemas/.../1.json`), 4 enum domain (`ScheduleSource`, `ActivityType`, `InspectionOutcome`, `IntervalType`), 5 entity (`MotorcycleEntity`, `OdometerEntryEntity`, `MaintenanceRuleEntity`, `MaintenanceRecordEntity`, `ExpenseEntity`), 3 DAO, `AppDatabase`, `OdometerAuditPolicy`, `LocalGarageRepository`, serta `AppContainer` terimplementasi.
-  - **Verifikasi M2:** `testDebugUnitTest` (7/7 lulus: `BootstrapUnitTest` 1 + `OdometerAuditPolicyTest` 6), `assembleDebug` lulus, dan `connectedDebugAndroidTest` di Samsung S23 (3/3 lulus: `AppDatabaseTest` 2 + `AppLaunchTest` 1).
-  - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio**, sehingga tiap selesai milestone user menekan **`Cmd + Shift + K`** (centang *Push tags*) di Android Studio.
+  - **M1 selesai (`milestone-1-verified`):** Kerangka proyek Gradle `9.6.0` / AGP `9.5.2` / Kotlin `2.4.0` / Compose BOM `2026.02.01`.
+  - **M2 selesai (`milestone-2-verified`):** Skema Room `2.8.5` + KSP `2.3.15` (5 entity, 3 DAO, `AppDatabase`, `OdometerAuditPolicy`, `LocalGarageRepository`, `AppContainer`).
+  - **M3A selesai di `milestone/03-schedule-engine`:** `ScheduleSourcePolicy` + `ScheduleCalculator` (distance, time, hybrid mana duluan, `UNKNOWN_BASELINE`, `DUE_SOON`, `OVERDUE`) beserta 9 unit test baru lulus (`testDebugUnitTest` total **16/16 lulus** + `assembleDebug` lulus).
+  - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio**, sehingga setelah commit lokal user menekan **`Cmd + Shift + K`** dari Android Studio (push branch aktif `milestone/03-schedule-engine` agar M3A tersimpan aman di GitHub sebelum sesi M3B!).
 
 ---
 
@@ -29,7 +30,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M0** | Environment Setup (Android Studio, SDK, ADB, S23 & AVD) | **DONE** | — | `adb devices -l`, SDK `android-37.0` |
 | **M1** | Kerangka Gradle/Kotlin/Compose, Tema M3, EN/ID Strings, Smoke Tests | **DONE** | `milestone-1-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (S23) |
 | **M2** | Skema Database Lokal (Room + KSP), Model Domain & Audit Odometer | **DONE** | `milestone-2-verified` (`main`) | `testDebugUnitTest` (7/7), `assembleDebug`, `connectedDebugAndroidTest` (3/3 di S23) |
-| **M3** | Mesin Perhitungan Jadwal (Jarak, Waktu, Hybrid) & Aturan Bisnis | **NEXT** | Target: `milestone/03-schedule-engine` → `milestone-3-verified` | Unit test baseline, unknown history, inspeksi vs penggantian, source guard |
+| **M3A** | Mesin Perhitungan Jadwal (`ScheduleCalculator`) & Guard Sumber (`ScheduleSourcePolicy`) | **DONE** | `milestone/03-schedule-engine` | `testDebugUnitTest` (16/16), `assembleDebug` |
+| **M3B** | `MaintenanceRepository` (Replacement Reset vs Inspection Non-Reset) + Room Test | **NEXT** | Lanjut di `milestone/03-schedule-engine` → `milestone-3-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (S23) |
 | **M4** | Manajemen Motor, Preset Vixion (berlabel sumber) + Template Generik, Input/Koreksi Odometer UI | **TODO** | Target: `milestone/04-garage-odometer-ui` | Unit test + UI test Compose |
 | **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat & Expense Tracking (IDR) | **TODO** | Target: `milestone/05-maintenance-expenses` | Unit test + UI test Compose |
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) | **TODO** | Target: `milestone/06-notifications` | Unit test worker + uji notifikasi di S23/emulator |
@@ -48,7 +50,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
   - Android Gradle Plugin (AGP): `9.5.2` (built-in Kotlin `2.4.0`), KSP `2.3.15`
   - Room: `2.8.5` (`room-runtime`, `room-ktx`, `room-compiler`, `room-testing`)
   - Compose BOM: `2026.02.01`, `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`
-  - Coroutines Test: `1.9.0` *(harus sama dengan `kotlinx-coroutines-core:1.9.0` pada runtime classpath agar `androidTest` tidak `NoSuchMethodError`)*
+  - Coroutines Test: `1.9.0` *(harus sama dengan `kotlinx-coroutines-core:1.9.0` pada runtime classpath)*
   - AndroidX Test: `androidx.test.ext:junit:1.3.0`, `androidx.test.espresso:espresso-core:3.7.0` *(wajib `3.7.0`+ untuk Android 17)*
 - **Perintah Verifikasi Wajib (Terminal Mac):**
   ```bash
@@ -60,32 +62,41 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 
 ---
 
-## Blueprint Detail Milestone 3 (Siap Eksekusi Sesi Berikutnya)
+## Blueprint Detail Milestone 3B (Lanjutan Langsung di `milestone/03-schedule-engine`)
 
 ### 0. Langkah Git Awal
-```bash
-git checkout main
-git checkout -b milestone/03-schedule-engine
-```
-*(Sebutkan daftar file yang akan dibuat/diubah ke user sebelum mengedit kode.)*
+- Pastikan sedang berada di branch `milestone/03-schedule-engine` (JANGAN buat branch baru dan JANGAN merge M3A ke `main` sebelum M3B lulus):
+  ```bash
+  git checkout milestone/03-schedule-engine
+  git status -sb
+  ```
+- Sebutkan daftar file di bawah ke user sebelum mulai menulis kode.
 
-### 1. Tujuan & Aturan Bisnis Wajib Milestone 3
-- **Perhitungan jadwal (`ScheduleCalculator` pure Kotlin):**
-  - `DISTANCE`: `nextDueKm = baselineOdometerKm + intervalKm`
-  - `TIME`: `nextDueDate = baselineDate + intervalDays` (perhitungan kalender UTC/local day yang deterministik)
-  - `HYBRID`: hitung keduanya; status jatuh tempo / paling mendesak ditentukan oleh kondisi jarak atau waktu yang tercapai lebih dulu.
-  - Status terhitung jelas, misalnya: `UNKNOWN_BASELINE`, `OK`, `DUE_SOON`, `OVERDUE`.
-- **Riwayat tidak diketahui (*Unknown Baseline*):**
-  - Jika `baselineOdometerKm` / `baselineDateEpochMillis` bernilai `null`, aturan **TIDAK boleh** dianggap baru diservis dan status harus ditandai jelas sebagai belum ada baseline / riwayat servis tidak diketahui.
-- **Pemisahan Penggantian vs Inspeksi (`MaintenanceRecordRepository` / domain service):**
-  - Mencatat `ActivityType.REPLACEMENT` untuk `ruleId` tertentu **hanya mereset baseline rule tersebut** ke odometer & tanggal record.
-  - Mencatat `ActivityType.INSPECTION` (`GOOD`, `NEEDS_ATTENTION`, atau `REPLACE_REQUIRED`) **TIDAK boleh** mereset jadwal penggantian.
-  - `InspectionOutcome.REPLACE_REQUIRED` **TIDAK boleh** otomatis membuat record `REPLACEMENT`; penggantian harus dicatat terpisah.
-- **Aturan Sumber Jadwal:**
-  - `ScheduleSource.MANUFACTURER` wajib disertai `sourceReference` non-blank (ditolak jika kosong).
-- **Target Pengujian M3:**
-  - Unit test komprehensif di `app/src/test/java/com/motorcycletracker/` untuk `ScheduleCalculator` (distance, time, hybrid mana duluan, unknown baseline) dan `MaintenanceActionService` / repository (replacement reset rule terkait, inspection termasuk `REPLACE_REQUIRED` tidak mereset rule replacement, guard `MANUFACTURER` tanpa referensi).
-  - Instrumentation test tambahan di `AppDatabaseTest` atau `MaintenanceRepositoryTest` untuk transaksi pencatatan replacement vs inspection di Room.
+### 1. Daftar File yang Akan Dibuat / Diubah di M3B
+- **Ubah (jika perlu):** `app/src/main/java/com/motorcycletracker/data/local/dao/MaintenanceDao.kt` — tambah query/update spesifik `updateRuleBaseline(ruleId, baselineOdometerKm, baselineDateEpochMillis)` (atau gunakan `updateRule` yang sudah ada dalam transaksi).
+- **Buat:** `app/src/main/java/com/motorcycletracker/data/repository/MaintenanceRepository.kt` (`MaintenanceRepository` + `LocalMaintenanceRepository`) dengan aturan bisnis wajib:
+  1. `addRule(rule: MaintenanceRuleEntity)`: validasi memakai `ScheduleSourcePolicy.validate(rule)` sebelum insert (tolak `ScheduleSource.MANUFACTURER` tanpa `sourceReference`, tolak interval tidak valid).
+  2. `recordReplacement(motorcycleId, ruleId, componentName, odometerKm, performedAtEpochMillis, notes)`:
+     - Validasi `odometerKm >= 0` & `componentName.isNotBlank()`.
+     - Dalam `transactionRunner.runInTransaction`: insert `MaintenanceRecordEntity(activityType = ActivityType.REPLACEMENT, inspectionOutcome = null, ...)`.
+     - Jika `ruleId != null`: ambil `rule = maintenanceDao.getRuleById(ruleId)`. **Hanya jika** `rule != null && rule.motorcycleId == motorcycleId && rule.activityType == ActivityType.REPLACEMENT`, perbarui `baselineOdometerKm = odometerKm` dan `baselineDateEpochMillis = performedAtEpochMillis` untuk **rule itu saja** (rule lain jangan disentuh).
+  3. `recordInspection(motorcycleId, ruleId, componentName, odometerKm, performedAtEpochMillis, outcome, notes)`:
+     - Validasi `odometerKm >= 0` & `componentName.isNotBlank()`.
+     - Insert `MaintenanceRecordEntity(activityType = ActivityType.INSPECTION, inspectionOutcome = outcome, ...)`.
+     - **ATURAN KERAS:** Inspeksi dengan outcome apa pun (`GOOD`, `NEEDS_ATTENTION`, maupun `REPLACE_REQUIRED`) **TIDAK boleh** mereset baseline rule penggantian mana pun dan **TIDAK boleh** otomatis membuat record `REPLACEMENT`.
+  4. `observeRules(motorcycleId)`, `observeRecords(motorcycleId)`, dan `evaluateMotorcycleSchedules(motorcycleId, currentOdometerKm, nowEpochMillis)` (menggunakan `ScheduleCalculator.evaluate`).
+- **Ubah:** `app/src/main/java/com/motorcycletracker/di/AppContainer.kt` — expose `maintenanceRepository`.
+- **Buat:** `app/src/test/java/com/motorcycletracker/MaintenanceRepositoryTest.kt` (unit test JVM menggunakan fake `MaintenanceDao` + passthrough `TransactionRunner`):
+  - `addRule` menolak `MANUFACTURER` tanpa referensi resmi.
+  - `recordReplacement` hanya mereset baseline rule terkait dan membiarkan rule lain tetap.
+  - `recordInspection` (termasuk `REPLACE_REQUIRED`) **tidak** mereset jadwal replacement dan **tidak** membuat record replacement otomatis.
+- **Ubah:** `app/src/androidTest/java/com/motorcycletracker/AppDatabaseTest.kt` — tambah minimal 1–2 instrumentation test transaksi `LocalMaintenanceRepository` di Room in-memory.
+
+### 2. Kriteria Lulus & Penutupan Milestone 3
+- `testDebugUnitTest` lulus semua.
+- `assembleDebug` lulus.
+- `connectedDebugAndroidTest` lulus di Samsung S23 (atau emulator `Medium_Phone_API_37.0`).
+- Update `PROGRESS.md` (M3B → `DONE`, siapkan blueprint **Milestone 4**), update `HANDOVER.md` baris Status, commit di `milestone/03-schedule-engine`, merge `--no-ff` ke `main`, buat tag `milestone-3-verified`, lalu minta user push (`Cmd + Shift + K`, centang *Push tags*) di Android Studio.
 
 ---
 
@@ -98,28 +109,19 @@ git checkout -b milestone/03-schedule-engine
 
 ---
 
-## Protokol Git Mingguan (Wajib untuk Setiap Sesi)
+## Template Prompt untuk AI / Sesi Berikutnya (Lanjut ke M3B)
 
-1. Mulai milestone di branch kerja baru dari `main` (`git checkout -b milestone/0X-...`).
-2. Jangan merge ke `main` sebelum seluruh build & test milestone lulus.
-3. Jika token AI hampir habis di tengah milestone: commit progres sementara dengan prefix `WIP: ...` di branch kerja, tulis sisa pekerjaan di *Catatan Sesi Terakhir* `PROGRESS.md`, lalu minta user push branch tersebut (jangan merge kode setengah jadi ke `main`).
-4. Setelah milestone lulus: update `PROGRESS.md`, commit, merge `--no-ff` ke `main`, buat tag `milestone-X-verified`, dan minta user push (`Cmd + Shift + K`, centang *Push tags*) di Android Studio.
-
----
-
-## Template Prompt untuk AI / Sesi Berikutnya
-
-Salin dan kirim prompt ini saat melanjutkan di sesi atau AI baru:
+Salin dan kirim prompt ini saat melanjutkan di sesi atau akun/AI baru:
 
 ```text
 Anda adalah mitra Product Analyst, Technical Architect, dan Android Development Consultant untuk proyek Motorcycle Maintenance Tracker milik saya.
 
-Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 5`, `git tag -l`).
+Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 6`, `git tag -l`).
 Lanjutkan dalam Bahasa Indonesia. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat di HANDOVER.md.
 
-Mulai dari Milestone 3 sesuai Blueprint di PROGRESS.md:
-- Kerjakan di branch kerja baru `milestone/03-schedule-engine` dari `main`.
+Lanjutkan Milestone 3B sesuai Blueprint di PROGRESS.md:
+- Tetap bekerja di branch `milestone/03-schedule-engine` (yang sudah berisi M3A: ScheduleCalculator & ScheduleSourcePolicy).
 - Sebutkan file yang akan dibuat atau diubah sebelum mulai mengedit kode.
 - Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi (Genio 2022 dan varian Vixion masih belum dikonfirmasi).
-- Tetap di lingkup MVP saja dan verifikasi seluruh test (`testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` jika device tersambung) sebelum merge ke `main` dan membuat tag `milestone-3-verified`.
+- Tetap di lingkup MVP saja dan verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main`, update PROGRESS.md untuk M4, dan membuat tag `milestone-3-verified`.
 ```
