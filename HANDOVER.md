@@ -41,10 +41,12 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Restore harus memvalidasi backup, meminta konfirmasi, dan menawarkan backup data saat ini sebelum mengganti data.
 - Pemulihan tidak boleh menggabungkan data secara otomatis.
 
-## Detail Motor yang Belum Dikonfirmasi
+## Detail Motor (Terkonfirmasi vs Belum Dikonfirmasi)
 
-- Yamaha Vixion 2011 berada di pasar Indonesia menurut informasi awal, tetapi varian spesifiknya belum dikonfirmasi.
-- Honda Genio diperkirakan tahun 2022, tetapi tahun dan varian belum dikonfirmasi.
+- **Yamaha Vixion (Data STNK Terkonfirmasi oleh User):**
+  - Nopol: `B 3515 TDL`, Merk: `Yamaha`, Tipe: `3C1 V-IXION 150`, Tahun Pembuatan: `2010` *(mengoreksi perkiraan awal 2011)*, Warna: `Merah`, STNK Berlaku s/d: `02-08-2027`, Pajak: `Rp 233.000`.
+  - Ban terpasang: Depan `90/80-17`, Belakang `130/70-17` *(catatan batas maksimal belakang `110/70-17` serta ukuran OEM buku panduan `80/90-17` / `90/90-17` masih menunggu konfirmasi buku panduan resmi)*.
+- **Honda Genio:** Diperkirakan tahun `2022`, tetapi tahun dan varian spesifiknya **belum dikonfirmasi** (ditunda setelah Vixion).
 - Jangan menyebut jadwal generik sebagai rekomendasi resmi produsen.
 - Setiap rekomendasi harus menyimpan sumber: `Manufacturer`, `Generic`, atau `Custom` beserta referensi bila ada.
 

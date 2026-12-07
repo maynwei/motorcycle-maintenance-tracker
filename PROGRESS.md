@@ -3,7 +3,7 @@
 Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang agar **AI mana pun** bisa langsung melanjutkan pekerjaan atau melakukan *rollback* lewat Git tanpa kehilangan konteks.
 
 > **Aturan produk, batasan MVP, aturan bisnis, dan detail motor yang belum dikonfirmasi tetap mengacu pada [HANDOVER.md](HANDOVER.md).**
-> Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi. Varian **Yamaha Vixion 2011** dan tahun/varian **Honda Genio (perkiraan 2022)** tetap berstatus **belum dikonfirmasi**.
+> Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi. Varian **Honda Genio (perkiraan 2022)** dan ukuran OEM buku panduan Vixion tetap berstatus **belum dikonfirmasi**.
 
 ---
 
@@ -12,19 +12,18 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (`milestone-5-verified`)
 - **Checkpoint Terverifikasi Terakhir:** `milestone-5-verified`
+- **Urutan Disepakati:** Selesaikan **M6 (Notifikasi)** → **M7 (Backup JSON + Restore + CSV)** → **M8 (Personalization Pack: Pre-seeded Vixion 3C1, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi)**
 - **Milestone Berikutnya:** **Milestone 6 — Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`)**
 - **Catatan Sesi Terakhir (2026-12-07):**
-  - **M0–M4 selesai (`milestone-1-verified` .. `milestone-4-verified`).**
-  - **M5 selesai (`milestone-5-verified`):**
-    - `MaintenanceDao` & `LocalMaintenanceRepository`: `observeTotalExpensesIdr`, `observeAllExpenses`, `recordStandaloneExpense`, `deleteExpense`, `deleteRule`, pencatatan biaya IDR opsional tertaut transaksi di `recordReplacement` / `recordInspection`, sinkronisasi naik odometer bila servis lebih tinggi, serta guard baseline agar riwayat lama tidak menimpa baseline lebih baru.
-    - `MotorcycleDetailScreen` (4 tab: **Schedules**, **History**, **Expenses**, **Odometer**) + `MotorcycleDetailDialogs`: dialog terpisah untuk **Log Replacement** vs **Log Inspection** (`Good`, `Needs Attention`, `Replace Required` tanpa mereset jadwal penggantian + tombol *Log Replacement Separately*), **Add Expense (IDR)**, dan **Add Schedule Rule** (menegakkan `ScheduleSourcePolicy`).
-    - `GarageDashboardScreen`: ringkasan total biaya IDR per motor.
-    - **Verifikasi penuh di Mac + Samsung Galaxy S23:** `testDebugUnitTest` (**29/29 lulus**), `assembleDebug` lulus, `connectedDebugAndroidTest` di `SM-S911B - 17` (**6/6 lulus** termasuk `MaintenanceAndExpensesUiTest`), dan APK terpasang serta berjalan di Samsung S23.
+  - **M0–M5 selesai (`milestone-1-verified` .. `milestone-5-verified`):** `29/29` unit test & `6/6` S23 instrumentation test lulus.
+  - **Konsultasi Requirement Personalisasi (Disetujui):**
+    - Data STNK **Yamaha `3C1 V-IXION 150` (2010, Merah, `B 3515 TDL`, STNK s/d `02-08-2027`, Pajak `Rp 233.000`, ban `90/80-17` & `130/70-17`)** terkonfirmasi dan dicatat di `HANDOVER.md` + `PROGRESS.md`.
+    - Kebutuhan *My-Bike First*, tombol *Reset Trial*, *Oil Database* (5 oli `10W-40` awal), *Tire/STNK fields*, icon komponen, siluet kategori motor, local image picker, dan penyesuaian UI (menunggu gambar referensi user) dijadwalkan di **Milestone 8** setelah fondasi MVP (**M6** & **M7**) selesai.
   - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio**, sehingga setelah commit & tag lokal user menekan **`Cmd + Shift + K`** (centang *Push tags*) dari Android Studio.
 
 ---
 
-## Peta & Status Milestone MVP
+## Peta & Status Milestone
 
 | Milestone | Fokus | Status | Git Tag / Branch | Verifikasi |
 |---|---|---|---|---|
@@ -33,9 +32,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M2** | Skema Database Lokal (Room + KSP), Model Domain & Audit Odometer | **DONE** | `milestone-2-verified` (`main`) | `testDebugUnitTest` (7/7), `assembleDebug`, `connectedDebugAndroidTest` (3/3 di S23) |
 | **M3** | Mesin Jadwal (M3A) + `MaintenanceRepository` Replacement vs Inspection (M3B) | **DONE** | `milestone-3-verified` (`main`) | `testDebugUnitTest` (21/21), `assembleDebug`, `connectedDebugAndroidTest` (4/4 di S23) |
 | **M4** | Manajemen Motor, Preset Vixion (`GENERIC`) + Template Generik, Input/Koreksi Odometer UI, Switcher EN/ID | **DONE** | `milestone-4-verified` (`main`) | `testDebugUnitTest` (26/26), `assembleDebug`, `connectedDebugAndroidTest` (5/5 di S23) |
-| **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat, Custom Rule & Expense Tracking (IDR) | **DONE** | `milestone-5-verified` (`main`) | `testDebugUnitTest` (**29/29**), `assembleDebug`, `connectedDebugAndroidTest` (**6/6** di S23) |
-| **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) | **NEXT** | Target: `milestone/06-notifications` → `milestone-6-verified` | Unit test worker/evaluator + uji notifikasi di S23/emulator |
+| **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat, Custom Rule & Expense Tracking (IDR) | **DONE** | `milestone-5-verified` (`main`) | `testDebugUnitTest` (29/29), `assembleDebug`, `connectedDebugAndroidTest` (6/6 di S23) |
+| **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) | **NEXT** | Target: `milestone/06-notifications` → `milestone-6-verified` | Unit test evaluator + instrumentation test worker di S23 |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **TODO** | Target: `milestone/07-backup-csv` | Unit test serialisasi/validasi + UI/E2E test |
+| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **PLANNED (Post-MVP)** | Target: `milestone/08-personalization-catalog` | Migrasi Room v1→v2, JSON v2, unit + UI test |
 
 ---
 
@@ -74,28 +74,47 @@ git checkout -b milestone/06-notifications
 
 ### 1. Fitur & Aturan Wajib Milestone 6
 1. **Dependencies (`libs.versions.toml` & `app/build.gradle.kts`):**
-   - Tambah `androidx.work:work-runtime-ktx` dan `androidx.work:work-testing` (untuk unit/instrumentation test worker).
-   - Izin `POST_NOTIFICATIONS` di `AndroidManifest.xml` (Android 13+/API 33+) + permintaan izin runtime yang ramah di UI (tidak memaksa crash jika ditolak).
+   - Tambah `androidx.work:work-runtime-ktx` dan `androidx.work:work-testing`.
+   - Izin `POST_NOTIFICATIONS` di `AndroidManifest.xml` (Android 13+/API 33+) + permintaan izin runtime yang ramah di UI.
 2. **Evaluator & Formatter Notifikasi (Pure Kotlin + Unit Test):**
    - `MaintenanceNotificationEvaluator`: membaca semua motor, aturan aktif (`ScheduleCalculator`), serta mendeteksi:
      - Perawatan yang **`OVERDUE`** atau **`DUE_SOON`** (membedakan pemicu jarak/waktu/`both`).
-     - Pengingat berkala **update odometer** (jika pembacaan odometer terakhir sudah melewati interval hari yang dikonfigurasi, misalnya 14/30 hari — `HANDOVER.md`: *"Pembaruan odometer bisa kapan saja dan boleh memakai pengingat berkala"*).
+     - Pengingat berkala **update odometer** (jika pembacaan odometer terakhir melewati interval hari yang dikonfigurasi).
 3. **`WorkManager` + `NotificationManager`:**
    - `NotificationChannel` terpisah untuk pengingat perawatan dan pengingat update odometer.
-   - `MaintenanceReminderWorker` (`CoroutineWorker`) berjalan berkala lewat `PeriodicWorkRequestBuilder` (default 1 hari sekali) + tombol uji/pengaturan notifikasi di UI (enable/disable pengingat perawatan, enable/disable pengingat odometer berkala, dan tombol *Check reminders now* untuk verifikasi langsung!).
-   - **Kejujuran teknis (wajib di UI & dokumentasi):** tampilkan catatan jelas bahwa **Android dapat menunda pekerjaan `WorkManager`** demi penghematan baterai (`Doze`/`App Standby`), sehingga notifikasi tidak dijamin tepat pada satu menit tertentu.
+   - `MaintenanceReminderWorker` (`CoroutineWorker`) berjalan berkala lewat `PeriodicWorkRequestBuilder` (default 1 hari sekali) + pengaturan notifikasi & tombol *Check reminders now* di UI.
+   - **Kejujuran teknis (wajib di UI & dokumentasi):** tampilkan catatan jelas bahwa **Android dapat menunda pekerjaan `WorkManager`** demi penghematan baterai, sehingga notifikasi tidak dijamin tepat pada satu menit tertentu.
 4. **Pengujian M6:**
-   - Unit test `MaintenanceNotificationEvaluatorTest` (deteksi due/overdue per motor + odometer reminder stale threshold).
-   - Instrumentation test `MaintenanceReminderWorkerTest` dengan `WorkManagerTestInitHelper` / `TestListenableWorkerBuilder`.
+   - Unit test `MaintenanceNotificationEvaluatorTest` + instrumentation test `MaintenanceReminderWorkerTest`.
 
 ---
 
-## Ringkasan Blueprint Milestone 7 (Tetap Lingkup MVP)
+## Blueprint Milestone 7 & 8
 
-- **M7 — Backup JSON Penuh, Restore Tervalidasi & Ekspor CSV:**
-  - `kotlinx.serialization` JSON full backup lewat Storage Access Framework (`CreateDocument` / `OpenDocument`).
-  - Restore wajib: memvalidasi skema/versi JSON, meminta konfirmasi eksplisit, menawarkan backup data aktif saat ini sebelum menimpa, dan **tidak** menggabungkan data secara otomatis (*no auto-merge*).
-  - Ekspor laporan CSV (riwayat perawatan & pengeluaran IDR) lewat Storage Access Framework.
+### Milestone 7 — Backup JSON Penuh, Restore Tervalidasi & Ekspor CSV (Akhir MVP Inti)
+- `kotlinx.serialization` JSON full backup lewat Storage Access Framework (`CreateDocument` / `OpenDocument`).
+- Restore wajib: memvalidasi skema/versi JSON, meminta konfirmasi eksplisit, menawarkan backup data aktif saat ini sebelum menimpa, dan **tidak** menggabungkan data secara otomatis (*no auto-merge*).
+- Ekspor laporan CSV (riwayat perawatan & pengeluaran IDR) lewat Storage Access Framework.
+
+### Milestone 8 — Personalization & Catalog Pack (Pasca-MVP, Setelah M6 & M7)
+1. **My-Bike First & Pre-seeded Vixion (`3C1 V-IXION 150` 2010):**
+   - Saat database baru dibuat atau lewat tombol **"Reset ke Profil Awal Vixion"** (dialog konfirmasi aman) di Pengaturan, sediakan profil awal Yamaha `3C1 V-IXION 150` (2010, Merah, Nopol `B 3515 TDL`, STNK s/d `02-08-2027`, Pajak `Rp 233.000`, ban depan `90/80-17`, ban belakang `130/70-17`) dengan preset aturan berlabel `GENERIC`, sambil tetap mempertahankan `+ Tambah Motor` (untuk Genio nanti).
+2. **Data STNK/Pajak & Spesifikasi Ban:**
+   - Migrasi Room v1→v2 menambah field opsional STNK (`plateNumber`, `color`, `stnkValidUntilEpochMillis`, `annualTaxIdr`), `bodyType` (`NAKED`/`MATIC`/`SPORT`), dan ban (`frontTireSize`, `rearTireSize`, ring `17"` / `12"`), plus update skema Backup JSON v2.
+   - Pengingat tahunan masa berlaku STNK dapat dihubungkan ke `NotificationManager` M6.
+3. **Oil Database (`oil_products`):**
+   - Tabel katalog oli terpisah (`brand`, `name`, `viscosity`, `apiGrade`, `jasoStandard` (`MA`/`MA2`/`MB`), `baseType` (`Full Synthetic`/`Synthetic`/`Mineral`), `volumeLiters`, `recommendedIntervalKm`/`Days` berlabel `Custom`/`Catalog` — bukan klaim pabrikan motor, serta foto lokal opsional).
+   - Seed 5 oli awal user (`10W-40`, `1L`, cocok untuk kopling basah `JASO MA`/`MA2`; catat peringatan bahwa `JASO MB` khusus matic/kopling kering):
+     1. Castrol POWER1 Ultimate 4T (`10W-40`, API `SP`, `JASO MA2`, `1L`, Full Synthetic)
+     2. Castrol POWER1 4T (`10W-40`, API `SP`, `JASO MA2`, `1L`, Synthetic)
+     3. Yamahalube Engine Oil Super Sport (`10W-40`, API `SL`, `JASO MA`, `1L`, Full Synthetic)
+     4. TotalEnergies Hi-Perf 4T 700 (`10W-40`, API `SN`, `JASO MA2`, `1L`, Full Synthetic)
+     5. Motul GP Ultimate 4T (`10W-40`, API `SP`, `JASO MA2`, `1L`, Full Synthetic)
+   - Integrasi pemilih oli pada form **Log Replacement** untuk Engine Oil.
+4. **Visual, Icon Komponen & UI Referensi:**
+   - Vector drawable (SVG) untuk icon komponen (`Engine Oil`, `Oil Filter`, `Spark Plug`, `Tire`, `Brake`, `Chain`) & siluet kategori motor (`Naked`, `Matic`, `Sport`).
+   - Local image picker (disimpan di storage internal app) untuk foto motor pribadi, gambar botol oli, dan ban (Michelin, Pirelli, dll.) tanpa membundel aset merek berhak cipta ke repo.
+   - Penyesuaian tata letak UI mengikuti gambar referensi yang akan dikirim user.
 
 ---
 
@@ -122,5 +141,5 @@ Mulai Milestone 6 sesuai Blueprint di PROGRESS.md:
 1. Buat branch kerja baru `milestone/06-notifications` dari `main`.
 2. Sebutkan daftar file yang akan dibuat atau diubah terlebih dahulu sebelum mulai mengedit kode.
 3. Jaga aturan bisnis: Android dapat menunda WorkManager sehingga notifikasi tidak boleh dijanjikan tepat pada menit tertentu; dukung pengingat perawatan (jarak/waktu) serta pengingat berkala update odometer.
-4. Tetap di lingkup MVP saja dan verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main`, update PROGRESS.md untuk M7, dan membuat tag `milestone-6-verified`.
+4. Tetap di lingkup MVP saja (urutan M6 → M7 → M8) dan verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main`, update PROGRESS.md untuk M7, dan membuat tag `milestone-6-verified`.
 ```
