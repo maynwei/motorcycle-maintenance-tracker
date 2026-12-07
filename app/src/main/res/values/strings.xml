@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Motorcycle Maintenance Tracker</string>
+    <string name="mvp_subtitle">Personal local-first maintenance log</string>
+    <string name="mvp_badge">MVP Milestone 1 • Ready</string>
+    <string name="empty_garage_title">No motorcycles added yet</string>
+    <string name="empty_garage_description">Your Android app shell is running. Upcoming milestones will add multi-bike tracking, odometer audit history, maintenance schedules (Manufacturer, Generic, Custom), IDR expenses, and JSON/CSV backup.</string>
+    <string name="mvp_scope_note">Note: Unconfirmed motorcycle variants and schedules without an official source are never labeled as manufacturer recommendations.</string>
+</resources>

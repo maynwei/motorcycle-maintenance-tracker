@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Motorcycle Maintenance Tracker</string>
+    <string name="mvp_subtitle">Catatan perawatan motor pribadi (local-first)</string>
+    <string name="mvp_badge">MVP Milestone 1 • Siap</string>
+    <string name="empty_garage_title">Belum ada motor yang ditambahkan</string>
+    <string name="empty_garage_description">Kerangka aplikasi Android sudah berjalan. Milestone berikutnya akan menambahkan pelacakan beberapa motor, riwayat audit odometer, jadwal perawatan (Manufacturer, Generic, Custom), biaya IDR, serta backup JSON dan ekspor CSV.</string>
+    <string name="mvp_scope_note">Catatan: Varian motor yang belum dikonfirmasi dan jadwal tanpa sumber resmi tidak akan dilabeli sebagai rekomendasi produsen.</string>
+</resources>

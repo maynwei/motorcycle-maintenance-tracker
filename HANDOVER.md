@@ -1,0 +1,133 @@
+# Motorcycle Maintenance Tracker - Handover
+
+## Tujuan
+
+Bangun aplikasi Android pribadi bernama **Motorcycle Maintenance Tracker** untuk melacak pemeliharaan beberapa motor, odometer, jadwal penggantian/pemeriksaan, biaya, riwayat, notifikasi, serta backup dan restore.
+
+Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara praktis. Ambil inisiatif untuk pilihan teknis, tetapi jangan membuat perubahan arsitektur besar tanpa menjelaskan pilihan dan alasan singkatnya.
+
+## Status Saat Ini
+
+- Mac yang dipakai adalah Apple Silicon (`arm64`).
+- Git (`2.50.1`) sudah terpasang dan repo terhubung ke GitHub (`https://github.com/maynwei/motorcycle-maintenance-tracker.git`).
+- Android Studio `2026.2` (`AI-262.10968.63.2622.17032966`) beserta JBR `OpenJDK 25.0.4.1` sudah terpasang dan terverifikasi.
+- Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
+- Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
+- **Milestone 0 (Environment Setup)** dan **Milestone 1 (Kerangka Proyek Gradle/Kotlin/Compose)** sudah selesai dan terverifikasi (`milestone-1-verified`).
+- Lihat [PROGRESS.md](PROGRESS.md) untuk pelacakan status mingguan per milestone, detail stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
+
+## Keputusan Produk yang Sudah Dipastikan
+
+- Platform: Android saja.
+- Pengguna: satu pengguna pribadi.
+- Mendukung beberapa motor.
+- Odometer diisi manual.
+- Pembaruan odometer bisa kapan saja dan boleh memakai pengingat berkala.
+- Dashboard menampilkan seluruh motor.
+- Tipe aktivitas: penggantian dan inspeksi.
+- Jadwal hibrida: preset produsen jika tersedia, template generik, dan jadwal custom.
+- Notifikasi berbasis jarak dan waktu.
+- Hasil inspeksi: `Good`, `Needs Attention`, `Replace Required`.
+- Expense tracking masuk MVP.
+- Penyimpanan local-first.
+- Backup full dan restore via JSON.
+- Ekspor CSV untuk laporan.
+- Bahasa aplikasi: Inggris dan Indonesia, default Inggris.
+- Wilayah penggunaan: Indonesia.
+- Satuan jarak: km.
+- Mata uang: IDR.
+- Riwayat servis yang tidak diketahui harus ditandai dengan jelas.
+- Koreksi odometer diperbolehkan dan harus menyimpan jejak perubahan.
+- Restore harus memvalidasi backup, meminta konfirmasi, dan menawarkan backup data saat ini sebelum mengganti data.
+- Pemulihan tidak boleh menggabungkan data secara otomatis.
+
+## Detail Motor yang Belum Dikonfirmasi
+
+- Yamaha Vixion 2011 berada di pasar Indonesia menurut informasi awal, tetapi varian spesifiknya belum dikonfirmasi.
+- Honda Genio diperkirakan tahun 2022, tetapi tahun dan varian belum dikonfirmasi.
+- Jangan menyebut jadwal generik sebagai rekomendasi resmi produsen.
+- Setiap rekomendasi harus menyimpan sumber: `Manufacturer`, `Generic`, atau `Custom` beserta referensi bila ada.
+
+## Rekomendasi Teknis yang Disetujui
+
+- Native Android, bukan Flutter atau React Native untuk Android-only MVP.
+- Bahasa: Kotlin.
+- UI: Jetpack Compose.
+- Database lokal: Room/SQLite.
+- Arsitektur: MVVM atau versi modular sederhana yang konsisten dan mudah diuji.
+- Notifikasi: WorkManager dan NotificationManager.
+- Testing: unit tests untuk maintenance calculation, Room/database tests, dan UI/end-to-end tests pada emulator atau perangkat fisik.
+
+Kesesuaian teknis ini harus dipakai sebagai baseline. Jangan mulai coding sampai environment setup selesai.
+
+## Lingkup MVP
+
+Harus ada:
+
+1. Manajemen beberapa motor.
+2. Pelacakan odometer dan riwayatnya.
+3. Preset Vixion dan template Generik.
+4. Mesin perhitungan jadwal jarak, waktu, dan hybrid.
+5. Penggantian dan inspeksi.
+6. Dashboard.
+7. Riwayat perawatan.
+8. Expense tracking.
+9. Notifikasi jarak dan waktu.
+10. Penyimpanan lokal Room/SQLite.
+11. Backup JSON penuh.
+12. Restore tervalidasi.
+13. Ekspor CSV.
+
+Ditunda ke luar MVP:
+
+- PDF owner manual import dan extraction.
+- Cloud sync.
+- AI maintenance assistant.
+- Workshop integration.
+
+## Aturan Bisnis Penting
+
+- Jadwal dihitung dari baseline terakhir yang diketahui:
+  - Jarak berikutnya = odometer baseline + interval km.
+  - Waktu berikutnya = tanggal baseline + interval waktu.
+  - Hybrid due berdasarkan kondisi jarak atau waktu yang tercapai lebih dahulu.
+- Riwayat yang tidak diketahui tidak boleh dianggap sebagai servis yang pernah dilakukan.
+- Penggantian komponen hanya mereset jadwal komponen/penggantian yang sesuai.
+- Inspeksi tidak boleh mereset jadwal penggantian.
+- Inspeksi `Replace Required` tidak otomatis membuat penggantian; catatan penggantian harus dibuat terpisah.
+- Pembacaan odometer menurun harus ditolak oleh default, tetapi koreksi sah harus tercatat sebagai audit history.
+- Android dapat menunda pekerjaan WorkManager. Notifikasi tidak boleh dijanjikan tepat pada satu menit tertentu.
+
+## Environment Setup Berikutnya
+
+1. User mengunduh Android Studio versi Mac Apple silicon secara manual.
+2. Setelah terpasang, buka Android Studio.
+3. Jalankan setup wizard **Standard**.
+4. Pastikan SDK, Platform Tools, Build Tools, dan emulator terpasang.
+5. Buat emulator menggunakan Android Device Manager.
+6. Verifikasi `adb` tersedia dan emulator dapat dimulai.
+7. Baru setelah itu buat project Android pertama dengan Gradle/Kotlin/Compose.
+
+## Instruksi untuk AI yang Melanjutkan
+
+- Lanjutkan dalam Bahasa Indonesia.
+- Jangan mengulang pertanyaan yang sudah dijawab di dokumen ini.
+- Mulai dari environment setup; jangan mulai coding tanpa konfirmasi bahwa Android Studio, SDK, dan emulator/perangkat sudah siap.
+- Jangan menganggap jadwal motor sebagai resmi tanpa sumber.
+- Hindari pertanyaan teknis kecil kepada user. Berikan rekomendasi yang sudah dipilih, lalu jelaskan risiko singkat jika ada.
+- Gunakan milestone kecil dan testable.
+- Sebutkan file yang akan dibuat atau diubah sebelum melakukan implementasi.
+- Verifikasi hasil dengan perintah/build/test yang sempit sebelum melanjutkan milestone berikutnya.
+- Jangan expand scope MVP.
+
+## Prompt untuk Gemini
+
+```text
+Anda adalah mitra Product Analyst, Technical Architect, dan Android Development Consultant untuk proyek Motorcycle Maintenance Tracker milik saya.
+
+Baca dan ikuti seluruh file HANDOVER.md di workspace ini. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat. Lanjutkan dalam Bahasa Indonesia.
+
+Saat ini saya sedang atau baru selesai instalasi Android Studio manual di Mac Apple Silicon. Mulai dari verifikasi environment setup. Jangan mulai coding sampai Android Studio, Android SDK, emulator, atau perangkat Android sudah terverifikasi. Berikan pilihan teknis yang sudah direkomendasikan, jelaskan secara praktis, dan lanjutkan dengan milestone kecil yang bisa diuji.
+
+Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi. Genio 2022 dan varian Vixion belum dikonfirmasi. Awali dengan MVP saja dan jangan expand scope.
+```
