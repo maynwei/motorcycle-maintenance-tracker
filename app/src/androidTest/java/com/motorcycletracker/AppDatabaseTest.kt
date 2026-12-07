@@ -12,10 +12,13 @@ import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.LocalGarageRepository
+import com.motorcycletracker.data.repository.LocalMaintenanceRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.repository.OdometerRejectionReason
 import com.motorcycletracker.data.repository.OdometerUpdateOutcome
+import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.RoomTransactionRunner
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -170,5 +173,80 @@ class AppDatabaseTest {
         assertTrue(history.first().isCorrection)
         assertEquals(15_450, history.first().previousReadingKm)
         assertEquals("Salah baca angka ratusan", history.first().correctionReason)
+    }
+
+    @Test
+    fun maintenanceRepository_separatesReplacementResetFromInspectionInRoom() = runTest {
+        val maintenanceRepository = LocalMaintenanceRepository(
+            motorcycleDao = database.motorcycleDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = RoomTransactionRunner(database)
+        )
+
+        val bikeId = repository.addMotorcycle(
+            input = NewMotorcycleInput(
+                name = "Vixion",
+                brand = "Yamaha",
+                model = "Vixion",
+                year = 2011,
+                isVariantConfirmed = false,
+                initialOdometerKm = 40_000
+            ),
+            recordedAtEpochMillis = 1_000L
+        )
+
+        val rejected = maintenanceRepository.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Engine Oil",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 2_000,
+                source = ScheduleSource.MANUFACTURER,
+                sourceReference = null
+            )
+        )
+        assertTrue(rejected is AddRuleOutcome.Rejected)
+
+        val addedRule = maintenanceRepository.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Engine Oil",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 60,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 38_000,
+                baselineDateEpochMillis = 10_000L
+            )
+        ) as AddRuleOutcome.Added
+
+        val inspectionResult = maintenanceRepository.recordInspection(
+            motorcycleId = bikeId,
+            ruleId = addedRule.ruleId,
+            componentName = "Engine Oil",
+            odometerKm = 40_100,
+            performedAtEpochMillis = 50_000L,
+            outcome = InspectionOutcome.REPLACE_REQUIRED
+        )
+        assertTrue(inspectionResult is RecordMaintenanceOutcome.Recorded)
+
+        val ruleAfterInspection = database.maintenanceDao().getRuleById(addedRule.ruleId)!!
+        assertEquals(38_000, ruleAfterInspection.baselineOdometerKm)
+        assertEquals(10_000L, ruleAfterInspection.baselineDateEpochMillis)
+
+        val replacementResult = maintenanceRepository.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = addedRule.ruleId,
+            componentName = "Engine Oil",
+            odometerKm = 40_200,
+            performedAtEpochMillis = 60_000L
+        )
+        assertTrue(replacementResult is RecordMaintenanceOutcome.Recorded)
+
+        val ruleAfterReplacement = database.maintenanceDao().getRuleById(addedRule.ruleId)!!
+        assertEquals(40_200, ruleAfterReplacement.baselineOdometerKm)
+        assertEquals(60_000L, ruleAfterReplacement.baselineDateEpochMillis)
     }
 }

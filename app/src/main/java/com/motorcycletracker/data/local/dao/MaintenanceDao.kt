@@ -29,6 +29,15 @@ interface MaintenanceDao {
     @Update
     suspend fun updateRule(rule: MaintenanceRuleEntity)
 
+    @Query(
+        "UPDATE maintenance_rules SET baselineOdometerKm = :baselineOdometerKm, baselineDateEpochMillis = :baselineDateEpochMillis WHERE id = :ruleId"
+    )
+    suspend fun updateRuleBaseline(
+        ruleId: Long,
+        baselineOdometerKm: Int,
+        baselineDateEpochMillis: Long
+    )
+
     @Query("DELETE FROM maintenance_rules WHERE id = :ruleId")
     suspend fun deleteRuleById(ruleId: Long)
 

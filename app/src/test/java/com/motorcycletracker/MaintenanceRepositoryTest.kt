@@ -1,0 +1,320 @@
+package com.motorcycletracker
+
+import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.InspectionOutcome
+import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.repository.AddRuleOutcome
+import com.motorcycletracker.data.repository.LocalMaintenanceRepository
+import com.motorcycletracker.data.repository.MaintenanceRejectionReason
+import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
+import com.motorcycletracker.data.repository.TransactionRunner
+import com.motorcycletracker.domain.schedule.RuleValidationError
+import com.motorcycletracker.domain.schedule.ScheduleStatus
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Unit tests verifying source policy enforcement, replacement-only schedule resets,
+ * and strict separation of inspections from replacement records/baselines.
+ */
+class MaintenanceRepositoryTest {
+
+    private fun createFixture(): Pair<LocalMaintenanceRepository, Long> {
+        val motorcycleDao = InMemoryMotorcycleDao()
+        val maintenanceDao = InMemoryMaintenanceDao()
+        val tx = object : TransactionRunner {
+            override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+        }
+        val repo = LocalMaintenanceRepository(motorcycleDao, maintenanceDao, tx)
+        val bikeId = motorcycleDao.seedBike(
+            MotorcycleEntity(
+                name = "Vixion Harian",
+                brand = "Yamaha",
+                model = "Vixion",
+                year = 2011,
+                isVariantConfirmed = false,
+                currentOdometerKm = 40_000,
+                hasUnknownServiceHistory = true,
+                createdAtEpochMillis = 1_000L,
+                updatedAtEpochMillis = 1_000L
+            )
+        )
+        return repo to bikeId
+    }
+
+    @Test
+    fun addRule_rejectsManufacturerSourceWithoutOfficialReference() = runTest {
+        val (repo, bikeId) = createFixture()
+
+        val outcome = repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Engine Oil",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 60,
+                source = ScheduleSource.MANUFACTURER,
+                sourceReference = null
+            )
+        )
+
+        assertTrue(outcome is AddRuleOutcome.Rejected)
+        val rejected = outcome as AddRuleOutcome.Rejected
+        assertTrue(RuleValidationError.MISSING_MANUFACTURER_REFERENCE in rejected.validationErrors)
+        assertTrue(repo.observeRules(bikeId).first().isEmpty())
+    }
+
+    @Test
+    fun recordReplacement_resetsOnlyMatchingReplacementRuleBaseline() = runTest {
+        val (repo, bikeId) = createFixture()
+
+        val oilRuleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Engine Oil",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 60,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 38_000,
+                baselineDateEpochMillis = 10_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val plugRuleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Spark Plug",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 8_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 35_000,
+                baselineDateEpochMillis = 5_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val outcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = oilRuleId,
+            componentName = "Engine Oil",
+            odometerKm = 40_150,
+            performedAtEpochMillis = 90_000L,
+            notes = "Ganti oli rutin"
+        )
+
+        assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
+        val rules = repo.observeRules(bikeId).first()
+        val oilRule = rules.first { it.id == oilRuleId }
+        val plugRule = rules.first { it.id == plugRuleId }
+
+        assertEquals(40_150, oilRule.baselineOdometerKm)
+        assertEquals(90_000L, oilRule.baselineDateEpochMillis)
+        assertEquals(35_000, plugRule.baselineOdometerKm)
+        assertEquals(5_000L, plugRule.baselineDateEpochMillis)
+
+        val records = repo.observeRecords(bikeId).first()
+        assertEquals(1, records.size)
+        assertEquals(ActivityType.REPLACEMENT, records.first().activityType)
+        assertNull(records.first().inspectionOutcome)
+    }
+
+    @Test
+    fun recordInspection_includingReplaceRequired_neverResetsReplacementOrCreatesReplacement() = runTest {
+        val (repo, bikeId) = createFixture()
+
+        val brakeReplacementRuleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 10_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 31_000,
+                baselineDateEpochMillis = 10_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val outcome = repo.recordInspection(
+            motorcycleId = bikeId,
+            ruleId = brakeReplacementRuleId,
+            componentName = "Brake Pad",
+            odometerKm = 40_500,
+            performedAtEpochMillis = 100_000L,
+            outcome = InspectionOutcome.REPLACE_REQUIRED,
+            notes = "Kampas tipis, perlu ganti terpisah"
+        )
+
+        assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
+
+        val ruleAfterInspection = repo.observeRules(bikeId).first().first { it.id == brakeReplacementRuleId }
+        assertEquals(31_000, ruleAfterInspection.baselineOdometerKm)
+        assertEquals(10_000L, ruleAfterInspection.baselineDateEpochMillis)
+
+        val records = repo.observeRecords(bikeId).first()
+        assertEquals(1, records.size)
+        assertEquals(ActivityType.INSPECTION, records.first().activityType)
+        assertEquals(InspectionOutcome.REPLACE_REQUIRED, records.first().inspectionOutcome)
+    }
+
+    @Test
+    fun observeEvaluatedSchedules_evaluatesUnknownAndUpdatedRules() = runTest {
+        val (repo, bikeId) = createFixture()
+        repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Air Filter",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 12_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = null
+            )
+        )
+
+        val items = repo.observeEvaluatedSchedules(
+            motorcycleId = bikeId,
+            currentOdometerKm = 40_000,
+            nowEpochMillis = 200_000L
+        ).first()
+
+        assertEquals(1, items.size)
+        assertEquals(ScheduleStatus.UNKNOWN_BASELINE, items.first().evaluation.status)
+    }
+
+    @Test
+    fun recordMaintenance_rejectsRuleFromDifferentMotorcycle() = runTest {
+        val (repo, bikeId) = createFixture()
+        val outcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = 999L,
+            componentName = "Oil",
+            odometerKm = 40_000,
+            performedAtEpochMillis = 10_000L
+        )
+        assertEquals(
+            RecordMaintenanceOutcome.Rejected(MaintenanceRejectionReason.RULE_NOT_FOUND_FOR_MOTORCYCLE),
+            outcome
+        )
+    }
+}
+
+private class InMemoryMotorcycleDao : MotorcycleDao {
+    private var nextId = 1L
+    private val bikes = MutableStateFlow<List<MotorcycleEntity>>(emptyList())
+
+    fun seedBike(entity: MotorcycleEntity): Long {
+        val id = nextId++
+        bikes.value = bikes.value + entity.copy(id = id)
+        return id
+    }
+
+    override fun observeAll(): Flow<List<MotorcycleEntity>> = bikes
+    override fun observeById(id: Long): Flow<MotorcycleEntity?> = bikes.map { it.firstOrNull { b -> b.id == id } }
+    override suspend fun getById(id: Long): MotorcycleEntity? = bikes.value.firstOrNull { it.id == id }
+    override suspend fun insert(motorcycle: MotorcycleEntity): Long = seedBike(motorcycle)
+    override suspend fun update(motorcycle: MotorcycleEntity) {
+        bikes.value = bikes.value.map { if (it.id == motorcycle.id) motorcycle else it }
+    }
+    override suspend fun updateCurrentOdometer(id: Long, newOdometerKm: Int, updatedAtEpochMillis: Long) {
+        bikes.value = bikes.value.map {
+            if (it.id == id) it.copy(currentOdometerKm = newOdometerKm, updatedAtEpochMillis = updatedAtEpochMillis) else it
+        }
+    }
+    override suspend fun deleteById(id: Long) {
+        bikes.value = bikes.value.filterNot { it.id == id }
+    }
+}
+
+private class InMemoryMaintenanceDao : MaintenanceDao {
+    private var nextRuleId = 1L
+    private var nextRecordId = 1L
+    private var nextExpenseId = 1L
+    private val rules = MutableStateFlow<List<MaintenanceRuleEntity>>(emptyList())
+    private val records = MutableStateFlow<List<MaintenanceRecordEntity>>(emptyList())
+    private val expenses = MutableStateFlow<List<ExpenseEntity>>(emptyList())
+
+    override fun observeRulesForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>> =
+        rules.map { list -> list.filter { it.motorcycleId == motorcycleId } }
+
+    override suspend fun getRulesForMotorcycle(motorcycleId: Long): List<MaintenanceRuleEntity> =
+        rules.value.filter { it.motorcycleId == motorcycleId }
+
+    override suspend fun getRuleById(ruleId: Long): MaintenanceRuleEntity? =
+        rules.value.firstOrNull { it.id == ruleId }
+
+    override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> =
+        rules.value.filter { it.isActive }
+
+    override suspend fun insertRule(rule: MaintenanceRuleEntity): Long {
+        val id = nextRuleId++
+        rules.value = rules.value + rule.copy(id = id)
+        return id
+    }
+
+    override suspend fun updateRule(rule: MaintenanceRuleEntity) {
+        rules.value = rules.value.map { if (it.id == rule.id) rule else it }
+    }
+
+    override suspend fun updateRuleBaseline(
+        ruleId: Long,
+        baselineOdometerKm: Int,
+        baselineDateEpochMillis: Long
+    ) {
+        rules.value = rules.value.map {
+            if (it.id == ruleId) {
+                it.copy(
+                    baselineOdometerKm = baselineOdometerKm,
+                    baselineDateEpochMillis = baselineDateEpochMillis
+                )
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun deleteRuleById(ruleId: Long) {
+        rules.value = rules.value.filterNot { it.id == ruleId }
+    }
+
+    override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
+        records.map { list -> list.filter { it.motorcycleId == motorcycleId } }
+
+    override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> =
+        records.value.filter { it.motorcycleId == motorcycleId }
+
+    override suspend fun insertRecord(record: MaintenanceRecordEntity): Long {
+        val id = nextRecordId++
+        records.value = records.value + record.copy(id = id)
+        return id
+    }
+
+    override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> =
+        expenses.map { list -> list.filter { it.motorcycleId == motorcycleId } }
+
+    override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
+        expenses.value.filter { it.motorcycleId == motorcycleId }
+
+    override suspend fun insertExpense(expense: ExpenseEntity): Long {
+        val id = nextExpenseId++
+        expenses.value = expenses.value + expense.copy(id = id)
+        return id
+    }
+}
