@@ -13,7 +13,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Android Studio `2026.2` (`AI-262.10968.63.2622.17032966`) beserta JBR `OpenJDK 25.0.4.1` sudah terpasang dan terverifikasi.
 - Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
 - Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
-- **Milestone 0 (Environment Setup)**, **Milestone 1 (Kerangka Proyek Gradle/Kotlin/Compose)**, **Milestone 2 (Skema Room + KSP & Audit Odometer)**, **Milestone 3 (Mesin Jadwal & MaintenanceRepository)**, dan **Milestone 4 (Dashboard Motor, Preset Generik & Audit Odometer UI)** sudah selesai dan terverifikasi (`milestone-4-verified`).
+- **Milestone 0 (Environment Setup)**, **Milestone 1 (Kerangka Proyek Gradle/Kotlin/Compose)**, **Milestone 2 (Skema Room + KSP & Audit Odometer)**, **Milestone 3 (Mesin Jadwal & MaintenanceRepository)**, **Milestone 4 (Dashboard Motor, Preset Generik & Audit Odometer UI)**, dan **Milestone 5 (Penggantian, Inspeksi Terpisah, Riwayat & Expense Tracking IDR)** sudah selesai dan terverifikasi (`milestone-5-verified`).
 - Lihat [PROGRESS.md](PROGRESS.md) untuk pelacakan status mingguan per milestone, detail stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
 
 ## Keputusan Produk yang Sudah Dipastikan

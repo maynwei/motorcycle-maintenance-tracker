@@ -2,8 +2,11 @@ package com.motorcycletracker.data.repository
 
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.domain.schedule.RuleValidationError
@@ -18,7 +21,9 @@ enum class MaintenanceRejectionReason {
     MOTORCYCLE_NOT_FOUND,
     RULE_NOT_FOUND_FOR_MOTORCYCLE,
     BLANK_COMPONENT_NAME,
-    NEGATIVE_ODOMETER
+    NEGATIVE_ODOMETER,
+    INVALID_EXPENSE_AMOUNT,
+    BLANK_EXPENSE_TITLE
 }
 
 sealed interface AddRuleOutcome {
@@ -30,8 +35,17 @@ sealed interface AddRuleOutcome {
 }
 
 sealed interface RecordMaintenanceOutcome {
-    data class Recorded(val recordId: Long) : RecordMaintenanceOutcome
+    data class Recorded(
+        val recordId: Long,
+        val expenseId: Long? = null
+    ) : RecordMaintenanceOutcome
+
     data class Rejected(val reason: MaintenanceRejectionReason) : RecordMaintenanceOutcome
+}
+
+sealed interface RecordExpenseOutcome {
+    data class Recorded(val expenseId: Long) : RecordExpenseOutcome
+    data class Rejected(val reason: MaintenanceRejectionReason) : RecordExpenseOutcome
 }
 
 data class EvaluatedScheduleItem(
@@ -43,6 +57,10 @@ interface MaintenanceRepository {
     fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>>
     fun observeRules(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>>
     fun observeRecords(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>>
+    fun observeExpenses(motorcycleId: Long): Flow<List<ExpenseEntity>>
+    fun observeAllExpenses(): Flow<List<ExpenseEntity>>
+    fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long>
+
     fun observeEvaluatedSchedules(
         motorcycleId: Long,
         currentOdometerKm: Int,
@@ -50,6 +68,7 @@ interface MaintenanceRepository {
     ): Flow<List<EvaluatedScheduleItem>>
 
     suspend fun addRule(rule: MaintenanceRuleEntity): AddRuleOutcome
+    suspend fun deleteRule(ruleId: Long)
 
     suspend fun recordReplacement(
         motorcycleId: Long,
@@ -57,7 +76,9 @@ interface MaintenanceRepository {
         componentName: String,
         odometerKm: Int,
         performedAtEpochMillis: Long,
-        notes: String? = null
+        notes: String? = null,
+        expenseAmountIdr: Long? = null,
+        expenseTitle: String? = null
     ): RecordMaintenanceOutcome
 
     suspend fun recordInspection(
@@ -67,18 +88,32 @@ interface MaintenanceRepository {
         odometerKm: Int,
         performedAtEpochMillis: Long,
         outcome: InspectionOutcome,
-        notes: String? = null
+        notes: String? = null,
+        expenseAmountIdr: Long? = null,
+        expenseTitle: String? = null
     ): RecordMaintenanceOutcome
+
+    suspend fun recordStandaloneExpense(
+        motorcycleId: Long,
+        title: String,
+        amountIdr: Long,
+        incurredAtEpochMillis: Long,
+        category: String,
+        notes: String? = null
+    ): RecordExpenseOutcome
+
+    suspend fun deleteExpense(expenseId: Long)
 }
 
 /**
- * Local-first maintenance repository enforcing source rules and strict separation
- * between replacement schedule resets and inspection logs.
+ * Local-first maintenance repository enforcing source rules, strict separation
+ * between replacement schedule resets and inspection logs, and atomic IDR expenses.
  */
 class LocalMaintenanceRepository(
     private val motorcycleDao: MotorcycleDao,
     private val maintenanceDao: MaintenanceDao,
-    private val transactionRunner: TransactionRunner
+    private val transactionRunner: TransactionRunner,
+    private val odometerDao: OdometerDao? = null
 ) : MaintenanceRepository {
 
     override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> =
@@ -89,6 +124,15 @@ class LocalMaintenanceRepository(
 
     override fun observeRecords(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
         maintenanceDao.observeRecordsForMotorcycle(motorcycleId)
+
+    override fun observeExpenses(motorcycleId: Long): Flow<List<ExpenseEntity>> =
+        maintenanceDao.observeExpensesForMotorcycle(motorcycleId)
+
+    override fun observeAllExpenses(): Flow<List<ExpenseEntity>> =
+        maintenanceDao.observeAllExpenses()
+
+    override fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long> =
+        maintenanceDao.observeTotalExpensesIdr(motorcycleId)
 
     override fun observeEvaluatedSchedules(
         motorcycleId: Long,
@@ -127,13 +171,19 @@ class LocalMaintenanceRepository(
         }
     }
 
+    override suspend fun deleteRule(ruleId: Long) {
+        maintenanceDao.deleteRuleById(ruleId)
+    }
+
     override suspend fun recordReplacement(
         motorcycleId: Long,
         ruleId: Long?,
         componentName: String,
         odometerKm: Int,
         performedAtEpochMillis: Long,
-        notes: String?
+        notes: String?,
+        expenseAmountIdr: Long?,
+        expenseTitle: String?
     ): RecordMaintenanceOutcome = recordMaintenanceEvent(
         motorcycleId = motorcycleId,
         ruleId = ruleId,
@@ -142,7 +192,9 @@ class LocalMaintenanceRepository(
         odometerKm = odometerKm,
         performedAtEpochMillis = performedAtEpochMillis,
         inspectionOutcome = null,
-        notes = notes
+        notes = notes,
+        expenseAmountIdr = expenseAmountIdr,
+        expenseTitle = expenseTitle
     )
 
     override suspend fun recordInspection(
@@ -152,7 +204,9 @@ class LocalMaintenanceRepository(
         odometerKm: Int,
         performedAtEpochMillis: Long,
         outcome: InspectionOutcome,
-        notes: String?
+        notes: String?,
+        expenseAmountIdr: Long?,
+        expenseTitle: String?
     ): RecordMaintenanceOutcome = recordMaintenanceEvent(
         motorcycleId = motorcycleId,
         ruleId = ruleId,
@@ -161,8 +215,51 @@ class LocalMaintenanceRepository(
         odometerKm = odometerKm,
         performedAtEpochMillis = performedAtEpochMillis,
         inspectionOutcome = outcome,
-        notes = notes
+        notes = notes,
+        expenseAmountIdr = expenseAmountIdr,
+        expenseTitle = expenseTitle
     )
+
+    override suspend fun recordStandaloneExpense(
+        motorcycleId: Long,
+        title: String,
+        amountIdr: Long,
+        incurredAtEpochMillis: Long,
+        category: String,
+        notes: String?
+    ): RecordExpenseOutcome {
+        val trimmedTitle = title.trim()
+        if (trimmedTitle.isEmpty()) {
+            return RecordExpenseOutcome.Rejected(MaintenanceRejectionReason.BLANK_EXPENSE_TITLE)
+        }
+        if (amountIdr <= 0L) {
+            return RecordExpenseOutcome.Rejected(MaintenanceRejectionReason.INVALID_EXPENSE_AMOUNT)
+        }
+
+        return transactionRunner.runInTransaction {
+            if (motorcycleDao.getById(motorcycleId) == null) {
+                return@runInTransaction RecordExpenseOutcome.Rejected(
+                    MaintenanceRejectionReason.MOTORCYCLE_NOT_FOUND
+                )
+            }
+            val expenseId = maintenanceDao.insertExpense(
+                ExpenseEntity(
+                    motorcycleId = motorcycleId,
+                    maintenanceRecordId = null,
+                    title = trimmedTitle,
+                    amountIdr = amountIdr,
+                    incurredAtEpochMillis = incurredAtEpochMillis,
+                    category = category.trim().ifEmpty { DEFAULT_OTHER_CATEGORY },
+                    notes = notes?.trim()?.ifEmpty { null }
+                )
+            )
+            RecordExpenseOutcome.Recorded(expenseId)
+        }
+    }
+
+    override suspend fun deleteExpense(expenseId: Long) {
+        maintenanceDao.deleteExpenseById(expenseId)
+    }
 
     private suspend fun recordMaintenanceEvent(
         motorcycleId: Long,
@@ -172,7 +269,9 @@ class LocalMaintenanceRepository(
         odometerKm: Int,
         performedAtEpochMillis: Long,
         inspectionOutcome: InspectionOutcome?,
-        notes: String?
+        notes: String?,
+        expenseAmountIdr: Long?,
+        expenseTitle: String?
     ): RecordMaintenanceOutcome {
         val trimmedComponent = componentName.trim()
         if (trimmedComponent.isEmpty()) {
@@ -181,13 +280,15 @@ class LocalMaintenanceRepository(
         if (odometerKm < 0) {
             return RecordMaintenanceOutcome.Rejected(MaintenanceRejectionReason.NEGATIVE_ODOMETER)
         }
+        if (expenseAmountIdr != null && expenseAmountIdr < 0L) {
+            return RecordMaintenanceOutcome.Rejected(MaintenanceRejectionReason.INVALID_EXPENSE_AMOUNT)
+        }
 
         return transactionRunner.runInTransaction {
-            if (motorcycleDao.getById(motorcycleId) == null) {
-                return@runInTransaction RecordMaintenanceOutcome.Rejected(
+            val bike = motorcycleDao.getById(motorcycleId)
+                ?: return@runInTransaction RecordMaintenanceOutcome.Rejected(
                     MaintenanceRejectionReason.MOTORCYCLE_NOT_FOUND
                 )
-            }
 
             val linkedRule = if (ruleId != null) {
                 val found = maintenanceDao.getRuleById(ruleId)
@@ -214,11 +315,29 @@ class LocalMaintenanceRepository(
                 )
             )
 
-            // Only a replacement event resets the matching replacement rule baseline.
-            // Inspections (even REPLACE_REQUIRED) never reset replacement schedules.
+            // Advance odometer monotonically if this maintenance event was recorded at a newer reading.
+            if (odometerDao != null && odometerKm > bike.currentOdometerKm) {
+                odometerDao.insert(
+                    OdometerEntryEntity(
+                        motorcycleId = motorcycleId,
+                        readingKm = odometerKm,
+                        recordedAtEpochMillis = performedAtEpochMillis,
+                        isCorrection = false
+                    )
+                )
+                motorcycleDao.updateCurrentOdometer(
+                    id = motorcycleId,
+                    newOdometerKm = odometerKm,
+                    updatedAtEpochMillis = performedAtEpochMillis
+                )
+            }
+
+            // Only a replacement event resets the matching replacement rule baseline
+            // (and an older historical entry does not overwrite a newer baseline).
             if (activityType == ActivityType.REPLACEMENT &&
                 linkedRule != null &&
-                linkedRule.activityType == ActivityType.REPLACEMENT
+                linkedRule.activityType == ActivityType.REPLACEMENT &&
+                (linkedRule.baselineDateEpochMillis == null || performedAtEpochMillis >= linkedRule.baselineDateEpochMillis)
             ) {
                 maintenanceDao.updateRuleBaseline(
                     ruleId = linkedRule.id,
@@ -227,7 +346,32 @@ class LocalMaintenanceRepository(
                 )
             }
 
-            RecordMaintenanceOutcome.Recorded(recordId)
+            val expenseId = if (expenseAmountIdr != null && expenseAmountIdr > 0L) {
+                val resolvedCategory = if (activityType == ActivityType.REPLACEMENT) {
+                    "Replacement"
+                } else {
+                    "Inspection"
+                }
+                maintenanceDao.insertExpense(
+                    ExpenseEntity(
+                        motorcycleId = motorcycleId,
+                        maintenanceRecordId = recordId,
+                        title = expenseTitle?.trim()?.ifEmpty { null } ?: trimmedComponent,
+                        amountIdr = expenseAmountIdr,
+                        incurredAtEpochMillis = performedAtEpochMillis,
+                        category = resolvedCategory,
+                        notes = notes?.trim()?.ifEmpty { null }
+                    )
+                )
+            } else {
+                null
+            }
+
+            RecordMaintenanceOutcome.Recorded(recordId = recordId, expenseId = expenseId)
         }
+    }
+
+    private companion object {
+        const val DEFAULT_OTHER_CATEGORY = "Other"
     }
 }

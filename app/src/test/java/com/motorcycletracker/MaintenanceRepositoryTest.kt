@@ -13,6 +13,7 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
 import com.motorcycletracker.data.repository.MaintenanceRejectionReason
+import com.motorcycletracker.data.repository.RecordExpenseOutcome
 import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.TransactionRunner
 import com.motorcycletracker.domain.schedule.RuleValidationError
@@ -214,6 +215,56 @@ class MaintenanceRepositoryTest {
             outcome
         )
     }
+
+    @Test
+    fun recordMaintenanceAndStandaloneExpense_trackIdrTotalsAndDeletion() = runTest {
+        val (repo, bikeId) = createFixture()
+
+        val inspOutcome = repo.recordInspection(
+            motorcycleId = bikeId,
+            componentName = "Brake Pad",
+            odometerKm = 40_000,
+            performedAtEpochMillis = 20_000L,
+            outcome = InspectionOutcome.NEEDS_ATTENTION,
+            expenseAmountIdr = 25_000L
+        )
+        assertTrue(inspOutcome is RecordMaintenanceOutcome.Recorded)
+        assertTrue((inspOutcome as RecordMaintenanceOutcome.Recorded).expenseId != null)
+
+        val repOutcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            componentName = "Engine Oil",
+            odometerKm = 40_100,
+            performedAtEpochMillis = 30_000L,
+            expenseAmountIdr = 85_000L
+        )
+        assertTrue(repOutcome is RecordMaintenanceOutcome.Recorded)
+
+        val standaloneOutcome = repo.recordStandaloneExpense(
+            motorcycleId = bikeId,
+            title = "Chain Lube",
+            amountIdr = 40_000L,
+            incurredAtEpochMillis = 40_000L,
+            category = "Consumables"
+        )
+        assertTrue(standaloneOutcome is RecordExpenseOutcome.Recorded)
+        assertEquals(150_000L, repo.observeTotalExpensesIdr(bikeId).first())
+
+        val badExpense = repo.recordStandaloneExpense(
+            motorcycleId = bikeId,
+            title = " ",
+            amountIdr = 0L,
+            incurredAtEpochMillis = 50_000L,
+            category = "Other"
+        )
+        assertEquals(
+            RecordExpenseOutcome.Rejected(MaintenanceRejectionReason.BLANK_EXPENSE_TITLE),
+            badExpense
+        )
+
+        repo.deleteExpense((standaloneOutcome as RecordExpenseOutcome.Recorded).expenseId)
+        assertEquals(110_000L, repo.observeTotalExpensesIdr(bikeId).first())
+    }
 }
 
 private class InMemoryMotorcycleDao : MotorcycleDao {
@@ -315,9 +366,18 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
     override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
         expenses.value.filter { it.motorcycleId == motorcycleId }
 
+    override fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenses
+
+    override fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long> =
+        expenses.map { list -> list.filter { it.motorcycleId == motorcycleId }.sumOf { it.amountIdr } }
+
     override suspend fun insertExpense(expense: ExpenseEntity): Long {
         val id = nextExpenseId++
         expenses.value = expenses.value + expense.copy(id = id)
         return id
+    }
+
+    override suspend fun deleteExpenseById(expenseId: Long) {
+        expenses.value = expenses.value.filterNot { it.id == expenseId }
     }
 }

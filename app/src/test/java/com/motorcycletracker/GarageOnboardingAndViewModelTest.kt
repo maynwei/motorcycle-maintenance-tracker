@@ -291,10 +291,16 @@ private class TestGarageStore {
             expenses.map { l -> l.filter { it.motorcycleId == motorcycleId } }
         override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
             expenses.value.filter { it.motorcycleId == motorcycleId }
+        override fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenses
+        override fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long> =
+            expenses.map { list -> list.filter { it.motorcycleId == motorcycleId }.sumOf { it.amountIdr } }
         override suspend fun insertExpense(expense: ExpenseEntity): Long {
             val id = nextExpenseId++
             expenses.value = expenses.value + expense.copy(id = id)
             return id
+        }
+        override suspend fun deleteExpenseById(expenseId: Long) {
+            expenses.value = expenses.value.filterNot { it.id == expenseId }
         }
     }
 }

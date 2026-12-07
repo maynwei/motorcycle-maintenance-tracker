@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -19,13 +18,15 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,13 +36,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
+import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.domain.schedule.DueTrigger
@@ -104,63 +107,110 @@ fun MotorcycleDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                MotorcycleProfileCard(bike = bike)
+                MotorcycleProfileCard(
+                    bike = bike,
+                    totalExpensesIdr = uiState.totalExpensesIdr
+                )
             }
 
             item {
-                OdometerCard(
+                OdometerAndActionCard(
                     currentKm = bike.currentOdometerKm,
                     onNormalUpdate = viewModel::openNormalUpdateDialog,
-                    onCorrection = { viewModel.openCorrectionDialog() }
+                    onCorrection = { viewModel.openCorrectionDialog() },
+                    onLogReplacement = { viewModel.openReplacementDialog() },
+                    onLogInspection = { viewModel.openInspectionDialog() },
+                    onAddExpense = viewModel::openAddExpenseDialog,
+                    onAddRule = viewModel::openAddRuleDialog
                 )
             }
 
             item {
-                Text(
-                    text = stringResource(R.string.section_schedules),
-                    style = MaterialTheme.typography.titleMedium
+                DetailTabRow(
+                    selectedTab = uiState.selectedTab,
+                    onSelectTab = viewModel::selectTab
                 )
             }
 
-            if (uiState.schedules.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.empty_schedules),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            when (uiState.selectedTab) {
+                DetailTab.SCHEDULES -> {
+                    if (uiState.schedules.isEmpty()) {
+                        item {
+                            EmptySectionHint(stringResource(R.string.empty_schedules))
+                        }
+                    } else {
+                        items(
+                            items = uiState.schedules,
+                            key = { "rule_${it.rule.id}" }
+                        ) { item ->
+                            ScheduleRuleCard(
+                                item = item,
+                                onLogRule = { rule ->
+                                    if (rule.activityType == ActivityType.REPLACEMENT) {
+                                        viewModel.openReplacementDialog(rule)
+                                    } else {
+                                        viewModel.openInspectionDialog(rule)
+                                    }
+                                }
+                            )
+                        }
+                    }
                 }
-            } else {
-                items(
-                    items = uiState.schedules,
-                    key = { "rule_${it.rule.id}" }
-                ) { item ->
-                    ScheduleRuleCard(item = item)
-                }
-            }
 
-            item {
-                Text(
-                    text = stringResource(R.string.section_odometer_history),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            if (uiState.odometerHistory.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.empty_odometer_history),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                DetailTab.HISTORY -> {
+                    if (uiState.records.isEmpty()) {
+                        item {
+                            EmptySectionHint(stringResource(R.string.empty_history))
+                        }
+                    } else {
+                        items(
+                            items = uiState.records,
+                            key = { "rec_${it.record.id}" }
+                        ) { item ->
+                            MaintenanceHistoryCard(
+                                item = item,
+                                onLogReplacementFromInspection = {
+                                    viewModel.openReplacementFromInspection(item.record)
+                                }
+                            )
+                        }
+                    }
                 }
-            } else {
-                items(
-                    items = uiState.odometerHistory,
-                    key = { "odo_${it.id}" }
-                ) { entry ->
-                    OdometerHistoryCard(entry = entry)
+
+                DetailTab.EXPENSES -> {
+                    item {
+                        ExpenseSummaryCard(totalExpensesIdr = uiState.totalExpensesIdr)
+                    }
+                    if (uiState.expenses.isEmpty()) {
+                        item {
+                            EmptySectionHint(stringResource(R.string.empty_expenses))
+                        }
+                    } else {
+                        items(
+                            items = uiState.expenses,
+                            key = { "exp_${it.id}" }
+                        ) { expense ->
+                            ExpenseCard(
+                                expense = expense,
+                                onDelete = { viewModel.deleteExpense(expense.id) }
+                            )
+                        }
+                    }
+                }
+
+                DetailTab.ODOMETER -> {
+                    if (uiState.odometerHistory.isEmpty()) {
+                        item {
+                            EmptySectionHint(stringResource(R.string.empty_odometer_history))
+                        }
+                    } else {
+                        items(
+                            items = uiState.odometerHistory,
+                            key = { "odo_${it.id}" }
+                        ) { entry ->
+                            OdometerHistoryCard(entry = entry)
+                        }
+                    }
                 }
             }
         }
@@ -175,6 +225,46 @@ fun MotorcycleDetailScreen(
             onSwitchToCorrection = viewModel::switchDecreaseToCorrection,
             onDismiss = viewModel::dismissOdometerDialog,
             onConfirm = viewModel::submitOdometerDialog
+        )
+    }
+
+    if (uiState.maintenanceDialog.isOpen) {
+        LogMaintenanceDialog(
+            state = uiState.maintenanceDialog,
+            onComponentChange = viewModel::onMaintenanceComponentChange,
+            onOdometerChange = viewModel::onMaintenanceOdometerChange,
+            onOutcomeChange = viewModel::onInspectionOutcomeChange,
+            onExpenseChange = viewModel::onMaintenanceExpenseChange,
+            onNotesChange = viewModel::onMaintenanceNotesChange,
+            onDismiss = viewModel::dismissMaintenanceDialog,
+            onConfirm = viewModel::submitMaintenanceDialog
+        )
+    }
+
+    if (uiState.expenseDialog.isOpen) {
+        AddExpenseDialog(
+            state = uiState.expenseDialog,
+            onTitleChange = viewModel::onExpenseTitleChange,
+            onAmountChange = viewModel::onExpenseAmountChange,
+            onCategoryChange = viewModel::onExpenseCategoryChange,
+            onNotesChange = viewModel::onExpenseNotesChange,
+            onDismiss = viewModel::dismissExpenseDialog,
+            onConfirm = viewModel::submitExpenseDialog
+        )
+    }
+
+    if (uiState.ruleDialog.isOpen) {
+        AddRuleDialog(
+            state = uiState.ruleDialog,
+            onComponentChange = viewModel::onRuleComponentChange,
+            onActivityTypeChange = viewModel::onRuleActivityTypeChange,
+            onIntervalTypeChange = viewModel::onRuleIntervalTypeChange,
+            onIntervalKmChange = viewModel::onRuleIntervalKmChange,
+            onIntervalDaysChange = viewModel::onRuleIntervalDaysChange,
+            onSourceChange = viewModel::onRuleSourceChange,
+            onSourceReferenceChange = viewModel::onRuleSourceReferenceChange,
+            onDismiss = viewModel::dismissRuleDialog,
+            onConfirm = viewModel::submitRuleDialog
         )
     }
 
@@ -199,7 +289,10 @@ fun MotorcycleDetailScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MotorcycleProfileCard(bike: MotorcycleEntity) {
+private fun MotorcycleProfileCard(
+    bike: MotorcycleEntity,
+    totalExpensesIdr: Long
+) {
     val details = buildList {
         add(bike.brand)
         add(bike.model)
@@ -212,7 +305,22 @@ private fun MotorcycleProfileCard(bike: MotorcycleEntity) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(text = details, style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = details,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = formatIdr(totalExpensesIdr),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -251,16 +359,21 @@ private fun MotorcycleProfileCard(bike: MotorcycleEntity) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OdometerCard(
+private fun OdometerAndActionCard(
     currentKm: Int,
     onNormalUpdate: () -> Unit,
-    onCorrection: () -> Unit
+    onCorrection: () -> Unit,
+    onLogReplacement: () -> Unit,
+    onLogInspection: () -> Unit,
+    onAddExpense: () -> Unit,
+    onAddRule: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = stringResource(R.string.section_current_odometer),
@@ -293,13 +406,78 @@ private fun OdometerCard(
                     Text(stringResource(R.string.action_correct_odometer))
                 }
             }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onLogReplacement,
+                    modifier = Modifier.testTag("btn_log_replacement")
+                ) {
+                    Text(stringResource(R.string.action_log_replacement))
+                }
+                OutlinedButton(
+                    onClick = onLogInspection,
+                    modifier = Modifier.testTag("btn_log_inspection")
+                ) {
+                    Text(stringResource(R.string.action_log_inspection))
+                }
+                OutlinedButton(
+                    onClick = onAddExpense,
+                    modifier = Modifier.testTag("btn_add_expense")
+                ) {
+                    Text(stringResource(R.string.action_add_expense))
+                }
+                OutlinedButton(
+                    onClick = onAddRule,
+                    modifier = Modifier.testTag("btn_add_rule")
+                ) {
+                    Text(stringResource(R.string.action_add_rule))
+                }
+            }
         }
     }
 }
 
+@Composable
+private fun DetailTabRow(
+    selectedTab: DetailTab,
+    onSelectTab: (DetailTab) -> Unit
+) {
+    val tabs = listOf(
+        DetailTab.SCHEDULES to R.string.section_schedules,
+        DetailTab.HISTORY to R.string.section_history,
+        DetailTab.EXPENSES to R.string.section_expenses,
+        DetailTab.ODOMETER to R.string.section_odometer_history
+    )
+    PrimaryTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == selectedTab }) {
+        tabs.forEach { (tab, labelRes) ->
+            Tab(
+                selected = selectedTab == tab,
+                onClick = { onSelectTab(tab) },
+                modifier = Modifier.testTag("tab_${tab.name}"),
+                text = { Text(text = stringResource(labelRes)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptySectionHint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ScheduleRuleCard(item: EvaluatedScheduleItem) {
+private fun ScheduleRuleCard(
+    item: EvaluatedScheduleItem,
+    onLogRule: (MaintenanceRuleEntity) -> Unit
+) {
     val rule = item.rule
     val eval = item.evaluation
 
@@ -364,29 +542,47 @@ private fun ScheduleRuleCard(item: EvaluatedScheduleItem) {
                 }
             }
 
-            Text(
-                text = intervalText,
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = intervalText,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
 
-            if (eval.status == ScheduleStatus.UNKNOWN_BASELINE && eval.nextDueKm == null && eval.nextDueDate == null) {
-                Text(
-                    text = stringResource(R.string.rule_unknown_baseline_hint),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                eval.nextDueKm?.let { dueKm ->
-                    Text(
-                        text = stringResource(R.string.rule_next_due_km, dueKm),
-                        style = MaterialTheme.typography.labelMedium
-                    )
+                    if (eval.status == ScheduleStatus.UNKNOWN_BASELINE &&
+                        eval.nextDueKm == null &&
+                        eval.nextDueDate == null
+                    ) {
+                        Text(
+                            text = stringResource(R.string.rule_unknown_baseline_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        eval.nextDueKm?.let { dueKm ->
+                            Text(
+                                text = stringResource(R.string.rule_next_due_km, dueKm),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        eval.nextDueDate?.let { dueDate ->
+                            Text(
+                                text = stringResource(R.string.rule_next_due_date, dueDate.toString()),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
                 }
-                eval.nextDueDate?.let { dueDate ->
-                    Text(
-                        text = stringResource(R.string.rule_next_due_date, dueDate.toString()),
-                        style = MaterialTheme.typography.labelMedium
-                    )
+
+                TextButton(
+                    onClick = { onLogRule(rule) },
+                    modifier = Modifier.testTag("btn_log_rule_${rule.id}")
+                ) {
+                    Text(stringResource(R.string.action_log_now))
                 }
             }
 
@@ -396,6 +592,174 @@ private fun ScheduleRuleCard(item: EvaluatedScheduleItem) {
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MaintenanceHistoryCard(
+    item: MaintenanceRecordWithExpense,
+    onLogReplacementFromInspection: () -> Unit
+) {
+    val record = item.record
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = record.componentName,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = stringResource(R.string.label_odometer_km, record.odometerKm),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StatusBadge(
+                    text = stringResource(
+                        if (record.activityType == ActivityType.REPLACEMENT) {
+                            R.string.activity_replacement
+                        } else {
+                            R.string.activity_inspection
+                        }
+                    ),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                record.inspectionOutcome?.let { outcome ->
+                    InspectionOutcomeBadge(outcome = outcome)
+                }
+                item.linkedExpenseIdr?.let { amount ->
+                    StatusBadge(
+                        text = formatIdr(amount),
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+            }
+
+            Text(
+                text = formatEpochDateTime(record.performedAtEpochMillis),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            record.notes?.let { notes ->
+                Text(text = notes, style = MaterialTheme.typography.bodyMedium)
+            }
+
+            if (record.activityType == ActivityType.INSPECTION &&
+                record.inspectionOutcome == InspectionOutcome.REPLACE_REQUIRED
+            ) {
+                TextButton(
+                    onClick = onLogReplacementFromInspection,
+                    modifier = Modifier.testTag("btn_replace_from_inspection_${record.id}")
+                ) {
+                    Text(stringResource(R.string.action_log_replacement_separately))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpenseSummaryCard(totalExpensesIdr: Long) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.label_total_spent),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            Text(
+                text = formatIdr(totalExpensesIdr),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.testTag("text_total_expenses_idr")
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpenseCard(
+    expense: ExpenseEntity,
+    onDelete: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(text = expense.title, style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatusBadge(
+                        text = expense.category,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (expense.maintenanceRecordId != null) {
+                        StatusBadge(
+                            text = stringResource(R.string.label_expense_linked_maintenance),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Text(
+                    text = formatEpochDateTime(expense.incurredAtEpochMillis),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                expense.notes?.let { notes ->
+                    Text(text = notes, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = formatIdr(expense.amountIdr),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.action_delete)
+                    )
+                }
             }
         }
     }
@@ -446,100 +810,4 @@ private fun OdometerHistoryCard(entry: OdometerEntryEntity) {
             }
         }
     }
-}
-
-@Composable
-private fun OdometerUpdateDialog(
-    state: OdometerDialogState,
-    currentOdometerKm: Int,
-    onKmChange: (String) -> Unit,
-    onReasonChange: (String) -> Unit,
-    onSwitchToCorrection: () -> Unit,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    val isCorrection = state.mode == OdometerDialogMode.CORRECTION
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (isCorrection) R.string.dialog_correct_odometer_title else R.string.dialog_update_odometer_title
-                )
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = state.kmInput,
-                    onValueChange = onKmChange,
-                    label = { Text(stringResource(R.string.field_new_odometer)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    isError = state.error == OdometerDialogError.INVALID_NUMBER ||
-                        state.error == OdometerDialogError.DECREASE_BLOCKED,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("input_dialog_odometer")
-                )
-
-                if (isCorrection) {
-                    OutlinedTextField(
-                        value = state.reasonInput,
-                        onValueChange = onReasonChange,
-                        label = { Text(stringResource(R.string.field_correction_reason)) },
-                        isError = state.error == OdometerDialogError.REASON_REQUIRED,
-                        minLines = 2,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("input_dialog_reason")
-                    )
-                }
-
-                when (state.error) {
-                    OdometerDialogError.INVALID_NUMBER -> Text(
-                        text = stringResource(R.string.error_invalid_odometer),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    OdometerDialogError.DECREASE_BLOCKED -> {
-                        Text(
-                            text = stringResource(R.string.error_odometer_decrease, currentOdometerKm),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        TextButton(
-                            onClick = onSwitchToCorrection,
-                            modifier = Modifier.testTag("btn_switch_to_correction")
-                        ) {
-                            Text(stringResource(R.string.action_switch_to_correction))
-                        }
-                    }
-
-                    OdometerDialogError.REASON_REQUIRED -> Text(
-                        text = stringResource(R.string.error_correction_reason_required),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    null -> Unit
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                modifier = Modifier.testTag("btn_confirm_odometer")
-            ) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    )
 }

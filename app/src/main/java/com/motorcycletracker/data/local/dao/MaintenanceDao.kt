@@ -67,6 +67,15 @@ interface MaintenanceDao {
     )
     suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity>
 
+    @Query("SELECT * FROM expenses ORDER BY incurredAtEpochMillis DESC, id DESC")
+    fun observeAllExpenses(): Flow<List<ExpenseEntity>>
+
+    @Query("SELECT COALESCE(SUM(amountIdr), 0) FROM expenses WHERE motorcycleId = :motorcycleId")
+    fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long>
+
     @Insert
     suspend fun insertExpense(expense: ExpenseEntity): Long
+
+    @Query("DELETE FROM expenses WHERE id = :expenseId")
+    suspend fun deleteExpenseById(expenseId: Long)
 }
