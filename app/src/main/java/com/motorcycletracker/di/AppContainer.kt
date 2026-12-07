@@ -4,6 +4,8 @@ import android.content.Context
 import com.motorcycletracker.data.local.AppDatabase
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.LocalGarageRepository
+import com.motorcycletracker.data.repository.LocalMaintenanceRepository
+import com.motorcycletracker.data.repository.MaintenanceRepository
 import com.motorcycletracker.data.repository.RoomTransactionRunner
 
 /**
@@ -14,11 +16,23 @@ class AppContainer(context: Context) {
         AppDatabase.create(context)
     }
 
+    private val transactionRunner: RoomTransactionRunner by lazy {
+        RoomTransactionRunner(database)
+    }
+
     val garageRepository: GarageRepository by lazy {
         LocalGarageRepository(
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
-            transactionRunner = RoomTransactionRunner(database)
+            transactionRunner = transactionRunner
+        )
+    }
+
+    val maintenanceRepository: MaintenanceRepository by lazy {
+        LocalMaintenanceRepository(
+            motorcycleDao = database.motorcycleDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = transactionRunner
         )
     }
 }
