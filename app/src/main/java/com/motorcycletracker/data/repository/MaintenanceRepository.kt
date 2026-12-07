@@ -40,6 +40,7 @@ data class EvaluatedScheduleItem(
 )
 
 interface MaintenanceRepository {
+    fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>>
     fun observeRules(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>>
     fun observeRecords(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>>
     fun observeEvaluatedSchedules(
@@ -79,6 +80,9 @@ class LocalMaintenanceRepository(
     private val maintenanceDao: MaintenanceDao,
     private val transactionRunner: TransactionRunner
 ) : MaintenanceRepository {
+
+    override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> =
+        maintenanceDao.observeAllActiveRules()
 
     override fun observeRules(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>> =
         maintenanceDao.observeRulesForMotorcycle(motorcycleId)

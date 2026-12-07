@@ -1,19 +1,20 @@
 package com.motorcycletracker
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.motorcycletracker.ui.AppShellScreen
+import androidx.appcompat.app.AppCompatActivity
+import com.motorcycletracker.ui.navigation.AppNavGraph
 import com.motorcycletracker.ui.theme.MotorcycleMaintenanceTrackerTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val container = (application as MotorcycleTrackerApp).container
         setContent {
             MotorcycleMaintenanceTrackerTheme {
-                AppShellScreen()
+                AppNavGraph(container = container)
             }
         }
     }

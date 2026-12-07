@@ -1,8 +1,92 @@
 <resources>
     <string name="app_name">Motorcycle Maintenance Tracker</string>
     <string name="mvp_subtitle">Catatan perawatan motor pribadi (local-first)</string>
-    <string name="mvp_badge">MVP Milestone 1 • Siap</string>
     <string name="empty_garage_title">Belum ada motor yang ditambahkan</string>
-    <string name="empty_garage_description">Kerangka aplikasi Android sudah berjalan. Milestone berikutnya akan menambahkan pelacakan beberapa motor, riwayat audit odometer, jadwal perawatan (Manufacturer, Generic, Custom), biaya IDR, serta backup JSON dan ekspor CSV.</string>
-    <string name="mvp_scope_note">Catatan: Varian motor yang belum dikonfirmasi dan jadwal tanpa sumber resmi tidak akan dilabeli sebagai rekomendasi produsen.</string>
+    <string name="empty_garage_description">Tambahkan motor pertama Anda dengan template generik atau jadwal custom untuk mulai melacak odometer dan interval perawatan.</string>
+    <string name="mvp_scope_note">Catatan: Varian motor yang belum dikonfirmasi dan jadwal tanpa sumber resmi tidak pernah dilabeli sebagai rekomendasi produsen.</string>
+
+    <string name="action_add_motorcycle">Tambah Motor</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_edit">Ubah</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_update_odometer">Update Odometer</string>
+    <string name="action_correct_odometer">Koreksi Odometer</string>
+    <string name="action_switch_to_correction">Pindah ke Koreksi Beraudit</string>
+
+    <string name="language_english_short">EN</string>
+    <string name="language_indonesian_short">ID</string>
+    <string name="language_toggle_cd">Ganti bahasa aplikasi</string>
+
+    <string name="badge_variant_unconfirmed">Varian belum dikonfirmasi</string>
+    <string name="badge_variant_confirmed">Varian terkonfirmasi</string>
+    <string name="badge_unknown_history">Riwayat servis tidak diketahui</string>
+    <string name="label_odometer_km">%1$,d km</string>
+    <string name="label_no_rules">Belum ada aturan perawatan</string>
+    <string name="summary_overdue">%1$d terlambat</string>
+    <string name="summary_due_soon">%1$d segera jatuh tempo</string>
+    <string name="summary_unknown_baseline">%1$d baseline belum ada</string>
+    <string name="summary_ok">%1$d aman</string>
+
+    <string name="title_add_motorcycle">Tambah Motor</string>
+    <string name="title_edit_motorcycle">Ubah Data Motor</string>
+    <string name="field_bike_name">Nama motor (mis. Vixion Harian)</string>
+    <string name="field_brand">Merek (mis. Yamaha, Honda)</string>
+    <string name="field_model">Model (mis. Vixion, Genio)</string>
+    <string name="field_year">Tahun (opsional, mis. 2011)</string>
+    <string name="field_variant">Varian (opsional)</string>
+    <string name="field_initial_odometer">Odometer awal (km)</string>
+    <string name="field_notes">Catatan (opsional)</string>
+    <string name="toggle_variant_confirmed">Tahun dan varian sudah dikonfirmasi resmi</string>
+    <string name="toggle_unknown_history">Riwayat servis sebelumnya tidak diketahui</string>
+    <string name="label_template_preset">Template jadwal awal</string>
+    <string name="preset_vixion_generic">Yamaha Vixion (Preset Generik)</string>
+    <string name="preset_generic_commuter">Template Generik Motor Harian</string>
+    <string name="preset_custom_empty">Kosong (atur jadwal custom nanti)</string>
+    <string name="preset_disclaimer">Preset memakai baseline Generik (bukan buku panduan resmi pabrikan). Riwayat servis tidak diketahui membiarkan baseline tetap kosong.</string>
+
+    <string name="error_required_field">Wajib diisi</string>
+    <string name="error_invalid_year">Masukkan tahun 4 digit yang valid</string>
+    <string name="error_invalid_odometer">Masukkan angka kilometer bulat (>= 0)</string>
+
+    <string name="title_motorcycle_detail">Detail Motor</string>
+    <string name="section_current_odometer">Odometer Saat Ini</string>
+    <string name="section_schedules">Jadwal Perawatan</string>
+    <string name="section_odometer_history">Riwayat Audit Odometer</string>
+    <string name="empty_schedules">Belum ada aturan jadwal.</string>
+    <string name="empty_odometer_history">Belum ada catatan odometer.</string>
+
+    <string name="activity_replacement">Penggantian</string>
+    <string name="activity_inspection">Inspeksi</string>
+    <string name="source_manufacturer">Manufacturer</string>
+    <string name="source_generic">Generic</string>
+    <string name="source_custom">Custom</string>
+    <string name="status_overdue">Terlambat</string>
+    <string name="status_due_soon">Segera Jatuh Tempo</string>
+    <string name="status_ok">Aman</string>
+    <string name="status_unknown_baseline">Baseline Belum Ada</string>
+
+    <string name="due_trigger_distance">Pemicu: Jarak</string>
+    <string name="due_trigger_time">Pemicu: Waktu</string>
+    <string name="due_trigger_both">Pemicu: Jarak &amp; Waktu</string>
+    <string name="rule_interval_km">Setiap %1$,d km</string>
+    <string name="rule_interval_days">Setiap %1$d hari</string>
+    <string name="rule_interval_hybrid">Setiap %1$,d km atau %2$d hari</string>
+    <string name="rule_next_due_km">Jatuh tempo: %1$,d km</string>
+    <string name="rule_next_due_date">Jatuh tempo: %1$s</string>
+    <string name="rule_unknown_baseline_hint">Baseline belum diisi — riwayat servis tidak diketahui</string>
+
+    <string name="dialog_update_odometer_title">Update Odometer</string>
+    <string name="dialog_correct_odometer_title">Koreksi Odometer Beraudit</string>
+    <string name="field_new_odometer">Angka odometer (km)</string>
+    <string name="field_correction_reason">Alasan koreksi (wajib)</string>
+    <string name="error_odometer_decrease">Penurunan angka odometer ditolak secara default (saat ini: %1$,d km). Gunakan Koreksi Beraudit jika perlu memperbaiki salah input sebelumnya.</string>
+    <string name="error_correction_reason_required">Harap isi alasan koreksi odometer.</string>
+    <string name="audit_correction_badge">Koreksi Beraudit</string>
+    <string name="audit_previous_to_new">%1$,d km → %2$,d km</string>
+    <string name="audit_reason_prefix">Alasan: %1$s</string>
+
+    <string name="dialog_delete_title">Hapus motor?</string>
+    <string name="dialog_delete_message">Tindakan ini menghapus %1$s beserta riwayat odometer dan aturan perawatannya di perangkat ini.</string>
 </resources>

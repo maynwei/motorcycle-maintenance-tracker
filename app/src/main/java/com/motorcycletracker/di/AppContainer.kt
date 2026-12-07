@@ -24,7 +24,8 @@ class AppContainer(context: Context) {
         LocalGarageRepository(
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
-            transactionRunner = transactionRunner
+            transactionRunner = transactionRunner,
+            maintenanceDao = database.maintenanceDao()
         )
     }
 

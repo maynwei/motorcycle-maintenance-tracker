@@ -1,0 +1,75 @@
+package com.motorcycletracker.ui.garage
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.motorcycletracker.R
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.domain.schedule.ScheduleStatus
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
+
+fun formatEpochDateTime(epochMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String =
+    Instant.ofEpochMilli(epochMillis).atZone(zoneId).format(TIMESTAMP_FORMATTER)
+
+@Composable
+fun StatusBadge(
+    text: String,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        color = containerColor
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun ScheduleSourceBadge(source: ScheduleSource) {
+    val label = when (source) {
+        ScheduleSource.MANUFACTURER -> stringResource(R.string.source_manufacturer)
+        ScheduleSource.GENERIC -> stringResource(R.string.source_generic)
+        ScheduleSource.CUSTOM -> stringResource(R.string.source_custom)
+    }
+    val (bg, fg) = when (source) {
+        ScheduleSource.MANUFACTURER -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        ScheduleSource.GENERIC -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        ScheduleSource.CUSTOM -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+    }
+    StatusBadge(text = label, containerColor = bg, contentColor = fg)
+}
+
+@Composable
+fun ScheduleStatusBadge(status: ScheduleStatus) {
+    val label = when (status) {
+        ScheduleStatus.OVERDUE -> stringResource(R.string.status_overdue)
+        ScheduleStatus.DUE_SOON -> stringResource(R.string.status_due_soon)
+        ScheduleStatus.OK -> stringResource(R.string.status_ok)
+        ScheduleStatus.UNKNOWN_BASELINE -> stringResource(R.string.status_unknown_baseline)
+    }
+    val (bg, fg) = when (status) {
+        ScheduleStatus.OVERDUE -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        ScheduleStatus.DUE_SOON -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        ScheduleStatus.OK -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        ScheduleStatus.UNKNOWN_BASELINE -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    StatusBadge(text = label, containerColor = bg, contentColor = fg)
+}
