@@ -10,16 +10,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
+import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.domain.schedule.ScheduleStatus
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
+private val INDONESIAN_LOCALE = Locale.forLanguageTag("id-ID")
 
 fun formatEpochDateTime(epochMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String =
     Instant.ofEpochMilli(epochMillis).atZone(zoneId).format(TIMESTAMP_FORMATTER)
+
+fun formatIdr(amountIdr: Long): String {
+    val formatted = NumberFormat.getNumberInstance(INDONESIAN_LOCALE).format(amountIdr)
+    return "Rp $formatted"
+}
 
 @Composable
 fun StatusBadge(
@@ -70,6 +79,21 @@ fun ScheduleStatusBadge(status: ScheduleStatus) {
         ScheduleStatus.DUE_SOON -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
         ScheduleStatus.OK -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
         ScheduleStatus.UNKNOWN_BASELINE -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    StatusBadge(text = label, containerColor = bg, contentColor = fg)
+}
+
+@Composable
+fun InspectionOutcomeBadge(outcome: InspectionOutcome) {
+    val label = when (outcome) {
+        InspectionOutcome.GOOD -> stringResource(R.string.outcome_good)
+        InspectionOutcome.NEEDS_ATTENTION -> stringResource(R.string.outcome_needs_attention)
+        InspectionOutcome.REPLACE_REQUIRED -> stringResource(R.string.outcome_replace_required)
+    }
+    val (bg, fg) = when (outcome) {
+        InspectionOutcome.GOOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        InspectionOutcome.NEEDS_ATTENTION -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        InspectionOutcome.REPLACE_REQUIRED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }

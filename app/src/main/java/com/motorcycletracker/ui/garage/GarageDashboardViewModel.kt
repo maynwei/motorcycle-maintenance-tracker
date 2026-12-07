@@ -18,7 +18,8 @@ data class MotorcycleDashboardItem(
     val dueSoonCount: Int,
     val unknownBaselineCount: Int,
     val okCount: Int,
-    val totalRules: Int
+    val totalRules: Int,
+    val totalExpensesIdr: Long
 )
 
 data class GarageDashboardUiState(
@@ -34,10 +35,12 @@ class GarageDashboardViewModel(
 
     val uiState: StateFlow<GarageDashboardUiState> = combine(
         garageRepository.observeMotorcycles(),
-        maintenanceRepository.observeAllActiveRules()
-    ) { bikes, activeRules ->
+        maintenanceRepository.observeAllActiveRules(),
+        maintenanceRepository.observeAllExpenses()
+    ) { bikes, activeRules, allExpenses ->
         val now = clockMillis()
         val rulesByBike = activeRules.groupBy { it.motorcycleId }
+        val expensesByBike = allExpenses.groupBy { it.motorcycleId }
         val items = bikes.map { bike ->
             val bikeRules = rulesByBike[bike.id].orEmpty()
             val statuses = bikeRules.map { rule ->
@@ -47,13 +50,15 @@ class GarageDashboardViewModel(
                     currentEpochMillis = now
                 ).status
             }
+            val totalSpent = expensesByBike[bike.id].orEmpty().sumOf { it.amountIdr }
             MotorcycleDashboardItem(
                 motorcycle = bike,
                 overdueCount = statuses.count { it == ScheduleStatus.OVERDUE },
                 dueSoonCount = statuses.count { it == ScheduleStatus.DUE_SOON },
                 unknownBaselineCount = statuses.count { it == ScheduleStatus.UNKNOWN_BASELINE },
                 okCount = statuses.count { it == ScheduleStatus.OK },
-                totalRules = bikeRules.size
+                totalRules = bikeRules.size,
+                totalExpensesIdr = totalSpent
             )
         }
         GarageDashboardUiState(isLoading = false, items = items)

@@ -33,7 +33,8 @@ class AppContainer(context: Context) {
         LocalMaintenanceRepository(
             motorcycleDao = database.motorcycleDao(),
             maintenanceDao = database.maintenanceDao(),
-            transactionRunner = transactionRunner
+            transactionRunner = transactionRunner,
+            odometerDao = database.odometerDao()
         )
     }
 }

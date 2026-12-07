@@ -52,9 +52,13 @@
 
     <string name="title_motorcycle_detail">Motorcycle Detail</string>
     <string name="section_current_odometer">Current Odometer</string>
-    <string name="section_schedules">Maintenance Schedules</string>
-    <string name="section_odometer_history">Odometer Audit History</string>
+    <string name="section_schedules">Schedules</string>
+    <string name="section_history">History</string>
+    <string name="section_expenses">Expenses</string>
+    <string name="section_odometer_history">Odometer</string>
     <string name="empty_schedules">No schedule rules assigned yet.</string>
+    <string name="empty_history">No maintenance records logged yet.</string>
+    <string name="empty_expenses">No expenses logged yet.</string>
     <string name="empty_odometer_history">No odometer readings recorded yet.</string>
 
     <string name="activity_replacement">Replacement</string>
@@ -66,6 +70,10 @@
     <string name="status_due_soon">Due Soon</string>
     <string name="status_ok">OK</string>
     <string name="status_unknown_baseline">Unknown Baseline</string>
+
+    <string name="outcome_good">Good</string>
+    <string name="outcome_needs_attention">Needs Attention</string>
+    <string name="outcome_replace_required">Replace Required</string>
 
     <string name="due_trigger_distance">Trigger: Distance</string>
     <string name="due_trigger_time">Trigger: Time</string>
@@ -89,4 +97,45 @@
 
     <string name="dialog_delete_title">Delete motorcycle?</string>
     <string name="dialog_delete_message">This removes %1$s along with its local odometer history and maintenance rules.</string>
+
+    <string name="action_log_replacement">Log Replacement</string>
+    <string name="action_log_inspection">Log Inspection</string>
+    <string name="action_add_expense">Add Expense</string>
+    <string name="action_add_rule">Add Rule</string>
+    <string name="action_log_now">Log</string>
+    <string name="action_log_replacement_separately">Log Replacement Separately</string>
+
+    <string name="label_total_spent">Total spent (IDR)</string>
+    <string name="label_expense_linked_maintenance">Linked to maintenance</string>
+    <string name="label_inspection_non_reset_note">Inspections do not reset replacement schedules. Replacement must be logged separately.</string>
+
+    <string name="dialog_log_replacement_title">Log Replacement</string>
+    <string name="dialog_log_inspection_title">Log Inspection</string>
+    <string name="field_component_name">Component name (e.g. Engine Oil)</string>
+    <string name="field_service_odometer">Service odometer (km)</string>
+    <string name="field_optional_expense_idr">Cost in IDR (optional)</string>
+    <string name="label_inspection_outcome">Inspection outcome</string>
+    <string name="error_invalid_expense">Enter a valid IDR amount</string>
+
+    <string name="dialog_add_expense_title">Add Expense (IDR)</string>
+    <string name="field_expense_title">Expense title (e.g. Chain Lube)</string>
+    <string name="field_expense_amount_idr">Amount (IDR)</string>
+    <string name="label_expense_category">Category</string>
+    <string name="category_parts">Parts</string>
+    <string name="category_service_fee">Service Fee</string>
+    <string name="category_consumables">Consumables</string>
+    <string name="category_other">Other</string>
+
+    <string name="dialog_add_rule_title">Add Schedule Rule</string>
+    <string name="label_activity_type">Activity type</string>
+    <string name="label_interval_type">Interval type</string>
+    <string name="interval_distance">Distance</string>
+    <string name="interval_time">Time</string>
+    <string name="interval_hybrid">Hybrid</string>
+    <string name="field_interval_km">Interval (km)</string>
+    <string name="field_interval_days">Interval (days)</string>
+    <string name="label_rule_source">Schedule source</string>
+    <string name="field_source_reference">Source reference</string>
+    <string name="error_invalid_interval">Enter a positive number (&gt; 0)</string>
+    <string name="error_manufacturer_reference_required">Manufacturer source requires an official source reference.</string>
 </resources>

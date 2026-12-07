@@ -10,16 +10,16 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (`milestone-4-verified`)
-- **Checkpoint Terverifikasi Terakhir:** `milestone-4-verified`
-- **Milestone Berikutnya:** **Milestone 5 — Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat & Expense Tracking (IDR)**
+- **Branch Stabil:** `main` (`milestone-5-verified`)
+- **Checkpoint Terverifikasi Terakhir:** `milestone-5-verified`
+- **Milestone Berikutnya:** **Milestone 6 — Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`)**
 - **Catatan Sesi Terakhir (2026-12-07):**
-  - **M0–M3 selesai (`milestone-1-verified` .. `milestone-3-verified`).**
-  - **M4 selesai (`milestone-4-verified`):**
-    - Ditambahkan `navigation-compose:2.10.2`, `lifecycle-*:2.11.1`, `appcompat:1.8.0`, `MotorcycleTrackerApp`, `AppLanguageManager` (EN default / ID via `AppCompatDelegate` + `locales_config.xml`).
-    - Ditambahkan `MaintenanceTemplateCatalog` (`VIXION_GENERIC_BASELINE` & `GENERIC_COMMUTER` seluruhnya berlabel `ScheduleSource.GENERIC` dan baseline `null`, `CUSTOM_EMPTY`), serta `LocalGarageRepository.addMotorcycleWithPreset`, `updateMotorcycleProfile`, `deleteMotorcycle`.
-    - Ditambahkan UI lengkap: `GarageDashboardScreen`, `AddEditMotorcycleScreen`, `MotorcycleDetailScreen` (daftar jadwal terhitung, tombol & dialog update/koreksi odometer, daftar audit riwayat odometer), `GarageUiComponents`, dan `AppNavGraph`.
-    - **Verifikasi penuh di Mac + Samsung Galaxy S23:** `testDebugUnitTest` (**26/26 lulus**), `assembleDebug` lulus, `connectedDebugAndroidTest` di `SM-S911B - 17` (**5/5 lulus** termasuk E2E `GarageFlowUiTest`), dan APK terpasang serta berjalan di Samsung S23.
+  - **M0–M4 selesai (`milestone-1-verified` .. `milestone-4-verified`).**
+  - **M5 selesai (`milestone-5-verified`):**
+    - `MaintenanceDao` & `LocalMaintenanceRepository`: `observeTotalExpensesIdr`, `observeAllExpenses`, `recordStandaloneExpense`, `deleteExpense`, `deleteRule`, pencatatan biaya IDR opsional tertaut transaksi di `recordReplacement` / `recordInspection`, sinkronisasi naik odometer bila servis lebih tinggi, serta guard baseline agar riwayat lama tidak menimpa baseline lebih baru.
+    - `MotorcycleDetailScreen` (4 tab: **Schedules**, **History**, **Expenses**, **Odometer**) + `MotorcycleDetailDialogs`: dialog terpisah untuk **Log Replacement** vs **Log Inspection** (`Good`, `Needs Attention`, `Replace Required` tanpa mereset jadwal penggantian + tombol *Log Replacement Separately*), **Add Expense (IDR)**, dan **Add Schedule Rule** (menegakkan `ScheduleSourcePolicy`).
+    - `GarageDashboardScreen`: ringkasan total biaya IDR per motor.
+    - **Verifikasi penuh di Mac + Samsung Galaxy S23:** `testDebugUnitTest` (**29/29 lulus**), `assembleDebug` lulus, `connectedDebugAndroidTest` di `SM-S911B - 17` (**6/6 lulus** termasuk `MaintenanceAndExpensesUiTest`), dan APK terpasang serta berjalan di Samsung S23.
   - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio**, sehingga setelah commit & tag lokal user menekan **`Cmd + Shift + K`** (centang *Push tags*) dari Android Studio.
 
 ---
@@ -32,9 +32,9 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M1** | Kerangka Gradle/Kotlin/Compose, Tema M3, EN/ID Strings, Smoke Tests | **DONE** | `milestone-1-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (S23) |
 | **M2** | Skema Database Lokal (Room + KSP), Model Domain & Audit Odometer | **DONE** | `milestone-2-verified` (`main`) | `testDebugUnitTest` (7/7), `assembleDebug`, `connectedDebugAndroidTest` (3/3 di S23) |
 | **M3** | Mesin Jadwal (M3A) + `MaintenanceRepository` Replacement vs Inspection (M3B) | **DONE** | `milestone-3-verified` (`main`) | `testDebugUnitTest` (21/21), `assembleDebug`, `connectedDebugAndroidTest` (4/4 di S23) |
-| **M4** | Manajemen Motor, Preset Vixion (`GENERIC`) + Template Generik, Input/Koreksi Odometer UI, Switcher EN/ID | **DONE** | `milestone-4-verified` (`main`) | `testDebugUnitTest` (**26/26**), `assembleDebug`, `connectedDebugAndroidTest` (**5/5** di S23) |
-| **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat & Expense Tracking (IDR) | **NEXT** | Target: `milestone/05-maintenance-expenses` → `milestone-5-verified` | Unit test + Compose UI test di S23 |
-| **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) | **TODO** | Target: `milestone/06-notifications` | Unit test worker + uji notifikasi di S23/emulator |
+| **M4** | Manajemen Motor, Preset Vixion (`GENERIC`) + Template Generik, Input/Koreksi Odometer UI, Switcher EN/ID | **DONE** | `milestone-4-verified` (`main`) | `testDebugUnitTest` (26/26), `assembleDebug`, `connectedDebugAndroidTest` (5/5 di S23) |
+| **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat, Custom Rule & Expense Tracking (IDR) | **DONE** | `milestone-5-verified` (`main`) | `testDebugUnitTest` (**29/29**), `assembleDebug`, `connectedDebugAndroidTest` (**6/6** di S23) |
+| **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) | **NEXT** | Target: `milestone/06-notifications` → `milestone-6-verified` | Unit test worker/evaluator + uji notifikasi di S23/emulator |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **TODO** | Target: `milestone/07-backup-csv` | Unit test serialisasi/validasi + UI/E2E test |
 
 ---
@@ -63,36 +63,39 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 
 ---
 
-## Blueprint Detail Milestone 5 (Penggantian, Inspeksi, Riwayat & Expense Tracking IDR)
+## Blueprint Detail Milestone 6 (Notifikasi Jarak & Waktu)
 
 ### 0. Langkah Git Awal
 ```bash
 git checkout main
-git checkout -b milestone/05-maintenance-expenses
+git checkout -b milestone/06-notifications
 ```
 *(Sebutkan daftar file yang akan dibuat/diubah ke user sebelum mengedit kode.)*
 
-### 1. Fitur & Aturan Wajib Milestone 5
-1. **Aturan Perawatan Custom (`AddMaintenanceRuleDialog/Screen`):**
-   - Tambah aturan baru per motor (`componentName`, `activityType` Replacement/Inspection, `intervalType` Distance/Time/Hybrid, `intervalKm`, `intervalDays`, `source` default `CUSTOM`, serta opsi `MANUFACTURER` hanya jika user mengisi `sourceReference` resmi).
-2. **Pencatatan Penggantian (`LogReplacementScreen/Dialog`) — TERPISAH dari Inspeksi:**
-   - Pilih komponen/rule replacement (atau ketik custom), odometer `km`, tanggal, catatan, serta **opsi langsung mencatat biaya IDR** (`ExpenseEntity` yang tertaut ke `maintenanceRecordId`).
-   - Wajib memanggil `MaintenanceRepository.recordReplacement(...)` sehingga hanya rule replacement terkait yang baseline-nya di-reset (dan juga sinkronkan/catat odometer bila lebih tinggi lewat `GarageRepository` atau biarkan validasi jelas).
-3. **Pencatatan Inspeksi (`LogInspectionScreen/Dialog`) — TERPISAH dari Penggantian:**
-   - Pilih komponen/rule, odometer `km`, tanggal, outcome **`Good` / `Needs Attention` / `Replace Required`**, catatan, serta opsi biaya pemeriksaan (`IDR`).
-   - Wajib memanggil `MaintenanceRepository.recordInspection(...)`: **dilarang** mereset baseline jadwal replacement dan **dilarang** otomatis membuat record replacement walaupun `Replace Required`.
-4. **Pengeluaran Mandiri & Ringkasan Biaya (`Expenses`):**
-   - Tambah `ExpenseRepository` / perluas `MaintenanceRepository` & `MaintenanceDao` untuk menambah/mengobservasi pengeluaran IDR (`amountIdr`), melihat total biaya per motor, serta filter/daftar riwayat perawatan + pengeluaran di `MotorcycleDetailScreen` (atau tab/sub-layar terstruktur).
-5. **Pengujian M5:**
-   - Unit test untuk pencatatan expense tertaut vs mandiri, total IDR, dan integrasi UI ViewModel replacement vs inspection.
-   - Compose UI test di Samsung S23 memverifikasi: catat inspeksi `Replace Required` tidak mereset jadwal replacement, lalu catat penggantian terpisah mereset jadwal + menyimpan biaya IDR di riwayat.
+### 1. Fitur & Aturan Wajib Milestone 6
+1. **Dependencies (`libs.versions.toml` & `app/build.gradle.kts`):**
+   - Tambah `androidx.work:work-runtime-ktx` dan `androidx.work:work-testing` (untuk unit/instrumentation test worker).
+   - Izin `POST_NOTIFICATIONS` di `AndroidManifest.xml` (Android 13+/API 33+) + permintaan izin runtime yang ramah di UI (tidak memaksa crash jika ditolak).
+2. **Evaluator & Formatter Notifikasi (Pure Kotlin + Unit Test):**
+   - `MaintenanceNotificationEvaluator`: membaca semua motor, aturan aktif (`ScheduleCalculator`), serta mendeteksi:
+     - Perawatan yang **`OVERDUE`** atau **`DUE_SOON`** (membedakan pemicu jarak/waktu/`both`).
+     - Pengingat berkala **update odometer** (jika pembacaan odometer terakhir sudah melewati interval hari yang dikonfigurasi, misalnya 14/30 hari — `HANDOVER.md`: *"Pembaruan odometer bisa kapan saja dan boleh memakai pengingat berkala"*).
+3. **`WorkManager` + `NotificationManager`:**
+   - `NotificationChannel` terpisah untuk pengingat perawatan dan pengingat update odometer.
+   - `MaintenanceReminderWorker` (`CoroutineWorker`) berjalan berkala lewat `PeriodicWorkRequestBuilder` (default 1 hari sekali) + tombol uji/pengaturan notifikasi di UI (enable/disable pengingat perawatan, enable/disable pengingat odometer berkala, dan tombol *Check reminders now* untuk verifikasi langsung!).
+   - **Kejujuran teknis (wajib di UI & dokumentasi):** tampilkan catatan jelas bahwa **Android dapat menunda pekerjaan `WorkManager`** demi penghematan baterai (`Doze`/`App Standby`), sehingga notifikasi tidak dijamin tepat pada satu menit tertentu.
+4. **Pengujian M6:**
+   - Unit test `MaintenanceNotificationEvaluatorTest` (deteksi due/overdue per motor + odometer reminder stale threshold).
+   - Instrumentation test `MaintenanceReminderWorkerTest` dengan `WorkManagerTestInitHelper` / `TestListenableWorkerBuilder`.
 
 ---
 
-## Ringkasan Blueprint Milestone 6–7 (Tetap Lingkup MVP)
+## Ringkasan Blueprint Milestone 7 (Tetap Lingkup MVP)
 
-- **M6 — Notifikasi (`WorkManager` + `NotificationManager`):** Pengecekan berkala jarak, waktu, dan pengingat update odometer (dengan penjelasan jujur bahwa Android dapat menunda eksekusi `WorkManager`).
-- **M7 — Backup JSON Penuh, Restore Tervalidasi & Ekspor CSV:** `kotlinx.serialization` JSON full backup lewat Storage Access Framework; restore memvalidasi skema/versi, meminta konfirmasi, menawarkan backup data aktif sebelum menimpa, dan tanpa auto-merge; ekspor laporan CSV.
+- **M7 — Backup JSON Penuh, Restore Tervalidasi & Ekspor CSV:**
+  - `kotlinx.serialization` JSON full backup lewat Storage Access Framework (`CreateDocument` / `OpenDocument`).
+  - Restore wajib: memvalidasi skema/versi JSON, meminta konfirmasi eksplisit, menawarkan backup data aktif saat ini sebelum menimpa, dan **tidak** menggabungkan data secara otomatis (*no auto-merge*).
+  - Ekspor laporan CSV (riwayat perawatan & pengeluaran IDR) lewat Storage Access Framework.
 
 ---
 
@@ -105,7 +108,7 @@ git checkout -b milestone/05-maintenance-expenses
 
 ---
 
-## Template Prompt untuk AI / Sesi Berikutnya (Mulai Milestone 5)
+## Template Prompt untuk AI / Sesi Berikutnya (Mulai Milestone 6)
 
 Salin dan kirim prompt ini saat melanjutkan di sesi atau akun/AI baru:
 
@@ -115,9 +118,9 @@ Anda adalah mitra Product Analyst, Technical Architect, dan Android Development 
 Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 6`, `git tag -l`).
 Lanjutkan dalam Bahasa Indonesia. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat di HANDOVER.md.
 
-Mulai Milestone 5 sesuai Blueprint di PROGRESS.md:
-1. Buat branch kerja baru `milestone/05-maintenance-expenses` dari `main`.
+Mulai Milestone 6 sesuai Blueprint di PROGRESS.md:
+1. Buat branch kerja baru `milestone/06-notifications` dari `main`.
 2. Sebutkan daftar file yang akan dibuat atau diubah terlebih dahulu sebelum mulai mengedit kode.
-3. Jaga aturan bisnis: inspeksi (termasuk Replace Required) tidak boleh mereset jadwal penggantian dan tidak boleh otomatis membuat record penggantian; seluruh biaya dicatat dalam IDR; jadwal tanpa sumber resmi tidak boleh berlabel Manufacturer.
-4. Tetap di lingkup MVP saja dan verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main`, update PROGRESS.md untuk M6, dan membuat tag `milestone-5-verified`.
+3. Jaga aturan bisnis: Android dapat menunda WorkManager sehingga notifikasi tidak boleh dijanjikan tepat pada menit tertentu; dukung pengingat perawatan (jarak/waktu) serta pengingat berkala update odometer.
+4. Tetap di lingkup MVP saja dan verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main`, update PROGRESS.md untuk M7, dan membuat tag `milestone-6-verified`.
 ```

@@ -279,6 +279,13 @@ private fun MotorcycleDashboardCard(
                         )
                     }
                 }
+                if (item.totalExpensesIdr > 0L) {
+                    StatusBadge(
+                        text = formatIdr(item.totalExpensesIdr),
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
             }
         }
     }
