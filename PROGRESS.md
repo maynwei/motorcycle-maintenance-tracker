@@ -10,14 +10,15 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (kondisi bersih, seluruh build & test Milestone 1 lulus)
-- **Checkpoint Terverifikasi Terakhir:** `milestone-1-verified`
-- **Milestone Berikutnya:** **Milestone 2 — Skema Database Lokal (Room + KSP) & Audit Odometer** *(belum dimulai coding agar tidak terpotong di tengah sesi)*
+- **Branch Stabil:** `main` (seluruh build & test Milestone 2 lulus)
+- **Checkpoint Terverifikasi Terakhir:** `milestone-2-verified`
+- **Milestone Berikutnya:** **Milestone 3 — Mesin Perhitungan Jadwal (Jarak, Waktu, Hybrid) & Aturan Bisnis**
 - **Catatan Sesi Terakhir (2026-12-07):**
-  - **M0 selesai:** Android Studio `2026.2`, JBR OpenJDK `25.0.4.1`, SDK `android-37.0`, AVD `Medium_Phone_API_37.0`, dan perangkat fisik **Samsung Galaxy S23 (`SM_S911B`, Android 17 / API 37, `RRCW304F2YW`)** terverifikasi via `adb`.
-  - **M1 selesai:** Kerangka proyek Gradle `9.6.0` / AGP `9.5.2` / Kotlin `2.4.0` / Compose BOM `2026.02.01` selesai, lulus `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di Samsung S23.
-  - **Git & GitHub siap:** Repo lokal terhubung ke `origin`, `gradle/gradle-daemon-jvm.properties` dari Android Studio dirapikan, dan blueprint lengkap M2 disiapkan di dokumen ini untuk sesi/AI berikutnya.
-  - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio** (bukan `osxkeychain` terminal), sehingga tiap selesai milestone, AI membuat commit & tag lokal lalu user menekan **`Cmd + Shift + K`** (centang *Push tags*) dari Android Studio.
+  - **M0 selesai:** Android Studio `2026.2`, JBR OpenJDK `25.0.4.1`, SDK `android-37.0`, AVD `Medium_Phone_API_37.0`, dan **Samsung Galaxy S23 (`SM_S911B`, Android 17 / API 37, `RRCW304F2YW`)** terverifikasi.
+  - **M1 selesai (`milestone-1-verified`):** Kerangka proyek Gradle `9.6.0` / AGP `9.5.2` / Kotlin `2.4.0` / Compose BOM `2026.02.01` lulus unit test, build debug, dan instrumentation test di S23.
+  - **M2 selesai (`milestone-2-verified`):** Room `2.8.5` + KSP `2.3.15` aktif (schema `app/schemas/.../1.json`), 4 enum domain (`ScheduleSource`, `ActivityType`, `InspectionOutcome`, `IntervalType`), 5 entity (`MotorcycleEntity`, `OdometerEntryEntity`, `MaintenanceRuleEntity`, `MaintenanceRecordEntity`, `ExpenseEntity`), 3 DAO, `AppDatabase`, `OdometerAuditPolicy`, `LocalGarageRepository`, serta `AppContainer` terimplementasi.
+  - **Verifikasi M2:** `testDebugUnitTest` (7/7 lulus: `BootstrapUnitTest` 1 + `OdometerAuditPolicyTest` 6), `assembleDebug` lulus, dan `connectedDebugAndroidTest` di Samsung S23 (3/3 lulus: `AppDatabaseTest` 2 + `AppLaunchTest` 1).
+  - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio**, sehingga tiap selesai milestone user menekan **`Cmd + Shift + K`** (centang *Push tags*) di Android Studio.
 
 ---
 
@@ -27,8 +28,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 |---|---|---|---|---|
 | **M0** | Environment Setup (Android Studio, SDK, ADB, S23 & AVD) | **DONE** | — | `adb devices -l`, SDK `android-37.0` |
 | **M1** | Kerangka Gradle/Kotlin/Compose, Tema M3, EN/ID Strings, Smoke Tests | **DONE** | `milestone-1-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (S23) |
-| **M2** | Skema Database Lokal (Room + KSP), Model Domain & Audit Odometer | **NEXT** | Target: `milestone/02-room-odometer` → `milestone-2-verified` | Unit test repository/odometer + Room instrumentation test |
-| **M3** | Mesin Perhitungan Jadwal (Jarak, Waktu, Hybrid) & Aturan Bisnis | **TODO** | Target: `milestone/03-schedule-engine` | Unit test baseline, unknown history, inspeksi vs penggantian |
+| **M2** | Skema Database Lokal (Room + KSP), Model Domain & Audit Odometer | **DONE** | `milestone-2-verified` (`main`) | `testDebugUnitTest` (7/7), `assembleDebug`, `connectedDebugAndroidTest` (3/3 di S23) |
+| **M3** | Mesin Perhitungan Jadwal (Jarak, Waktu, Hybrid) & Aturan Bisnis | **NEXT** | Target: `milestone/03-schedule-engine` → `milestone-3-verified` | Unit test baseline, unknown history, inspeksi vs penggantian, source guard |
 | **M4** | Manajemen Motor, Preset Vixion (berlabel sumber) + Template Generik, Input/Koreksi Odometer UI | **TODO** | Target: `milestone/04-garage-odometer-ui` | Unit test + UI test Compose |
 | **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat & Expense Tracking (IDR) | **TODO** | Target: `milestone/05-maintenance-expenses` | Unit test + UI test Compose |
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) | **TODO** | Target: `milestone/06-notifications` | Unit test worker + uji notifikasi di S23/emulator |
@@ -43,11 +44,12 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Android SDK:** `/Users/yanwei/Library/Android/sdk`
 - **Target Fisik:** Samsung Galaxy S23 (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`)
 - **Stack Build Terkunci (`gradle/libs.versions.toml`):**
-  - Gradle Wrapper: `9.6.0` (plus `gradle/gradle-daemon-jvm.properties` `toolchainVersion=25`)
-  - Android Gradle Plugin (AGP): `9.5.2` (built-in Kotlin `2.4.0`)
-  - Compose BOM: `2026.02.01`
-  - `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`
-  - AndroidX Test: `androidx.test.ext:junit:1.3.0`, `androidx.test.espresso:espresso-core:3.7.0` *(catatan: Espresso `3.6.1` gagal refleksi `InputManager.getInstance` di Android 17 S23, jadi tetap pakai `3.7.0`+)*
+  - Gradle Wrapper: `9.6.0` (`gradle/gradle-daemon-jvm.properties` `toolchainVersion=25`)
+  - Android Gradle Plugin (AGP): `9.5.2` (built-in Kotlin `2.4.0`), KSP `2.3.15`
+  - Room: `2.8.5` (`room-runtime`, `room-ktx`, `room-compiler`, `room-testing`)
+  - Compose BOM: `2026.02.01`, `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`
+  - Coroutines Test: `1.9.0` *(harus sama dengan `kotlinx-coroutines-core:1.9.0` pada runtime classpath agar `androidTest` tidak `NoSuchMethodError`)*
+  - AndroidX Test: `androidx.test.ext:junit:1.3.0`, `androidx.test.espresso:espresso-core:3.7.0` *(wajib `3.7.0`+ untuk Android 17)*
 - **Perintah Verifikasi Wajib (Terminal Mac):**
   ```bash
   /Users/yanwei/Library/Android/sdk/platform-tools/adb devices -l
@@ -58,96 +60,41 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 
 ---
 
-## Blueprint Detail Milestone 2 (Siap Eksekusi Sesi Berikutnya)
+## Blueprint Detail Milestone 3 (Siap Eksekusi Sesi Berikutnya)
 
 ### 0. Langkah Git Awal
-1. Pastikan `git status` bersih di `main`, lalu buat branch kerja:
-   ```bash
-   git checkout main
-   git checkout -b milestone/02-room-odometer
-   ```
-2. **Sebelum membuat/mengubah file**, tampilkan daftar file di bawah ke user sesuai aturan `HANDOVER.md`.
+```bash
+git checkout main
+git checkout -b milestone/03-schedule-engine
+```
+*(Sebutkan daftar file yang akan dibuat/diubah ke user sebelum mengedit kode.)*
 
-### 1. Daftar File yang Akan Diubah / Dibuat
-- **Ubah build config:**
-  - `gradle/libs.versions.toml` — tambah versi & library:
-    - `room = "2.8.5"` (`androidx.room:room-runtime`, `androidx.room:room-ktx`, `androidx.room:room-compiler`, `androidx.room:room-testing`) *(sudah dicek tersedia di Google Maven per 2026-12-07)*.
-    - `ksp = "2.3.15"` (`com.google.devtools.ksp`) *(verifikasi kompatibilitas saat sync dengan AGP `9.5.2` + built-in Kotlin `2.4.0`; bila ada constraint versi KSP lebih baru, cek `repo1.maven.org`)*.
-    - `coroutinesTest` / `kotlinx-coroutines-android` bila diperlukan untuk unit test Room/Repository.
-  - `build.gradle.kts` & `app/build.gradle.kts` — aktifkan plugin `ksp`, tambah dependensi Room (`implementation`, `ksp`, `testImplementation`/`androidTestImplementation`), serta aktifkan `ksp { arg("room.schemaLocation", "$projectDir/schemas") }` atau opsi ekspor skema Room (`exportSchema = false` untuk prototipe awal M2 atau `schemas/` jika diekspor).
-- **Buat layer domain & database (`app/src/main/java/com/motorcycletracker/data/`):**
-  - `model/MaintenanceEnums.kt`:
-    - `ScheduleSource`: `MANUFACTURER`, `GENERIC`, `CUSTOM`
-    - `ActivityType`: `REPLACEMENT`, `INSPECTION`
-    - `InspectionOutcome`: `GOOD`, `NEEDS_ATTENTION`, `REPLACE_REQUIRED`
-    - `IntervalType`: `DISTANCE`, `TIME`, `HYBRID`
-  - `local/Converters.kt`: Room `@TypeConverter` untuk keempat enum di atas.
-  - `local/entity/MotorcycleEntity.kt` (`tableName = "motorcycles"`):
-    - `id: Long` (PK autoGenerate), `name: String`, `brand: String`, `model: String`, `year: Int?`, `variant: String?`
-    - `isVariantConfirmed: Boolean` *(untuk Honda Genio perkiraan 2022 & Yamaha Vixion 2011 default `false` bila belum dikonfirmasi)*
-    - `currentOdometerKm: Int`
-    - `hasUnknownServiceHistory: Boolean` *(menandai dengan jelas bila riwayat servis tidak diketahui)*
-    - `notes: String?`, `createdAtEpochMillis: Long`, `updatedAtEpochMillis: Long`
-  - `local/entity/OdometerEntryEntity.kt` (`tableName = "odometer_entries"`, FK ke `motorcycles` onDelete CASCADE):
-    - `id: Long` (PK), `motorcycleId: Long`, `readingKm: Int`, `recordedAtEpochMillis: Long`
-    - `isCorrection: Boolean`
-    - `previousReadingKm: Int?` *(terisi saat koreksi untuk audit history)*
-    - `correctionReason: String?` *(wajib non-blank saat `isCorrection = true`)*
-  - `local/entity/MaintenanceRuleEntity.kt` (`tableName = "maintenance_rules"`, FK ke `motorcycles` onDelete CASCADE):
-    - `id: Long` (PK), `motorcycleId: Long`, `componentName: String`
-    - `activityType: ActivityType`, `intervalType: IntervalType`
-    - `intervalKm: Int?`, `intervalDays: Int?`
-    - `source: ScheduleSource`, `sourceReference: String?` *(tidak boleh memakai `MANUFACTURER` tanpa sumber resmi)*
-    - `baselineOdometerKm: Int?`, `baselineDateEpochMillis: Long?` *(`null` jika belum pernah diservis / riwayat tidak diketahui)*
-    - `isActive: Boolean`
-  - `local/entity/MaintenanceRecordEntity.kt` (`tableName = "maintenance_records"`, FK ke `motorcycles` CASCADE, `ruleId` SET_NULL):
-    - `id: Long` (PK), `motorcycleId: Long`, `ruleId: Long?`, `componentName: String`
-    - `activityType: ActivityType`, `performedAtEpochMillis: Long`, `odometerKm: Int`
-    - `inspectionOutcome: InspectionOutcome?` *(aturan bisnis: inspeksi termasuk `REPLACE_REQUIRED` tidak boleh mereset jadwal penggantian)*
-    - `notes: String?`
-  - `local/entity/ExpenseEntity.kt` (`tableName = "expenses"`, FK ke `motorcycles` CASCADE, `maintenanceRecordId` SET_NULL):
-    - `id: Long` (PK), `motorcycleId: Long`, `maintenanceRecordId: Long?`
-    - `title: String`, `amountIdr: Long`, `incurredAtEpochMillis: Long`, `category: String`, `notes: String?`
-  - `local/dao/MotorcycleDao.kt`, `local/dao/OdometerDao.kt`, `local/dao/MaintenanceDao.kt`
-  - `local/AppDatabase.kt` (`version = 1`, menyertakan 5 entity + `Converters`)
-  - `repository/GarageRepository.kt` (interface + implementasi lokal + wrapper DI sederhana `AppContainer.kt` di `di/AppContainer.kt` jika langsung dibutuhkan).
-- **Aturan Bisnis Wajib di `GarageRepository` (Milestone 2):**
-  1. `recordOdometerReading(motorcycleId, newKm, recordedAt)`:
-     - Validasi `newKm >= 0`.
-     - Jika `newKm < motorcycle.currentOdometerKm`: **TOLAK** secara default (kembalikan error domain, tidak menyimpan entry dan tidak mengubah `currentOdometerKm`).
-     - Jika `newKm >= motorcycle.currentOdometerKm`: simpan `OdometerEntryEntity(isCorrection = false)` dan perbarui `currentOdometerKm` dalam satu transaksi (`withTransaction`).
-  2. `correctOdometerReading(motorcycleId, correctedKm, reason, recordedAt)`:
-     - Validasi `correctedKm >= 0` dan `reason.isNotBlank()`.
-     - Diizinkan menurunkan atau menaikkan odometer, simpan `OdometerEntryEntity(isCorrection = true, previousReadingKm = currentKm, readingKm = correctedKm, correctionReason = reason.trim())`, dan perbarui `currentOdometerKm` dalam satu transaksi.
-- **Pengujian Milestone 2 (`test/` & `androidTest/`):**
-  - `app/src/test/java/.../OdometerAuditPolicyTest.kt` (unit test JVM menggunakan fake DAO / policy validator):
-    - Odometer normal naik/sama diterima; odometer normal turun ditolak.
-    - Koreksi odometer turun diterima jika alasan terisi dan mencatat `previousReadingKm` sebagai jejak audit; koreksi tanpa alasan ditolak.
-  - `app/src/androidTest/java/.../AppDatabaseTest.kt` (Room `inMemoryDatabaseBuilder` di Samsung S23):
-    - Insert/query motor, cascade delete saat motor dihapus, konversi enum, transaksi `GarageRepository` untuk normal update vs koreksi audit.
-
-### 2. Kriteria Lulus Milestone 2
-- `testDebugUnitTest` lulus 100%.
-- `assembleDebug` lulus.
-- `connectedDebugAndroidTest` lulus di Samsung S23 (`AppLaunchTest` + `AppDatabaseTest`).
-- Update `PROGRESS.md` (status M2 → `DONE`, catat hasil test), commit, merge `--no-ff` ke `main`, buat tag `milestone-2-verified`, lalu minta user klik **`Cmd + Shift + K`** di Android Studio untuk push + push tags.
+### 1. Tujuan & Aturan Bisnis Wajib Milestone 3
+- **Perhitungan jadwal (`ScheduleCalculator` pure Kotlin):**
+  - `DISTANCE`: `nextDueKm = baselineOdometerKm + intervalKm`
+  - `TIME`: `nextDueDate = baselineDate + intervalDays` (perhitungan kalender UTC/local day yang deterministik)
+  - `HYBRID`: hitung keduanya; status jatuh tempo / paling mendesak ditentukan oleh kondisi jarak atau waktu yang tercapai lebih dulu.
+  - Status terhitung jelas, misalnya: `UNKNOWN_BASELINE`, `OK`, `DUE_SOON`, `OVERDUE`.
+- **Riwayat tidak diketahui (*Unknown Baseline*):**
+  - Jika `baselineOdometerKm` / `baselineDateEpochMillis` bernilai `null`, aturan **TIDAK boleh** dianggap baru diservis dan status harus ditandai jelas sebagai belum ada baseline / riwayat servis tidak diketahui.
+- **Pemisahan Penggantian vs Inspeksi (`MaintenanceRecordRepository` / domain service):**
+  - Mencatat `ActivityType.REPLACEMENT` untuk `ruleId` tertentu **hanya mereset baseline rule tersebut** ke odometer & tanggal record.
+  - Mencatat `ActivityType.INSPECTION` (`GOOD`, `NEEDS_ATTENTION`, atau `REPLACE_REQUIRED`) **TIDAK boleh** mereset jadwal penggantian.
+  - `InspectionOutcome.REPLACE_REQUIRED` **TIDAK boleh** otomatis membuat record `REPLACEMENT`; penggantian harus dicatat terpisah.
+- **Aturan Sumber Jadwal:**
+  - `ScheduleSource.MANUFACTURER` wajib disertai `sourceReference` non-blank (ditolak jika kosong).
+- **Target Pengujian M3:**
+  - Unit test komprehensif di `app/src/test/java/com/motorcycletracker/` untuk `ScheduleCalculator` (distance, time, hybrid mana duluan, unknown baseline) dan `MaintenanceActionService` / repository (replacement reset rule terkait, inspection termasuk `REPLACE_REQUIRED` tidak mereset rule replacement, guard `MANUFACTURER` tanpa referensi).
+  - Instrumentation test tambahan di `AppDatabaseTest` atau `MaintenanceRepositoryTest` untuk transaksi pencatatan replacement vs inspection di Room.
 
 ---
 
-## Ringkasan Blueprint Milestone 3–7 (Tetap Lingkup MVP)
+## Ringkasan Blueprint Milestone 4–7 (Tetap Lingkup MVP)
 
-- **M3 — Mesin Jadwal (Pure Kotlin + Unit Test):**
-  - Menghitung `nextDueKm = baselineOdometerKm + intervalKm`, `nextDueDate = baselineDate + intervalDays`, `HYBRID` jatuh tempo mana yang tercapai lebih dulu.
-  - Menangani baseline `null` (*Unknown Service History*) agar **tidak** dianggap baru diservis.
-  - Menegakkan pemisahan: `REPLACEMENT` hanya mereset rule penggantian komponen terkait; `INSPECTION` (`GOOD`, `NEEDS_ATTENTION`, `REPLACE_REQUIRED`) **tidak** mereset jadwal penggantian dan `REPLACE_REQUIRED` **tidak** otomatis membuat record penggantian.
-- **M4 — Manajemen Motor, Preset Vixion + Template Generik & Odometer UI:**
-  - Dashboard semua motor, tambah/edit motor (menampilkan status konfirmasi varian untuk Genio 2022 / Vixion 2011 dan status riwayat servis tidak diketahui), preset Vixion & template Generik dengan label sumber (`Generic`/`Custom`, tanpa label `Manufacturer` bila belum ada sumber resmi), serta layar input & koreksi odometer + riwayat audit.
-- **M5 — Pencatatan Penggantian, Inspeksi, Riwayat & Expense Tracking (IDR):**
-  - Form penggantian terpisah dari form inspeksi, riwayat per motor, pencatatan & total biaya IDR.
-- **M6 — Notifikasi (`WorkManager` + `NotificationManager`):**
-  - Pengecekan berkala jarak, waktu, dan pengingat update odometer (dengan dokumentasi/penjelasan jujur bahwa Android dapat menunda eksekusi `WorkManager`).
-- **M7 — Backup JSON Penuh, Restore Tervalidasi & Ekspor CSV:**
-  - `kotlinx.serialization` JSON full backup lewat Storage Access Framework; restore wajib memvalidasi struktur/versi backup, meminta konfirmasi, menawarkan backup data saat ini sebelum menimpa, dan **tidak** auto-merge; ekspor laporan CSV.
+- **M4 — Manajemen Motor, Preset Vixion + Template Generik & Odometer UI:** Dashboard semua motor, tambah/edit motor (menampilkan status konfirmasi varian untuk Genio 2022 / Vixion 2011 dan status riwayat servis tidak diketahui), preset Vixion & template Generik berlabel sumber (`Generic`/`Custom`, tanpa `Manufacturer` bila tanpa sumber resmi), serta layar input & koreksi odometer + riwayat audit.
+- **M5 — Pencatatan Penggantian, Inspeksi, Riwayat & Expense Tracking (IDR):** Form penggantian terpisah dari inspeksi, riwayat per motor, pencatatan & total biaya IDR.
+- **M6 — Notifikasi (`WorkManager` + `NotificationManager`):** Pengecekan berkala jarak, waktu, dan pengingat update odometer (dengan penjelasan jujur bahwa Android dapat menunda eksekusi `WorkManager`).
+- **M7 — Backup JSON Penuh, Restore Tervalidasi & Ekspor CSV:** `kotlinx.serialization` JSON full backup lewat Storage Access Framework; restore memvalidasi skema/versi, meminta konfirmasi, menawarkan backup data aktif sebelum menimpa, dan tanpa auto-merge; ekspor laporan CSV.
 
 ---
 
@@ -170,9 +117,9 @@ Anda adalah mitra Product Analyst, Technical Architect, dan Android Development 
 Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 5`, `git tag -l`).
 Lanjutkan dalam Bahasa Indonesia. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat di HANDOVER.md.
 
-Mulai dari Milestone 2 sesuai Blueprint di PROGRESS.md:
-- Kerjakan di branch kerja baru `milestone/02-room-odometer` dari `main`.
+Mulai dari Milestone 3 sesuai Blueprint di PROGRESS.md:
+- Kerjakan di branch kerja baru `milestone/03-schedule-engine` dari `main`.
 - Sebutkan file yang akan dibuat atau diubah sebelum mulai mengedit kode.
 - Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi (Genio 2022 dan varian Vixion masih belum dikonfirmasi).
-- Tetap di lingkup MVP saja dan verifikasi seluruh test (`testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` jika device tersambung) sebelum merge ke `main` dan membuat tag `milestone-2-verified`.
+- Tetap di lingkup MVP saja dan verifikasi seluruh test (`testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` jika device tersambung) sebelum merge ke `main` dan membuat tag `milestone-3-verified`.
 ```
