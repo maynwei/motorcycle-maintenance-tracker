@@ -1,0 +1,37 @@
+package com.motorcycletracker.data.model
+
+/**
+ * Origin of a maintenance schedule rule.
+ * MANUFACTURER must only be used when backed by an official source reference.
+ */
+enum class ScheduleSource {
+    MANUFACTURER,
+    GENERIC,
+    CUSTOM
+}
+
+/**
+ * Supported maintenance activity types in the MVP.
+ */
+enum class ActivityType {
+    REPLACEMENT,
+    INSPECTION
+}
+
+/**
+ * Inspection outcome options. Inspections do not reset replacement intervals.
+ */
+enum class InspectionOutcome {
+    GOOD,
+    NEEDS_ATTENTION,
+    REPLACE_REQUIRED
+}
+
+/**
+ * Rule scheduling basis: distance (km), calendar days, or whichever comes first.
+ */
+enum class IntervalType {
+    DISTANCE,
+    TIME,
+    HYBRID
+}
