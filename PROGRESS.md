@@ -10,8 +10,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (menunggu merge Milestone 8)
-- **Checkpoint Terverifikasi Terakhir:** `milestone-7-verified` (M8 telah lulus verifikasi, belum ditag)
+- **Branch Stabil:** `main` (`milestone-8-verified`)
+- **Checkpoint Terverifikasi Terakhir:** `milestone-8-verified`
 - **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → **M8 (Personalization & Catalog Pack: Pre-seeded Vixion `3C1`, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi)**
 - **Milestone Berikutnya:** Setelah M8 di-merge dan ditag, lanjutkan milestone berikutnya sesuai prioritas produk.
 - **Catatan Sesi Terakhir (2026-12-08):**
@@ -27,7 +27,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Ditambahkan profil awal Vixion 3C1, metadata STNK/pajak/ban, reset profil yang menjaga motor lain, katalog oli beserta aset, pilihan oli, status pengingat oli 3-tier, pengingat STNK, dan UI Profile mengikuti referensi.
     - Room schema v2 menyediakan migrasi aditif v1→v2; backup diekspor sebagai JSON v2 dan validator tetap menerima backup M7 JSON v1.
     - Verifikasi lengkap lulus pada Samsung Galaxy S23 (`SM-S911B - 17`): `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest`, termasuk migrasi database, initializer/reset, dan alur UI Profile.
-    - Belum ada merge atau tag `milestone-8-verified`; lakukan hanya sesudah commit dan verifikasi status Git bersih.
+    - Commit M8 `3e56e6d` telah di-merge `--no-ff` ke `main`, dan tag `milestone-8-verified` telah dibuat setelah seluruh verifikasi lulus.
 
 ---
 
@@ -43,7 +43,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat, Custom Rule & Expense Tracking (IDR) | **DONE** | `milestone-5-verified` (`main`) | `testDebugUnitTest` (29/29), `assembleDebug`, `connectedDebugAndroidTest` (6/6 di S23) |
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
-| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **VERIFIED (menunggu merge/tag)** | `milestone/08-personalization-catalog` → target `milestone-8-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
+| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
 
 ---
 
