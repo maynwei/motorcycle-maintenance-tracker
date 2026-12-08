@@ -24,6 +24,9 @@ interface MotorcycleDao {
     @Insert
     suspend fun insert(motorcycle: MotorcycleEntity): Long
 
+    @Insert
+    suspend fun insertAll(motorcycles: List<MotorcycleEntity>)
+
     @Update
     suspend fun update(motorcycle: MotorcycleEntity)
 
@@ -38,4 +41,7 @@ interface MotorcycleDao {
 
     @Query("DELETE FROM motorcycles WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM motorcycles")
+    suspend fun deleteAll()
 }

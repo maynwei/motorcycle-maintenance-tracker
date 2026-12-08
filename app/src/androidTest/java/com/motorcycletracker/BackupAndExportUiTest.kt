@@ -1,0 +1,218 @@
+package com.motorcycletracker
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.backup.LocalBackupRepository
+import com.motorcycletracker.data.local.AppDatabase
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.preferences.ReminderSettings
+import com.motorcycletracker.data.preferences.ReminderSettingsSource
+import com.motorcycletracker.data.repository.AddRuleOutcome
+import com.motorcycletracker.data.repository.LocalGarageRepository
+import com.motorcycletracker.data.repository.LocalMaintenanceRepository
+import com.motorcycletracker.data.repository.NewMotorcycleInput
+import com.motorcycletracker.data.repository.RoomTransactionRunner
+import com.motorcycletracker.ui.backup.BackupAndExportScreen
+import com.motorcycletracker.ui.backup.BackupAndExportViewModel
+import com.motorcycletracker.ui.theme.MotorcycleMaintenanceTrackerTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+class BackupAndExportUiTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private lateinit var database: AppDatabase
+    private lateinit var backupRepository: LocalBackupRepository
+    private lateinit var garageRepository: LocalGarageRepository
+    private lateinit var maintenanceRepository: LocalMaintenanceRepository
+
+    @Before
+    fun setUp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val txRunner = RoomTransactionRunner(database)
+        garageRepository = LocalGarageRepository(
+            motorcycleDao = database.motorcycleDao(),
+            odometerDao = database.odometerDao(),
+            transactionRunner = txRunner
+        )
+        maintenanceRepository = LocalMaintenanceRepository(
+            motorcycleDao = database.motorcycleDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = txRunner
+        )
+        val settingsState = MutableStateFlow(ReminderSettings())
+        val settingsSource = object : ReminderSettingsSource {
+            override val settingsFlow: StateFlow<ReminderSettings> = settingsState.asStateFlow()
+            override fun currentSettings(): ReminderSettings = settingsState.value
+            override fun setMaintenanceRemindersEnabled(enabled: Boolean) {
+                settingsState.value = settingsState.value.copy(maintenanceRemindersEnabled = enabled)
+            }
+            override fun setOdometerRemindersEnabled(enabled: Boolean) {
+                settingsState.value = settingsState.value.copy(odometerRemindersEnabled = enabled)
+            }
+            override fun setOdometerReminderIntervalDays(days: Int) {
+                settingsState.value = settingsState.value.copy(odometerReminderIntervalDays = days)
+            }
+        }
+        backupRepository = LocalBackupRepository(
+            motorcycleDao = database.motorcycleDao(),
+            odometerDao = database.odometerDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = txRunner,
+            reminderSettingsSource = settingsSource
+        )
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun restoreFlow_rejectsInvalidJson_showsPreviewAndBackupFirstThenReplacesAndExportsCsv() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val validSnapshotJson = runBlocking {
+            val bikeId = garageRepository.addMotorcycle(
+                NewMotorcycleInput(
+                    name = "Vixion Lama",
+                    brand = "Yamaha",
+                    model = "Vixion",
+                    year = 2010,
+                    initialOdometerKm = 41_000
+                )
+            )
+            val ruleOutcome = maintenanceRepository.addRule(
+                MaintenanceRuleEntity(
+                    motorcycleId = bikeId,
+                    componentName = "Engine Oil",
+                    activityType = ActivityType.REPLACEMENT,
+                    intervalType = IntervalType.HYBRID,
+                    intervalKm = 2_000,
+                    intervalDays = 60,
+                    source = ScheduleSource.GENERIC,
+                    baselineOdometerKm = 41_000,
+                    baselineDateEpochMillis = 10_000L
+                )
+            ) as AddRuleOutcome.Added
+            maintenanceRepository.recordReplacement(
+                motorcycleId = bikeId,
+                ruleId = ruleOutcome.ruleId,
+                componentName = "Engine Oil",
+                odometerKm = 41_200,
+                performedAtEpochMillis = 20_000L,
+                expenseTitle = "Castrol POWER1",
+                expenseAmountIdr = 95_000L
+            )
+            val json = backupRepository.exportBackupJson(nowEpochMillis = 1_704_067_200_000L)
+
+            // Add an extra bike that should be backed up when requested, then wiped on restore.
+            garageRepository.addMotorcycle(
+                NewMotorcycleInput(
+                    name = "Motor Sementara",
+                    brand = "Honda",
+                    model = "Genio",
+                    year = 2022,
+                    initialOdometerKm = 1_000
+                )
+            )
+            json
+        }
+
+        var nextJsonToPick = "{malformed json"
+        var capturedBackupBeforeRestore = ""
+        var capturedCsv = ""
+
+        val viewModel = BackupAndExportViewModel(backupRepository)
+        composeTestRule.setContent {
+            MotorcycleMaintenanceTrackerTheme {
+                BackupAndExportScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = {},
+                    onLaunchCreateJson = { _, onResult ->
+                        onResult { json -> capturedBackupBeforeRestore = json }
+                    },
+                    onLaunchOpenJson = { onResult ->
+                        onResult { nextJsonToPick }
+                    },
+                    onLaunchCreateCsv = { _, onResult ->
+                        onResult { csv -> capturedCsv = csv }
+                    }
+                )
+            }
+        }
+
+        // 1. Malformed JSON is rejected cleanly without opening the confirmation dialog.
+        composeTestRule.onNodeWithTag("btn_choose_restore_json").performScrollTo().performClick()
+        composeTestRule.waitUntil(5_000L) {
+            composeTestRule.onAllNodesWithTag("card_backup_status").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.error_backup_validation_header))
+            .assertIsDisplayed()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("dialog_confirm_restore").fetchSemanticsNodes().isEmpty()
+        )
+
+        // 2. Valid JSON opens confirmation dialog with summary preview.
+        nextJsonToPick = validSnapshotJson
+        composeTestRule.onNodeWithTag("btn_choose_restore_json").performScrollTo().performClick()
+        composeTestRule.waitUntil(5_000L) {
+            composeTestRule.onAllNodesWithTag("dialog_confirm_restore").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("txt_restore_summary").assertIsDisplayed()
+
+        // 3. "Backup Current Data First" saves both bikes without dismissing dialog.
+        composeTestRule.onNodeWithTag("btn_backup_current_first").performClick()
+        composeTestRule.waitUntil(5_000L) {
+            composeTestRule.onAllNodesWithTag("txt_restore_backup_first_done").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(capturedBackupBeforeRestore.contains("Motor Sementara"))
+        assertTrue(capturedBackupBeforeRestore.contains("Vixion Lama"))
+
+        // 4. Confirming restore replaces DB atomically with zero merge.
+        composeTestRule.onNodeWithTag("btn_confirm_replace_all").performClick()
+        composeTestRule.waitUntil(5_000L) {
+            composeTestRule.onAllNodesWithTag("dialog_confirm_restore").fetchSemanticsNodes().isEmpty() &&
+                composeTestRule.onAllNodesWithTag("card_backup_status").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        runBlocking {
+            val bikes = database.motorcycleDao().getAll()
+            assertEquals(1, bikes.size)
+            assertEquals("Vixion Lama", bikes.single().name)
+            assertFalse(bikes.any { it.name == "Motor Sementara" })
+        }
+
+        // 5. CSV export reflects restored maintenance and linked expense without double counting.
+        composeTestRule.onNodeWithTag("btn_export_csv").performScrollTo().performClick()
+        composeTestRule.waitUntil(5_000L) {
+            capturedCsv.isNotBlank()
+        }
+        assertTrue(capturedCsv.contains("MAINTENANCE,Vixion Lama"))
+        assertTrue(capturedCsv.contains(",95000,"))
+        assertFalse(capturedCsv.contains("Motor Sementara"))
+    }
+}

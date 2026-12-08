@@ -1,6 +1,8 @@
 package com.motorcycletracker.di
 
 import android.content.Context
+import com.motorcycletracker.data.backup.BackupRepository
+import com.motorcycletracker.data.backup.LocalBackupRepository
 import com.motorcycletracker.data.local.AppDatabase
 import com.motorcycletracker.data.preferences.ReminderPreferences
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
@@ -66,5 +68,18 @@ class AppContainer(context: Context) {
 
     val reminderScheduler: ReminderScheduler by lazy {
         ReminderScheduler(appContext)
+    }
+
+    val backupRepository: BackupRepository by lazy {
+        LocalBackupRepository(
+            motorcycleDao = database.motorcycleDao(),
+            odometerDao = database.odometerDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = transactionRunner,
+            reminderSettingsSource = reminderPreferences,
+            onReminderSettingsRestored = { restoredSettings ->
+                reminderScheduler.syncPeriodicSchedule(restoredSettings)
+            }
+        )
     }
 }

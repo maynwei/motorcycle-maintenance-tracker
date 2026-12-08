@@ -293,6 +293,14 @@ private class InMemoryMotorcycleDao : MotorcycleDao {
     override suspend fun deleteById(id: Long) {
         bikes.value = bikes.value.filterNot { it.id == id }
     }
+    override suspend fun insertAll(motorcycles: List<MotorcycleEntity>) {
+        bikes.value = bikes.value + motorcycles
+        val maxId = motorcycles.maxOfOrNull { it.id } ?: 0L
+        if (maxId >= nextId) nextId = maxId + 1
+    }
+    override suspend fun deleteAll() {
+        bikes.value = emptyList()
+    }
 }
 
 private class InMemoryMaintenanceDao : MaintenanceDao {
@@ -318,10 +326,16 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
     override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> =
         rules.value.filter { it.isActive }
 
+    override suspend fun getAllRules(): List<MaintenanceRuleEntity> = rules.value
+
     override suspend fun insertRule(rule: MaintenanceRuleEntity): Long {
         val id = nextRuleId++
         rules.value = rules.value + rule.copy(id = id)
         return id
+    }
+
+    override suspend fun insertRules(rules: List<MaintenanceRuleEntity>) {
+        this.rules.value = this.rules.value + rules
     }
 
     override suspend fun updateRule(rule: MaintenanceRuleEntity) {
@@ -349,11 +363,17 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
         rules.value = rules.value.filterNot { it.id == ruleId }
     }
 
+    override suspend fun deleteAllRules() {
+        rules.value = emptyList()
+    }
+
     override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
         records.map { list -> list.filter { it.motorcycleId == motorcycleId } }
 
     override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> =
         records.value.filter { it.motorcycleId == motorcycleId }
+
+    override suspend fun getAllRecords(): List<MaintenanceRecordEntity> = records.value
 
     override suspend fun insertRecord(record: MaintenanceRecordEntity): Long {
         val id = nextRecordId++
@@ -361,11 +381,21 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
         return id
     }
 
+    override suspend fun insertRecords(records: List<MaintenanceRecordEntity>) {
+        this.records.value = this.records.value + records
+    }
+
+    override suspend fun deleteAllRecords() {
+        records.value = emptyList()
+    }
+
     override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> =
         expenses.map { list -> list.filter { it.motorcycleId == motorcycleId } }
 
     override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
         expenses.value.filter { it.motorcycleId == motorcycleId }
+
+    override suspend fun getAllExpenses(): List<ExpenseEntity> = expenses.value
 
     override fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenses
 
@@ -378,7 +408,15 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
         return id
     }
 
+    override suspend fun insertExpenses(expenses: List<ExpenseEntity>) {
+        this.expenses.value = this.expenses.value + expenses
+    }
+
     override suspend fun deleteExpenseById(expenseId: Long) {
         expenses.value = expenses.value.filterNot { it.id == expenseId }
+    }
+
+    override suspend fun deleteAllExpenses() {
+        expenses.value = emptyList()
     }
 }

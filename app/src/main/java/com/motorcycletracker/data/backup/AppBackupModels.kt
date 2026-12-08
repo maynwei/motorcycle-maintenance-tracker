@@ -1,0 +1,236 @@
+package com.motorcycletracker.data.backup
+
+import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.InspectionOutcome
+import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.preferences.ReminderSettings
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class AppBackupSnapshot(
+    val schemaVersion: Int,
+    val exportedAtEpochMillis: Long,
+    val motorcycles: List<BackupMotorcycle>,
+    val odometerEntries: List<BackupOdometerEntry>,
+    val maintenanceRules: List<BackupMaintenanceRule>,
+    val maintenanceRecords: List<BackupMaintenanceRecord>,
+    val expenses: List<BackupExpense>,
+    val reminderSettings: BackupReminderSettings
+) {
+    companion object {
+        const val CURRENT_SCHEMA_VERSION = 1
+    }
+}
+
+@Serializable
+data class BackupMotorcycle(
+    val id: Long,
+    val name: String,
+    val brand: String,
+    val model: String,
+    val year: Int? = null,
+    val variant: String? = null,
+    val isVariantConfirmed: Boolean = false,
+    val currentOdometerKm: Int,
+    val hasUnknownServiceHistory: Boolean = true,
+    val notes: String? = null,
+    val createdAtEpochMillis: Long,
+    val updatedAtEpochMillis: Long
+)
+
+@Serializable
+data class BackupOdometerEntry(
+    val id: Long,
+    val motorcycleId: Long,
+    val readingKm: Int,
+    val recordedAtEpochMillis: Long,
+    val isCorrection: Boolean = false,
+    val previousReadingKm: Int? = null,
+    val correctionReason: String? = null
+)
+
+@Serializable
+data class BackupMaintenanceRule(
+    val id: Long,
+    val motorcycleId: Long,
+    val componentName: String,
+    val activityType: ActivityType,
+    val intervalType: IntervalType,
+    val intervalKm: Int? = null,
+    val intervalDays: Int? = null,
+    val source: ScheduleSource,
+    val sourceReference: String? = null,
+    val baselineOdometerKm: Int? = null,
+    val baselineDateEpochMillis: Long? = null,
+    val isActive: Boolean = true
+)
+
+@Serializable
+data class BackupMaintenanceRecord(
+    val id: Long,
+    val motorcycleId: Long,
+    val ruleId: Long? = null,
+    val componentName: String,
+    val activityType: ActivityType,
+    val performedAtEpochMillis: Long,
+    val odometerKm: Int,
+    val inspectionOutcome: InspectionOutcome? = null,
+    val notes: String? = null
+)
+
+@Serializable
+data class BackupExpense(
+    val id: Long,
+    val motorcycleId: Long,
+    val maintenanceRecordId: Long? = null,
+    val title: String,
+    val amountIdr: Long,
+    val incurredAtEpochMillis: Long,
+    val category: String,
+    val notes: String? = null
+)
+
+@Serializable
+data class BackupReminderSettings(
+    val maintenanceRemindersEnabled: Boolean,
+    val odometerRemindersEnabled: Boolean,
+    val odometerReminderIntervalDays: Int
+)
+
+fun MotorcycleEntity.toBackup() = BackupMotorcycle(
+    id = id,
+    name = name,
+    brand = brand,
+    model = model,
+    year = year,
+    variant = variant,
+    isVariantConfirmed = isVariantConfirmed,
+    currentOdometerKm = currentOdometerKm,
+    hasUnknownServiceHistory = hasUnknownServiceHistory,
+    notes = notes,
+    createdAtEpochMillis = createdAtEpochMillis,
+    updatedAtEpochMillis = updatedAtEpochMillis
+)
+
+fun BackupMotorcycle.toEntity() = MotorcycleEntity(
+    id = id,
+    name = name.trim(),
+    brand = brand.trim(),
+    model = model.trim(),
+    year = year,
+    variant = variant?.trim()?.ifEmpty { null },
+    isVariantConfirmed = isVariantConfirmed,
+    currentOdometerKm = currentOdometerKm,
+    hasUnknownServiceHistory = hasUnknownServiceHistory,
+    notes = notes?.trim()?.ifEmpty { null },
+    createdAtEpochMillis = createdAtEpochMillis,
+    updatedAtEpochMillis = updatedAtEpochMillis
+)
+
+fun OdometerEntryEntity.toBackup() = BackupOdometerEntry(
+    id = id,
+    motorcycleId = motorcycleId,
+    readingKm = readingKm,
+    recordedAtEpochMillis = recordedAtEpochMillis,
+    isCorrection = isCorrection,
+    previousReadingKm = previousReadingKm,
+    correctionReason = correctionReason
+)
+
+fun BackupOdometerEntry.toEntity() = OdometerEntryEntity(
+    id = id,
+    motorcycleId = motorcycleId,
+    readingKm = readingKm,
+    recordedAtEpochMillis = recordedAtEpochMillis,
+    isCorrection = isCorrection,
+    previousReadingKm = previousReadingKm,
+    correctionReason = correctionReason?.trim()?.ifEmpty { null }
+)
+
+fun MaintenanceRuleEntity.toBackup() = BackupMaintenanceRule(
+    id = id,
+    motorcycleId = motorcycleId,
+    componentName = componentName,
+    activityType = activityType,
+    intervalType = intervalType,
+    intervalKm = intervalKm,
+    intervalDays = intervalDays,
+    source = source,
+    sourceReference = sourceReference,
+    baselineOdometerKm = baselineOdometerKm,
+    baselineDateEpochMillis = baselineDateEpochMillis,
+    isActive = isActive
+)
+
+fun BackupMaintenanceRule.toEntity() = MaintenanceRuleEntity(
+    id = id,
+    motorcycleId = motorcycleId,
+    componentName = componentName.trim(),
+    activityType = activityType,
+    intervalType = intervalType,
+    intervalKm = intervalKm,
+    intervalDays = intervalDays,
+    source = source,
+    sourceReference = sourceReference?.trim()?.ifEmpty { null },
+    baselineOdometerKm = baselineOdometerKm,
+    baselineDateEpochMillis = baselineDateEpochMillis,
+    isActive = isActive
+)
+
+fun MaintenanceRecordEntity.toBackup() = BackupMaintenanceRecord(
+    id = id,
+    motorcycleId = motorcycleId,
+    ruleId = ruleId,
+    componentName = componentName,
+    activityType = activityType,
+    performedAtEpochMillis = performedAtEpochMillis,
+    odometerKm = odometerKm,
+    inspectionOutcome = inspectionOutcome,
+    notes = notes
+)
+
+fun BackupMaintenanceRecord.toEntity() = MaintenanceRecordEntity(
+    id = id,
+    motorcycleId = motorcycleId,
+    ruleId = ruleId,
+    componentName = componentName.trim(),
+    activityType = activityType,
+    performedAtEpochMillis = performedAtEpochMillis,
+    odometerKm = odometerKm,
+    inspectionOutcome = inspectionOutcome,
+    notes = notes?.trim()?.ifEmpty { null }
+)
+
+fun ExpenseEntity.toBackup() = BackupExpense(
+    id = id,
+    motorcycleId = motorcycleId,
+    maintenanceRecordId = maintenanceRecordId,
+    title = title,
+    amountIdr = amountIdr,
+    incurredAtEpochMillis = incurredAtEpochMillis,
+    category = category,
+    notes = notes
+)
+
+fun BackupExpense.toEntity() = ExpenseEntity(
+    id = id,
+    motorcycleId = motorcycleId,
+    maintenanceRecordId = maintenanceRecordId,
+    title = title.trim(),
+    amountIdr = amountIdr,
+    incurredAtEpochMillis = incurredAtEpochMillis,
+    category = category.trim().ifEmpty { "Other" },
+    notes = notes?.trim()?.ifEmpty { null }
+)
+
+fun ReminderSettings.toBackup() = BackupReminderSettings(
+    maintenanceRemindersEnabled = maintenanceRemindersEnabled,
+    odometerRemindersEnabled = odometerRemindersEnabled,
+    odometerReminderIntervalDays = odometerReminderIntervalDays
+)

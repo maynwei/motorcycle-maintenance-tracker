@@ -10,16 +10,18 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (`milestone-6-verified`)
-- **Checkpoint Terverifikasi Terakhir:** `milestone-6-verified`
-- **Urutan Disepakati:** M6 (**DONE**) → **M7 (Backup JSON + Restore Tervalidasi + Ekspor CSV)** → **M8 (Personalization Pack: Pre-seeded Vixion 3C1, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi)**
-- **Milestone Berikutnya:** **Milestone 7 — Full Backup JSON, Restore Tervalidasi & Ekspor CSV**
+- **Branch Stabil:** `main` (`milestone-7-verified`)
+- **Checkpoint Terverifikasi Terakhir:** `milestone-7-verified`
+- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → **M8 (Personalization & Catalog Pack: Pre-seeded Vixion `3C1`, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi)**
+- **Milestone Berikutnya:** **Milestone 8 — Personalization & Catalog Pack (Post-MVP)**
 - **Catatan Sesi Terakhir (2026-12-08):**
-  - **M0–M5 selesai (`milestone-1-verified` .. `milestone-5-verified`).**
-  - **M6 selesai (`milestone-6-verified`):**
-    - Ditambahkan `androidx.work:work-runtime-ktx:2.12.0` + `work-testing:2.12.0`, izin `POST_NOTIFICATIONS`, `MotorcycleDao.getAll()`, `OdometerDao.getAllEntries()`.
-    - Ditambahkan `ReminderPreferences` (SharedPreferences + `StateFlow`), `MaintenanceNotificationEvaluator` (deteksi `OVERDUE`/`DUE_SOON` jarak & waktu + pengingat berkala update odometer), `AndroidNotificationPoster` (2 `NotificationChannel`: maintenance & odometer, permission-safe untuk Android 13+), `ReminderCheckRunner`, `MaintenanceReminderWorker`, `ReminderScheduler`, serta `ReminderSettingsScreen` & `ReminderSettingsViewModel` (termasuk disclaimer resmi bahwa Android dapat menunda `WorkManager`).
-    - **Verifikasi penuh di Mac + Samsung Galaxy S23:** `testDebugUnitTest` (**32/32 lulus**), `assembleDebug` lulus, `connectedDebugAndroidTest` di `SM-S911B - 17` (**9/9 lulus** termasuk `MaintenanceReminderWorkerTest` dan `ReminderSettingsUiTest`), dan APK terpasang serta berjalan di Samsung S23.
+  - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
+  - **M7 selesai (`milestone-7-verified`):**
+    - Ditambahkan plugin `org.jetbrains.kotlin.plugin.serialization` (`2.4.0`) + `org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0`, method bulk/clear pada `MotorcycleDao`, `OdometerDao`, dan `MaintenanceDao` untuk operasi backup/restore transaksional.
+    - Ditambahkan `AppBackupSnapshot` (`schemaVersion = 1` covering all 5 Room tables + `ReminderSettings`), `BackupValidator` (menolak JSON rusak/field tidak dikenal, `schemaVersion` tidak didukung, ID non-positif/ganda, broken FK `motorcycleId`/`ruleId`/`maintenanceRecordId`, koreksi odometer tanpa alasan, rule invalid atau `MANUFACTURER` tanpa `sourceReference`), dan `LocalBackupRepository` (replace atomik dalam satu transaksi Room **tanpa auto-merge**, plus resync `WorkManager` setelah restore).
+    - Ditambahkan `CsvReportExporter` (RFC-4180 CSV untuk histori perawatan dan pengeluaran IDR terpisah tanpa double-counting biaya yang terhubung ke catatan servis).
+    - Ditambahkan `BackupAndExportViewModel`, `BackupAndExportScreen` (SAF `CreateDocument`/`OpenDocument`, preview ringkasan isi backup + dialog konfirmasi eksplisit + tombol **"Backup Current Data First"** sebelum menimpa), serta integrasi tombol TopAppBar `btn_open_backup_export` dan `Routes.BACKUP_EXPORT` di `AppNavGraph`.
+    - **Verifikasi penuh di Mac + Samsung Galaxy S23:** `testDebugUnitTest` (**39/39 lulus**), `assembleDebug` lulus, `connectedDebugAndroidTest` di `SM-S911B - 17` (**12/12 lulus** termasuk `AppDatabaseTest`, `BackupAndExportNavigationUiTest`, dan `BackupAndExportUiTest`), dan APK terpasang serta berjalan di Samsung S23.
   - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio**, sehingga setelah commit & tag lokal user menekan **`Cmd + Shift + K`** (centang *Push tags*) dari Android Studio.
 
 ---
@@ -35,8 +37,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M4** | Manajemen Motor, Preset Vixion (`GENERIC`) + Template Generik, Input/Koreksi Odometer UI, Switcher EN/ID | **DONE** | `milestone-4-verified` (`main`) | `testDebugUnitTest` (26/26), `assembleDebug`, `connectedDebugAndroidTest` (5/5 di S23) |
 | **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat, Custom Rule & Expense Tracking (IDR) | **DONE** | `milestone-5-verified` (`main`) | `testDebugUnitTest` (29/29), `assembleDebug`, `connectedDebugAndroidTest` (6/6 di S23) |
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
-| **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **NEXT** | Target: `milestone/07-backup-csv` → `milestone-7-verified` | Unit test serialisasi/validasi/CSV + UI/E2E test di S23 |
-| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **PLANNED (Post-MVP)** | Target: `milestone/08-personalization-catalog` | Migrasi Room v1→v2, JSON v2, unit + UI test |
+| **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
+| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **NEXT (Post-MVP)** | Target: `milestone/08-personalization-catalog` → `milestone-8-verified` | Migrasi Room v1→v2, JSON v2, unit + UI test |
 
 ---
 
@@ -54,6 +56,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
   - WorkManager: `2.12.0` (`work-runtime-ktx`, `work-testing`)
   - Compose BOM: `2026.02.01`, Navigation Compose `2.10.2`, Lifecycle `2.11.1`, AppCompat `1.8.0`
   - `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`
+  - Kotlinx Serialization JSON: `1.13.0` (`org.jetbrains.kotlin.plugin.serialization` `2.4.0`)
   - Coroutines Test: `1.9.0`, AndroidX Test JUnit `1.3.0`, Espresso `3.7.0`
 - **Perintah Verifikasi Wajib (Terminal Mac):**
   ```bash
@@ -117,7 +120,7 @@ git checkout -b milestone/07-backup-csv
 
 ---
 
-## Template Prompt untuk AI / Sesi Berikutnya (Mulai Milestone 7)
+## Template Prompt untuk AI / Sesi Berikutnya (Mulai Milestone 8)
 
 Salin dan kirim prompt ini saat melanjutkan di sesi atau akun/AI baru:
 
@@ -127,9 +130,10 @@ Anda adalah mitra Product Analyst, Technical Architect, dan Android Development 
 Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 6`, `git tag -l`).
 Lanjutkan dalam Bahasa Indonesia. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat di HANDOVER.md.
 
-Mulai Milestone 7 sesuai Blueprint di PROGRESS.md:
-1. Buat branch kerja baru `milestone/07-backup-csv` dari `main`.
+Mulai Milestone 8 (Post-MVP Personalization & Catalog Pack) sesuai Blueprint di PROGRESS.md:
+1. Buat branch kerja baru `milestone/08-personalization-catalog` dari `main`.
 2. Sebutkan daftar file yang akan dibuat atau diubah terlebih dahulu sebelum mulai mengedit kode.
-3. Jaga aturan bisnis: Restore harus memvalidasi backup, meminta konfirmasi, menawarkan backup data saat ini sebelum menimpa, dan TIDAK boleh menggabungkan data secara otomatis (no auto-merge).
-4. Tetap di lingkup MVP (M7 sebelum M8) dan verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main`, update PROGRESS.md untuk M8, dan membuat tag `milestone-7-verified`.
+3. Jaga integritas migrasi: Room schema v1->v2 dan Backup JSON v1->v2 tetap kompatibel mundur (backup M7 v1 masih dapat di-restore).
+4. Minta/konfirmasi gambar referensi UI dan detail buku panduan resmi bila diperlukan sebelum mengunci spesifikasi UI atau jadwal Manufacturer.
+5. Verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main` dan membuat tag `milestone-8-verified`.
 ```

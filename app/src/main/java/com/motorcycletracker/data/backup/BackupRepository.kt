@@ -1,0 +1,103 @@
+package com.motorcycletracker.data.backup
+
+import com.motorcycletracker.data.export.CsvReportExporter
+import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.preferences.ReminderSettings
+import com.motorcycletracker.data.preferences.ReminderSettingsSource
+import com.motorcycletracker.data.repository.TransactionRunner
+import java.time.ZoneId
+
+sealed interface RestoreOutcome {
+    data class Restored(val summary: BackupSummary) : RestoreOutcome
+    data class Rejected(val errors: Set<BackupValidationError>) : RestoreOutcome
+}
+
+interface BackupRepository {
+    suspend fun exportBackupJson(nowEpochMillis: Long = System.currentTimeMillis()): String
+    fun validateBackupJson(rawJson: String): BackupValidationResult
+    suspend fun restoreFromSnapshot(snapshot: AppBackupSnapshot): RestoreOutcome
+    suspend fun exportCsvReport(zoneId: ZoneId = ZoneId.of("Asia/Jakarta")): String
+}
+
+/**
+ * Handles full local-first JSON backup, strictly validated non-merging restore,
+ * and CSV report generation.
+ */
+class LocalBackupRepository(
+    private val motorcycleDao: MotorcycleDao,
+    private val odometerDao: OdometerDao,
+    private val maintenanceDao: MaintenanceDao,
+    private val transactionRunner: TransactionRunner,
+    private val reminderSettingsSource: ReminderSettingsSource,
+    private val onReminderSettingsRestored: (ReminderSettings) -> Unit = {}
+) : BackupRepository {
+
+    override suspend fun exportBackupJson(nowEpochMillis: Long): String {
+        val snapshot = transactionRunner.runInTransaction {
+            AppBackupSnapshot(
+                schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
+                exportedAtEpochMillis = nowEpochMillis,
+                motorcycles = motorcycleDao.getAll().map { it.toBackup() },
+                odometerEntries = odometerDao.getAllEntries().map { it.toBackup() },
+                maintenanceRules = maintenanceDao.getAllRules().map { it.toBackup() },
+                maintenanceRecords = maintenanceDao.getAllRecords().map { it.toBackup() },
+                expenses = maintenanceDao.getAllExpenses().map { it.toBackup() },
+                reminderSettings = reminderSettingsSource.currentSettings().toBackup()
+            )
+        }
+        return BackupValidator.encode(snapshot)
+    }
+
+    override fun validateBackupJson(rawJson: String): BackupValidationResult =
+        BackupValidator.parseAndValidate(rawJson)
+
+    override suspend fun restoreFromSnapshot(snapshot: AppBackupSnapshot): RestoreOutcome {
+        val validation = BackupValidator.validateSnapshot(snapshot)
+        if (validation is BackupValidationResult.Invalid) {
+            return RestoreOutcome.Rejected(validation.errors)
+        }
+        val summary = (validation as BackupValidationResult.Valid).summary
+
+        // Replace all existing data atomically; never auto-merge with current state.
+        transactionRunner.runInTransaction {
+            maintenanceDao.deleteAllExpenses()
+            maintenanceDao.deleteAllRecords()
+            maintenanceDao.deleteAllRules()
+            odometerDao.deleteAll()
+            motorcycleDao.deleteAll()
+
+            motorcycleDao.insertAll(snapshot.motorcycles.map { it.toEntity() })
+            odometerDao.insertAll(snapshot.odometerEntries.map { it.toEntity() })
+            maintenanceDao.insertRules(snapshot.maintenanceRules.map { it.toEntity() })
+            maintenanceDao.insertRecords(snapshot.maintenanceRecords.map { it.toEntity() })
+            maintenanceDao.insertExpenses(snapshot.expenses.map { it.toEntity() })
+        }
+
+        reminderSettingsSource.setMaintenanceRemindersEnabled(
+            snapshot.reminderSettings.maintenanceRemindersEnabled
+        )
+        reminderSettingsSource.setOdometerRemindersEnabled(
+            snapshot.reminderSettings.odometerRemindersEnabled
+        )
+        reminderSettingsSource.setOdometerReminderIntervalDays(
+            snapshot.reminderSettings.odometerReminderIntervalDays
+        )
+        onReminderSettingsRestored(reminderSettingsSource.currentSettings())
+
+        return RestoreOutcome.Restored(summary)
+    }
+
+    override suspend fun exportCsvReport(zoneId: ZoneId): String {
+        val motorcycles = motorcycleDao.getAll()
+        val records = maintenanceDao.getAllRecords()
+        val expenses = maintenanceDao.getAllExpenses()
+        return CsvReportExporter.export(
+            motorcycles = motorcycles,
+            records = records,
+            expenses = expenses,
+            zoneId = zoneId
+        )
+    }
+}

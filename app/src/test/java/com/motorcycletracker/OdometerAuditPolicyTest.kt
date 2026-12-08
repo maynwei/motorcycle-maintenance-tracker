@@ -247,6 +247,16 @@ private class FakeMotorcycleDao : MotorcycleDao {
     override suspend fun deleteById(id: Long) {
         items.value = items.value.filterNot { it.id == id }
     }
+
+    override suspend fun insertAll(motorcycles: List<MotorcycleEntity>) {
+        items.value = items.value + motorcycles
+        val maxId = motorcycles.maxOfOrNull { it.id } ?: 0L
+        if (maxId >= nextId) nextId = maxId + 1
+    }
+
+    override suspend fun deleteAll() {
+        items.value = emptyList()
+    }
 }
 
 private class FakeOdometerDao : OdometerDao {
@@ -271,5 +281,15 @@ private class FakeOdometerDao : OdometerDao {
         val id = nextId++
         entries.value = entries.value + entry.copy(id = id)
         return id
+    }
+
+    override suspend fun insertAll(entries: List<OdometerEntryEntity>) {
+        this.entries.value = this.entries.value + entries
+        val maxId = entries.maxOfOrNull { it.id } ?: 0L
+        if (maxId >= nextId) nextId = maxId + 1
+    }
+
+    override suspend fun deleteAll() {
+        entries.value = emptyList()
     }
 }

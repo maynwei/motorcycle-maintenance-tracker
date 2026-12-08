@@ -23,4 +23,10 @@ interface OdometerDao {
 
     @Insert
     suspend fun insert(entry: OdometerEntryEntity): Long
+
+    @Insert
+    suspend fun insertAll(entries: List<OdometerEntryEntity>)
+
+    @Query("DELETE FROM odometer_entries")
+    suspend fun deleteAll()
 }
