@@ -366,6 +366,7 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
     override suspend fun deleteAllRules() {
         rules.value = emptyList()
     }
+    override suspend fun deleteRulesForMotorcycle(motorcycleId: Long) {}
 
     override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
         records.map { list -> list.filter { it.motorcycleId == motorcycleId } }
@@ -388,6 +389,7 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
     override suspend fun deleteAllRecords() {
         records.value = emptyList()
     }
+    override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
 
     override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> =
         expenses.map { list -> list.filter { it.motorcycleId == motorcycleId } }
@@ -419,4 +421,5 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
     override suspend fun deleteAllExpenses() {
         expenses.value = emptyList()
     }
+    override suspend fun deleteExpensesForMotorcycle(motorcycleId: Long) {}
 }

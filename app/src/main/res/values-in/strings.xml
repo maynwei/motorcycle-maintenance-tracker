@@ -49,6 +49,22 @@
     <string name="error_required_field">Wajib diisi</string>
     <string name="error_invalid_year">Masukkan tahun 4 digit yang valid</string>
     <string name="error_invalid_odometer">Masukkan angka kilometer bulat (>= 0)</string>
+    <string name="section_registration_tires">STNK &amp; ban</string>
+    <string name="field_registration_number">Nomor polisi</string>
+    <string name="field_registration_expiry">Tanggal berlaku STNK</string>
+    <string name="hint_iso_date">Gunakan format YYYY-MM-DD</string>
+    <string name="field_annual_tax">Pajak tahunan (IDR)</string>
+    <string name="section_front_tire">Ban depan</string>
+    <string name="section_rear_tire">Ban belakang</string>
+    <string name="field_tire_brand">Merek / model ban</string>
+    <string name="field_tire_size">Ukuran ban</string>
+    <string name="field_tire_production_year">Tahun produksi (opsional)</string>
+    <string name="field_personal_oil_target">Target pribadi ganti oli (km)</string>
+    <string name="error_invalid_profile_metadata">Masukkan tanggal, pajak, tahun produksi ban, dan target oli yang valid.</string>
+    <string name="notif_channel_registration_name">Pengingat Perpanjangan STNK</string>
+    <string name="notif_channel_registration_desc">Pengingat saat STNK motor memasuki 30 hari sebelum habis atau sudah kedaluwarsa</string>
+    <string name="notif_registration_expiry_title">Pengingat perpanjangan STNK</string>
+    <string name="notif_registration_expiry_line">%1$s: berlaku sampai %2$s (%3$d hari)</string>
 
     <string name="title_motorcycle_detail">Detail Motor</string>
     <string name="section_current_odometer">Odometer Saat Ini</string>
@@ -196,4 +212,31 @@
     <string name="backup_err_broken_record_ref">Terdapat pengeluaran yang merujuk ke catatan servis yang tidak cocok atau hilang.</string>
     <string name="backup_err_invalid_rule">Terdapat aturan jadwal tidak valid atau sumber Manufacturer tanpa referensi resmi.</string>
     <string name="backup_err_invalid_reminder_interval">Interval pengingat odometer tidak valid.</string>
+    <string name="backup_err_invalid_registration_date">Tanggal habis berlaku STNK tidak valid.</string>
+    <string name="section_my_motorcycle">Motor saya</string>
+    <string name="label_registration">Nopol: %1$s</string>
+    <string name="label_registration_expires">STNK berlaku sampai: %1$s</string>
+    <string name="label_annual_tax">Pajak tahunan: %1$s</string>
+    <string name="label_front_tire">Ban depan: %1$s %2$s</string>
+    <string name="label_rear_tire">Ban belakang: %1$s %2$s</string>
+    <string name="rear_tire_size_note">Catatan pemilik: ukuran maksimal ban belakang yang direkomendasikan 110/70-17.</string>
+    <string name="section_oil_catalog">Katalog oli</string>
+    <string name="label_no_selected_oil">Belum memilih oli</string>
+    <string name="jaso_wet_clutch_note">JASO MA / MA2 mendukung kopling basah Vixion. JASO MB tidak sesuai.</string>
+    <string name="label_oil_spec">%1$s • API %2$s • JASO %3$s</string>
+    <string name="label_oil_base">%1$s • kemasan %2$s</string>
+    <string name="section_oil_status">Status oli mesin</string>
+    <string name="oil_status_good">Baik</string>
+    <string name="oil_status_need_change">Perlu ganti</string>
+    <string name="oil_status_overdue">Terlambat</string>
+    <string name="oil_status_unknown">Riwayat servis belum diketahui</string>
+    <string name="oil_status_distance">%1$,d km sejak ganti terakhir (target %2$,d km, batas %3$,d km)</string>
+    <string name="tab_components">Komponen</string>
+    <string name="tab_expenses">Biaya</string>
+    <string name="tab_services">Servis</string>
+    <string name="tab_profile">Profil</string>
+    <string name="action_reset_vixion_profile">Reset ke Profil Awal Vixion</string>
+    <string name="dialog_reset_vixion_title">Reset profil Vixion?</string>
+    <string name="dialog_reset_vixion_message">Profil Vixion akan kembali ke 100.000 km dan riwayat servis, biaya, serta odometernya dihapus. Motor lain tetap dipertahankan.</string>
+    <string name="msg_reset_vixion_success">Profil Vixion berhasil direset.</string>
 </resources>

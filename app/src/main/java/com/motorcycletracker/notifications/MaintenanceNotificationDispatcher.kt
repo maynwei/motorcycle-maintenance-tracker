@@ -16,6 +16,7 @@ import com.motorcycletracker.R
 import com.motorcycletracker.domain.notification.MaintenanceDueAlert
 import com.motorcycletracker.domain.notification.OdometerStaleAlert
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
+import com.motorcycletracker.domain.notification.RegistrationExpiryAlert
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 
@@ -72,6 +73,21 @@ class AndroidNotificationPoster(
             postedCount++
         }
 
+        if (report.registrationAlerts.isNotEmpty()) {
+            val content = formatRegistrationSummary(report.registrationAlerts)
+            val notification = NotificationCompat.Builder(context, CHANNEL_REGISTRATION_EXPIRY)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(context.getString(R.string.notif_registration_expiry_title))
+                .setContentText(content)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(launchAppIntent())
+                .build()
+            manager.notify(NOTIFICATION_ID_REGISTRATION, notification)
+            postedCount++
+        }
+
         return postedCount
     }
 
@@ -91,8 +107,16 @@ class AndroidNotificationPoster(
         ).apply {
             description = context.getString(R.string.notif_channel_odometer_desc)
         }
+        val registrationChannel = NotificationChannel(
+            CHANNEL_REGISTRATION_EXPIRY,
+            context.getString(R.string.notif_channel_registration_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = context.getString(R.string.notif_channel_registration_desc)
+        }
         manager.createNotificationChannel(maintenanceChannel)
         manager.createNotificationChannel(odometerChannel)
+        manager.createNotificationChannel(registrationChannel)
     }
 
     private fun launchAppIntent(): PendingIntent {
@@ -130,11 +154,23 @@ class AndroidNotificationPoster(
             )
         }
 
+    private fun formatRegistrationSummary(alerts: List<RegistrationExpiryAlert>): String =
+        alerts.take(3).joinToString(separator = "\n") { alert ->
+            context.getString(
+                R.string.notif_registration_expiry_line,
+                alert.motorcycleName,
+                alert.expiryDate,
+                alert.daysUntilExpiry.toInt()
+            )
+        }
+
     companion object {
         const val CHANNEL_MAINTENANCE_DUE = "maintenance_due"
         const val CHANNEL_ODOMETER_REMINDER = "odometer_reminder"
+        const val CHANNEL_REGISTRATION_EXPIRY = "registration_expiry"
         private const val NOTIFICATION_ID_MAINTENANCE = 1001
         private const val NOTIFICATION_ID_ODOMETER = 1002
+        private const val NOTIFICATION_ID_REGISTRATION = 1003
 
         fun canPostNotifications(context: Context): Boolean {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {

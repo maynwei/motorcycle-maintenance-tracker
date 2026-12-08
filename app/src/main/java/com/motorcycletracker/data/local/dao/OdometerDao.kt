@@ -29,4 +29,7 @@ interface OdometerDao {
 
     @Query("DELETE FROM odometer_entries")
     suspend fun deleteAll()
+
+    @Query("DELETE FROM odometer_entries WHERE motorcycleId = :motorcycleId")
+    suspend fun deleteForMotorcycle(motorcycleId: Long)
 }

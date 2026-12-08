@@ -1,0 +1,290 @@
+package com.motorcycletracker.ui.profile
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.motorcycletracker.R
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProfileScreen(
+    viewModel: ProfileViewModel,
+    onNavigateBack: () -> Unit,
+    onEditMotorcycle: (Long) -> Unit,
+    onAddMotorcycle: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenReminders: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val resetBike = state.motorcycles.firstOrNull(viewModel::isSeededVixion)
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_profile)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back)
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .testTag("profile_list"),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = onAddMotorcycle, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.action_add_motorcycle))
+                    }
+                    OutlinedButton(onClick = onOpenBackup, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.title_backup_export))
+                    }
+                }
+            }
+            item {
+                OutlinedButton(onClick = onOpenReminders, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.title_reminder_settings))
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.section_my_motorcycle),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+            if (state.message == "profile_reset") {
+                item {
+                    Text(
+                        text = stringResource(R.string.msg_reset_vixion_success),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("msg_reset_vixion_success")
+                    )
+                }
+            }
+            items(state.motorcycles, key = { "profile_bike_${it.id}" }) { bike ->
+                MotorcycleProfileCard(
+                    motorcycle = bike,
+                    oils = state.oilProducts,
+                    onEdit = { onEditMotorcycle(bike.id) },
+                    onSelectOil = { viewModel.selectOil(bike, it) }
+                )
+            }
+            if (resetBike != null) {
+                item {
+                    OutlinedButton(
+                        onClick = viewModel::requestReset,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("btn_reset_vixion_profile")
+                    ) {
+                        Text(stringResource(R.string.action_reset_vixion_profile))
+                    }
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.section_oil_catalog),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    text = stringResource(R.string.jaso_wet_clutch_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            items(state.oilProducts, key = { "oil_${it.id}" }) { oil ->
+                OilProductCard(oil)
+            }
+            item {
+                Image(
+                    painter = painterResource(R.drawable.tire_pirelli_diablo_rosso_sport),
+                    contentDescription = stringResource(R.string.section_rear_tire),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                )
+            }
+        }
+    }
+
+    if (state.showResetConfirmation && resetBike != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::cancelReset,
+            title = { Text(stringResource(R.string.dialog_reset_vixion_title)) },
+            text = { Text(stringResource(R.string.dialog_reset_vixion_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.confirmReset(resetBike.id) },
+                    modifier = Modifier.testTag("btn_confirm_reset_vixion")
+                ) {
+                    Text(stringResource(R.string.action_reset_vixion_profile))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelReset) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MotorcycleProfileCard(
+    motorcycle: MotorcycleEntity,
+    oils: List<OilProductEntity>,
+    onEdit: () -> Unit,
+    onSelectOil: (String?) -> Unit
+) {
+    val selectedOil = oils.firstOrNull { it.id == motorcycle.selectedOilProductId }
+    var oilMenuExpanded by remember { mutableStateOf(false) }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(motorcycle.name, style = MaterialTheme.typography.titleMedium)
+                    Text("${motorcycle.brand} ${motorcycle.model} • ${motorcycle.year ?: "—"}")
+                }
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.action_edit)
+                    )
+                }
+            }
+            motorcycle.registrationNumber?.let {
+                Text(stringResource(R.string.label_registration, it))
+            }
+            motorcycle.registrationExpiryDate?.let {
+                Text(stringResource(R.string.label_registration_expires, it))
+            }
+            motorcycle.annualTaxIdr?.let {
+                Text(stringResource(R.string.label_annual_tax, formatIdrProfile(it)))
+            }
+            motorcycle.frontTireSize?.let {
+                Text(stringResource(R.string.label_front_tire, motorcycle.frontTireBrand.orEmpty(), it))
+            }
+            motorcycle.rearTireSize?.let {
+                Text(stringResource(R.string.label_rear_tire, motorcycle.rearTireBrand.orEmpty(), it))
+            }
+            Button(
+                onClick = { oilMenuExpanded = true },
+                modifier = Modifier.testTag("oil_selector_${motorcycle.id}")
+            ) {
+                Text(selectedOil?.productName ?: stringResource(R.string.section_oil_catalog))
+            }
+            DropdownMenu(
+                expanded = oilMenuExpanded,
+                onDismissRequest = { oilMenuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.label_no_selected_oil)) },
+                    onClick = {
+                        onSelectOil(null)
+                        oilMenuExpanded = false
+                    }
+                )
+                oils.forEach { oil ->
+                    DropdownMenuItem(
+                        text = { Text("${oil.brand} ${oil.productName} (${oil.jaso})") },
+                        onClick = {
+                            onSelectOil(oil.id)
+                            oilMenuExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OilProductCard(oil: OilProductEntity) {
+    val context = LocalContext.current
+    val drawableId = remember(oil.imageResourceName) {
+        context.resources.getIdentifier(oil.imageResourceName, "drawable", context.packageName)
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (drawableId != 0) {
+                Image(
+                    painter = painterResource(drawableId),
+                    contentDescription = "${oil.brand} ${oil.productName}",
+                    modifier = Modifier.height(96.dp)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("${oil.brand} ${oil.productName}", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.label_oil_spec, oil.sae, oil.api, oil.jaso))
+                Text(stringResource(R.string.label_oil_base, oil.baseOil, oil.packaging))
+            }
+        }
+    }
+}
+
+private fun formatIdrProfile(amount: Long): String =
+    java.text.NumberFormat.getCurrencyInstance(java.util.Locale.forLanguageTag("id-ID"))
+        .format(amount)

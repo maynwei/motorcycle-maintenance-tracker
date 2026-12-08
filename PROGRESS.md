@@ -10,10 +10,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (`milestone-7-verified`)
-- **Checkpoint Terverifikasi Terakhir:** `milestone-7-verified`
+- **Branch Stabil:** `main` (menunggu merge Milestone 8)
+- **Checkpoint Terverifikasi Terakhir:** `milestone-7-verified` (M8 telah lulus verifikasi, belum ditag)
 - **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → **M8 (Personalization & Catalog Pack: Pre-seeded Vixion `3C1`, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi)**
-- **Milestone Berikutnya:** **Milestone 8 — Personalization & Catalog Pack (Post-MVP)**
+- **Milestone Berikutnya:** Setelah M8 di-merge dan ditag, lanjutkan milestone berikutnya sesuai prioritas produk.
 - **Catatan Sesi Terakhir (2026-12-08):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -23,6 +23,11 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Ditambahkan `BackupAndExportViewModel`, `BackupAndExportScreen` (SAF `CreateDocument`/`OpenDocument`, preview ringkasan isi backup + dialog konfirmasi eksplisit + tombol **"Backup Current Data First"** sebelum menimpa), serta integrasi tombol TopAppBar `btn_open_backup_export` dan `Routes.BACKUP_EXPORT` di `AppNavGraph`.
     - **Verifikasi penuh di Mac + Samsung Galaxy S23:** `testDebugUnitTest` (**39/39 lulus**), `assembleDebug` lulus, `connectedDebugAndroidTest` di `SM-S911B - 17` (**12/12 lulus** termasuk `AppDatabaseTest`, `BackupAndExportNavigationUiTest`, dan `BackupAndExportUiTest`), dan APK terpasang serta berjalan di Samsung S23.
   - **Catatan Push GitHub:** Kredensial GitHub tersimpan di internal **Android Studio**, sehingga setelah commit & tag lokal user menekan **`Cmd + Shift + K`** (centang *Push tags*) dari Android Studio.
+  - **Milestone 8 selesai di branch `milestone/08-personalization-catalog`:**
+    - Ditambahkan profil awal Vixion 3C1, metadata STNK/pajak/ban, reset profil yang menjaga motor lain, katalog oli beserta aset, pilihan oli, status pengingat oli 3-tier, pengingat STNK, dan UI Profile mengikuti referensi.
+    - Room schema v2 menyediakan migrasi aditif v1→v2; backup diekspor sebagai JSON v2 dan validator tetap menerima backup M7 JSON v1.
+    - Verifikasi lengkap lulus pada Samsung Galaxy S23 (`SM-S911B - 17`): `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest`, termasuk migrasi database, initializer/reset, dan alur UI Profile.
+    - Belum ada merge atau tag `milestone-8-verified`; lakukan hanya sesudah commit dan verifikasi status Git bersih.
 
 ---
 
@@ -38,7 +43,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat, Custom Rule & Expense Tracking (IDR) | **DONE** | `milestone-5-verified` (`main`) | `testDebugUnitTest` (29/29), `assembleDebug`, `connectedDebugAndroidTest` (6/6 di S23) |
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
-| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **NEXT (Post-MVP)** | Target: `milestone/08-personalization-catalog` → `milestone-8-verified` | Migrasi Room v1→v2, JSON v2, unit + UI test |
+| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **VERIFIED (menunggu merge/tag)** | `milestone/08-personalization-catalog` → target `milestone-8-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
 
 ---
 

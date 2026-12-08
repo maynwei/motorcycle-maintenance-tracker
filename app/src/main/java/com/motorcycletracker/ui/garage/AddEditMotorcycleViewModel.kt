@@ -11,11 +11,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 enum class AddEditFieldError {
     REQUIRED,
     INVALID_YEAR,
-    INVALID_ODOMETER
+    INVALID_ODOMETER,
+    INVALID_METADATA
 }
 
 data class AddEditMotorcycleUiState(
@@ -30,12 +33,24 @@ data class AddEditMotorcycleUiState(
     val initialOdometerText: String = "",
     val hasUnknownServiceHistory: Boolean = true,
     val notes: String = "",
+    val registrationNumber: String = "",
+    val registrationExpiryDate: String = "",
+    val annualTaxText: String = "",
+    val frontTireBrand: String = "",
+    val frontTireSize: String = "",
+    val frontTireProductionYear: String = "",
+    val rearTireBrand: String = "",
+    val rearTireSize: String = "",
+    val rearTireProductionYear: String = "",
+    val selectedOilProductId: String? = null,
+    val personalOilTargetText: String = "2000",
     val selectedPreset: MotorcycleTemplatePreset = MotorcycleTemplatePreset.GENERIC_COMMUTER,
     val nameError: AddEditFieldError? = null,
     val brandError: AddEditFieldError? = null,
     val modelError: AddEditFieldError? = null,
     val yearError: AddEditFieldError? = null,
     val odometerError: AddEditFieldError? = null,
+    val metadataError: AddEditFieldError? = null,
     val isSaving: Boolean = false
 )
 
@@ -67,7 +82,18 @@ class AddEditMotorcycleViewModel(
                             variant = existing.variant.orEmpty(),
                             isVariantConfirmed = existing.isVariantConfirmed,
                             hasUnknownServiceHistory = existing.hasUnknownServiceHistory,
-                            notes = existing.notes.orEmpty()
+                            notes = existing.notes.orEmpty(),
+                            registrationNumber = existing.registrationNumber.orEmpty(),
+                            registrationExpiryDate = existing.registrationExpiryDate.orEmpty(),
+                            annualTaxText = existing.annualTaxIdr?.toString().orEmpty(),
+                            frontTireBrand = existing.frontTireBrand.orEmpty(),
+                            frontTireSize = existing.frontTireSize.orEmpty(),
+                            frontTireProductionYear = existing.frontTireProductionYear?.toString().orEmpty(),
+                            rearTireBrand = existing.rearTireBrand.orEmpty(),
+                            rearTireSize = existing.rearTireSize.orEmpty(),
+                            rearTireProductionYear = existing.rearTireProductionYear?.toString().orEmpty(),
+                            selectedOilProductId = existing.selectedOilProductId,
+                            personalOilTargetText = existing.personalOilTargetKm.toString()
                         )
                     }
                 } else {
@@ -88,6 +114,16 @@ class AddEditMotorcycleViewModel(
     fun onUnknownHistoryChange(value: Boolean) =
         _uiState.update { it.copy(hasUnknownServiceHistory = value) }
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
+    fun onRegistrationNumberChange(value: String) = _uiState.update { it.copy(registrationNumber = value) }
+    fun onRegistrationExpiryChange(value: String) = _uiState.update { it.copy(registrationExpiryDate = value) }
+    fun onAnnualTaxChange(value: String) = _uiState.update { it.copy(annualTaxText = value) }
+    fun onFrontTireBrandChange(value: String) = _uiState.update { it.copy(frontTireBrand = value) }
+    fun onFrontTireSizeChange(value: String) = _uiState.update { it.copy(frontTireSize = value) }
+    fun onFrontTireYearChange(value: String) = _uiState.update { it.copy(frontTireProductionYear = value) }
+    fun onRearTireBrandChange(value: String) = _uiState.update { it.copy(rearTireBrand = value) }
+    fun onRearTireSizeChange(value: String) = _uiState.update { it.copy(rearTireSize = value) }
+    fun onRearTireYearChange(value: String) = _uiState.update { it.copy(rearTireProductionYear = value) }
+    fun onPersonalOilTargetChange(value: String) = _uiState.update { it.copy(personalOilTargetText = value) }
     fun onPresetSelected(preset: MotorcycleTemplatePreset) =
         _uiState.update { it.copy(selectedPreset = preset) }
 
@@ -121,15 +157,30 @@ class AddEditMotorcycleViewModel(
         } else {
             null
         }
+        val annualTax = current.annualTaxText.trim().takeIf { it.isNotEmpty() }?.toLongOrNull()
+        val frontYear = current.frontTireProductionYear.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+        val rearYear = current.rearTireProductionYear.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+        val personalOilTarget = current.personalOilTargetText.trim().toIntOrNull()
+        val registrationDateError = current.registrationExpiryDate.isNotBlank() &&
+            !isValidIsoDate(current.registrationExpiryDate.trim())
+        val metadataErr = if (
+            (current.annualTaxText.isNotBlank() && (annualTax == null || annualTax < 0L)) ||
+            (current.frontTireProductionYear.isNotBlank() && frontYear?.let { it !in 1900..2100 } != false) ||
+            (current.rearTireProductionYear.isNotBlank() && rearYear?.let { it !in 1900..2100 } != false) ||
+            personalOilTarget == null || personalOilTarget < 1 || registrationDateError
+        ) AddEditFieldError.INVALID_METADATA else null
 
-        if (nameErr != null || brandErr != null || modelErr != null || yearErr != null || odoErr != null) {
+        if (nameErr != null || brandErr != null || modelErr != null || yearErr != null ||
+            odoErr != null || metadataErr != null
+        ) {
             _uiState.update {
                 it.copy(
                     nameError = nameErr,
                     brandError = brandErr,
                     modelError = modelErr,
                     yearError = yearErr,
-                    odometerError = odoErr
+                    odometerError = odoErr,
+                    metadataError = metadataErr
                 )
             }
             return
@@ -148,7 +199,18 @@ class AddEditMotorcycleViewModel(
                         isVariantConfirmed = current.isVariantConfirmed,
                         initialOdometerKm = parsedOdometer!!,
                         hasUnknownServiceHistory = current.hasUnknownServiceHistory,
-                        notes = current.notes
+                        notes = current.notes,
+                        registrationNumber = current.registrationNumber,
+                        registrationExpiryDate = current.registrationExpiryDate,
+                        annualTaxIdr = annualTax,
+                        frontTireBrand = current.frontTireBrand,
+                        frontTireSize = current.frontTireSize,
+                        frontTireProductionYear = frontYear,
+                        rearTireBrand = current.rearTireBrand,
+                        rearTireSize = current.rearTireSize,
+                        rearTireProductionYear = rearYear,
+                        selectedOilProductId = current.selectedOilProductId,
+                        personalOilTargetKm = personalOilTarget!!
                     ),
                     preset = current.selectedPreset
                 )
@@ -165,12 +227,31 @@ class AddEditMotorcycleViewModel(
                         variant = current.variant,
                         isVariantConfirmed = current.isVariantConfirmed,
                         hasUnknownServiceHistory = current.hasUnknownServiceHistory,
-                        notes = current.notes
+                        notes = current.notes,
+                        registrationNumber = current.registrationNumber,
+                        registrationExpiryDate = current.registrationExpiryDate,
+                        annualTaxIdr = annualTax,
+                        frontTireBrand = current.frontTireBrand,
+                        frontTireSize = current.frontTireSize,
+                        frontTireProductionYear = frontYear,
+                        rearTireBrand = current.rearTireBrand,
+                        rearTireSize = current.rearTireSize,
+                        rearTireProductionYear = rearYear,
+                        selectedOilProductId = current.selectedOilProductId,
+                        personalOilTargetKm = personalOilTarget!!
                     )
                 )
                 _uiState.update { it.copy(isSaving = false) }
                 onSaved(motorcycleId)
             }
+
         }
+    }
+
+    private fun isValidIsoDate(value: String): Boolean = try {
+        LocalDate.parse(value)
+        true
+    } catch (_: DateTimeParseException) {
+        false
     }
 }

@@ -437,6 +437,7 @@ private fun validationErrorStringRes(error: BackupValidationError): Int =
         BackupValidationError.BROKEN_RECORD_REFERENCE -> R.string.backup_err_broken_record_ref
         BackupValidationError.INVALID_RULE_DEFINITION -> R.string.backup_err_invalid_rule
         BackupValidationError.INVALID_REMINDER_INTERVAL -> R.string.backup_err_invalid_reminder_interval
+        BackupValidationError.INVALID_REGISTRATION_DATE -> R.string.backup_err_invalid_registration_date
     }
 
 private fun writeTextToUri(context: Context, uri: Uri, content: String) {

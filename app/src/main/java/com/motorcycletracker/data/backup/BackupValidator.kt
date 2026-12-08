@@ -4,6 +4,8 @@ import com.motorcycletracker.domain.schedule.RuleValidationResult
 import com.motorcycletracker.domain.schedule.ScheduleSourcePolicy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 enum class BackupValidationError {
     INVALID_JSON,
@@ -18,7 +20,8 @@ enum class BackupValidationError {
     BROKEN_RULE_REFERENCE,
     BROKEN_RECORD_REFERENCE,
     INVALID_RULE_DEFINITION,
-    INVALID_REMINDER_INTERVAL
+    INVALID_REMINDER_INTERVAL,
+    INVALID_REGISTRATION_DATE
 }
 
 data class BackupSummary(
@@ -68,7 +71,7 @@ object BackupValidator {
     fun validateSnapshot(snapshot: AppBackupSnapshot): BackupValidationResult {
         val errors = linkedSetOf<BackupValidationError>()
 
-        if (snapshot.schemaVersion != AppBackupSnapshot.CURRENT_SCHEMA_VERSION) {
+        if (snapshot.schemaVersion !in 1..AppBackupSnapshot.CURRENT_SCHEMA_VERSION) {
             errors += BackupValidationError.UNSUPPORTED_SCHEMA_VERSION
         }
         if (snapshot.exportedAtEpochMillis < 0L) {
@@ -93,6 +96,18 @@ object BackupValidator {
             }
             if (bike.currentOdometerKm < 0) {
                 errors += BackupValidationError.NEGATIVE_VALUE
+            }
+            if ((bike.annualTaxIdr != null && bike.annualTaxIdr < 0L) ||
+                bike.personalOilTargetKm < 1 ||
+                listOfNotNull(bike.frontTireProductionYear, bike.rearTireProductionYear)
+                    .any { it !in 1900..2100 }
+            ) {
+                errors += BackupValidationError.NEGATIVE_VALUE
+            }
+            if (bike.registrationExpiryDate != null &&
+                !isValidIsoDate(bike.registrationExpiryDate)
+            ) {
+                errors += BackupValidationError.INVALID_REGISTRATION_DATE
             }
             if (bike.createdAtEpochMillis < 0L || bike.updatedAtEpochMillis < 0L) {
                 errors += BackupValidationError.NEGATIVE_TIMESTAMP
@@ -200,5 +215,12 @@ object BackupValidator {
             }
         }
         return seen
+    }
+
+    private fun isValidIsoDate(value: String): Boolean = try {
+        LocalDate.parse(value)
+        true
+    } catch (_: DateTimeParseException) {
+        false
     }
 }

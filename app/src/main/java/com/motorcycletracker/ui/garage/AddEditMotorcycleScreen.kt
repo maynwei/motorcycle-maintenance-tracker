@@ -170,6 +170,103 @@ fun AddEditMotorcycleScreen(
                 onCheckedChange = viewModel::onUnknownHistoryChange
             )
 
+            Text(
+                text = stringResource(R.string.section_registration_tires),
+                style = MaterialTheme.typography.titleMedium
+            )
+            OutlinedTextField(
+                value = uiState.registrationNumber,
+                onValueChange = viewModel::onRegistrationNumberChange,
+                label = { Text(stringResource(R.string.field_registration_number)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = uiState.registrationExpiryDate,
+                onValueChange = viewModel::onRegistrationExpiryChange,
+                label = { Text(stringResource(R.string.field_registration_expiry)) },
+                supportingText = { Text(stringResource(R.string.hint_iso_date)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = uiState.annualTaxText,
+                onValueChange = viewModel::onAnnualTaxChange,
+                label = { Text(stringResource(R.string.field_annual_tax)) },
+                isError = uiState.metadataError != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = stringResource(R.string.section_front_tire),
+                style = MaterialTheme.typography.titleSmall
+            )
+            OutlinedTextField(
+                value = uiState.frontTireBrand,
+                onValueChange = viewModel::onFrontTireBrandChange,
+                label = { Text(stringResource(R.string.field_tire_brand)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = uiState.frontTireSize,
+                onValueChange = viewModel::onFrontTireSizeChange,
+                label = { Text(stringResource(R.string.field_tire_size)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = uiState.frontTireProductionYear,
+                onValueChange = viewModel::onFrontTireYearChange,
+                label = { Text(stringResource(R.string.field_tire_production_year)) },
+                isError = uiState.metadataError != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = stringResource(R.string.section_rear_tire),
+                style = MaterialTheme.typography.titleSmall
+            )
+            OutlinedTextField(
+                value = uiState.rearTireBrand,
+                onValueChange = viewModel::onRearTireBrandChange,
+                label = { Text(stringResource(R.string.field_tire_brand)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = uiState.rearTireSize,
+                onValueChange = viewModel::onRearTireSizeChange,
+                label = { Text(stringResource(R.string.field_tire_size)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = uiState.rearTireProductionYear,
+                onValueChange = viewModel::onRearTireYearChange,
+                label = { Text(stringResource(R.string.field_tire_production_year)) },
+                isError = uiState.metadataError != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = uiState.personalOilTargetText,
+                onValueChange = viewModel::onPersonalOilTargetChange,
+                label = { Text(stringResource(R.string.field_personal_oil_target)) },
+                isError = uiState.metadataError != null,
+                supportingText = if (uiState.metadataError != null) {
+                    { Text(stringResource(R.string.error_invalid_profile_metadata)) }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
             if (!uiState.isEditMode) {
                 PresetSelector(
                     selected = uiState.selectedPreset,
@@ -287,6 +384,7 @@ private fun fieldErrorText(error: AddEditFieldError?): (@Composable () -> Unit)?
                 AddEditFieldError.REQUIRED -> R.string.error_required_field
                 AddEditFieldError.INVALID_YEAR -> R.string.error_invalid_year
                 AddEditFieldError.INVALID_ODOMETER -> R.string.error_invalid_odometer
+                AddEditFieldError.INVALID_METADATA -> R.string.error_invalid_profile_metadata
             }
             Text(text = stringResource(res))
         }

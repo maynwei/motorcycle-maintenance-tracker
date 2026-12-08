@@ -24,7 +24,7 @@ data class AppBackupSnapshot(
     val reminderSettings: BackupReminderSettings
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 1
+        const val CURRENT_SCHEMA_VERSION = 2
     }
 }
 
@@ -40,6 +40,17 @@ data class BackupMotorcycle(
     val currentOdometerKm: Int,
     val hasUnknownServiceHistory: Boolean = true,
     val notes: String? = null,
+    val registrationNumber: String? = null,
+    val registrationExpiryDate: String? = null,
+    val annualTaxIdr: Long? = null,
+    val frontTireBrand: String? = null,
+    val frontTireSize: String? = null,
+    val frontTireProductionYear: Int? = null,
+    val rearTireBrand: String? = null,
+    val rearTireSize: String? = null,
+    val rearTireProductionYear: Int? = null,
+    val selectedOilProductId: String? = null,
+    val personalOilTargetKm: Int = 2_000,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
 )
@@ -114,6 +125,17 @@ fun MotorcycleEntity.toBackup() = BackupMotorcycle(
     currentOdometerKm = currentOdometerKm,
     hasUnknownServiceHistory = hasUnknownServiceHistory,
     notes = notes,
+    registrationNumber = registrationNumber,
+    registrationExpiryDate = registrationExpiryDate,
+    annualTaxIdr = annualTaxIdr,
+    frontTireBrand = frontTireBrand,
+    frontTireSize = frontTireSize,
+    frontTireProductionYear = frontTireProductionYear,
+    rearTireBrand = rearTireBrand,
+    rearTireSize = rearTireSize,
+    rearTireProductionYear = rearTireProductionYear,
+    selectedOilProductId = selectedOilProductId,
+    personalOilTargetKm = personalOilTargetKm,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
 )
@@ -129,6 +151,17 @@ fun BackupMotorcycle.toEntity() = MotorcycleEntity(
     currentOdometerKm = currentOdometerKm,
     hasUnknownServiceHistory = hasUnknownServiceHistory,
     notes = notes?.trim()?.ifEmpty { null },
+    registrationNumber = registrationNumber?.trim()?.ifEmpty { null },
+    registrationExpiryDate = registrationExpiryDate?.trim()?.ifEmpty { null },
+    annualTaxIdr = annualTaxIdr,
+    frontTireBrand = frontTireBrand?.trim()?.ifEmpty { null },
+    frontTireSize = frontTireSize?.trim()?.ifEmpty { null },
+    frontTireProductionYear = frontTireProductionYear,
+    rearTireBrand = rearTireBrand?.trim()?.ifEmpty { null },
+    rearTireSize = rearTireSize?.trim()?.ifEmpty { null },
+    rearTireProductionYear = rearTireProductionYear,
+    selectedOilProductId = selectedOilProductId?.trim()?.ifEmpty { null },
+    personalOilTargetKm = personalOilTargetKm,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
 )
