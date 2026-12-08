@@ -32,6 +32,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Mockup `docs/mockups/garage-ux-refresh.html` menyelaraskan Garasi, Dashboard Vixion, Components, More, dan dialog konfirmasi servis.
     - Genio hanya placeholder non-interaktif sampai data seed tersedia; foto Genio dan foto produk oli bersih belum tersedia. Foto oli di mockup tidak memakai gambar ber-watermark.
     - Oil Filter Element ditampilkan dengan interval Manufacturer `10.000 km`; status tetap "riwayat belum dicatat" sampai ada baseline servis. Aturan Oil Filter Cleaning lama perlu dikeluarkan saat implementasi, tanpa menghapus riwayat pengguna.
+    - Setelah review visual, FAB `+` pada mockup dikecilkan menjadi `56 px`.
     - Semua tombol dalam mockup bersifat statis. Belum ada implementasi UI, perubahan data Room, atau verifikasi build/test untuk UX refresh.
 
 ---
