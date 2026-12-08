@@ -65,7 +65,7 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
 
         // Switch to History tab -> verify Replace Required appears and tap separate replacement CTA
-        composeTestRule.onNodeWithTag("tab_${DetailTab.HISTORY.name}").performClick()
+        selectDetailSection(DetailTab.HISTORY)
         val replaceRequiredLabel = context.getString(R.string.outcome_replace_required)
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(replaceRequiredLabel).fetchSemanticsNodes().isNotEmpty()
@@ -81,6 +81,7 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
 
         // 3. Add standalone IDR expense Rp 35.000
+        selectDetailSection(DetailTab.SCHEDULES)
         composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
         composeTestRule.onNodeWithTag("detail_action_3").performClick()
         composeTestRule.onNodeWithTag("input_expense_title").performTextInput("Chain Lube")
@@ -88,7 +89,7 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("btn_confirm_expense").performClick()
 
         // Verify Expenses tab shows total Rp 135.000
-        composeTestRule.onNodeWithTag("tab_${DetailTab.EXPENSES.name}").performClick()
+        selectDetailSection(DetailTab.EXPENSES)
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText("Rp 135.000").fetchSemanticsNodes().isNotEmpty()
         }
@@ -96,16 +97,25 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithText("Chain Lube").assertIsDisplayed()
 
         // Verify Schedules tab now shows Engine Oil next due 42,500 km (OK)
-        composeTestRule.onNodeWithTag("tab_${DetailTab.SCHEDULES.name}").performClick()
-        composeTestRule.onNodeWithText("Engine Oil").performClick()
+        selectDetailSection(DetailTab.SCHEDULES)
+        composeTestRule.onNodeWithTag("main_component_more_engine_oil").performClick()
         val nextDueLabel = context.getString(R.string.rule_next_due_km, 42_500)
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText(nextDueLabel).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Oil Filter").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("main_component_more_oil_filter").performClick()
         assertTrue(
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isEmpty()
         )
+    }
+
+    private fun selectDetailSection(tab: DetailTab) {
+        if (tab == DetailTab.SCHEDULES) {
+            composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+        } else {
+            composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+            composeTestRule.onNodeWithTag("detail_nav_${tab.name}").performClick()
+        }
     }
 }

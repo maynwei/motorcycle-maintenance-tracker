@@ -56,14 +56,17 @@ class GarageFlowUiTest {
         }
 
         composeTestRule
+            .onNodeWithText("Engine Oil")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+        composeTestRule.onNodeWithTag("detail_nav_VEHICLE_DETAILS").performClick()
+        composeTestRule
             .onNodeWithText(context.getString(R.string.badge_variant_unconfirmed))
             .assertIsDisplayed()
         composeTestRule
             .onNodeWithText(context.getString(R.string.badge_unknown_history))
             .assertIsDisplayed()
-        composeTestRule
-            .onNodeWithText("Engine Oil")
-            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
 
         // Attempt normal decreasing odometer reading (must be blocked).
         composeTestRule.onNodeWithTag("btn_update_odometer").performClick()
