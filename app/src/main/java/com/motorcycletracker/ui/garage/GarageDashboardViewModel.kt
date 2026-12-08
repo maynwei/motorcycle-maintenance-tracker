@@ -66,7 +66,8 @@ class GarageDashboardViewModel(
                     it.activityType == ActivityType.REPLACEMENT
             }
             val oilFilterRule = bikeRules.firstOrNull {
-                it.componentName.equals("Oil Filter Element", ignoreCase = true) &&
+                (it.componentName.equals("Oil Filter Element", ignoreCase = true) ||
+                    it.componentName.equals("Oil Filter", ignoreCase = true)) &&
                     it.activityType == ActivityType.REPLACEMENT
             }
             MotorcycleDashboardItem(

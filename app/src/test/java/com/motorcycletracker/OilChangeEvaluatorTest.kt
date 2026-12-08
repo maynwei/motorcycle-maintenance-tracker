@@ -18,6 +18,10 @@ class OilChangeEvaluatorTest {
         )
         assertEquals(
             OilChangeStatus.NEED_CHANGE,
+            OilChangeEvaluator.evaluate(102_001, 100_000).status
+        )
+        assertEquals(
+            OilChangeStatus.NEED_CHANGE,
             OilChangeEvaluator.evaluate(103_000, 100_000).status
         )
         assertEquals(

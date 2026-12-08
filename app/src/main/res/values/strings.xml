@@ -261,4 +261,5 @@
     <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
     <string name="dashboard_filter_intervals">Personal reminder: about 4,000 km / every 2 oil changes. Manufacturer interval: 10,000 km.</string>
     <string name="dashboard_tire_pressure">Tire pressure: front 29 psi · rear 33 psi. See More for source and load notes.</string>
+    <string name="section_components">Components</string>
 </resources>

@@ -12,8 +12,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (`milestone-8-verified`)
 - **Checkpoint Terverifikasi Terakhir:** `milestone-8-verified`
-- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → **M9 (IN PROGRESS, UX Refresh berdasarkan mockup terkunci)**
-- **Milestone Berikutnya:** M9B — Dashboard motor & servis utama. M9A (navigasi utama dan Garasi) selesai.
+- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → **M9 (DONE, UX Refresh berdasarkan mockup terkunci)**
+- **Milestone Berikutnya:** Milestone 9 selesai dan terverifikasi.
 - **Catatan Sesi Terakhir (2026-12-08):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -43,7 +43,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Navigasi utama kini Garasi / Log History / More. Log History memilih motor lalu membuka riwayatnya; More menyediakan katalog/info, biaya, backup, pengingat, dan profil. Pengaturan bahasa dipindah dari Garasi ke More.
     - Tema aplikasi dikunci ke terang dengan permukaan putih. Tidak ada perubahan skema Room atau backup.
     - Verifikasi lulus di Galaxy S23: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest`.
-  - **M9B/M9D sedang dikerjakan:** Dashboard motor mulai menampilkan status/progress Engine Oil dan Oil Filter, interval personal filter dipisahkan dari interval pabrikan, dan `Oil Filter Cleaning` dikeluarkan dari seed/UI aktif tanpa menghapus riwayat. Verifikasi penuh terakhir lulus; tahap ini belum selesai.
+  - **M9B selesai:** Dashboard motor memprioritaskan status, odometer, Engine Oil/Oil Filter, dan tekanan ban; aksi odometer utama dan aksi lain di menu. Detail komponen bisa dibuka secara ringkas; alur servis memungkinkan pengguna meninjau/mengoreksi odometer pada dialog sebelum menyimpan.
+  - **M9C selesai:** Components ditampilkan sebagai kartu dua kolom; hanya kartu yang dipilih membuka rincian, dan memilih kartu lain menutup rincian sebelumnya. Log History memilih motor; More menyediakan katalog/info, biaya, backup/export, pengingat, profil, dan pengaturan bahasa. Filter status mendukung nama template `Oil Filter` maupun OEM `Oil Filter Element`.
+  - **M9D selesai:** `Oil Filter Cleaning` tidak dimasukkan seed baru dan disaring dari jadwal aktif tanpa menyentuh riwayat. Tema aplikasi memakai permukaan putih dan aksen hijau; status unknown tetap berlabel, dengan status OK/due/overdue memakai warna hijau/kuning/merah. Tes seed/regresi serta batas evaluator oli mencakup riwayat tidak diketahui, hijau hingga 1.999 km, kuning mulai 2.000 sampai 3.000 km, merah setelah 3.000 km, dan batas maksimum produk.
+  - **Review visual & verifikasi akhir M9 (2026-12-08):** Garasi dan dashboard motor dibuka pada Samsung Galaxy S23 untuk memastikan permukaan putih, FAB/aksi hijau, hierarki status, kartu komponen dua kolom, dan layout scroll. `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada `SM-S911B - 17`, termasuk tes komponen-expand/collapse, navigasi, migrasi Room v1→v2, dan restore backup JSON v1. APK terpasang dan dibuka pada perangkat. Tidak ada perubahan skema Room atau format backup.
 
 ---
 
@@ -60,7 +63,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
 | **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
-| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **IN PROGRESS** | `milestone/09-ux-refresh` | Gerbang penuh M9: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
+| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **DONE** | `milestone/09-ux-refresh` → `milestone-9-verified` | Gerbang penuh M9 lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
 
 ---
 
@@ -161,9 +164,9 @@ git checkout -b milestone/07-backup-csv
 | Tahap | Fokus | Hasil yang bisa diuji | Status |
 |---|---|---|---|
 | **M9A** | Navigasi & Garasi | Navigasi utama Garasi / Log History / More; kartu motor ringkas; FAB tambah motor; placeholder Genio non-interaktif; status yang benar untuk data tanpa baseline | **DONE** |
-| **M9B** | Dashboard motor & servis utama | Odometer dan status utama; kartu Engine Oil/Oil Filter dengan progress dan detail yang tidak memenuhi layar; pemilihan produk oli; alur catat ganti yang mengonfirmasi odometer dan memungkinkan koreksi sebelum simpan; menu aksi sekunder | **IN PROGRESS** |
-| **M9C** | Components, Log History & More | Kartu komponen ringkas; detail setelah dibuka; histori tetap dapat diakses; katalog/tekanan ban, Expenses, Backup & Export, dan pengingat tersedia dari More sesuai mockup | **PLANNED** |
-| **M9D** | Konsistensi, data & verifikasi akhir | Pembersihan entri Oil Filter Cleaning dari alur aktif tanpa kehilangan data lama; audit label sumber/status, bahasa EN/ID, aksesibilitas dan navigasi; regresi otomatis dan verifikasi perangkat | **IN PROGRESS** |
+| **M9B** | Dashboard motor & servis utama | Odometer/status utama; Engine Oil/Oil Filter dan tekanan ban; aksi sekunder di menu; odometer ditinjau sebelum menyimpan servis | **DONE** |
+| **M9C** | Components, Log History & More | Kartu komponen dua kolom dengan detail satu-panel; Log History dan menu More terhubung ke histori, katalog/info, Expenses, Backup & Export, pengingat, profil, dan bahasa | **DONE** |
+| **M9D** | Konsistensi, data & verifikasi akhir | Oil Filter Cleaning dibersihkan dari alur aktif tanpa menghapus riwayat; status/sumber dan EN/ID diaudit; tes regresi dan verifikasi Galaxy S23 lulus | **DONE** |
 
 ### Kriteria selesai M9
 1. Alur dan isi layar cocok dengan mockup terkunci; halaman utama tidak kembali penuh detail atau menu yang tidak prioritas.

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,6 +70,7 @@ fun MotorcycleDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bike = uiState.motorcycle
+    var expandedComponentId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -149,19 +151,38 @@ fun MotorcycleDetailScreen(
                         }
                     } else {
                         items(
-                            items = uiState.schedules,
-                            key = { "rule_${it.rule.id}" }
-                        ) { item ->
-                            ScheduleRuleCard(
-                                item = item,
-                                onLogRule = { rule ->
-                                    if (rule.activityType == ActivityType.REPLACEMENT) {
-                                        viewModel.openReplacementDialog(rule)
-                                    } else {
-                                        viewModel.openInspectionDialog(rule)
-                                    }
+                            items = uiState.schedules.chunked(2),
+                            key = { row -> "component_row_${row.first().rule.id}" }
+                        ) { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEach { component ->
+                                    ComponentSummaryCard(
+                                        item = component,
+                                        modifier = Modifier.weight(1f),
+                                        expanded = expandedComponentId == component.rule.id,
+                                        onClick = {
+                                            expandedComponentId =
+                                                if (expandedComponentId == component.rule.id) null
+                                                else component.rule.id
+                                        }
+                                    )
                                 }
-                            )
+                                if (row.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                            row.firstOrNull { it.rule.id == expandedComponentId }?.let { item ->
+                                ScheduleRuleCard(
+                                    item = item,
+                                    onLogRule = { rule ->
+                                        if (rule.activityType == ActivityType.REPLACEMENT) {
+                                            viewModel.openReplacementDialog(rule)
+                                        } else {
+                                            viewModel.openInspectionDialog(rule)
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -314,7 +335,8 @@ private fun MotorcycleMaintenanceSummary(
             ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
     )
     val filterItem = schedules.firstOrNull {
-        it.rule.componentName.equals("Oil Filter Element", ignoreCase = true) &&
+        (it.rule.componentName.equals("Oil Filter Element", ignoreCase = true) ||
+            it.rule.componentName.equals("Oil Filter", ignoreCase = true)) &&
             it.rule.activityType == ActivityType.REPLACEMENT
     }
 
@@ -561,12 +583,42 @@ private fun OdometerAndActionCard(
 }
 
 @Composable
+private fun ComponentSummaryCard(
+    item: EvaluatedScheduleItem,
+    modifier: Modifier = Modifier,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.testTag("component_${item.rule.id}"),
+        colors = CardDefaults.cardColors(
+            containerColor = if (expanded) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(item.rule.componentName, style = MaterialTheme.typography.titleSmall)
+            ScheduleStatusBadge(status = item.evaluation.status)
+            Text(
+                stringResource(R.string.title_more),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
 private fun DetailTabRow(
     selectedTab: DetailTab,
     onSelectTab: (DetailTab) -> Unit
 ) {
     val tabs = listOf(
-        DetailTab.SCHEDULES to R.string.section_schedules,
+        DetailTab.SCHEDULES to R.string.section_components,
         DetailTab.HISTORY to R.string.section_history,
         DetailTab.EXPENSES to R.string.section_expenses,
         DetailTab.ODOMETER to R.string.section_odometer_history
