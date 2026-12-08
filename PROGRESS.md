@@ -13,7 +13,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Branch Stabil:** `main` (`milestone-8-verified`)
 - **Checkpoint Terverifikasi Terakhir:** `milestone-8-verified`
 - **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → **M8 (Personalization & Catalog Pack: Pre-seeded Vixion `3C1`, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi)**
-- **Milestone Berikutnya:** UX refresh pasca-M8 — mockup statis sudah disiapkan; implementasi menunggu eksekusi setelah review.
+- **Milestone Berikutnya:** UX refresh pasca-M8 — mockup statis disetujui/dikunci; implementasi berikutnya belum dimulai.
 - **Catatan Sesi Terakhir (2026-12-08):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -28,12 +28,13 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Room schema v2 menyediakan migrasi aditif v1→v2; backup diekspor sebagai JSON v2 dan validator tetap menerima backup M7 JSON v1.
     - Verifikasi lengkap lulus pada Samsung Galaxy S23 (`SM-S911B - 17`): `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest`, termasuk migrasi database, initializer/reset, dan alur UI Profile.
     - Commit M8 `3e56e6d` telah di-merge `--no-ff` ke `main`, dan tag `milestone-8-verified` telah dibuat setelah seluruh verifikasi lulus.
-  - **UX refresh pasca-M8 (mockup statis, implementasi belum dimulai):**
+  - **UX refresh pasca-M8 (mockup statis disetujui/dikunci, implementasi belum dimulai):**
     - Mockup `docs/mockups/garage-ux-refresh.html` menyelaraskan Garasi, Dashboard Vixion, Components, More, dan dialog konfirmasi servis.
     - Genio hanya placeholder non-interaktif sampai data seed tersedia; foto Genio dan foto produk oli bersih belum tersedia. Foto oli di mockup tidak memakai gambar ber-watermark.
     - Oil Filter Element ditampilkan dengan interval Manufacturer `10.000 km`; status tetap "riwayat belum dicatat" sampai ada baseline servis. Aturan Oil Filter Cleaning lama perlu dikeluarkan saat implementasi, tanpa menghapus riwayat pengguna.
     - Setelah review visual, FAB `+` pada mockup dikecilkan menjadi `56 px`.
     - Semua tombol dalam mockup bersifat statis. Belum ada implementasi UI, perubahan data Room, atau verifikasi build/test untuk UX refresh.
+    - Mockup dikunci atas persetujuan user pada 2026-12-08; gunakan file tersebut sebagai acuan saat implementasi berikutnya.
 
 ---
 
