@@ -3,9 +3,17 @@ package com.motorcycletracker
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OilChangeEvaluatorTest {
+    @Test
+    fun recognizesVixionModelWithManufacturerHyphenation() {
+        assertTrue(OilChangeEvaluator.isVixionModel("3C1 V-IXION 150"))
+        assertFalse(OilChangeEvaluator.isVixionModel("Honda Genio"))
+    }
+
     @Test
     fun evaluatesPersonalTargetAndManufacturerLimitBoundaries() {
         assertEquals(

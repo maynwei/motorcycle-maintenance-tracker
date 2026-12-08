@@ -55,9 +55,17 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText("Engine Oil").fetchSemanticsNodes().isNotEmpty()
         }
+        composeTestRule.onNodeWithTag("btn_primary_replace_engine_oil").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_primary_replace_oil_filter").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
+        composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.action_back_to_dashboard))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
 
         // 1. Log Inspection (Replace Required) with Rp 25.000
-        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+        openMotorcycleActions()
         composeTestRule.onNodeWithTag("detail_action_2").performClick()
         composeTestRule.onNodeWithTag("input_maint_component").performTextReplacement("Engine Oil")
         composeTestRule.onNodeWithTag("chip_outcome_REPLACE_REQUIRED").performClick()
@@ -82,7 +90,7 @@ class MaintenanceAndExpensesUiTest {
 
         // 3. Add standalone IDR expense Rp 35.000
         selectDetailSection(DetailTab.SCHEDULES)
-        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+        openMotorcycleActions()
         composeTestRule.onNodeWithTag("detail_action_3").performClick()
         composeTestRule.onNodeWithTag("input_expense_title").performTextInput("Chain Lube")
         composeTestRule.onNodeWithTag("input_expense_amount").performTextInput("35000")
@@ -111,11 +119,21 @@ class MaintenanceAndExpensesUiTest {
     }
 
     private fun selectDetailSection(tab: DetailTab) {
-        if (tab == DetailTab.SCHEDULES) {
-            composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
-        } else {
-            composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
-            composeTestRule.onNodeWithTag("detail_nav_${tab.name}").performClick()
+        when (tab) {
+            DetailTab.SCHEDULES -> {
+                composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+            }
+            DetailTab.COMPONENTS -> {
+                composeTestRule.onNodeWithTag("btn_open_components").performClick()
+            }
+            else -> {
+                composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+                composeTestRule.onNodeWithTag("detail_nav_${tab.name}").performClick()
+            }
         }
+    }
+
+    private fun openMotorcycleActions() {
+        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
     }
 }

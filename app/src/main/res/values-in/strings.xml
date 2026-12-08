@@ -115,6 +115,8 @@
     <string name="dialog_delete_message">Tindakan ini menghapus %1$s beserta riwayat odometer dan aturan perawatannya di perangkat ini.</string>
 
     <string name="action_log_replacement">Catat Penggantian</string>
+    <string name="action_log_engine_oil">Catat ganti oli</string>
+    <string name="action_log_oil_filter">Catat ganti filter</string>
     <string name="action_log_inspection">Catat Inspeksi</string>
     <string name="action_add_expense">Tambah Biaya</string>
     <string name="action_add_rule">Tambah Jadwal</string>
@@ -231,6 +233,13 @@
     <string name="oil_status_overdue">Terlambat</string>
     <string name="oil_status_unknown">Riwayat servis belum diketahui</string>
     <string name="oil_status_distance">%1$,d km sejak ganti terakhir (target %2$,d km, batas %3$,d km)</string>
+    <string name="oil_filter_status_distance">%1$,d km sejak ganti terakhir (target pribadi %2$,d km, maksimum %3$,d km)</string>
+    <string name="dashboard_distance_since_change">%1$,d km sejak ganti</string>
+    <string name="dashboard_service_overdue">%1$s sudah melewati jadwal</string>
+    <string name="dashboard_service_due">%1$s mendekati waktu ganti</string>
+    <string name="dashboard_service_all_good">Perawatan utama masih aman</string>
+    <string name="dashboard_service_unknown">Catat servis terakhir untuk melihat status perawatan</string>
+    <string name="dashboard_oil_product_not_selected">Tipe oli belum dipilih</string>
     <string name="tab_components">Komponen</string>
     <string name="tab_expenses">Biaya</string>
     <string name="tab_services">Servis</string>

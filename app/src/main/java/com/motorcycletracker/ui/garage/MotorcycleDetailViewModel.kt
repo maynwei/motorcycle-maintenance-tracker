@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 
 enum class DetailTab {
     SCHEDULES,
+    COMPONENTS,
     VEHICLE_DETAILS,
     HISTORY,
     EXPENSES,

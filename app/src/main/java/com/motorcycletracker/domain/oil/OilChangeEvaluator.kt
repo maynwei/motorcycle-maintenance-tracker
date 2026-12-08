@@ -17,6 +17,9 @@ object OilChangeEvaluator {
     const val DEFAULT_PERSONAL_TARGET_KM = 2_000
     const val VIXION_MANUFACTURER_INTERVAL_KM = 3_000
 
+    fun isVixionModel(model: String): Boolean =
+        model.filter(Char::isLetterOrDigit).contains("vixion", ignoreCase = true)
+
     fun evaluate(
         currentOdometerKm: Int,
         lastChangeOdometerKm: Int?,

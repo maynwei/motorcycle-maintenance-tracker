@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,6 +59,9 @@ class GarageFlowUiTest {
         composeTestRule
             .onNodeWithText("Engine Oil")
             .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("detail_bike_header").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_primary_replace_engine_oil").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_primary_replace_oil_filter").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
         composeTestRule.onNodeWithTag("detail_nav_VEHICLE_DETAILS").performClick()
         composeTestRule
@@ -87,7 +91,9 @@ class GarageFlowUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(correctedLabel).fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithTag("detail_current_odometer").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTag("detail_current_odometer")
+            .assertTextEquals(correctedLabel)
 
         // Navigate back to Dashboard and verify bike appears with updated odometer.
         composeTestRule
@@ -99,7 +105,8 @@ class GarageFlowUiTest {
         }
         composeTestRule.onNodeWithText("Vixion Harian").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vixion Harian").performClick()
-        composeTestRule.onNodeWithTag("detail_current_odometer").assertIsDisplayed()
-        composeTestRule.onNodeWithText(correctedLabel).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTag("detail_current_odometer")
+            .assertTextEquals(correctedLabel)
     }
 }
