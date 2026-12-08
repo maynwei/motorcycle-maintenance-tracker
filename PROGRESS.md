@@ -36,7 +36,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Semua tombol dalam mockup bersifat statis. Belum ada implementasi UI, perubahan data Room, atau verifikasi build/test untuk UX refresh.
     - Mockup dikunci atas persetujuan user pada 2026-12-08; gunakan file tersebut sebagai acuan saat implementasi berikutnya.
   - **Perencanaan Milestone 9 (2026-12-08):**
-    - Blueprint M9 ditambahkan di bawah. Implementasi belum dimulai; branch kerja M9 disiapkan dari `main` setelah dokumen perencanaan ini masuk.
+    - Blueprint M9 ditambahkan di bawah; mockup dan rencana sudah masuk ke `main`. Branch kerja `milestone/09-ux-refresh` dibuat dari `main`; implementasi belum dimulai.
     - Mockup beserta rencana ini perlu masuk ke `main` terlebih dahulu; setelah itu buat branch `milestone/09-ux-refresh` dari `main`.
     - Sebelum mengedit kode, tampilkan daftar file konkret yang akan diubah/dibuat berdasarkan inspeksi implementasi M9A.
 
@@ -55,7 +55,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
 | **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
-| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **PLANNED** | Branch implementasi `milestone/09-ux-refresh` dari `main` setelah rencana masuk ke `main` | Gerbang akhir: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23; regresi migrasi/backup bila area terkait berubah |
+| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **PLANNED** | `milestone/09-ux-refresh` (dibuat dari `main`; implementasi belum dimulai) | Gerbang akhir: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23; regresi migrasi/backup bila area terkait berubah |
 
 ---
 
