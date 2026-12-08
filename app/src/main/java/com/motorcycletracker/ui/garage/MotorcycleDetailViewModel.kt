@@ -140,10 +140,11 @@ class MotorcycleDetailViewModel(
     private val motorcycleId: Long,
     private val garageRepository: GarageRepository,
     private val maintenanceRepository: MaintenanceRepository,
-    private val clockMillis: () -> Long = { System.currentTimeMillis() }
+    private val clockMillis: () -> Long = { System.currentTimeMillis() },
+    initialTab: DetailTab = DetailTab.SCHEDULES
 ) : ViewModel() {
 
-    private val dialogBundle = MutableStateFlow(DetailDialogBundle())
+    private val dialogBundle = MutableStateFlow(DetailDialogBundle(selectedTab = initialTab))
 
     private val dataFlow = combine(
         garageRepository.observeMotorcycle(motorcycleId),

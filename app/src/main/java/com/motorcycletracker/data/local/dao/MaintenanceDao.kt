@@ -53,6 +53,9 @@ interface MaintenanceDao {
     @Query("DELETE FROM maintenance_rules")
     suspend fun deleteAllRules()
 
+    @Query("DELETE FROM maintenance_rules WHERE motorcycleId = :motorcycleId")
+    suspend fun deleteRulesForMotorcycle(motorcycleId: Long)
+
     @Query(
         "SELECT * FROM maintenance_records WHERE motorcycleId = :motorcycleId ORDER BY performedAtEpochMillis DESC, id DESC"
     )
@@ -74,6 +77,9 @@ interface MaintenanceDao {
 
     @Query("DELETE FROM maintenance_records")
     suspend fun deleteAllRecords()
+
+    @Query("DELETE FROM maintenance_records WHERE motorcycleId = :motorcycleId")
+    suspend fun deleteRecordsForMotorcycle(motorcycleId: Long)
 
     @Query(
         "SELECT * FROM expenses WHERE motorcycleId = :motorcycleId ORDER BY incurredAtEpochMillis DESC, id DESC"
@@ -105,4 +111,7 @@ interface MaintenanceDao {
 
     @Query("DELETE FROM expenses")
     suspend fun deleteAllExpenses()
+
+    @Query("DELETE FROM expenses WHERE motorcycleId = :motorcycleId")
+    suspend fun deleteExpensesForMotorcycle(motorcycleId: Long)
 }

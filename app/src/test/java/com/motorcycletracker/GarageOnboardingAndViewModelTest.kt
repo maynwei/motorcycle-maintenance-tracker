@@ -267,6 +267,7 @@ private class TestGarageStore {
         override suspend fun deleteAll() {
             entries.value = emptyList()
         }
+        override suspend fun deleteForMotorcycle(motorcycleId: Long) {}
     }
 
     val maintenanceDao = object : MaintenanceDao {
@@ -303,6 +304,7 @@ private class TestGarageStore {
         override suspend fun deleteAllRules() {
             rules.value = emptyList()
         }
+        override suspend fun deleteRulesForMotorcycle(motorcycleId: Long) {}
         override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
             records.map { l -> l.filter { it.motorcycleId == motorcycleId } }
         override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> =
@@ -319,6 +321,7 @@ private class TestGarageStore {
         override suspend fun deleteAllRecords() {
             records.value = emptyList()
         }
+        override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
         override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> =
             expenses.map { l -> l.filter { it.motorcycleId == motorcycleId } }
         override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
@@ -341,5 +344,6 @@ private class TestGarageStore {
         override suspend fun deleteAllExpenses() {
             expenses.value = emptyList()
         }
+        override suspend fun deleteExpensesForMotorcycle(motorcycleId: Long) {}
     }
 }

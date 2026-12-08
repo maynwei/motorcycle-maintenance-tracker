@@ -6,6 +6,7 @@ import com.motorcycletracker.data.backup.LocalBackupRepository
 import com.motorcycletracker.data.local.AppDatabase
 import com.motorcycletracker.data.preferences.ReminderPreferences
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
+import com.motorcycletracker.data.seed.M8DataInitializer
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
@@ -28,6 +29,15 @@ class AppContainer(context: Context) {
 
     private val transactionRunner: RoomTransactionRunner by lazy {
         RoomTransactionRunner(database)
+    }
+    private val m8DataInitializer: M8DataInitializer by lazy {
+        M8DataInitializer(
+            motorcycleDao = database.motorcycleDao(),
+            odometerDao = database.odometerDao(),
+            maintenanceDao = database.maintenanceDao(),
+            oilProductDao = database.oilProductDao(),
+            transactionRunner = transactionRunner
+        )
     }
 
     val garageRepository: GarageRepository by lazy {
@@ -81,5 +91,13 @@ class AppContainer(context: Context) {
                 reminderScheduler.syncPeriodicSchedule(restoredSettings)
             }
         )
+    }
+
+    suspend fun initializeM8Data(nowEpochMillis: Long = System.currentTimeMillis()) {
+        m8DataInitializer.initialize(nowEpochMillis)
+    }
+
+    suspend fun resetVixionProfile(motorcycleId: Long, nowEpochMillis: Long = System.currentTimeMillis()) {
+        m8DataInitializer.resetVixionProfile(motorcycleId, nowEpochMillis)
     }
 }

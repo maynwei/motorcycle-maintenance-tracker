@@ -199,6 +199,36 @@ class MaintenanceNotificationEvaluatorTest {
     }
 
     @Test
+    fun evaluatorAddsRegistrationExpiryAlertThirtyDaysBeforeAndAfterExpiry() {
+        val expiresSoon = MotorcycleEntity(
+            id = 1L,
+            name = "Vixion",
+            brand = "Yamaha",
+            model = "3C1 V-IXION 150",
+            currentOdometerKm = 100_000,
+            registrationExpiryDate = "2026-12-20",
+            createdAtEpochMillis = epochAt(2026, 1, 1),
+            updatedAtEpochMillis = epochAt(2026, 12, 1)
+        )
+        val report = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(expiresSoon),
+            activeRules = emptyList(),
+            odometerEntries = emptyList(),
+            settings = ReminderSettings(
+                maintenanceRemindersEnabled = false,
+                odometerRemindersEnabled = false,
+                odometerReminderIntervalDays = 14
+            ),
+            nowEpochMillis = epochAt(2026, 12, 1),
+            zoneId = jakartaZone
+        )
+
+        assertTrue(report.hasAnyAlert)
+        assertEquals(1, report.registrationAlerts.size)
+        assertEquals(19L, report.registrationAlerts.single().daysUntilExpiry)
+    }
+
+    @Test
     fun reminderCheckRunnerAndViewModel_postNotificationsAndSyncSchedule() = runTest {
         val bike = MotorcycleEntity(
             id = 1L,
@@ -298,6 +328,7 @@ private class FakeReadOdometerDao(private val entries: List<OdometerEntryEntity>
     override suspend fun insert(entry: OdometerEntryEntity): Long = 0L
     override suspend fun insertAll(entries: List<OdometerEntryEntity>) {}
     override suspend fun deleteAll() {}
+    override suspend fun deleteForMotorcycle(motorcycleId: Long) {}
 }
 
 private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEntity>) : MaintenanceDao {
@@ -317,12 +348,14 @@ private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEnti
     override suspend fun updateRuleBaseline(ruleId: Long, baselineOdometerKm: Int, baselineDateEpochMillis: Long) {}
     override suspend fun deleteRuleById(ruleId: Long) {}
     override suspend fun deleteAllRules() {}
+    override suspend fun deleteRulesForMotorcycle(motorcycleId: Long) {}
     override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> = recordFlow
     override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> = emptyList()
     override suspend fun getAllRecords(): List<MaintenanceRecordEntity> = emptyList()
     override suspend fun insertRecord(record: MaintenanceRecordEntity): Long = 0L
     override suspend fun insertRecords(records: List<MaintenanceRecordEntity>) {}
     override suspend fun deleteAllRecords() {}
+    override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
     override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> = expenseFlow
     override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> = emptyList()
     override suspend fun getAllExpenses(): List<ExpenseEntity> = emptyList()
@@ -332,4 +365,5 @@ private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEnti
     override suspend fun insertExpenses(expenses: List<ExpenseEntity>) {}
     override suspend fun deleteExpenseById(expenseId: Long) {}
     override suspend fun deleteAllExpenses() {}
+    override suspend fun deleteExpensesForMotorcycle(motorcycleId: Long) {}
 }

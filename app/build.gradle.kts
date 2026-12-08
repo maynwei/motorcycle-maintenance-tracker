@@ -37,6 +37,8 @@ android {
     buildFeatures {
         compose = true
     }
+
+    sourceSets.getByName("androidTest").assets.setSrcDirs(listOf("$projectDir/schemas"))
 }
 
 ksp {

@@ -292,4 +292,5 @@ private class FakeOdometerDao : OdometerDao {
     override suspend fun deleteAll() {
         entries.value = emptyList()
     }
+    override suspend fun deleteForMotorcycle(motorcycleId: Long) {}
 }

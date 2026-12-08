@@ -36,7 +36,18 @@ data class NewMotorcycleInput(
     val isVariantConfirmed: Boolean = false,
     val initialOdometerKm: Int,
     val hasUnknownServiceHistory: Boolean = true,
-    val notes: String? = null
+    val notes: String? = null,
+    val registrationNumber: String? = null,
+    val registrationExpiryDate: String? = null,
+    val annualTaxIdr: Long? = null,
+    val frontTireBrand: String? = null,
+    val frontTireSize: String? = null,
+    val frontTireProductionYear: Int? = null,
+    val rearTireBrand: String? = null,
+    val rearTireSize: String? = null,
+    val rearTireProductionYear: Int? = null,
+    val selectedOilProductId: String? = null,
+    val personalOilTargetKm: Int = 2_000
 )
 
 data class EditMotorcycleInput(
@@ -48,7 +59,18 @@ data class EditMotorcycleInput(
     val variant: String? = null,
     val isVariantConfirmed: Boolean,
     val hasUnknownServiceHistory: Boolean,
-    val notes: String? = null
+    val notes: String? = null,
+    val registrationNumber: String? = null,
+    val registrationExpiryDate: String? = null,
+    val annualTaxIdr: Long? = null,
+    val frontTireBrand: String? = null,
+    val frontTireSize: String? = null,
+    val frontTireProductionYear: Int? = null,
+    val rearTireBrand: String? = null,
+    val rearTireSize: String? = null,
+    val rearTireProductionYear: Int? = null,
+    val selectedOilProductId: String? = null,
+    val personalOilTargetKm: Int = 2_000
 )
 
 interface GarageRepository {
@@ -133,6 +155,8 @@ class LocalGarageRepository(
         require(trimmedBrand.isNotEmpty()) { "Motorcycle brand must not be blank" }
         require(trimmedModel.isNotEmpty()) { "Motorcycle model must not be blank" }
         require(input.initialOdometerKm >= 0) { "Initial odometer must not be negative" }
+        require(input.personalOilTargetKm > 0) { "Personal oil target must be positive" }
+        require(input.annualTaxIdr == null || input.annualTaxIdr >= 0L) { "Annual tax must not be negative" }
 
         return transactionRunner.runInTransaction {
             val motorcycleId = motorcycleDao.insert(
@@ -146,6 +170,17 @@ class LocalGarageRepository(
                     currentOdometerKm = input.initialOdometerKm,
                     hasUnknownServiceHistory = input.hasUnknownServiceHistory,
                     notes = input.notes?.trim()?.ifEmpty { null },
+                    registrationNumber = input.registrationNumber?.trim()?.ifEmpty { null },
+                    registrationExpiryDate = input.registrationExpiryDate?.trim()?.ifEmpty { null },
+                    annualTaxIdr = input.annualTaxIdr,
+                    frontTireBrand = input.frontTireBrand?.trim()?.ifEmpty { null },
+                    frontTireSize = input.frontTireSize?.trim()?.ifEmpty { null },
+                    frontTireProductionYear = input.frontTireProductionYear,
+                    rearTireBrand = input.rearTireBrand?.trim()?.ifEmpty { null },
+                    rearTireSize = input.rearTireSize?.trim()?.ifEmpty { null },
+                    rearTireProductionYear = input.rearTireProductionYear,
+                    selectedOilProductId = input.selectedOilProductId,
+                    personalOilTargetKm = input.personalOilTargetKm,
                     createdAtEpochMillis = recordedAtEpochMillis,
                     updatedAtEpochMillis = recordedAtEpochMillis
                 )
@@ -185,6 +220,8 @@ class LocalGarageRepository(
         require(trimmedName.isNotEmpty()) { "Motorcycle name must not be blank" }
         require(trimmedBrand.isNotEmpty()) { "Motorcycle brand must not be blank" }
         require(trimmedModel.isNotEmpty()) { "Motorcycle model must not be blank" }
+        require(input.personalOilTargetKm > 0) { "Personal oil target must be positive" }
+        require(input.annualTaxIdr == null || input.annualTaxIdr >= 0L) { "Annual tax must not be negative" }
 
         return transactionRunner.runInTransaction {
             val existing = motorcycleDao.getById(input.id) ?: return@runInTransaction false
@@ -198,6 +235,17 @@ class LocalGarageRepository(
                     isVariantConfirmed = input.isVariantConfirmed,
                     hasUnknownServiceHistory = input.hasUnknownServiceHistory,
                     notes = input.notes?.trim()?.ifEmpty { null },
+                    registrationNumber = input.registrationNumber?.trim()?.ifEmpty { null },
+                    registrationExpiryDate = input.registrationExpiryDate?.trim()?.ifEmpty { null },
+                    annualTaxIdr = input.annualTaxIdr,
+                    frontTireBrand = input.frontTireBrand?.trim()?.ifEmpty { null },
+                    frontTireSize = input.frontTireSize?.trim()?.ifEmpty { null },
+                    frontTireProductionYear = input.frontTireProductionYear,
+                    rearTireBrand = input.rearTireBrand?.trim()?.ifEmpty { null },
+                    rearTireSize = input.rearTireSize?.trim()?.ifEmpty { null },
+                    rearTireProductionYear = input.rearTireProductionYear,
+                    selectedOilProductId = input.selectedOilProductId,
+                    personalOilTargetKm = input.personalOilTargetKm,
                     updatedAtEpochMillis = updatedAtEpochMillis
                 )
             )

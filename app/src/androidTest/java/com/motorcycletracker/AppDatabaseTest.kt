@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.backup.BackupValidationResult
@@ -25,6 +26,8 @@ import com.motorcycletracker.data.repository.OdometerRejectionReason
 import com.motorcycletracker.data.repository.OdometerUpdateOutcome
 import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.RoomTransactionRunner
+import com.motorcycletracker.data.seed.M8DataInitializer
+import com.motorcycletracker.data.seed.M8SeedCatalog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -363,5 +366,92 @@ class AppDatabaseTest {
         )
         assertTrue(rejected is RestoreOutcome.Rejected)
         assertFalse(database.motorcycleDao().getAll().isEmpty())
+    }
+
+    @Test
+    fun m8InitializerSeedsCatalogOnceAndResetPreservesOtherMotorcycles() = runTest {
+        val initializer = M8DataInitializer(
+            motorcycleDao = database.motorcycleDao(),
+            odometerDao = database.odometerDao(),
+            maintenanceDao = database.maintenanceDao(),
+            oilProductDao = database.oilProductDao(),
+            transactionRunner = RoomTransactionRunner(database)
+        )
+
+        initializer.initialize(nowEpochMillis = 1_000L)
+        val seeded = database.motorcycleDao().getAll().single()
+        assertEquals(M8SeedCatalog.VIXION_MODEL, seeded.model)
+        assertEquals(100_000, seeded.currentOdometerKm)
+        assertEquals(9, database.oilProductDao().getAll().size)
+        assertEquals(14, database.maintenanceDao().getAllRules().size)
+        assertTrue(database.maintenanceDao().getAllRules().all {
+            it.source == ScheduleSource.MANUFACTURER && it.sourceReference == M8SeedCatalog.MANUAL_REFERENCE
+        })
+
+        initializer.initialize(nowEpochMillis = 2_000L)
+        assertEquals(1, database.motorcycleDao().getAll().size)
+        assertEquals(14, database.maintenanceDao().getAllRules().size)
+
+        val genioId = database.motorcycleDao().insert(
+            MotorcycleEntity(
+                name = "Genio",
+                brand = "Honda",
+                model = "Genio",
+                currentOdometerKm = 2_000,
+                createdAtEpochMillis = 1_000L,
+                updatedAtEpochMillis = 1_000L
+            )
+        )
+        initializer.resetVixionProfile(seeded.id, nowEpochMillis = 3_000L)
+
+        val bikes = database.motorcycleDao().getAll()
+        assertEquals(2, bikes.size)
+        assertEquals(2_000, database.motorcycleDao().getById(genioId)!!.currentOdometerKm)
+        assertEquals(100_000, database.motorcycleDao().getById(seeded.id)!!.currentOdometerKm)
+        assertEquals(1, database.odometerDao().getForMotorcycle(seeded.id).size)
+        assertEquals(14, database.maintenanceDao().getRulesForMotorcycle(seeded.id).size)
+        assertTrue(database.maintenanceDao().getRecordsForMotorcycle(seeded.id).isEmpty())
+        assertTrue(database.maintenanceDao().getExpensesForMotorcycle(seeded.id).isEmpty())
+    }
+
+    @Test
+    fun roomV1MigrationPreservesMotorcycleAndAddsM8Defaults() {
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "m8-v1-migration-test"
+        helper.createDatabase(dbName, 1).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, year, variant, isVariantConfirmed,
+                    currentOdometerKm, hasUnknownServiceHistory, notes,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (1, 'Old Vixion', 'Yamaha', 'Vixion', 2010, '3C1', 1,
+                    45000, 1, NULL, 100, 100)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            2,
+            true,
+            AppDatabase.MIGRATION_1_2
+        ).use { migrated ->
+            migrated.query(
+                "SELECT registrationNumber, personalOilTargetKm FROM motorcycles WHERE id = 1"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+                assertEquals(2_000, cursor.getInt(1))
+            }
+            migrated.query("SELECT COUNT(*) FROM oil_products").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
     }
 }

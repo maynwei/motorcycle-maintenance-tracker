@@ -208,6 +208,42 @@ class BackupSerializerAndValidatorTest {
     }
 
     @Test
+    fun m7SchemaV1_backupRemainsRestorableWithM8Defaults() {
+        val m7Backup = """
+            {
+              "schemaVersion": 1,
+              "exportedAtEpochMillis": 1234,
+              "motorcycles": [{
+                "id": 7,
+                "name": "Vixion",
+                "brand": "Yamaha",
+                "model": "Vixion",
+                "year": 2010,
+                "currentOdometerKm": 100000,
+                "createdAtEpochMillis": 100,
+                "updatedAtEpochMillis": 100
+              }],
+              "odometerEntries": [],
+              "maintenanceRules": [],
+              "maintenanceRecords": [],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 14
+              }
+            }
+        """.trimIndent()
+
+        val result = BackupValidator.parseAndValidate(m7Backup)
+        assertTrue(result is BackupValidationResult.Valid)
+        val restored = (result as BackupValidationResult.Valid).snapshot.motorcycles.single()
+        assertEquals(null, restored.registrationNumber)
+        assertEquals(null, restored.selectedOilProductId)
+        assertEquals(2_000, restored.personalOilTargetKm)
+    }
+
+    @Test
     fun validateSnapshot_rejectsBrokenReferencesInvalidRulesAndMissingCorrectionReason() = runTest {
         val store = InMemoryBackupStore()
         store.motorcycleDao.insertAll(
@@ -232,7 +268,7 @@ class BackupSerializerAndValidatorTest {
         val invalidSnapshot = BackupValidator.parseAndValidate(
             """
             {
-              "schemaVersion": 2,
+              "schemaVersion": 99,
               "exportedAtEpochMillis": -5,
               "motorcycles": [
                 {
@@ -388,6 +424,7 @@ private class InMemoryBackupStore {
         override suspend fun deleteAll() {
             state.value = emptyList()
         }
+        override suspend fun deleteForMotorcycle(motorcycleId: Long) {}
     }
 
     val maintenanceDao = object : MaintenanceDao {
@@ -413,6 +450,7 @@ private class InMemoryBackupStore {
         override suspend fun deleteAllRules() {
             rules.value = emptyList()
         }
+        override suspend fun deleteRulesForMotorcycle(motorcycleId: Long) {}
         override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> = records
         override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> =
             records.value.filter { it.motorcycleId == motorcycleId }
@@ -424,6 +462,7 @@ private class InMemoryBackupStore {
         override suspend fun deleteAllRecords() {
             records.value = emptyList()
         }
+        override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
         override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> = expenses
         override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
             expenses.value.filter { it.motorcycleId == motorcycleId }
@@ -438,6 +477,7 @@ private class InMemoryBackupStore {
         override suspend fun deleteAllExpenses() {
             expenses.value = emptyList()
         }
+        override suspend fun deleteExpensesForMotorcycle(motorcycleId: Long) {}
     }
 
     val reminderSettingsSource = object : ReminderSettingsSource {

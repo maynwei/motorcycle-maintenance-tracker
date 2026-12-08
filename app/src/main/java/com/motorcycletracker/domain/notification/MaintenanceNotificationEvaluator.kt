@@ -10,6 +10,7 @@ import com.motorcycletracker.domain.schedule.ScheduleStatus
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.time.format.DateTimeParseException
 
 data class MaintenanceDueAlert(
     val motorcycleId: Long,
@@ -29,12 +30,21 @@ data class OdometerStaleAlert(
     val daysSinceLastEntry: Long
 )
 
+data class RegistrationExpiryAlert(
+    val motorcycleId: Long,
+    val motorcycleName: String,
+    val expiryDate: String,
+    val daysUntilExpiry: Long
+)
+
 data class ReminderEvaluationReport(
     val maintenanceAlerts: List<MaintenanceDueAlert>,
-    val odometerAlerts: List<OdometerStaleAlert>
+    val odometerAlerts: List<OdometerStaleAlert>,
+    val registrationAlerts: List<RegistrationExpiryAlert> = emptyList()
 ) {
     val hasAnyAlert: Boolean
-        get() = maintenanceAlerts.isNotEmpty() || odometerAlerts.isNotEmpty()
+        get() = maintenanceAlerts.isNotEmpty() || odometerAlerts.isNotEmpty() ||
+            registrationAlerts.isNotEmpty()
 }
 
 /**
@@ -118,9 +128,33 @@ object MaintenanceNotificationEvaluator {
             }
         }
 
+        val today = Instant.ofEpochMilli(nowEpochMillis).atZone(zoneId).toLocalDate()
+        val registrationAlerts = motorcycles.mapNotNull { bike ->
+            val expiryValue = bike.registrationExpiryDate ?: return@mapNotNull null
+            val expiryDate = try {
+                java.time.LocalDate.parse(expiryValue)
+            } catch (_: DateTimeParseException) {
+                return@mapNotNull null
+            }
+            val daysUntilExpiry = ChronoUnit.DAYS.between(today, expiryDate)
+            if (daysUntilExpiry <= REGISTRATION_REMINDER_LEAD_DAYS) {
+                RegistrationExpiryAlert(
+                    motorcycleId = bike.id,
+                    motorcycleName = bike.name,
+                    expiryDate = expiryValue,
+                    daysUntilExpiry = daysUntilExpiry
+                )
+            } else {
+                null
+            }
+        }
+
         return ReminderEvaluationReport(
             maintenanceAlerts = maintenanceAlerts,
-            odometerAlerts = odometerAlerts
+            odometerAlerts = odometerAlerts,
+            registrationAlerts = registrationAlerts
         )
     }
+
+    const val REGISTRATION_REMINDER_LEAD_DAYS = 30L
 }
