@@ -15,10 +15,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +36,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -497,6 +503,7 @@ private fun OdometerAndActionCard(
     onAddExpense: () -> Unit,
     onAddRule: () -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -512,10 +519,7 @@ private fun OdometerAndActionCard(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.testTag("detail_current_odometer")
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onNormalUpdate,
                     modifier = Modifier
@@ -524,42 +528,32 @@ private fun OdometerAndActionCard(
                 ) {
                     Text(stringResource(R.string.action_update_odometer))
                 }
-                OutlinedButton(
-                    onClick = onCorrection,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("btn_correct_odometer")
+                androidx.compose.material3.IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.testTag("btn_detail_actions")
                 ) {
-                    Text(stringResource(R.string.action_correct_odometer))
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.title_more))
                 }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onLogReplacement,
-                    modifier = Modifier.testTag("btn_log_replacement")
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
                 ) {
-                    Text(stringResource(R.string.action_log_replacement))
-                }
-                OutlinedButton(
-                    onClick = onLogInspection,
-                    modifier = Modifier.testTag("btn_log_inspection")
-                ) {
-                    Text(stringResource(R.string.action_log_inspection))
-                }
-                OutlinedButton(
-                    onClick = onAddExpense,
-                    modifier = Modifier.testTag("btn_add_expense")
-                ) {
-                    Text(stringResource(R.string.action_add_expense))
-                }
-                OutlinedButton(
-                    onClick = onAddRule,
-                    modifier = Modifier.testTag("btn_add_rule")
-                ) {
-                    Text(stringResource(R.string.action_add_rule))
+                    listOf(
+                        R.string.action_correct_odometer to onCorrection,
+                        R.string.action_log_replacement to onLogReplacement,
+                        R.string.action_log_inspection to onLogInspection,
+                        R.string.action_add_expense to onAddExpense,
+                        R.string.action_add_rule to onAddRule
+                    ).forEachIndexed { index, (label, action) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = {
+                                menuExpanded = false
+                                action()
+                            },
+                            modifier = Modifier.testTag("detail_action_$index")
+                        )
+                    }
                 }
             }
         }

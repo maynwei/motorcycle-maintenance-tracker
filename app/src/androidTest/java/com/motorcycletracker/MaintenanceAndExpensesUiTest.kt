@@ -56,7 +56,8 @@ class MaintenanceAndExpensesUiTest {
         }
 
         // 1. Log Inspection (Replace Required) with Rp 25.000
-        composeTestRule.onNodeWithTag("btn_log_inspection").performClick()
+        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+        composeTestRule.onNodeWithTag("detail_action_2").performClick()
         composeTestRule.onNodeWithTag("input_maint_component").performTextReplacement("Engine Oil")
         composeTestRule.onNodeWithTag("chip_outcome_REPLACE_REQUIRED").performClick()
         composeTestRule.onNodeWithTag("input_maint_expense").performTextInput("25000")
@@ -79,7 +80,8 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
 
         // 3. Add standalone IDR expense Rp 35.000
-        composeTestRule.onNodeWithTag("btn_add_expense").performClick()
+        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+        composeTestRule.onNodeWithTag("detail_action_3").performClick()
         composeTestRule.onNodeWithTag("input_expense_title").performTextInput("Chain Lube")
         composeTestRule.onNodeWithTag("input_expense_amount").performTextInput("35000")
         composeTestRule.onNodeWithTag("btn_confirm_expense").performClick()
