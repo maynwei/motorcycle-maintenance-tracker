@@ -171,7 +171,9 @@ class MotorcycleDetailViewModel(
         val evaluated = if (bike == null) {
             emptyList()
         } else {
-            snapshot.rules.filter { it.isActive }.map { rule ->
+            snapshot.rules.filter {
+                it.isActive && !it.componentName.equals("Oil Filter Cleaning", ignoreCase = true)
+            }.map { rule ->
                 EvaluatedScheduleItem(
                     rule = rule,
                     evaluation = ScheduleCalculator.evaluate(

@@ -43,6 +43,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Navigasi utama kini Garasi / Log History / More. Log History memilih motor lalu membuka riwayatnya; More menyediakan katalog/info, biaya, backup, pengingat, dan profil. Pengaturan bahasa dipindah dari Garasi ke More.
     - Tema aplikasi dikunci ke terang dengan permukaan putih. Tidak ada perubahan skema Room atau backup.
     - Verifikasi lulus di Galaxy S23: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest`.
+  - **M9B/M9D sedang dikerjakan:** Dashboard motor mulai menampilkan status/progress Engine Oil dan Oil Filter, interval personal filter dipisahkan dari interval pabrikan, dan `Oil Filter Cleaning` dikeluarkan dari seed/UI aktif tanpa menghapus riwayat. Verifikasi penuh terakhir lulus; tahap ini belum selesai.
 
 ---
 
@@ -59,7 +60,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
 | **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
-| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **IN PROGRESS (M9A DONE)** | `milestone/09-ux-refresh` | M9A: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; gerbang penuh M9 tetap berlaku |
+| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **IN PROGRESS** | `milestone/09-ux-refresh` | Gerbang penuh M9: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
 
 ---
 
@@ -160,9 +161,9 @@ git checkout -b milestone/07-backup-csv
 | Tahap | Fokus | Hasil yang bisa diuji | Status |
 |---|---|---|---|
 | **M9A** | Navigasi & Garasi | Navigasi utama Garasi / Log History / More; kartu motor ringkas; FAB tambah motor; placeholder Genio non-interaktif; status yang benar untuk data tanpa baseline | **DONE** |
-| **M9B** | Dashboard motor & servis utama | Odometer dan status utama; kartu Engine Oil/Oil Filter dengan progress dan detail yang tidak memenuhi layar; pemilihan produk oli; alur catat ganti yang mengonfirmasi odometer dan memungkinkan koreksi sebelum simpan; menu aksi sekunder | **PLANNED** |
+| **M9B** | Dashboard motor & servis utama | Odometer dan status utama; kartu Engine Oil/Oil Filter dengan progress dan detail yang tidak memenuhi layar; pemilihan produk oli; alur catat ganti yang mengonfirmasi odometer dan memungkinkan koreksi sebelum simpan; menu aksi sekunder | **IN PROGRESS** |
 | **M9C** | Components, Log History & More | Kartu komponen ringkas; detail setelah dibuka; histori tetap dapat diakses; katalog/tekanan ban, Expenses, Backup & Export, dan pengingat tersedia dari More sesuai mockup | **PLANNED** |
-| **M9D** | Konsistensi, data & verifikasi akhir | Pembersihan entri Oil Filter Cleaning dari alur aktif tanpa kehilangan data lama; audit label sumber/status, bahasa EN/ID, aksesibilitas dan navigasi; regresi otomatis dan verifikasi perangkat | **PLANNED** |
+| **M9D** | Konsistensi, data & verifikasi akhir | Pembersihan entri Oil Filter Cleaning dari alur aktif tanpa kehilangan data lama; audit label sumber/status, bahasa EN/ID, aksesibilitas dan navigasi; regresi otomatis dan verifikasi perangkat | **IN PROGRESS** |
 
 ### Kriteria selesai M9
 1. Alur dan isi layar cocok dengan mockup terkunci; halaman utama tidak kembali penuh detail atau menu yang tidak prioritas.

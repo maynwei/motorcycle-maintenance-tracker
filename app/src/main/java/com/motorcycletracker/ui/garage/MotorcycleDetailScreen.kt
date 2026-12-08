@@ -22,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
@@ -49,6 +50,8 @@ import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.domain.oil.OilChangeEvaluator
+import com.motorcycletracker.domain.oil.OilChangeStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,9 +110,9 @@ fun MotorcycleDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                MotorcycleProfileCard(
+                MotorcycleMaintenanceSummary(
                     bike = bike,
-                    totalExpensesIdr = uiState.totalExpensesIdr
+                    schedules = uiState.schedules
                 )
             }
 
@@ -285,6 +288,130 @@ fun MotorcycleDetailScreen(
             }
         )
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MotorcycleMaintenanceSummary(
+    bike: MotorcycleEntity,
+    schedules: List<EvaluatedScheduleItem>
+) {
+    val oilRule = schedules.firstOrNull {
+        it.rule.componentName.equals("Engine Oil", ignoreCase = true) &&
+            it.rule.activityType == ActivityType.REPLACEMENT
+    }?.rule
+    val oilEvaluation = OilChangeEvaluator.evaluate(
+        currentOdometerKm = bike.currentOdometerKm,
+        lastChangeOdometerKm = oilRule?.baselineOdometerKm,
+        personalTargetKm = bike.personalOilTargetKm,
+        manufacturerIntervalKm = oilRule?.intervalKm
+            ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
+    )
+    val filterItem = schedules.firstOrNull {
+        it.rule.componentName.equals("Oil Filter Element", ignoreCase = true) &&
+            it.rule.activityType == ActivityType.REPLACEMENT
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.section_oil_status),
+                style = MaterialTheme.typography.titleMedium
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (!bike.isVariantConfirmed) {
+                    StatusBadge(
+                        text = stringResource(R.string.badge_variant_unconfirmed),
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                if (bike.hasUnknownServiceHistory) {
+                    StatusBadge(
+                        text = stringResource(R.string.badge_unknown_history),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Text(
+                text = stringResource(
+                    R.string.dashboard_oil_status,
+                    stringResource(
+                        when (oilEvaluation.status) {
+                            OilChangeStatus.GOOD -> R.string.oil_status_good
+                            OilChangeStatus.NEED_CHANGE -> R.string.oil_status_need_change
+                            OilChangeStatus.OVERDUE -> R.string.oil_status_overdue
+                            OilChangeStatus.UNKNOWN_BASELINE -> R.string.oil_status_unknown
+                        }
+                    )
+                ),
+                modifier = Modifier.testTag("dashboard_engine_oil_status")
+            )
+            val oilProgress = oilEvaluation.kilometersSinceChange?.let { distance ->
+                (distance.toFloat() / oilEvaluation.effectiveMaximumKm.coerceAtLeast(1))
+                    .coerceIn(0f, 1f)
+            }
+            if (oilProgress == null) {
+                Text(stringResource(R.string.status_unknown_baseline))
+            } else {
+                LinearProgressIndicator(
+                    progress = { oilProgress },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(
+                        R.string.oil_status_distance,
+                        oilEvaluation.kilometersSinceChange,
+                        bike.personalOilTargetKm,
+                        oilEvaluation.effectiveMaximumKm
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Text(
+                text = stringResource(
+                    R.string.dashboard_oil_filter_status,
+                    filterItem?.let { stringResource(statusLabel(it.evaluation.status)) }
+                        ?: stringResource(R.string.status_unknown_baseline)
+                ),
+                modifier = Modifier.testTag("dashboard_oil_filter_status")
+            )
+            filterItem?.let { item ->
+                val interval = item.rule.intervalKm ?: 0
+                val baseline = item.rule.baselineOdometerKm
+                if (interval > 0 && baseline != null) {
+                    val elapsed = (bike.currentOdometerKm - baseline).coerceAtLeast(0)
+                    LinearProgressIndicator(
+                        progress = { (elapsed.toFloat() / interval).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.dashboard_filter_intervals),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text(
+                text = stringResource(R.string.dashboard_tire_pressure),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+private fun statusLabel(status: ScheduleStatus): Int = when (status) {
+    ScheduleStatus.OK -> R.string.status_ok
+    ScheduleStatus.DUE_SOON -> R.string.status_due_soon
+    ScheduleStatus.OVERDUE -> R.string.status_overdue
+    ScheduleStatus.UNKNOWN_BASELINE -> R.string.status_unknown_baseline
 }
 
 @OptIn(ExperimentalLayoutApi::class)

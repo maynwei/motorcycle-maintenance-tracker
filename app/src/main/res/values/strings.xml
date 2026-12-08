@@ -257,4 +257,8 @@
     <string name="more_tire_info">Tire information</string>
     <string name="more_expenses">Expenses</string>
     <string name="more_motorcycle_profile">Motorcycle profile</string>
+    <string name="dashboard_oil_status">Engine Oil · %1$s</string>
+    <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
+    <string name="dashboard_filter_intervals">Personal reminder: about 4,000 km / every 2 oil changes. Manufacturer interval: 10,000 km.</string>
+    <string name="dashboard_tire_pressure">Tire pressure: front 29 psi · rear 33 psi. See More for source and load notes.</string>
 </resources>

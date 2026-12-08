@@ -257,4 +257,8 @@
     <string name="more_tire_info">Informasi ban</string>
     <string name="more_expenses">Biaya</string>
     <string name="more_motorcycle_profile">Profil motor</string>
+    <string name="dashboard_oil_status">Engine Oil · %1$s</string>
+    <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
+    <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Interval pabrikan: 10.000 km.</string>
+    <string name="dashboard_tire_pressure">Tekanan ban: depan 29 psi · belakang 33 psi. Buka More untuk sumber dan catatan beban.</string>
 </resources>
