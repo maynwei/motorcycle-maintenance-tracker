@@ -10,10 +10,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (`milestone-8-verified`)
-- **Checkpoint Terverifikasi Terakhir:** `milestone-8-verified`
+- **Branch Stabil:** `main` (`milestone-9-verified`)
+- **Checkpoint Terverifikasi Terakhir:** `milestone-9-verified`
 - **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → **M9 (DONE, UX Refresh berdasarkan mockup terkunci)**
-- **Milestone Berikutnya:** Milestone 9 selesai dan terverifikasi.
+- **Milestone Berikutnya:** Belum ditentukan; M9 telah selesai, diverifikasi, dan di-merge ke `main`.
 - **Catatan Sesi Terakhir (2026-12-08):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -63,7 +63,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
 | **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
-| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **DONE** | `milestone/09-ux-refresh` → `milestone-9-verified` | Gerbang penuh M9 lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
+| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **DONE** | `milestone/09-ux-refresh` → `main` → `milestone-9-verified` | Gerbang penuh M9 lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
 
 ---
 

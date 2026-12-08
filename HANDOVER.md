@@ -13,8 +13,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Android Studio `2026.2` (`AI-262.10968.63.2622.17032966`) beserta JBR `OpenJDK 25.0.4.1` sudah terpasang dan terverifikasi.
 - Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
 - Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
-- **Milestone 0–8** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-8-verified`): MVP inti M0–M7 serta personalisasi/katalog M8, termasuk profil awal Vixion, katalog oli, Room schema v2, dan kompatibilitas restore backup M7 JSON v1.
-- Mockup UX refresh pasca-M8 sudah disetujui/dikunci. **M9A–M9D** sudah diimplementasikan dan diverifikasi pada Galaxy S23; branch kerja `milestone/09-ux-refresh` siap ditinjau/di-merge secara lokal. Rincian perubahan, hasil tes, dan status Git ada di [PROGRESS.md](PROGRESS.md).
+- **Milestone 0–9** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-9-verified`): MVP inti M0–M7, personalisasi/katalog M8, dan UX refresh M9. M9 sudah di-merge ke `main`; seluruh tes Android yang diwajibkan lulus di Galaxy S23. Rincian perubahan, hasil tes, dan status Git ada di [PROGRESS.md](PROGRESS.md).
 - Lihat [PROGRESS.md](PROGRESS.md) untuk status milestone, stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
 
 ## Keputusan Produk yang Sudah Dipastikan
