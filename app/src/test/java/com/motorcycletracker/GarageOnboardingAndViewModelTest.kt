@@ -215,6 +215,7 @@ private class TestGarageStore {
 
     val motorcycleDao = object : MotorcycleDao {
         override fun observeAll(): Flow<List<MotorcycleEntity>> = bikes
+        override suspend fun getAll(): List<MotorcycleEntity> = bikes.value
         override fun observeById(id: Long): Flow<MotorcycleEntity?> = bikes.map { l -> l.firstOrNull { it.id == id } }
         override suspend fun getById(id: Long): MotorcycleEntity? = bikes.value.firstOrNull { it.id == id }
         override suspend fun insert(motorcycle: MotorcycleEntity): Long {
@@ -244,6 +245,7 @@ private class TestGarageStore {
         override suspend fun getForMotorcycle(motorcycleId: Long): List<OdometerEntryEntity> =
             entries.value.filter { it.motorcycleId == motorcycleId }
                 .sortedWith(compareByDescending<OdometerEntryEntity> { it.recordedAtEpochMillis }.thenByDescending { it.id })
+        override suspend fun getAllEntries(): List<OdometerEntryEntity> = entries.value
         override suspend fun insert(entry: OdometerEntryEntity): Long {
             val id = nextOdoId++
             entries.value = entries.value + entry.copy(id = id)

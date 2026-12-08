@@ -18,6 +18,9 @@ interface OdometerDao {
     )
     suspend fun getForMotorcycle(motorcycleId: Long): List<OdometerEntryEntity>
 
+    @Query("SELECT * FROM odometer_entries ORDER BY recordedAtEpochMillis DESC, id DESC")
+    suspend fun getAllEntries(): List<OdometerEntryEntity>
+
     @Insert
     suspend fun insert(entry: OdometerEntryEntity): Long
 }

@@ -8,4 +8,9 @@ import com.motorcycletracker.di.AppContainer
  */
 class MotorcycleTrackerApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        container.reminderScheduler.syncPeriodicSchedule(container.reminderPreferences.currentSettings())
+    }
 }

@@ -1,0 +1,153 @@
+package com.motorcycletracker.notifications
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.motorcycletracker.MainActivity
+import com.motorcycletracker.R
+import com.motorcycletracker.domain.notification.MaintenanceDueAlert
+import com.motorcycletracker.domain.notification.OdometerStaleAlert
+import com.motorcycletracker.domain.notification.ReminderEvaluationReport
+import com.motorcycletracker.domain.schedule.DueTrigger
+import com.motorcycletracker.domain.schedule.ScheduleStatus
+
+interface NotificationPoster {
+    fun postReport(report: ReminderEvaluationReport): Int
+}
+
+/**
+ * Manages NotificationChannels and posts distance/time maintenance and odometer notifications.
+ */
+class AndroidNotificationPoster(
+    private val context: Context
+) : NotificationPoster {
+
+    override fun postReport(report: ReminderEvaluationReport): Int {
+        ensureChannels()
+        if (!canPostNotifications(context)) return 0
+
+        val manager = NotificationManagerCompat.from(context)
+        var postedCount = 0
+
+        if (report.maintenanceAlerts.isNotEmpty()) {
+            val content = formatMaintenanceSummary(report.maintenanceAlerts)
+            val title = context.getString(
+                R.string.notif_maintenance_summary_title,
+                report.maintenanceAlerts.size
+            )
+            val notification = NotificationCompat.Builder(context, CHANNEL_MAINTENANCE_DUE)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(title)
+                .setContentText(content)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(launchAppIntent())
+                .build()
+            manager.notify(NOTIFICATION_ID_MAINTENANCE, notification)
+            postedCount++
+        }
+
+        if (report.odometerAlerts.isNotEmpty()) {
+            val content = formatOdometerSummary(report.odometerAlerts)
+            val title = context.getString(R.string.notif_odometer_summary_title)
+            val notification = NotificationCompat.Builder(context, CHANNEL_ODOMETER_REMINDER)
+                .setSmallIcon(android.R.drawable.ic_menu_compass)
+                .setContentTitle(title)
+                .setContentText(content)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setAutoCancel(true)
+                .setContentIntent(launchAppIntent())
+                .build()
+            manager.notify(NOTIFICATION_ID_ODOMETER, notification)
+            postedCount++
+        }
+
+        return postedCount
+    }
+
+    private fun ensureChannels() {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val maintenanceChannel = NotificationChannel(
+            CHANNEL_MAINTENANCE_DUE,
+            context.getString(R.string.notif_channel_maintenance_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = context.getString(R.string.notif_channel_maintenance_desc)
+        }
+        val odometerChannel = NotificationChannel(
+            CHANNEL_ODOMETER_REMINDER,
+            context.getString(R.string.notif_channel_odometer_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = context.getString(R.string.notif_channel_odometer_desc)
+        }
+        manager.createNotificationChannel(maintenanceChannel)
+        manager.createNotificationChannel(odometerChannel)
+    }
+
+    private fun launchAppIntent(): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun formatMaintenanceSummary(alerts: List<MaintenanceDueAlert>): String =
+        alerts.take(4).joinToString(separator = "\n") { alert ->
+            val statusLabel = context.getString(
+                if (alert.status == ScheduleStatus.OVERDUE) R.string.status_overdue else R.string.status_due_soon
+            )
+            val triggerLabel = when (alert.dueTrigger) {
+                DueTrigger.DISTANCE -> context.getString(R.string.due_trigger_distance)
+                DueTrigger.TIME -> context.getString(R.string.due_trigger_time)
+                DueTrigger.BOTH -> context.getString(R.string.due_trigger_both)
+                DueTrigger.NONE -> ""
+            }
+            "${alert.motorcycleName}: ${alert.componentName} ($statusLabel • $triggerLabel)"
+        }
+
+    private fun formatOdometerSummary(alerts: List<OdometerStaleAlert>): String =
+        alerts.take(3).joinToString(separator = "\n") { alert ->
+            context.getString(
+                R.string.notif_odometer_line,
+                alert.motorcycleName,
+                alert.daysSinceLastEntry.toInt()
+            )
+        }
+
+    companion object {
+        const val CHANNEL_MAINTENANCE_DUE = "maintenance_due"
+        const val CHANNEL_ODOMETER_REMINDER = "odometer_reminder"
+        private const val NOTIFICATION_ID_MAINTENANCE = 1001
+        private const val NOTIFICATION_ID_ODOMETER = 1002
+
+        fun canPostNotifications(context: Context): Boolean {
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                return false
+            }
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        }
+    }
+}

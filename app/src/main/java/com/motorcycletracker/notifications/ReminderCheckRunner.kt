@@ -1,0 +1,56 @@
+package com.motorcycletracker.notifications
+
+import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.preferences.ReminderSettingsSource
+import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
+import com.motorcycletracker.domain.notification.ReminderEvaluationReport
+import java.time.ZoneId
+
+data class ReminderCheckResult(
+    val report: ReminderEvaluationReport,
+    val notificationsPosted: Int
+)
+
+/**
+ * Coordinates reading local database state, evaluating due rules/odometer staleness,
+ * and dispatching notifications.
+ */
+class ReminderCheckRunner(
+    private val motorcycleDao: MotorcycleDao,
+    private val maintenanceDao: MaintenanceDao,
+    private val odometerDao: OdometerDao,
+    private val settingsSource: ReminderSettingsSource,
+    private val notificationPoster: NotificationPoster
+) {
+    suspend fun runCheck(
+        nowEpochMillis: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.of("Asia/Jakarta")
+    ): ReminderCheckResult {
+        val motorcycles = motorcycleDao.getAll()
+        val activeRules = maintenanceDao.getAllActiveRules()
+        val odometerEntries = odometerDao.getAllEntries()
+        val settings = settingsSource.currentSettings()
+
+        val report = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = motorcycles,
+            activeRules = activeRules,
+            odometerEntries = odometerEntries,
+            settings = settings,
+            nowEpochMillis = nowEpochMillis,
+            zoneId = zoneId
+        )
+
+        val posted = if (report.hasAnyAlert) {
+            notificationPoster.postReport(report)
+        } else {
+            0
+        }
+
+        return ReminderCheckResult(
+            report = report,
+            notificationsPosted = posted
+        )
+    }
+}

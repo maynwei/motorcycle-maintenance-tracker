@@ -278,6 +278,7 @@ private class InMemoryMotorcycleDao : MotorcycleDao {
     }
 
     override fun observeAll(): Flow<List<MotorcycleEntity>> = bikes
+    override suspend fun getAll(): List<MotorcycleEntity> = bikes.value
     override fun observeById(id: Long): Flow<MotorcycleEntity?> = bikes.map { it.firstOrNull { b -> b.id == id } }
     override suspend fun getById(id: Long): MotorcycleEntity? = bikes.value.firstOrNull { it.id == id }
     override suspend fun insert(motorcycle: MotorcycleEntity): Long = seedBike(motorcycle)

@@ -12,6 +12,9 @@ interface MotorcycleDao {
     @Query("SELECT * FROM motorcycles ORDER BY createdAtEpochMillis ASC, id ASC")
     fun observeAll(): Flow<List<MotorcycleEntity>>
 
+    @Query("SELECT * FROM motorcycles ORDER BY createdAtEpochMillis ASC, id ASC")
+    suspend fun getAll(): List<MotorcycleEntity>
+
     @Query("SELECT * FROM motorcycles WHERE id = :id")
     fun observeById(id: Long): Flow<MotorcycleEntity?>
 
