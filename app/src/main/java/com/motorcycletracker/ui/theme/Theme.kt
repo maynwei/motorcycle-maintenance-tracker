@@ -1,42 +1,36 @@
 package com.motorcycletracker.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
 private val LightColors = lightColorScheme(
-    primary = SlatePrimary,
-    onPrimary = SlateOnPrimary,
-    primaryContainer = SlatePrimaryContainer,
-    onPrimaryContainer = SlateOnPrimaryContainer,
+    primary = GreenPrimary,
+    onPrimary = GreenOnPrimary,
+    primaryContainer = GreenPrimaryContainer,
+    onPrimaryContainer = GreenOnPrimaryContainer,
     secondary = AmberSecondary,
     onSecondary = AmberOnSecondary,
     secondaryContainer = AmberSecondaryContainer,
     onSecondaryContainer = AmberOnSecondaryContainer,
-    background = SurfaceLight,
-    surface = SurfaceLight
-)
-
-private val DarkColors = darkColorScheme(
-    primary = SlatePrimaryContainer,
-    onPrimary = SlateOnPrimaryContainer,
-    secondary = AmberSecondaryContainer,
-    onSecondary = AmberOnSecondaryContainer,
-    background = SurfaceDark,
-    surface = SurfaceDark
+    background = Color.White,
+    surface = Color.White,
+    surfaceTint = Color.Transparent,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color.White,
+    surfaceVariant = Color(0xFFF3F5F4)
 )
 
 @Composable
 fun MotorcycleMaintenanceTrackerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColors else LightColors
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = LightColors,
         typography = AppTypography,
         content = content
     )

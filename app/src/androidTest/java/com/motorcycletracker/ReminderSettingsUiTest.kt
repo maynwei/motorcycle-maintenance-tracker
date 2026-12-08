@@ -55,10 +55,11 @@ class ReminderSettingsUiTest {
     }
 
     @Test
-    fun openRemindersFromDashboard_displaysDisclaimerAndRunsCheckNow() {
+    fun openRemindersFromMore_displaysDisclaimerAndRunsCheckNow() {
         val context = composeTestRule.activity
 
-        composeTestRule.onNodeWithTag("btn_open_reminders").performClick()
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_reminders").performClick()
 
         composeTestRule
             .onNodeWithText(context.getString(R.string.workmanager_delay_disclaimer))

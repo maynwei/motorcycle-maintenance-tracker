@@ -383,14 +383,14 @@ class AppDatabaseTest {
         assertEquals(M8SeedCatalog.VIXION_MODEL, seeded.model)
         assertEquals(100_000, seeded.currentOdometerKm)
         assertEquals(9, database.oilProductDao().getAll().size)
-        assertEquals(14, database.maintenanceDao().getAllRules().size)
+        assertEquals(13, database.maintenanceDao().getAllRules().size)
         assertTrue(database.maintenanceDao().getAllRules().all {
             it.source == ScheduleSource.MANUFACTURER && it.sourceReference == M8SeedCatalog.MANUAL_REFERENCE
         })
 
         initializer.initialize(nowEpochMillis = 2_000L)
         assertEquals(1, database.motorcycleDao().getAll().size)
-        assertEquals(14, database.maintenanceDao().getAllRules().size)
+        assertEquals(13, database.maintenanceDao().getAllRules().size)
 
         val genioId = database.motorcycleDao().insert(
             MotorcycleEntity(
@@ -409,7 +409,7 @@ class AppDatabaseTest {
         assertEquals(2_000, database.motorcycleDao().getById(genioId)!!.currentOdometerKm)
         assertEquals(100_000, database.motorcycleDao().getById(seeded.id)!!.currentOdometerKm)
         assertEquals(1, database.odometerDao().getForMotorcycle(seeded.id).size)
-        assertEquals(14, database.maintenanceDao().getRulesForMotorcycle(seeded.id).size)
+        assertEquals(13, database.maintenanceDao().getRulesForMotorcycle(seeded.id).size)
         assertTrue(database.maintenanceDao().getRecordsForMotorcycle(seeded.id).isEmpty())
         assertTrue(database.maintenanceDao().getExpensesForMotorcycle(seeded.id).isEmpty())
     }

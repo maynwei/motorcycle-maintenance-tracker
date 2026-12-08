@@ -95,6 +95,8 @@ class GarageFlowUiTest {
             composeTestRule.onAllNodesWithText("Vixion Harian").fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText("Vixion Harian").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Vixion Harian").performClick()
+        composeTestRule.onNodeWithTag("detail_current_odometer").assertIsDisplayed()
         composeTestRule.onNodeWithText(correctedLabel).assertIsDisplayed()
     }
 }

@@ -1,8 +1,10 @@
 package com.motorcycletracker.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -16,6 +18,9 @@ import com.motorcycletracker.ui.garage.AddEditMotorcycleScreen
 import com.motorcycletracker.ui.garage.AddEditMotorcycleViewModel
 import com.motorcycletracker.ui.garage.GarageDashboardScreen
 import com.motorcycletracker.ui.garage.GarageDashboardViewModel
+import com.motorcycletracker.ui.garage.GarageLogHistoryScreen
+import com.motorcycletracker.ui.garage.GarageMoreScreen
+import com.motorcycletracker.ui.garage.GaragePrimaryTab
 import com.motorcycletracker.ui.garage.MotorcycleDetailScreen
 import com.motorcycletracker.ui.garage.MotorcycleDetailViewModel
 import com.motorcycletracker.ui.settings.ReminderSettingsScreen
@@ -26,6 +31,8 @@ import com.motorcycletracker.ui.garage.DetailTab
 
 private object Routes {
     const val DASHBOARD = "dashboard"
+    const val LOG_HISTORY = "log_history"
+    const val MORE = "more"
     const val ADD_MOTORCYCLE = "add_motorcycle"
     const val EDIT_MOTORCYCLE = "edit_motorcycle/{motorcycleId}"
     const val MOTORCYCLE_DETAIL = "motorcycle_detail/{motorcycleId}?tab={tab}"
@@ -41,6 +48,18 @@ private object Routes {
 @Composable
 fun AppNavGraph(container: AppContainer) {
     val navController = rememberNavController()
+    val openPrimaryTab: (GaragePrimaryTab) -> Unit = { tab ->
+        val route = when (tab) {
+            GaragePrimaryTab.GARAGE -> Routes.DASHBOARD
+            GaragePrimaryTab.LOG_HISTORY -> Routes.LOG_HISTORY
+            GaragePrimaryTab.MORE -> Routes.MORE
+        }
+        navController.navigate(route) {
+            popUpTo(Routes.DASHBOARD) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -62,23 +81,64 @@ fun AppNavGraph(container: AppContainer) {
                 onSelectMotorcycle = { id ->
                     navController.navigate(Routes.motorcycleDetail(id))
                 },
-                onOpenReminders = {
-                    navController.navigate(Routes.REMINDERS)
+                onOpenHistory = {
+                    openPrimaryTab(GaragePrimaryTab.LOG_HISTORY)
                 },
-                onOpenBackupExport = {
-                    navController.navigate(Routes.BACKUP_EXPORT)
+                onOpenMore = {
+                    openPrimaryTab(GaragePrimaryTab.MORE)
+                }
+            )
+        }
+
+        composable(Routes.LOG_HISTORY) {
+            val viewModel: GarageDashboardViewModel = viewModel(
+                factory = simpleFactory {
+                    GarageDashboardViewModel(
+                        garageRepository = container.garageRepository,
+                        maintenanceRepository = container.maintenanceRepository,
+                        oilProductsFlow = container.database.oilProductDao().observeAll()
+                    )
+                }
+            )
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            GarageLogHistoryScreen(
+                isLoading = state.isLoading,
+                motorcycles = state.items,
+                onOpenMotorcycleHistory = { id ->
+                    navController.navigate(
+                        Routes.motorcycleDetail(id, DetailTab.HISTORY)
+                    )
                 },
+                onSelectTab = openPrimaryTab
+            )
+        }
+
+        composable(Routes.MORE) {
+            val viewModel: GarageDashboardViewModel = viewModel(
+                factory = simpleFactory {
+                    GarageDashboardViewModel(
+                        garageRepository = container.garageRepository,
+                        maintenanceRepository = container.maintenanceRepository,
+                        oilProductsFlow = container.database.oilProductDao().observeAll()
+                    )
+                }
+            )
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            GarageMoreScreen(
+                hasMotorcycles = state.items.isNotEmpty(),
+                onOpenOilCatalog = { navController.navigate(Routes.PROFILE) },
+                onOpenTireInfo = { navController.navigate(Routes.PROFILE) },
                 onOpenExpenses = {
-                    viewModel.uiState.value.items.firstOrNull()?.let { item ->
-                        navController.navigate(Routes.motorcycleDetail(item.motorcycle.id, DetailTab.EXPENSES))
+                    state.items.firstOrNull()?.let { item ->
+                        navController.navigate(
+                            Routes.motorcycleDetail(item.motorcycle.id, DetailTab.EXPENSES)
+                        )
                     }
                 },
-                onOpenServices = {
-                    viewModel.uiState.value.items.firstOrNull()?.let { item ->
-                        navController.navigate(Routes.motorcycleDetail(item.motorcycle.id, DetailTab.HISTORY))
-                    }
-                },
-                onOpenProfile = { navController.navigate(Routes.PROFILE) }
+                onOpenBackupExport = { navController.navigate(Routes.BACKUP_EXPORT) },
+                onOpenReminders = { navController.navigate(Routes.REMINDERS) },
+                onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                onSelectTab = openPrimaryTab
             )
         }
 

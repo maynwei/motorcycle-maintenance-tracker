@@ -94,7 +94,6 @@ object M8SeedCatalog {
 
         return listOf(
             rule("Engine Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 3_000, 365),
-            rule("Oil Filter Cleaning", ActivityType.INSPECTION, IntervalType.DISTANCE, 3_000),
             rule("Oil Filter Element", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000),
             rule("Spark Plug", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 6_000),
             rule("Air Filter", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000),

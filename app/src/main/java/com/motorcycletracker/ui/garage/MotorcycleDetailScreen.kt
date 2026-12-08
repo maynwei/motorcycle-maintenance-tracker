@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,13 +16,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
@@ -32,6 +37,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -49,6 +57,8 @@ import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.domain.oil.OilChangeEvaluator
+import com.motorcycletracker.domain.oil.OilChangeStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +70,7 @@ fun MotorcycleDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bike = uiState.motorcycle
+    var expandedComponentId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -107,9 +118,9 @@ fun MotorcycleDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                MotorcycleProfileCard(
+                MotorcycleMaintenanceSummary(
                     bike = bike,
-                    totalExpensesIdr = uiState.totalExpensesIdr
+                    schedules = uiState.schedules
                 )
             }
 
@@ -140,19 +151,38 @@ fun MotorcycleDetailScreen(
                         }
                     } else {
                         items(
-                            items = uiState.schedules,
-                            key = { "rule_${it.rule.id}" }
-                        ) { item ->
-                            ScheduleRuleCard(
-                                item = item,
-                                onLogRule = { rule ->
-                                    if (rule.activityType == ActivityType.REPLACEMENT) {
-                                        viewModel.openReplacementDialog(rule)
-                                    } else {
-                                        viewModel.openInspectionDialog(rule)
-                                    }
+                            items = uiState.schedules.chunked(2),
+                            key = { row -> "component_row_${row.first().rule.id}" }
+                        ) { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEach { component ->
+                                    ComponentSummaryCard(
+                                        item = component,
+                                        modifier = Modifier.weight(1f),
+                                        expanded = expandedComponentId == component.rule.id,
+                                        onClick = {
+                                            expandedComponentId =
+                                                if (expandedComponentId == component.rule.id) null
+                                                else component.rule.id
+                                        }
+                                    )
                                 }
-                            )
+                                if (row.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                            row.firstOrNull { it.rule.id == expandedComponentId }?.let { item ->
+                                ScheduleRuleCard(
+                                    item = item,
+                                    onLogRule = { rule ->
+                                        if (rule.activityType == ActivityType.REPLACEMENT) {
+                                            viewModel.openReplacementDialog(rule)
+                                        } else {
+                                            viewModel.openInspectionDialog(rule)
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -289,6 +319,131 @@ fun MotorcycleDetailScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun MotorcycleMaintenanceSummary(
+    bike: MotorcycleEntity,
+    schedules: List<EvaluatedScheduleItem>
+) {
+    val oilRule = schedules.firstOrNull {
+        it.rule.componentName.equals("Engine Oil", ignoreCase = true) &&
+            it.rule.activityType == ActivityType.REPLACEMENT
+    }?.rule
+    val oilEvaluation = OilChangeEvaluator.evaluate(
+        currentOdometerKm = bike.currentOdometerKm,
+        lastChangeOdometerKm = oilRule?.baselineOdometerKm,
+        personalTargetKm = bike.personalOilTargetKm,
+        manufacturerIntervalKm = oilRule?.intervalKm
+            ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
+    )
+    val filterItem = schedules.firstOrNull {
+        (it.rule.componentName.equals("Oil Filter Element", ignoreCase = true) ||
+            it.rule.componentName.equals("Oil Filter", ignoreCase = true)) &&
+            it.rule.activityType == ActivityType.REPLACEMENT
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.section_oil_status),
+                style = MaterialTheme.typography.titleMedium
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (!bike.isVariantConfirmed) {
+                    StatusBadge(
+                        text = stringResource(R.string.badge_variant_unconfirmed),
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                if (bike.hasUnknownServiceHistory) {
+                    StatusBadge(
+                        text = stringResource(R.string.badge_unknown_history),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Text(
+                text = stringResource(
+                    R.string.dashboard_oil_status,
+                    stringResource(
+                        when (oilEvaluation.status) {
+                            OilChangeStatus.GOOD -> R.string.oil_status_good
+                            OilChangeStatus.NEED_CHANGE -> R.string.oil_status_need_change
+                            OilChangeStatus.OVERDUE -> R.string.oil_status_overdue
+                            OilChangeStatus.UNKNOWN_BASELINE -> R.string.oil_status_unknown
+                        }
+                    )
+                ),
+                modifier = Modifier.testTag("dashboard_engine_oil_status")
+            )
+            val oilProgress = oilEvaluation.kilometersSinceChange?.let { distance ->
+                (distance.toFloat() / oilEvaluation.effectiveMaximumKm.coerceAtLeast(1))
+                    .coerceIn(0f, 1f)
+            }
+            if (oilProgress == null) {
+                Text(stringResource(R.string.status_unknown_baseline))
+            } else {
+                LinearProgressIndicator(
+                    progress = { oilProgress },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(
+                        R.string.oil_status_distance,
+                        oilEvaluation.kilometersSinceChange,
+                        bike.personalOilTargetKm,
+                        oilEvaluation.effectiveMaximumKm
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Text(
+                text = stringResource(
+                    R.string.dashboard_oil_filter_status,
+                    filterItem?.let { stringResource(statusLabel(it.evaluation.status)) }
+                        ?: stringResource(R.string.status_unknown_baseline)
+                ),
+                modifier = Modifier.testTag("dashboard_oil_filter_status")
+            )
+            filterItem?.let { item ->
+                val interval = item.rule.intervalKm ?: 0
+                val baseline = item.rule.baselineOdometerKm
+                if (interval > 0 && baseline != null) {
+                    val elapsed = (bike.currentOdometerKm - baseline).coerceAtLeast(0)
+                    LinearProgressIndicator(
+                        progress = { (elapsed.toFloat() / interval).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.dashboard_filter_intervals),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text(
+                text = stringResource(R.string.dashboard_tire_pressure),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+private fun statusLabel(status: ScheduleStatus): Int = when (status) {
+    ScheduleStatus.OK -> R.string.status_ok
+    ScheduleStatus.DUE_SOON -> R.string.status_due_soon
+    ScheduleStatus.OVERDUE -> R.string.status_overdue
+    ScheduleStatus.UNKNOWN_BASELINE -> R.string.status_unknown_baseline
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun MotorcycleProfileCard(
     bike: MotorcycleEntity,
     totalExpensesIdr: Long
@@ -370,6 +525,7 @@ private fun OdometerAndActionCard(
     onAddExpense: () -> Unit,
     onAddRule: () -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -385,10 +541,7 @@ private fun OdometerAndActionCard(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.testTag("detail_current_odometer")
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onNormalUpdate,
                     modifier = Modifier
@@ -397,44 +550,64 @@ private fun OdometerAndActionCard(
                 ) {
                     Text(stringResource(R.string.action_update_odometer))
                 }
-                OutlinedButton(
-                    onClick = onCorrection,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("btn_correct_odometer")
+                androidx.compose.material3.IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.testTag("btn_detail_actions")
                 ) {
-                    Text(stringResource(R.string.action_correct_odometer))
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.title_more))
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
+                    listOf(
+                        R.string.action_correct_odometer to onCorrection,
+                        R.string.action_log_replacement to onLogReplacement,
+                        R.string.action_log_inspection to onLogInspection,
+                        R.string.action_add_expense to onAddExpense,
+                        R.string.action_add_rule to onAddRule
+                    ).forEachIndexed { index, (label, action) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = {
+                                menuExpanded = false
+                                action()
+                            },
+                            modifier = Modifier.testTag("detail_action_$index")
+                        )
+                    }
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onLogReplacement,
-                    modifier = Modifier.testTag("btn_log_replacement")
-                ) {
-                    Text(stringResource(R.string.action_log_replacement))
-                }
-                OutlinedButton(
-                    onClick = onLogInspection,
-                    modifier = Modifier.testTag("btn_log_inspection")
-                ) {
-                    Text(stringResource(R.string.action_log_inspection))
-                }
-                OutlinedButton(
-                    onClick = onAddExpense,
-                    modifier = Modifier.testTag("btn_add_expense")
-                ) {
-                    Text(stringResource(R.string.action_add_expense))
-                }
-                OutlinedButton(
-                    onClick = onAddRule,
-                    modifier = Modifier.testTag("btn_add_rule")
-                ) {
-                    Text(stringResource(R.string.action_add_rule))
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun ComponentSummaryCard(
+    item: EvaluatedScheduleItem,
+    modifier: Modifier = Modifier,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.testTag("component_${item.rule.id}"),
+        colors = CardDefaults.cardColors(
+            containerColor = if (expanded) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(item.rule.componentName, style = MaterialTheme.typography.titleSmall)
+            ScheduleStatusBadge(status = item.evaluation.status)
+            Text(
+                stringResource(R.string.title_more),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
@@ -445,7 +618,7 @@ private fun DetailTabRow(
     onSelectTab: (DetailTab) -> Unit
 ) {
     val tabs = listOf(
-        DetailTab.SCHEDULES to R.string.section_schedules,
+        DetailTab.SCHEDULES to R.string.section_components,
         DetailTab.HISTORY to R.string.section_history,
         DetailTab.EXPENSES to R.string.section_expenses,
         DetailTab.ODOMETER to R.string.section_odometer_history

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.ui.garage.DetailTab
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -56,7 +57,8 @@ class MaintenanceAndExpensesUiTest {
         }
 
         // 1. Log Inspection (Replace Required) with Rp 25.000
-        composeTestRule.onNodeWithTag("btn_log_inspection").performClick()
+        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+        composeTestRule.onNodeWithTag("detail_action_2").performClick()
         composeTestRule.onNodeWithTag("input_maint_component").performTextReplacement("Engine Oil")
         composeTestRule.onNodeWithTag("chip_outcome_REPLACE_REQUIRED").performClick()
         composeTestRule.onNodeWithTag("input_maint_expense").performTextInput("25000")
@@ -79,7 +81,8 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
 
         // 3. Add standalone IDR expense Rp 35.000
-        composeTestRule.onNodeWithTag("btn_add_expense").performClick()
+        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+        composeTestRule.onNodeWithTag("detail_action_3").performClick()
         composeTestRule.onNodeWithTag("input_expense_title").performTextInput("Chain Lube")
         composeTestRule.onNodeWithTag("input_expense_amount").performTextInput("35000")
         composeTestRule.onNodeWithTag("btn_confirm_expense").performClick()
@@ -94,10 +97,15 @@ class MaintenanceAndExpensesUiTest {
 
         // Verify Schedules tab now shows Engine Oil next due 42,500 km (OK)
         composeTestRule.onNodeWithTag("tab_${DetailTab.SCHEDULES.name}").performClick()
+        composeTestRule.onNodeWithText("Engine Oil").performClick()
         val nextDueLabel = context.getString(R.string.rule_next_due_km, 42_500)
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText(nextDueLabel).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Oil Filter").performScrollTo().performClick()
+        assertTrue(
+            composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isEmpty()
+        )
     }
 }

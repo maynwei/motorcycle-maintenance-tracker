@@ -10,6 +10,7 @@ import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluation
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
+import com.motorcycletracker.data.model.ActivityType
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +26,8 @@ data class MotorcycleDashboardItem(
     val okCount: Int,
     val totalRules: Int,
     val totalExpensesIdr: Long,
-    val oilChange: OilChangeEvaluation
+    val oilChange: OilChangeEvaluation,
+    val oilFilterStatus: ScheduleStatus
 )
 
 data class GarageDashboardUiState(
@@ -61,7 +63,12 @@ class GarageDashboardViewModel(
             val totalSpent = expensesByBike[bike.id].orEmpty().sumOf { it.amountIdr }
             val oilRule = bikeRules.firstOrNull {
                 it.componentName.equals("Engine Oil", ignoreCase = true) &&
-                    it.activityType == com.motorcycletracker.data.model.ActivityType.REPLACEMENT
+                    it.activityType == ActivityType.REPLACEMENT
+            }
+            val oilFilterRule = bikeRules.firstOrNull {
+                (it.componentName.equals("Oil Filter Element", ignoreCase = true) ||
+                    it.componentName.equals("Oil Filter", ignoreCase = true)) &&
+                    it.activityType == ActivityType.REPLACEMENT
             }
             MotorcycleDashboardItem(
                 motorcycle = bike,
@@ -80,7 +87,14 @@ class GarageDashboardViewModel(
                     productMaximumKm = oilProducts.firstOrNull {
                         it.id == bike.selectedOilProductId
                     }?.oilMaxKm
-                )
+                ),
+                oilFilterStatus = oilFilterRule?.let { rule ->
+                    ScheduleCalculator.evaluate(
+                        rule = rule,
+                        currentOdometerKm = bike.currentOdometerKm,
+                        currentEpochMillis = now
+                    ).status
+                } ?: ScheduleStatus.UNKNOWN_BASELINE
             )
         }
         GarageDashboardUiState(isLoading = false, items = items)
