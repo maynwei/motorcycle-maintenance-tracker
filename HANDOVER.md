@@ -14,7 +14,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
 - Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
 - **Milestone 0–8** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-8-verified`): MVP inti M0–M7 serta personalisasi/katalog M8, termasuk profil awal Vixion, katalog oli, Room schema v2, dan kompatibilitas restore backup M7 JSON v1.
-- Mockup UX refresh pasca-M8 sudah disetujui/dikunci, tetapi **belum diimplementasikan ke aplikasi**. Rencana berikutnya adalah **Milestone 9 (M9A–M9D)**; rincian, kriteria selesai, dan aturan Git ada di [PROGRESS.md](PROGRESS.md).
+- Mockup UX refresh pasca-M8 sudah disetujui/dikunci. **M9A** (Garasi dan navigasi utama) sudah diimplementasikan dan diuji; tahap M9B–M9D masih berjalan/menunggu. Rincian dan titik lanjut ada di [PROGRESS.md](PROGRESS.md).
 - Lihat [PROGRESS.md](PROGRESS.md) untuk status milestone, stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
 
 ## Keputusan Produk yang Sudah Dipastikan

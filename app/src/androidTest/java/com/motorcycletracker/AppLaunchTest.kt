@@ -2,7 +2,9 @@ package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -36,6 +38,10 @@ class AppLaunchTest {
             .onNodeWithText(context.getString(R.string.app_name))
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Vixion Merah (3C1)").assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.label_odometer_km, 100_000)).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Vixion Merah (3C1)").performClick()
+        composeTestRule.onNodeWithTag("detail_current_odometer").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.label_odometer_km, 100_000))
+            .assertIsDisplayed()
     }
 }

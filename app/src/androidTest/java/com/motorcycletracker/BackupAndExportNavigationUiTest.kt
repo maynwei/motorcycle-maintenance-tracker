@@ -22,10 +22,11 @@ class BackupAndExportNavigationUiTest {
     }
 
     @Test
-    fun openBackupExportFromDashboard_displaysAllBackupAndExportActions() {
+    fun openBackupExportFromMore_displaysAllBackupAndExportActions() {
         val context = composeTestRule.activity
 
-        composeTestRule.onNodeWithTag("btn_open_backup_export").performClick()
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_backup_export").performClick()
 
         composeTestRule
             .onNodeWithText(context.getString(R.string.title_backup_export))

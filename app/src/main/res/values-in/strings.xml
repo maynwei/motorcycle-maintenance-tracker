@@ -239,4 +239,22 @@
     <string name="dialog_reset_vixion_title">Reset profil Vixion?</string>
     <string name="dialog_reset_vixion_message">Profil Vixion akan kembali ke 100.000 km dan riwayat servis, biaya, serta odometernya dihapus. Motor lain tetap dipertahankan.</string>
     <string name="msg_reset_vixion_success">Profil Vixion berhasil direset.</string>
+    <string name="title_garage">Garasi</string>
+    <string name="tab_garage">Garasi</string>
+    <string name="tab_log_history">Log History</string>
+    <string name="tab_more">Lainnya</string>
+    <string name="garage_engine_oil_status">Oli Mesin · %1$s</string>
+    <string name="garage_oil_filter_status">Oil Filter · %1$s</string>
+    <string name="garage_status_not_available">Belum tersedia</string>
+    <string name="garage_genio_title">Genio</string>
+    <string name="garage_genio_not_ready">Profil dan data seed belum tersedia</string>
+    <string name="garage_registration_unavailable">Nomor polisi belum dicatat</string>
+    <string name="desc_vixion_photo">Foto motor Vixion</string>
+    <string name="title_log_history">Log History</string>
+    <string name="history_choose_motorcycle">Pilih motor untuk melihat riwayat servisnya.</string>
+    <string name="title_more">Lainnya</string>
+    <string name="more_oil_catalog">Katalog oli dan detail produk</string>
+    <string name="more_tire_info">Informasi ban</string>
+    <string name="more_expenses">Biaya</string>
+    <string name="more_motorcycle_profile">Profil motor</string>
 </resources>
