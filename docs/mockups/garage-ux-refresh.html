@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motorcycle Tracker - Static UX Mockup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #202124;
+      background: #f3f5f4;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 23px; letter-spacing: -.3px; }
+    h2 { font-size: 20px; }
+    h3 { font-size: 16px; }
+    p { line-height: 1.45; }
+    .muted { color: #68717a; font-size: 12px; }
+    .eyebrow { color: #587261; font-size: 10px; font-weight: 750; letter-spacing: .13em; }
+    .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 360px)); gap: 20px; justify-content: center; }
+    .screen { position: relative; min-height: 620px; padding: 20px 16px 82px; overflow: hidden; background: #fff; border: 1px solid #e1e5e9; border-radius: 26px; }
+    .screen-header, .between, .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .screen-header { margin-bottom: 16px; }
+    .card { margin-top: 12px; padding: 12px; border: 1px solid #e4e8eb; border-radius: 14px; background: #fff; }
+    .bike-photo { width: 76px; height: 76px; flex: 0 0 76px; border-radius: 9px; object-fit: cover; object-position: center 54%; background: #f1f3f2; }
+    .bike-name { font-size: 17px; font-weight: 750; }
+    .plate { margin: 2px 0 9px; color: #68717a; font-size: 12px; }
+    .status-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .status { padding: 5px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+    .good { color: #176b36; background: #e6f4ea; }
+    .due { color: #805600; background: #fff2cf; }
+    .overdue { color: #a3211a; background: #fde9e7; }
+    .unknown { color: #58616a; background: #eef0f2; }
+    .section-label { margin: 18px 0 7px; color: #606a72; font-size: 11px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+    .fab { position: absolute; right: 18px; bottom: 76px; display: grid; width: 64px; height: 64px; place-items: center; border: 0; border-radius: 50%; color: #fff; background: #278348; box-shadow: 0 5px 14px #1f513333; font-size: 37px; font-weight: 300; }
+    .fab:disabled { opacity: 1; }
+    .nav { position: absolute; right: 0; bottom: 0; left: 0; display: flex; justify-content: space-around; padding: 11px 8px 13px; border-top: 1px solid #e8eaed; background: #fff; }
+    .nav-item { display: grid; justify-items: center; gap: 4px; color: #707780; font-size: 10px; }
+    .nav-item.active { color: #278348; font-weight: 750; }
+    .nav-item svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .motor-dashboard { padding-bottom: 24px; }
+    .km { margin: 3px 0; font-size: 27px; font-weight: 750; }
+    .action { display: inline-block; margin-top: 8px; padding: 9px 12px; border-radius: 9px; color: #fff; background: #278348; font-size: 12px; font-weight: 700; }
+    .oil-photo-placeholder { display: grid; width: 70px; height: 70px; flex: 0 0 70px; place-items: center; border: 1px dashed #b9c1c6; border-radius: 8px; color: #68717a; background: #fbfcfb; font-size: 9px; text-align: center; }
+    .progress { height: 6px; margin: 8px 0 5px; overflow: hidden; border-radius: 8px; background: #edf0f2; }
+    .progress > span { display: block; width: 58%; height: 100%; border-radius: inherit; background: #e2a126; }
+    .details-panel { margin-top: 9px; padding: 10px; border-radius: 10px; background: #f7f8f7; }
+    .component-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 12px; }
+    .component-card { display: flex; min-height: 145px; flex-direction: column; justify-content: space-between; padding: 12px; border: 1px solid #e2e6e9; border-radius: 13px; background: #fff; }
+    .component-card .muted { margin-top: 7px; }
+    .more-row { display: flex; justify-content: space-between; padding: 13px 2px; border-bottom: 1px solid #edf0f2; font-weight: 650; }
+    .disabled-card { opacity: .58; background: #fafbfa; }
+    .disabled-tag { padding: 4px 7px; border-radius: 12px; color: #5e666d; background: #eceff1; font-size: 10px; font-weight: 700; }
+    .callout { margin-top: 16px; padding: 10px; border-left: 3px solid #d3a23a; background: #fff9e9; color: #5e5543; font-size: 11px; }
+    .dialog { margin-top: 90px; padding: 16px; border: 1px solid #e2e6e9; border-radius: 15px; box-shadow: 0 8px 24px #17251a12; }
+    .field { margin-top: 7px; padding: 10px; border: 1px solid #cfd6da; border-radius: 8px; }
+    .button-row { display: flex; gap: 8px; margin-top: 15px; }
+    .button-row span { flex: 1; padding: 10px 6px; border: 1px solid #dbe0e3; border-radius: 8px; font-size: 11px; text-align: center; }
+    .button-row .primary { border-color: #278348; color: #fff; background: #278348; font-weight: 700; }
+    .screen-caption { margin: 0 0 10px 2px; color: #667078; font-size: 12px; font-weight: 700; }
+    .static-note { max-width: 760px; margin: 0 auto 20px; color: #59636b; font-size: 13px; text-align: center; }
+
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .boards { grid-template-columns: minmax(0, 1fr); }
+      .screen { min-height: 600px; }
+    }
+  </style>
+</head>
+<body>
+  <p class="static-note">Mockup statis untuk review alur dan tampilan. Tombol tidak menjalankan aksi; kartu Genio sengaja non-interaktif sampai data seed tersedia.</p>
+
+  <div class="boards">
+    <section>
+      <p class="screen-caption">1 · Garasi</p>
+      <main class="screen" aria-label="Garasi">
+        <header class="screen-header">
+          <div><div class="eyebrow">MOTORCYCLE TRACKER</div><h1>Garasi</h1></div>
+        </header>
+
+        <article class="card row">
+          <img class="bike-photo" src="../assets/m8_seed/bike_vixion_b3515tdl.jpg" alt="Foto Vixion merah">
+          <div>
+            <div class="bike-name">Vixion</div>
+            <div class="plate">B 3515 TDL</div>
+            <div class="status-list">
+              <span class="status unknown">Engine Oil · Riwayat belum dicatat</span>
+              <span class="status unknown">Oil Filter · Riwayat belum dicatat</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card row disabled-card" aria-disabled="true">
+          <div class="bike-photo row" style="justify-content:center;text-align:center;font-size:10px">FOTO<br>GENIO</div>
+          <div>
+            <div class="row"><div class="bike-name">Genio</div><span class="disabled-tag">Belum tersedia</span></div>
+            <div class="plate">Profil dan data seed belum ada</div>
+            <div class="status-list">
+              <span class="status unknown">Engine Oil · —</span>
+              <span class="status unknown">Oil Filter · —</span>
+            </div>
+          </div>
+        </article>
+        <button class="fab" type="button" disabled aria-label="Tambah motor">+</button>
+        <nav class="nav" aria-label="Navigasi utama">
+          <div class="nav-item active"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg><span>Garasi</span></div>
+          <div class="nav-item"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-5-3-5 3z"/><path d="M9.5 8h5M9.5 12h5"/></svg><span>Log History</span></div>
+          <div class="nav-item"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>More</span></div>
+        </nav>
+      </main>
+    </section>
+
+    <section>
+      <p class="screen-caption">2 · Dashboard Vixion</p>
+      <main class="screen motor-dashboard" aria-label="Dashboard Vixion">
+        <header class="screen-header">
+          <div><div class="eyebrow">VIXION · B 3515 TDL</div><h1>102.001 km</h1></div>
+          <span aria-label="Menu motor">•••</span>
+        </header>
+        <div class="card">
+          <div class="between"><strong>Status</strong><span class="status unknown">Riwayat belum dicatat</span></div>
+          <p class="muted" style="margin-top:7px">Catat servis terakhir untuk mulai melihat status perawatan.</p>
+          <span class="action">Update odometer</span>
+        </div>
+
+        <div class="section-label">Perawatan utama</div>
+        <article class="card">
+          <div class="between"><strong>Engine Oil</strong><span class="status unknown">Belum diketahui</span></div>
+          <p class="muted" style="margin-top:6px">Tipe oli belum dipilih</p>
+          <div class="progress"><span></span></div>
+          <div class="between"><span class="muted">Baseline servis belum dicatat</span><span class="action">Catat ganti</span></div>
+          <div class="details-panel"><strong>More &gt;&gt; Spesifikasi oli</strong><div class="row" style="justify-content:flex-start;margin-top:8px"><div class="oil-photo-placeholder">FOTO<br>PRODUK<br>BERSIH</div><p class="muted">Foto produk dan detail SAE, base oil, API, JASO ditampilkan di sini.</p></div></div>
+        </article>
+
+        <article class="card">
+          <div class="between"><strong>Oil Filter Element</strong><span class="status unknown">Belum diketahui</span></div>
+          <p class="muted" style="margin-top:6px">Interval pabrikan: 10.000 km</p>
+          <div class="progress"><span style="width:0;background:#278348"></span></div>
+          <div class="between"><span class="muted">Baseline servis belum dicatat</span><span class="action">Catat ganti</span></div>
+        </article>
+
+        <article class="card">
+          <div class="between"><strong>Tekanan ban</strong><span>Depan 29 · Belakang 33 psi</span></div>
+          <div class="details-panel"><strong>More &gt;&gt; Rincian</strong><p class="muted" style="margin-top:6px">Sumber manual, catatan beban, dan keterangan ukuran ban tersimpan di detail.</p></div>
+        </article>
+        <div class="more-row"><span>Components</span><span>›</span></div>
+      </main>
+    </section>
+
+    <section>
+      <p class="screen-caption">3 · Components</p>
+      <main class="screen motor-dashboard" aria-label="Components Vixion">
+        <header class="screen-header"><div><div class="eyebrow">VIXION</div><h1>Components</h1></div></header>
+        <p class="muted">Kartu persegi. Tekan More untuk spesifikasi, jadwal, sumber, dan riwayat.</p>
+        <div class="component-grid">
+          <article class="component-card"><div><h3>Front Tire</h3><span class="status unknown">Detail</span></div><p class="muted">Ukuran dan tekanan</p><strong class="muted">More &gt;&gt;</strong></article>
+          <article class="component-card"><div><h3>Rear Tire</h3><span class="status unknown">Detail</span></div><p class="muted">Ukuran dan tekanan</p><strong class="muted">More &gt;&gt;</strong></article>
+          <article class="component-card"><div><h3>Coolant</h3><span class="status unknown">Riwayat belum dicatat</span></div><p class="muted">Jadwal pabrikan: 3 tahun</p><strong class="muted">More &gt;&gt;</strong></article>
+          <article class="component-card"><div><h3>Spark Plug</h3><span class="status unknown">Riwayat belum dicatat</span></div><p class="muted">Jadwal dan status</p><strong class="muted">More &gt;&gt;</strong></article>
+          <article class="component-card"><div><h3>Brake System</h3><span class="status unknown">Riwayat belum dicatat</span></div><p class="muted">Jadwal dan status</p><strong class="muted">More &gt;&gt;</strong></article>
+          <article class="component-card"><div><h3>Drive Chain</h3><span class="status unknown">Riwayat belum dicatat</span></div><p class="muted">Jadwal dan status</p><strong class="muted">More &gt;&gt;</strong></article>
+        </div>
+      </main>
+    </section>
+
+    <section>
+      <p class="screen-caption">4 · More dan konfirmasi servis</p>
+      <main class="screen motor-dashboard" aria-label="More dan konfirmasi">
+        <header class="screen-header"><div><div class="eyebrow">MOTORCYCLE TRACKER</div><h1>More</h1></div></header>
+        <div class="more-row"><span>Katalog oli</span><span>›</span></div>
+        <div class="more-row"><span>Katalog dan info ban</span><span>›</span></div>
+        <div class="more-row"><span>Expenses</span><span>›</span></div>
+        <div class="more-row"><span>Backup &amp; Export</span><span>›</span></div>
+        <div class="more-row"><span>Pengingat</span><span>›</span></div>
+
+        <div class="dialog">
+          <div class="eyebrow">KONFIRMASI SERVIS</div>
+          <h2 style="margin-top:4px">Catat ganti oli</h2>
+          <p class="muted" style="margin-top:10px">Periksa odometer sebelum catatan disimpan.</p>
+          <div class="muted" style="margin-top:13px">Odometer saat penggantian</div>
+          <div class="field">102.001 km <span class="muted">· Ubah</span></div>
+          <p class="muted">Odometer bisa diperbarui di form ini agar tidak perlu pindah halaman.</p>
+          <div class="button-row"><span>Kembali</span><span class="primary">Konfirmasi &amp; simpan</span></div>
+        </div>
+      </main>
+    </section>
+  </div>
+</body>
+</html>
