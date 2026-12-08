@@ -43,9 +43,10 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Detail Motor (Terkonfirmasi vs Belum Dikonfirmasi)
 
-- **Yamaha Vixion (Data STNK Terkonfirmasi oleh User):**
-  - Nopol: `B 3515 TDL`, Merk: `Yamaha`, Tipe: `3C1 V-IXION 150`, Tahun Pembuatan: `2010` *(mengoreksi perkiraan awal 2011)*, Warna: `Merah`, STNK Berlaku s/d: `02-08-2027`, Pajak: `Rp 233.000`.
-  - Ban terpasang: Depan `90/80-17`, Belakang `130/70-17` *(catatan batas maksimal belakang `110/70-17` serta ukuran OEM buku panduan `80/90-17` / `90/90-17` masih menunggu konfirmasi buku panduan resmi)*.
+- **Yamaha Vixion (Data STNK & Buku Petunjuk Pemilik `3C1-F8199-B3` Terkonfirmasi):**
+  - Nopol: `B 3515 TDL`, Merk: `Yamaha`, Tipe: `3C1 V-IXION 150`, Tahun Pembuatan: `2010`, Warna: `Merah`, Odometer perkiraan saat ini: `~100.000 km`, STNK Berlaku s/d: `02-08-2027`, Pajak: `Rp 233.000`.
+  - Ban terpasang: **Pirelli Diablo Rosso Sport** — Depan `90/80-17`, Belakang `130/70-17` *(tahun produksi ban: belum diketahui; rekomendasi batas maksimal belakang dari user: `110/70-17`)*.
+  - Spesifikasi OEM terkonfirmasi dari `3C1-F8199-B3`: Ban Depan `2,75-17 41P` (`IRC/NF72` atau `DUNLOP/D102FA`), Ban Belakang `90/90-17M/C 49P` (`IRC/NR72` atau `DUNLOP/D102A`), Kapasitas Oli `0,95 L` / `1,00 L` (ganti filter), jadwal berkala KSG `1k / 4k / 7k / 10k / 13k km` (`3.000 km` rutin & tahunan) — detail lengkap tersimpan di [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md).
 - **Honda Genio:** Diperkirakan tahun `2022`, tetapi tahun dan varian spesifiknya **belum dikonfirmasi** (ditunda setelah Vixion).
 - Jangan menyebut jadwal generik sebagai rekomendasi resmi produsen.
 - Setiap rekomendasi harus menyimpan sumber: `Manufacturer`, `Generic`, atau `Custom` beserta referensi bila ada.

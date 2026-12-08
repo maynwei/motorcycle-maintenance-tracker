@@ -11,10 +11,13 @@ Dokumen ini menyimpan seluruh aset visual, data resmi **Buku Petunjuk Pemilik Ya
 - **Tahun Pembuatan:** `2010`
 - **Warna:** `Merah`
 - **Nopol:** `B 3515 TDL`
+- **Odometer Awal Perkiraan (Pre-seed):** `100.000 km` *(wajib mudah diubah/dirapikan user lewat koreksi atau set baseline awal)*
 - **Masa Berlaku STNK:** `02-08-2027`
 - **Pajak Tahunan:** `Rp 233.000`
 - **Foto Motor Asli:** `docs/assets/m8_seed/bike_vixion_b3515tdl.jpg`
-- **Ban Terpasang Saat Ini (User):** Depan `90/80-17`, Belakang `130/70-17` *(catatan user: rekomendasi maksimal belakang `110/70-17`)*
+- **Ban Terpasang Saat Ini (User):** **Pirelli Diablo Rosso Sport** — Depan `90/80-17`, Belakang `130/70-17` *(tahun produksi ban: belum diketahui; batas rekomendasi maksimal belakang: `110/70-17`)*
+- **Foto Ban Terpasang:** `docs/assets/m8_seed/tire_pirelli_diablo_rosso_sport.jpg`
+- **Referensi Tampilan UI:** `docs/assets/m8_seed/ui_reference_concept.jpg`
 
 ---
 
@@ -94,4 +97,26 @@ Data berikut valid dipakai sebagai `ScheduleSource.MANUFACTURER` dengan `sourceR
    - **Full Synthetic** (`Castrol POWER1 Ultimate`, `Shell Advance Ultra`, `Yamahalube Super Sport`, `Motul GP Ultimate`) unggul dalam ketahanan panas macet (*thermal stability*), kestabilan viskositas (`shear stability`), dan menjaga ruang mesin lebih bersih di akhir interval.
    - **Semi-Synthetic** (`Castrol POWER1`, `Motul 5100`, `Shell AX7`, `Total Hi-Perf 700`) tetap sangat aman dipakai harian asalkan rutin diganti di kisaran `2.000–2.500 km`.
 3. **Catatan Khusus Vixion 2010 & Konsumsi Oli:**
-   - Manual `3C1` 2011 mencantumkan `20W-40` / `20W-50`, sementara tren harian saat ini banyak memakai `10W-40` (seperti daftar oli favorit user). Untuk mesin tahun `2010` dengan odometer tinggi, **pantau level oli lewat dipstick** saat ganti atau tiap 1.000 km—jika memakai `10W-40` terasa sedikit lebih boros penguapan atau mesin berisik saat panas, opsi `20W-40` (seperti `Total Hi-Perf 4T 700 20W-40`) sesuai manual bisa jadi pembanding yang bagus di aplikasi nanti!
+   - Manual `3C1` 2011 mencantumkan `20W-40` / `20W-50`, sementara tren harian saat ini banyak memakai `10W-40` (seperti daftar oli favorit user). Untuk mesin tahun `2010` dengan odometer tinggi (`~100.000 km`), **pantau level oli lewat dipstick** saat ganti atau tiap 1.000 km—jika memakai `10W-40` terasa sedikit lebih boros penguapan atau mesin berisik saat panas, opsi `20W-40` (seperti `Total Hi-Perf 4T 700 20W-40`) sesuai manual bisa jadi pembanding yang bagus di aplikasi nanti!
+
+---
+
+## 5. Aturan Peringatan Oli 3-Tier & Spesifikasi Desain UI Referensi (Milestone 8)
+
+### A. Logika 3-Tier Status Oli & Komponen
+Berdasarkan kebutuhan user agar peringatan terasa akurat tanpa langsung berwarna merah pada `2.000 km`:
+- **Hijau (`GOOD` / Aman):** `0 km` s/d `personalTargetKm` (default user: **`2.000 km`**) dan belum melewati `oilMaxKm` maupun `manufacturerIntervalKm`.
+- **Kuning/Amber (`NEED_CHANGE` / Perlu Ganti):** sudah mencapai/melewati **`personalTargetKm` (`2.000 km`)** atau masuk jendela `DUE_SOON`, **tetapi belum melewati** `manufacturerIntervalKm` (`3.000 km` untuk Vixion `3C1`) maupun batas ketahanan oli (`oilMaxKm`, misal Full Synthetic `3.000 km`).
+- **Merah (`OVERDUE` / Kritis):** sudah melewati **`manufacturerIntervalKm` (`3.000 km`)** ATAU batas oli terkonfirmasi (`oilMaxKm`).
+
+### B. Peta Elemen UI Referensi (`docs/assets/m8_seed/ui_reference_concept.jpg`)
+1. **Hero Card Motor Utama (`My-Bike First`):** foto motor di kiri, angka odometer besar (`100.000 km`) + tombol cepat update/koreksi odometer di kanan, progress bar indeks kesehatan motor (`Optimal` → `Normal` → `Critical`), serta pesan status deterministik lokal (tanpa klaim AI).
+2. **Highlight Cards (`Engine & Tires`):**
+   - 2 kartu sejajar: **Engine Oil (%)** + hari sejak ganti terakhir, dan **Front Tire (%)** (`90/80-17`, Diablo Rosso Sport).
+   - 1 kartu horizontal lebar: **Rear Tire (%)** (`130/70-17`, Diablo Rosso Sport + pengingat rekomendasi max `110/70-17`).
+3. **Daftar Komponen Bergambar:** thumbnail foto/ikon komponen di kiri (foto botol oli aktif, ban Diablo Rosso Sport, ikon filter/busi/rantai/rem/coolant), sisa km, dan tombol lihat detail.
+4. **Bottom Navigation Bar (4 Tab):**
+   - `Components` (Dashboard motor aktif & komponen)
+   - `Expenses` (Pengeluaran IDR & histori biaya per motor)
+   - `Services` (Riwayat servis & jadwal perawatan)
+   - `Profile` (Ganti/Tambah Motor Vixion & Genio, STNK/Pajak, Oil & Tire Catalog, Backup/Restore/CSV, Bahasa EN/ID).

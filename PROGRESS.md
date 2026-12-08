@@ -2,8 +2,8 @@
 
 Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang agar **AI mana pun** bisa langsung melanjutkan pekerjaan atau melakukan *rollback* lewat Git tanpa kehilangan konteks.
 
-> **Aturan produk, batasan MVP, aturan bisnis, dan detail motor yang belum dikonfirmasi tetap mengacu pada [HANDOVER.md](HANDOVER.md).**
-> Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi. Varian **Honda Genio (perkiraan 2022)** dan ukuran OEM buku panduan Vixion tetap berstatus **belum dikonfirmasi**.
+> **Aturan produk, batasan MVP, aturan bisnis, dan detail motor yang belum dikonfirmasi tetap mengacu pada [HANDOVER.md](HANDOVER.md) serta [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md).**
+> Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi. Spesifikasi Vixion `3C1` sekarang sudah terkonfirmasi dari Buku Petunjuk Pemilik `3C1-F8199-B3`, sedangkan varian **Honda Genio (perkiraan 2022)** dan tahun produksi ban terpasang tetap berstatus **belum dikonfirmasi**.
 
 ---
 
@@ -100,14 +100,21 @@ git checkout -b milestone/07-backup-csv
 
 ## Blueprint Milestone 8 (Post-MVP — Personalization & Catalog Pack)
 
+### M8A — Data Foundation, Vixion `3C1` Pre-Seed, Oil Database & Aturan 3-Tier
 1. **My-Bike First & Pre-seeded Vixion (`3C1 V-IXION 150` 2010):**
-   - Profil awal Yamaha `3C1 V-IXION 150` (2010, Merah, Nopol `B 3515 TDL`, STNK s/d `02-08-2027`, Pajak `Rp 233.000`, ban depan `90/80-17`, ban belakang `130/70-17`) + tombol **"Reset ke Profil Awal Vixion"** di Pengaturan, tetap mempertahankan `+ Tambah Motor` (untuk Genio nanti).
-2. **Data STNK/Pajak & Spesifikasi Ban:**
-   - Migrasi Room v1→v2 + Backup JSON v2 + pengingat tahunan masa berlaku STNK via `NotificationManager` M6.
-3. **Oil Database (`oil_products`):**
-   - Katalog oli terpisah + seed 5 oli `10W-40` `1L` awal user (Castrol POWER1 Ultimate, Castrol POWER1 4T, Yamahalube Super Sport, TotalEnergies Hi-Perf 700, Motul GP Ultimate), spesifikasi API/JASO (`MA`/`MA2`/`MB`), dan integrasi pemilih oli di form Log Replacement.
-4. **Visual, Icon Komponen & UI Referensi:**
-   - Vector drawable icon komponen & siluet motor (`Naked`, `Matic`, `Sport`), local image picker untuk foto motor/oli/ban pribadi, dan penyesuaian tata letak UI sesuai gambar referensi user.
+   - Profil awal Yamaha `3C1 V-IXION 150` (2010, Merah, Nopol `B 3515 TDL`, Odometer awal `~100.000 km` yang mudah diubah user saat merapikan data, STNK s/d `02-08-2027`, Pajak `Rp 233.000`, ban terpasang **Pirelli Diablo Rosso Sport** Depan `90/80-17` / Belakang `130/70-17` dengan catatan max belakang `110/70-17` dan OEM resmi `2,75-17 41P` / `90/90-17M/C 49P`) + foto `bike_vixion_b3515tdl.jpg` + jadwal resmi `Manufacturer` dari `3C1-F8199-B3`.
+   - Tombol **"Reset ke Profil Awal Vixion"** untuk *trial error*, tetap mempertahankan `+ Tambah Motor` (untuk Genio nanti).
+2. **Data STNK/Pajak, Ban & Migrasi Room v1→v2 / JSON v1→v2:**
+   - Field STNK, pajak, ban depan/belakang (merek, ukuran, tahun produksi bila diketahui), serta pengingat tahunan STNK via `NotificationManager` M6; backup JSON `schemaVersion = 2` tetap kompatibel mundur untuk file M7 `schemaVersion = 1`.
+3. **Oil Database (`oil_products`) & Logika Peringatan Oli 3-Tier:**
+   - Katalog 9 oli tervalidasi + foto kemasan (lihat [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md)), spesifikasi `SAE`, `Base Oil`, `API`, `JASO` (`MA`/`MA2`/`MB` + peringatan kopling basah).
+   - Evaluasi status 3-tier: **Hijau (`Good`)** `< personalTargetKm (2.000 km)`, **Kuning/Amber (`Need Change`)** `>= 2.000 km` selama belum melewati batas resmi manual Vixion (`3.000 km`) / batas maksimal oli, dan **Merah (`Overdue`)** setelah melewati batas `Manufacturer` / batas maksimal oli.
+
+### M8B — Visual Redesign (UI Referensi) & Icon/Aset Komponen
+1. **Layout Referensi (`docs/assets/m8_seed/ui_reference_concept.jpg`):**
+   - Hero Card odometer + foto motor + bar indeks perhatian (`Optimal` → `Normal` → `Critical`) + pesan status deterministik lokal; Grid 2 kolom **Engine Oil** & **Front Tire** + Wide Card **Rear Tire** (`Diablo Rosso Sport`); List komponen bergambar + thumbnail botol oli & ban; Bottom Navigation 4 tab (`Components`, `Expenses`, `Services`, `Profile`).
+2. **Vector Icon & Aset Visual:**
+   - Vector icon komponen + siluet motor (`Naked`, `Matic`, `Sport`), gambar botol 9 oli & ban `Diablo Rosso Sport` (konversi `.avif` ke `.webp`/`.png` untuk kompatibilitas `minSdk = 26`).
 
 ---
 
