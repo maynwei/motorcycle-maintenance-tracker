@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,7 +42,7 @@ class AppLaunchTest {
         composeTestRule.onNodeWithText("Vixion Merah (3C1)").performClick()
         composeTestRule.onNodeWithTag("detail_current_odometer").assertIsDisplayed()
         composeTestRule
-            .onNodeWithText(context.getString(R.string.label_odometer_km, 100_000))
-            .assertIsDisplayed()
+            .onNodeWithTag("detail_current_odometer")
+            .assertTextEquals(context.getString(R.string.label_odometer_km, 100_000))
     }
 }
