@@ -58,21 +58,29 @@ Data berikut valid dipakai sebagai `ScheduleSource.MANUFACTURER` dengan `sourceR
 
 ---
 
-## 3. Database Oli Motor Awal (`oil_products` — 9 Produk dari Aset User)
+## 3. Database Oli Motor Awal (`oil_products` — 9 Produk Tervalidasi dari Aset User & Sumber Resmi)
 
-> Catatan penting: Vixion memakai **kopling basah** (*wet clutch*), sehingga wajib memakai oli berstandar **JASO MA** atau **JASO MA2** (JANGAN `JASO MB`, karena `JASO MB` adalah oli rendah gesekan khusus skuter matic / *dry clutch* seperti Honda Genio!).
+> **Catatan Audit Seeding & Validasi:**
+> 1. **Kopling Basah Vixion:** Wajib berstandar **`JASO MA` / `JASO MA2`** (jangan `JASO MB`, karena `JASO MB` khusus skuter matic seperti Honda Genio).
+> 2. **Koreksi Catatan Awal vs Kemasan & Spesifikasi Resmi:**
+>    - **TotalEnergies Hi-Perf 4T 700 (`oil_total_hiperf_4t_700_20w40.jpg`):** Foto botol Anda tertulis **`20W-40`** `API SN JASO MA2` dan berstempel **`SEMI SYNTHETIC`** (*Synthetic Based*), **bukan** Full Synthetic (lini Full Synthetic TotalEnergies adalah seri **Hi-Perf 4T 900** `10W-50`).
+>    - **Castrol POWER1 4T (`oil_castrol_power1_10w40.jpg`):** Tertulis **`SYNTHETIC TECHNOLOGY`** (*Semi-Synthetic / Part-Synthetic* `3-in-1`), umumnya **`API SN`** (`API SP` pada batch tertentu, bukan seluruhnya) + **`JASO MA2`**. Seri Full Synthetic-nya adalah **POWER1 Ultimate**.
+>    - **Yamahalube / Yamalube Super Sport (`oil_yamahalube_super_sport_10w40.jpg`):** Resmi YIMM memakai **`API SL`** dan **`JASO MA`** (sering ditulis kompatibel `MA/MA2` di toko online, tetapi label resmi memakai `JASO MA`), **`Full Synthetic`**.
+>    - **Pertamina Enduro 4T Racing (`oil_pertamina_enduro_racing_10w40.jpg`):** Foto kemasan VR46 Anda tercetak **`FULLY SYNTHETIC OIL`**, **`API SN, JASO MA2`** (batch produksi lama di pasaran ada yang masih berlabel `API SL`).
+>    - **Motul 5100 4T (`oil_motul_5100_10w40.jpg`):** Basisnya **`Technosynthese®`** (*Semi-Synthetic + Ester*, bukan 100% Full Synthetic). Foto Anda adalah jerigen **`4L`** (tersedia kemasan **`1L`** untuk pembelian harian).
+>    - **Shell Advance Ultra (`oil_shell_advance_ultra_10w40.avif`):** Resmi `shell.co.id` tertulis **`Fully Synthetic`** (PurePlus), **`API SN`** (varian pasar global/baru tertentu ada yang `API SP`), **`JASO MA2`**. *Catatan teknis M8:* file contoh ini masih berformat `.avif`, sedangkan `minSdk = 26` butuh konversi ke `.webp`/`.png` sebelum dibundel ke `res/drawable` Android.
 
-| # | Produk | SAE | Tipe Base Oil | API | JASO | Kemasan | File Aset | Catatan & Rekomendasi |
+| # | Produk | SAE | Tipe Base Oil (Tervalidasi) | API | JASO | Kemasan | File Aset | Catatan & Aplikasi |
 |---|---|---|---|---|---|---|---|---|
-| 1 | **Castrol POWER1 Ultimate 4T** | `10W-40` | Full Synthetic | `API SN` *(batch baru: `API SP`)* | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_castrol_power1_ultimate_10w40.jpg` | 5-in-1 formula; perlindungan panas & akselerasi tinggi untuk harian padat / turing |
-| 2 | **Castrol POWER1 4T** | `10W-40` | Synthetic Technology (Semi-Syn) | `API SN` *(varian lain: SL / SP)* | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_castrol_power1_10w40.jpg` | 3-in-1 formula; opsi harian ekonomis yang aman untuk kopling basah |
-| 3 | **Yamahalube Super Sport** | `10W-40` | Full Synthetic | `API SL` | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_yamahalube_super_sport_10w40.jpg` | Oli sport resmi Yamaha Indonesia untuk 4T kopling basah |
-| 4 | **Motul GP Ultimate 4T** | `10W-40` | 100% Synthetic | `API SP` | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_motul_gp_ultimate_10w40.jpg` | Seri MotoGP lisensi resmi; stabilitas suhu tinggi & perpindahan gigi halus |
-| 5 | **Motul 5100 4T** | `10W-40` | Technosynthese (Semi-Syn + Ester) | `API SP` *(batch lama: SM/SL)* | `JASO MA2` | `1L` / `4L` *(foto: 4L)* | `docs/assets/m8_seed/oil_motul_5100_10w40.jpg` | Ester-reinforced, FZG Pass FLS 14 untuk proteksi girboks & kopling |
-| 6 | **Shell Advance Ultra 4T** | `10W-40` | Full Synthetic (PurePlus) | `API SN` *(regional: SP)* | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_shell_advance_ultra_10w40.avif` | Base oil PurePlus dari gas alam; tahan oksidasi & kebersihan piston sangat baik |
-| 7 | **Shell Advance AX7 4T** | `10W-40` | Synthetic Based (Semi-Syn) | `API SN` *(varian lama: SM/SL)* | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_shell_advance_ax7_10w40.jpg` | Active Cleansing Technology untuk pemakaian komuter harian |
-| 8 | **Pertamina Enduro 4T Racing** | `10W-40` | Synthetic Base Oil | `API SL` | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_pertamina_enduro_racing_10w40.jpg` | Anti-slip kopling & populer untuk motor sport kopling basah di iklim tropis |
-| 9 | **TotalEnergies Hi-Perf 4T 700** | `20W-40` *(di foto botol)* / `10W-40` *(varian lain)* | Synthetic Based (Semi-Syn) | `API SN` (`10W-40` baru: `API SP`) | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_total_hiperf_4t_700_20w40.jpg` | Foto botol user bertuliskan `20W-40 API SN JASO MA2`; varian `10W-40` juga tersedia |
+| 1 | **Castrol POWER1 Ultimate 4T** | `10W-40` | Full Synthetic (`5-in-1`) | `API SP` *(batch lama: `SN`)* | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_castrol_power1_ultimate_10w40.jpg` | Top-tier Castrol 4T manual; unggul di ketahanan panas macet & stabilitas RPM tinggi |
+| 2 | **Castrol POWER1 4T** | `10W-40` | Semi-Synthetic (`Synthetic Technology` `3-in-1`) | `API SN` *(batch baru: `SP`; lama: `SL`)* | `JASO MA2` | `1L` *(ada `0.8L`)* | `docs/assets/m8_seed/oil_castrol_power1_10w40.jpg` | Harian ekonomis kopling basah; akselerasi ringan dengan interval ganti teratur `2.000–2.500 km` |
+| 3 | **Yamalube Super Sport** | `10W-40` | Full Synthetic | `API SL` | `JASO MA` | `1L` | `docs/assets/m8_seed/oil_yamahalube_super_sport_10w40.jpg` | Oli resmi sport Yamaha Indonesia (YGP) dengan label QR anti-pemalsuan (IML) |
+| 4 | **Motul GP Ultimate 4T** | `10W-40` | Full Synthetic (`100% Synthetic`) | `API SP` | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_motul_gp_ultimate_10w40.jpg` | Lisensi MotoGP; stabilitas suhu tinggi & minim penguapan untuk harian/sport |
+| 5 | **Motul 5100 4T** | `10W-40` | Semi-Synthetic + Ester (`Technosynthese®`) | `API SP` *(batch lama: `SM`/`SL`)* | `JASO MA2` | `1L` *(foto: `4L`)* | `docs/assets/m8_seed/oil_motul_5100_10w40.jpg` | Kandungan Ester membantu perpindahan gigi lebih halus & proteksi girboks (`FZG FLS 14`) |
+| 6 | **Shell Advance Ultra 4T** | `10W-40` | Full Synthetic (`PurePlus`) | `API SN` *(regional tertentu: `SP`)* | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_shell_advance_ultra_10w40.avif` | Base oil gas alam PurePlus; sangat kuat di ketahanan oksidasi & kebersihan piston |
+| 7 | **Shell Advance AX7 4T** | `10W-40` | Semi-Synthetic (`Synthetic Based`) | `API SM` / `SN` *(tergantung batch)* | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_shell_advance_ax7_10w40.jpg` | Komuter harian; pastikan pilih label **4T (`JASO MA2`)**, bukan **AX7 Scooter (`JASO MB`)** |
+| 8 | **Pertamina Enduro 4T Racing** | `10W-40` | Full Synthetic *(tertulis di foto VR46)* | `API SN` *(batch lama: `SL`)* | `JASO MA2` | `1L` *(ada `0.8L`)* | `docs/assets/m8_seed/oil_pertamina_enduro_racing_10w40.jpg` | Anti-slip kopling basah, botol *triple-layer*, dan mudah didapat di jaringan Pertamina |
+| 9 | **TotalEnergies Hi-Perf 4T 700** | `20W-40` *(di foto)* / `10W-40` | Semi-Synthetic (`Synthetic Based`) | `API SN` (`10W-40` baru: `SP`) | `JASO MA2` | `1L` | `docs/assets/m8_seed/oil_total_hiperf_4t_700_20w40.jpg` | Versi `20W-40` sesuai kekentalan awal buku manual Vixion `3C1` untuk meredam panas/penguapan |
 
 ---
 
