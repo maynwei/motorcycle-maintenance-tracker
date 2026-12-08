@@ -13,8 +13,9 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Android Studio `2026.2` (`AI-262.10968.63.2622.17032966`) beserta JBR `OpenJDK 25.0.4.1` sudah terpasang dan terverifikasi.
 - Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
 - Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
-- **Milestone 0–7** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-7-verified`: Android Studio/SDK/S23, Compose shell, Room + KSP & audit odometer, mesin jadwal & repository replacement/inspection, Dashboard/AddEdit/Detail UI, Penggantian/Inspeksi/Riwayat/Biaya IDR, Notifikasi `WorkManager` + `NotificationManager`, dan Backup JSON penuh, Restore tervalidasi & Ekspor CSV) — lingkup **MVP Inti selesai**.
-- Lihat [PROGRESS.md](PROGRESS.md) untuk pelacakan status mingguan per milestone, detail stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
+- **Milestone 0–8** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-8-verified`): MVP inti M0–M7 serta personalisasi/katalog M8, termasuk profil awal Vixion, katalog oli, Room schema v2, dan kompatibilitas restore backup M7 JSON v1.
+- Mockup UX refresh pasca-M8 sudah disetujui/dikunci, tetapi **belum diimplementasikan ke aplikasi**. Rencana berikutnya adalah **Milestone 9 (M9A–M9D)**; rincian, kriteria selesai, dan aturan Git ada di [PROGRESS.md](PROGRESS.md).
+- Lihat [PROGRESS.md](PROGRESS.md) untuk status milestone, stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
 
 ## Keputusan Produk yang Sudah Dipastikan
 
@@ -101,21 +102,15 @@ Ditunda ke luar MVP:
 - Pembacaan odometer menurun harus ditolak oleh default, tetapi koreksi sah harus tercatat sebagai audit history.
 - Android dapat menunda pekerjaan WorkManager. Notifikasi tidak boleh dijanjikan tepat pada satu menit tertentu.
 
-## Environment Setup Berikutnya
+## Status Environment
 
-1. User mengunduh Android Studio versi Mac Apple silicon secara manual.
-2. Setelah terpasang, buka Android Studio.
-3. Jalankan setup wizard **Standard**.
-4. Pastikan SDK, Platform Tools, Build Tools, dan emulator terpasang.
-5. Buat emulator menggunakan Android Device Manager.
-6. Verifikasi `adb` tersedia dan emulator dapat dimulai.
-7. Baru setelah itu buat project Android pertama dengan Gradle/Kotlin/Compose.
+Environment Android Studio, SDK, emulator, dan Samsung Galaxy S23 sudah disiapkan serta dipakai untuk verifikasi milestone sebelumnya. Untuk M9, gunakan environment dan perintah verifikasi di [PROGRESS.md](PROGRESS.md); periksa koneksi perangkat lagi sebelum instrumentation test.
 
 ## Instruksi untuk AI yang Melanjutkan
 
 - Lanjutkan dalam Bahasa Indonesia.
 - Jangan mengulang pertanyaan yang sudah dijawab di dokumen ini.
-- Mulai dari environment setup; jangan mulai coding tanpa konfirmasi bahwa Android Studio, SDK, dan emulator/perangkat sudah siap.
+- Lanjutkan dari milestone terkini di `PROGRESS.md`; jangan mengulang setup yang sudah selesai.
 - Jangan menganggap jadwal motor sebagai resmi tanpa sumber.
 - Hindari pertanyaan teknis kecil kepada user. Berikan rekomendasi yang sudah dipilih, lalu jelaskan risiko singkat jika ada.
 - Gunakan milestone kecil dan testable.
@@ -123,14 +118,15 @@ Ditunda ke luar MVP:
 - Verifikasi hasil dengan perintah/build/test yang sempit sebelum melanjutkan milestone berikutnya.
 - Jangan expand scope MVP.
 
-## Prompt untuk Gemini
+## Prompt untuk AI / Sesi Berikutnya
 
 ```text
 Anda adalah mitra Product Analyst, Technical Architect, dan Android Development Consultant untuk proyek Motorcycle Maintenance Tracker milik saya.
 
-Baca dan ikuti seluruh file HANDOVER.md di workspace ini. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat. Lanjutkan dalam Bahasa Indonesia.
+Baca HANDOVER.md dan PROGRESS.md di root repo, periksa status Git, dan lanjutkan dalam Bahasa Indonesia.
 
-Saat ini saya sedang atau baru selesai instalasi Android Studio manual di Mac Apple Silicon. Mulai dari verifikasi environment setup. Jangan mulai coding sampai Android Studio, Android SDK, emulator, atau perangkat Android sudah terverifikasi. Berikan pilihan teknis yang sudah direkomendasikan, jelaskan secara praktis, dan lanjutkan dengan milestone kecil yang bisa diuji.
+M0–M8 sudah selesai. Mulai Milestone 9 (UX Refresh) sesuai blueprint di PROGRESS.md.
+Pastikan mockup dan rencana sudah ada di main, buat branch milestone/09-ux-refresh dari main, dan mulai M9A.
 
-Jangan menyebut jadwal motor sebagai rekomendasi produsen tanpa sumber resmi. Genio 2022 dan varian Vixion belum dikonfirmasi. Awali dengan MVP saja dan jangan expand scope.
+Sebutkan daftar file konkret yang akan diubah/dibuat sebelum mengedit kode. Ikuti mockup yang dikunci, jangan menghapus riwayat servis, serta verifikasi tahap demi tahap dan jalankan seluruh tes M9 sebelum merge/tag.
 ```

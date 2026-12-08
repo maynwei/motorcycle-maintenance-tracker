@@ -12,8 +12,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (`milestone-8-verified`)
 - **Checkpoint Terverifikasi Terakhir:** `milestone-8-verified`
-- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → **M8 (Personalization & Catalog Pack: Pre-seeded Vixion `3C1`, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi)**
-- **Milestone Berikutnya:** UX refresh pasca-M8 — mockup statis disetujui/dikunci; implementasi berikutnya belum dimulai.
+- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → **M9 (PLANNED, UX Refresh berdasarkan mockup terkunci)**
+- **Milestone Berikutnya:** M9 — implementasi bertahap UX Garasi, Dashboard motor, Components, Log History, dan More; belum ada perubahan kode aplikasi.
 - **Catatan Sesi Terakhir (2026-12-08):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -35,6 +35,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Setelah review visual, FAB `+` pada mockup dikecilkan menjadi `56 px`.
     - Semua tombol dalam mockup bersifat statis. Belum ada implementasi UI, perubahan data Room, atau verifikasi build/test untuk UX refresh.
     - Mockup dikunci atas persetujuan user pada 2026-12-08; gunakan file tersebut sebagai acuan saat implementasi berikutnya.
+  - **Perencanaan Milestone 9 (2026-12-08):**
+    - Blueprint M9 ditambahkan di bawah. Implementasi belum dimulai; branch kerja M9 disiapkan dari `main` setelah dokumen perencanaan ini masuk.
+    - Mockup beserta rencana ini perlu masuk ke `main` terlebih dahulu; setelah itu buat branch `milestone/09-ux-refresh` dari `main`.
+    - Sebelum mengedit kode, tampilkan daftar file konkret yang akan diubah/dibuat berdasarkan inspeksi implementasi M9A.
 
 ---
 
@@ -51,6 +55,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
 | **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
+| **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **PLANNED** | Branch implementasi `milestone/09-ux-refresh` dari `main` setelah rencana masuk ke `main` | Gerbang akhir: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23; regresi migrasi/backup bila area terkait berubah |
 
 ---
 
@@ -130,6 +135,48 @@ git checkout -b milestone/07-backup-csv
 
 ---
 
+## Blueprint Milestone 9 (Post-M8 — UX Refresh)
+
+**Tujuan:** sederhanakan UX aplikasi yang sudah berjalan sesuai mockup terkunci di `docs/mockups/garage-ux-refresh.html`; informasi penting tetap mudah dilihat, sedangkan detail, katalog, expenses, dan fungsi sekunder tetap tersedia di tempat yang lebih tepat.
+
+### Prinsip, keputusan, dan batas lingkup
+- Tema dominan putih; status tetap memiliki label teks selain warna. Gunakan pola komponen dan bahasa visual yang konsisten.
+- **Garasi** adalah halaman depan: foto, nama motor, plat, status Engine Oil, dan status Oil Filter. Tambah motor memakai FAB bulat ukuran `56 px`.
+- **Dashboard motor** memprioritaskan status keseluruhan, odometer, Engine Oil, Oil Filter, dan tekanan ban. Detail spek/foto produk oli serta penjelasan sumber berada di More/detail.
+- **Components** menampilkan kartu-kartu persegi untuk komponen lain (termasuk ban dan coolant). **Log History** adalah navigasi utama; **More** menjadi tempat katalog/info ban, Expenses, Backup & Export, dan pengingat.
+- Genio tetap placeholder statis/non-interaktif sampai profil dan seed datanya disiapkan. Jangan membuat data atau status servis fiktif.
+- Jangan memakai atau menghapus watermark dari aset pihak lain. Bila foto produk bersih/berizin belum tersedia, gunakan placeholder.
+- Tekanan `29/33 psi` yang tampil di mockup tidak boleh dinyatakan sebagai rekomendasi resmi khusus untuk kombinasi beban pengguna; tampilkan sumber dan caveat yang sudah dicatat di dokumentasi manual.
+- Pertahankan Engine Oil: hijau sebelum target personal `2.000 km`, kuning dari target sampai batas `3.000 km` belum terlewati, merah setelah batas tersebut terlewati. Kasus batas (`2.000`, `2.001`, `3.000`, dan di atas `3.000 km`) harus diuji terhadap aturan evaluator yang sudah disepakati.
+- Oil Filter: pisahkan kebiasaan personal pengguna (ganti tiap dua kali ganti oli atau sekitar `4.000 km`) dari jadwal resmi `Oil Filter Element` `10.000 km`. Jangan menyebut `4.000 km` sebagai rekomendasi pabrikan; UI harus mengomunikasikan interval personal dan batas/jadwal pabrikan tanpa mencampur sumber.
+- Keluarkan `Oil Filter Cleaning` dari pengalaman aktif/default seed sesuai keputusan produk, **tanpa menghapus maintenance history atau data pengguna yang sudah tersimpan**. Pertahankan riwayat yang tak diketahui sebagai tak diketahui.
+- Tidak merencanakan perubahan skema Room atau versi backup JSON. Jika inspeksi implementasi membuktikan perubahan skema diperlukan, hentikan bagian itu untuk meninjau dampak migrasi/backup sebelum mengubahnya.
+
+### Tahapan implementasi
+| Tahap | Fokus | Hasil yang bisa diuji | Status |
+|---|---|---|---|
+| **M9A** | Navigasi & Garasi | Navigasi utama Garasi / Log History / More; kartu motor ringkas; FAB tambah motor; placeholder Genio non-interaktif; status yang benar untuk data tanpa baseline | **PLANNED** |
+| **M9B** | Dashboard motor & servis utama | Odometer dan status utama; kartu Engine Oil/Oil Filter dengan progress dan detail yang tidak memenuhi layar; pemilihan produk oli; alur catat ganti yang mengonfirmasi odometer dan memungkinkan koreksi sebelum simpan; menu aksi sekunder | **PLANNED** |
+| **M9C** | Components, Log History & More | Kartu komponen ringkas; detail setelah dibuka; histori tetap dapat diakses; katalog/tekanan ban, Expenses, Backup & Export, dan pengingat tersedia dari More sesuai mockup | **PLANNED** |
+| **M9D** | Konsistensi, data & verifikasi akhir | Pembersihan entri Oil Filter Cleaning dari alur aktif tanpa kehilangan data lama; audit label sumber/status, bahasa EN/ID, aksesibilitas dan navigasi; regresi otomatis dan verifikasi perangkat | **PLANNED** |
+
+### Kriteria selesai M9
+1. Alur dan isi layar cocok dengan mockup terkunci; halaman utama tidak kembali penuh detail atau menu yang tidak prioritas.
+2. Status Engine Oil dan Oil Filter menunjukkan teks serta progress yang tidak menyesatkan; nilai batas diuji, termasuk transisi kuning/merah dan riwayat belum diketahui.
+3. Pengguna dapat mencatat penggantian dari odometer saat ini, meninjau/mengoreksi odometer, lalu mengonfirmasi sebelum data disimpan.
+4. Navigasi ke histori, Components, More, Expenses, katalog, backup, dan pengingat berfungsi; Genio tetap non-interaktif sampai datanya tersedia.
+5. Tidak ada riwayat servis yang terhapus; penggantian katalog/seed tidak menimpa data pengguna. Backup M7 JSON v1 dan migrasi Room v1→v2 tetap terlindungi oleh tes regresi yang ada.
+6. Jalankan `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di Samsung Galaxy S23 sebelum merge; review visual semua layar terhadap mockup.
+7. Setelah lulus: update status tiap tahap di tabel dan catatan sesi, commit perubahan, merge `--no-ff` ke `main`, lalu buat tag `milestone-9-verified`.
+
+### Area file awal untuk inspeksi (belum daftar final perubahan)
+- UI/navigasi: `ui/garage/GarageDashboardScreen.kt`, `GarageDashboardViewModel.kt`, `MotorcycleDetailScreen.kt`, `MotorcycleDetailViewModel.kt`, `MotorcycleDetailDialogs.kt`, `ui/navigation/AppNavGraph.kt`, serta komponen navigasi yang ditemukan saat implementasi.
+- Data/evaluasi: `data/seed/M8SeedCatalog.kt`, evaluator status oli dan repository yang relevan; tidak mengubah schema kecuali ada kebutuhan terverifikasi.
+- Validasi terkait: `GarageFlowUiTest`, `MaintenanceAndExpensesUiTest`, `M8PersonalizationUiTest`, `OilChangeEvaluatorTest`, `M8SeedCatalogTest`, dan/atau tes baru yang memang dibutuhkan.
+- Ini daftar orientasi saja; sebelum coding M9A, periksa implementasi terkini dan sebutkan daftar file konkret terlebih dahulu.
+
+---
+
 ## Protokol Git Mingguan (Wajib untuk Setiap Sesi)
 
 1. Mulai milestone di branch kerja baru dari `main` (`git checkout -b milestone/0X-...`).
@@ -139,7 +186,7 @@ git checkout -b milestone/07-backup-csv
 
 ---
 
-## Template Prompt untuk AI / Sesi Berikutnya (Mulai Milestone 8)
+## Template Prompt untuk AI / Sesi Berikutnya (Mulai Milestone 9)
 
 Salin dan kirim prompt ini saat melanjutkan di sesi atau akun/AI baru:
 
@@ -149,10 +196,10 @@ Anda adalah mitra Product Analyst, Technical Architect, dan Android Development 
 Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 6`, `git tag -l`).
 Lanjutkan dalam Bahasa Indonesia. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat di HANDOVER.md.
 
-Mulai Milestone 8 (Post-MVP Personalization & Catalog Pack) sesuai Blueprint di PROGRESS.md:
-1. Buat branch kerja baru `milestone/08-personalization-catalog` dari `main`.
-2. Sebutkan daftar file yang akan dibuat atau diubah terlebih dahulu sebelum mulai mengedit kode.
-3. Jaga integritas migrasi: Room schema v1->v2 dan Backup JSON v1->v2 tetap kompatibel mundur (backup M7 v1 masih dapat di-restore).
-4. Minta/konfirmasi gambar referensi UI dan detail buku panduan resmi bila diperlukan sebelum mengunci spesifikasi UI atau jadwal Manufacturer.
-5. Verifikasi `testDebugUnitTest`, `assembleDebug`, serta `connectedDebugAndroidTest` sebelum merge ke `main` dan membuat tag `milestone-8-verified`.
+Mulai Milestone 9 (Post-M8 UX Refresh) sesuai Blueprint di PROGRESS.md:
+1. Pastikan mockup dan rencana M9 sudah ada di `main`, lalu buat branch `milestone/09-ux-refresh` dari `main`.
+2. Mulai dari M9A. Sebelum mengedit kode, inspeksi kondisi terkini dan sebutkan daftar file konkret yang akan dibuat/diubah.
+3. Ikuti keputusan UX, aturan status, perlindungan riwayat, dan batas lingkup M9 di blueprint; jangan mulai ulang diskusi yang sudah dikunci.
+4. Verifikasi hasil tiap tahap dengan tes terkecil yang relevan; sebelum merge akhir jalankan `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di Samsung Galaxy S23.
+5. Jangan merge sebelum semua kriteria selesai; setelah lulus update PROGRESS, merge ke `main`, dan buat tag `milestone-9-verified`.
 ```
