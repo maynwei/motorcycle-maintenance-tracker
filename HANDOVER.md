@@ -13,7 +13,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Android Studio `2026.2` (`AI-262.10968.63.2622.17032966`) beserta JBR `OpenJDK 25.0.4.1` sudah terpasang dan terverifikasi.
 - Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
 - Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
-- **Milestone 0–9** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-9-verified`): MVP inti M0–M7, personalisasi/katalog M8, dan UX refresh M9. M9 sudah di-merge ke `main`; seluruh tes Android yang diwajibkan lulus di Galaxy S23. Rincian perubahan, hasil tes, dan status Git ada di [PROGRESS.md](PROGRESS.md).
+- **Milestone 0–9** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-9-verified`): MVP inti M0–M7, personalisasi/katalog M8, dan UX refresh M9. Dashboard detail Vixion kemudian diselaraskan lagi dengan mockup tanpa menghapus fitur lama; follow-up ini juga lulus `testDebugUnitTest`, `assembleDebug`, dan seluruh `connectedDebugAndroidTest` pada Galaxy S23. Tag `milestone-9-verified` tetap menunjuk pada penyelesaian M9 awal. Rincian perubahan, hasil tes, dan status Git ada di [PROGRESS.md](PROGRESS.md).
 - Lihat [PROGRESS.md](PROGRESS.md) untuk status milestone, stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
 
 ## Keputusan Produk yang Sudah Dipastikan
@@ -124,8 +124,5 @@ Anda adalah mitra Product Analyst, Technical Architect, dan Android Development 
 
 Baca HANDOVER.md dan PROGRESS.md di root repo, periksa status Git, dan lanjutkan dalam Bahasa Indonesia.
 
-M0–M8 sudah selesai. Mulai Milestone 9 (UX Refresh) sesuai blueprint di PROGRESS.md.
-Pastikan mockup dan rencana sudah ada di main, buat branch milestone/09-ux-refresh dari main, dan mulai M9A.
-
-Sebutkan daftar file konkret yang akan diubah/dibuat sebelum mengedit kode. Ikuti mockup yang dikunci, jangan menghapus riwayat servis, serta verifikasi tahap demi tahap dan jalankan seluruh tes M9 sebelum merge/tag.
+M0–M9 serta follow-up penyelarasan dashboard Vixion sudah selesai dan terverifikasi. Jangan mengulang M9 atau memindahkan tag yang ada. Belum ada milestone lanjutan yang disepakati; periksa status Git dan catatan terakhir, lalu tunggu arahan sebelum memulai scope baru.
 ```

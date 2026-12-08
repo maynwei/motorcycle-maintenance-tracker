@@ -47,6 +47,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
   - **M9C selesai:** Components ditampilkan sebagai kartu dua kolom; hanya kartu yang dipilih membuka rincian, dan memilih kartu lain menutup rincian sebelumnya. Log History memilih motor; More menyediakan katalog/info, biaya, backup/export, pengingat, profil, dan pengaturan bahasa. Filter status mendukung nama template `Oil Filter` maupun OEM `Oil Filter Element`.
   - **M9D selesai:** `Oil Filter Cleaning` tidak dimasukkan seed baru dan disaring dari jadwal aktif tanpa menyentuh riwayat. Tema aplikasi memakai permukaan putih dan aksen hijau; status unknown tetap berlabel, dengan status OK/due/overdue memakai warna hijau/kuning/merah. Tes seed/regresi serta batas evaluator oli mencakup riwayat tidak diketahui, hijau hingga 1.999 km, kuning mulai 2.000 sampai 3.000 km, merah setelah 3.000 km, dan batas maksimum produk.
   - **Review visual & verifikasi akhir M9 (2026-12-08):** Garasi dan dashboard motor dibuka pada Samsung Galaxy S23 untuk memastikan permukaan putih, FAB/aksi hijau, hierarki status, kartu komponen dua kolom, dan layout scroll. `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada `SM-S911B - 17`, termasuk tes komponen-expand/collapse, navigasi, migrasi Room v1→v2, dan restore backup JSON v1. APK terpasang dan dibuka pada perangkat. Tidak ada perubahan skema Room atau format backup.
+  - **Follow-up keselarasan Dashboard Vixion:** Dashboard detail disusun ulang agar Status, odometer, Engine Oil, Oil Filter, tekanan ban, dan Components menjadi alur utama tanpa tab permanen. History, Expenses, Odometer, dan detail kendaraan tetap tersedia melalui menu tiga titik; aksi odometer sekunder berada di menu kartu odo. Status Engine Oil memakai batas maksimum model Vixion 3.000 km terpisah dari target pribadi 2.000 km; Oil Filter mengevaluasi target personal 4.000 km dengan maksimum aturan pabrikan, tanpa mengubah jadwal baseline yang tidak diketahui. Rincian tekanan ban dan catatan manual dibuka melalui More. Tidak ada perubahan skema Room atau format Backup JSON. `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada Galaxy S23; seluruh 16 tes instrumentation lulus. Build debug dipasang dan dashboard dibuka di perangkat.
 
 ---
 
@@ -194,7 +195,7 @@ git checkout -b milestone/07-backup-csv
 
 ---
 
-## Template Prompt untuk AI / Sesi Berikutnya (Mulai Milestone 9)
+## Template Prompt untuk AI / Sesi Berikutnya
 
 Salin dan kirim prompt ini saat melanjutkan di sesi atau akun/AI baru:
 
@@ -202,12 +203,5 @@ Salin dan kirim prompt ini saat melanjutkan di sesi atau akun/AI baru:
 Anda adalah mitra Product Analyst, Technical Architect, dan Android Development Consultant untuk proyek Motorcycle Maintenance Tracker milik saya.
 
 Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 6`, `git tag -l`).
-Lanjutkan dalam Bahasa Indonesia. Jangan mengulang keputusan atau pertanyaan yang sudah tercatat di HANDOVER.md.
-
-Mulai Milestone 9 (Post-M8 UX Refresh) sesuai Blueprint di PROGRESS.md:
-1. Pastikan mockup dan rencana M9 sudah ada di `main`, lalu buat branch `milestone/09-ux-refresh` dari `main`.
-2. Mulai dari M9A. Sebelum mengedit kode, inspeksi kondisi terkini dan sebutkan daftar file konkret yang akan dibuat/diubah.
-3. Ikuti keputusan UX, aturan status, perlindungan riwayat, dan batas lingkup M9 di blueprint; jangan mulai ulang diskusi yang sudah dikunci.
-4. Verifikasi hasil tiap tahap dengan tes terkecil yang relevan; sebelum merge akhir jalankan `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di Samsung Galaxy S23.
-5. Jangan merge sebelum semua kriteria selesai; setelah lulus update PROGRESS, merge ke `main`, dan buat tag `milestone-9-verified`.
+Lanjutkan dalam Bahasa Indonesia. M0–M9 dan follow-up dashboard Vixion sudah selesai; jangan mengulang implementasi atau memindahkan tag M9. Periksa catatan sesi terakhir dan minta arahan sebelum memulai milestone baru yang belum ditentukan.
 ```

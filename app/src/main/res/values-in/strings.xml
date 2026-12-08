@@ -259,7 +259,13 @@
     <string name="more_motorcycle_profile">Profil motor</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
     <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
-    <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Interval pabrikan: 10.000 km.</string>
-    <string name="dashboard_tire_pressure">Tekanan ban: depan 29 psi · belakang 33 psi. Buka More untuk sumber dan catatan beban.</string>
+    <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Sumber dan interval jadwal tercantum di atas.</string>
+    <string name="tire_pressure_summary">Baseline manual: depan 29 psi · belakang 33 psi</string>
+    <string name="dashboard_tire_pressure">Sumber: Buku Petunjuk Yamaha V-IXION 3C1, halaman 6-16 dan 8-2. Tabel beban di manual berbeda dan mencantumkan hingga 150 kg; total beban yang disebutkan sekitar 155 kg melebihi rentang tersebut. Angka ini bukan rekomendasi terverifikasi untuk beban itu. Konfirmasikan ke Yamaha atau produsen ban.</string>
     <string name="section_components">Komponen</string>
+    <string name="section_vehicle_details">Detail kendaraan</string>
+    <string name="section_maintenance_status">Status</string>
+    <string name="section_tire_pressure">Tekanan ban</string>
+    <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
+    <string name="action_collapse">Tutup</string>
 </resources>
