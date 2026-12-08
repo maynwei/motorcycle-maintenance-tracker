@@ -138,4 +138,26 @@
     <string name="field_source_reference">Referensi sumber</string>
     <string name="error_invalid_interval">Masukkan angka positif (&gt; 0)</string>
     <string name="error_manufacturer_reference_required">Sumber Manufacturer wajib mencantumkan referensi resmi.</string>
+
+    <string name="title_reminder_settings">Pengingat &amp; Notifikasi</string>
+    <string name="notif_channel_maintenance_name">Pengingat Perawatan</string>
+    <string name="notif_channel_maintenance_desc">Peringatan servis motor yang segera jatuh tempo atau terlambat berdasarkan jarak dan waktu</string>
+    <string name="notif_channel_odometer_name">Pengingat Update Odometer</string>
+    <string name="notif_channel_odometer_desc">Pengingat berkala untuk memperbarui angka odometer motor Anda</string>
+    <string name="notif_maintenance_summary_title">%1$d pengingat perawatan jatuh tempo</string>
+    <string name="notif_odometer_summary_title">Waktunya memperbarui odometer</string>
+    <string name="notif_odometer_line">%1$s: terakhir update odometer %2$d hari lalu</string>
+    <string name="notif_permission_needed_title">Izin notifikasi diperlukan</string>
+    <string name="notif_permission_needed_desc">Berikan izin agar Android dapat menampilkan pengingat servis dan odometer di panel notifikasi.</string>
+    <string name="action_grant_notification_permission">Berikan Izin</string>
+    <string name="toggle_maintenance_reminders">Pengingat jadwal perawatan</string>
+    <string name="toggle_maintenance_reminders_desc">Beri tahu saat interval jarak (km) atau waktu segera jatuh tempo atau terlambat</string>
+    <string name="toggle_odometer_reminders">Pengingat berkala update odometer</string>
+    <string name="toggle_odometer_reminders_desc">Ingatkan jika odometer motor belum diperbarui dalam beberapa hari</string>
+    <string name="label_odometer_reminder_interval">Ingatkan jika odometer tidak diperbarui selama</string>
+    <string name="interval_days_option">%1$d hari</string>
+    <string name="action_check_reminders_now">Periksa Pengingat Sekarang</string>
+    <string name="reminder_check_result_title">Hasil Pemeriksaan Terakhir</string>
+    <string name="reminder_check_result_summary">Ditemukan %1$d pengingat perawatan dan %2$d pengingat odometer.</string>
+    <string name="workmanager_delay_disclaimer">Catatan: Android dapat menunda pekerjaan latar belakang WorkManager demi penghematan baterai (Doze / App Standby). Notifikasi tidak dijanjikan muncul tepat pada satu menit tertentu.</string>
 </resources>

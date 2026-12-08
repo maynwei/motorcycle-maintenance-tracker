@@ -1,0 +1,322 @@
+package com.motorcycletracker
+
+import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.preferences.ReminderSettings
+import com.motorcycletracker.data.preferences.ReminderSettingsSource
+import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
+import com.motorcycletracker.domain.notification.ReminderEvaluationReport
+import com.motorcycletracker.domain.schedule.DueTrigger
+import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.notifications.NotificationPoster
+import com.motorcycletracker.notifications.ReminderCheckRunner
+import com.motorcycletracker.ui.settings.ReminderSettingsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MaintenanceNotificationEvaluatorTest {
+
+    private val jakartaZone: ZoneId = ZoneId.of("Asia/Jakarta")
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun epochAt(year: Int, month: Int, day: Int): Long =
+        LocalDate.of(year, month, day).atStartOfDay(jakartaZone).toInstant().toEpochMilli()
+
+    @Test
+    fun evaluator_detectsOverdueDueSoonAndStaleOdometer_andSkipsUnknownOrOk() {
+        val bike = MotorcycleEntity(
+            id = 1L,
+            name = "Vixion 3C1",
+            brand = "Yamaha",
+            model = "3C1 V-IXION 150",
+            year = 2010,
+            currentOdometerKm = 42_100,
+            createdAtEpochMillis = epochAt(2026, 1, 1),
+            updatedAtEpochMillis = epochAt(2026, 11, 1)
+        )
+
+        val rules = listOf(
+            MaintenanceRuleEntity(
+                id = 10L,
+                motorcycleId = 1L,
+                componentName = "Engine Oil",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 60,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 40_000,
+                baselineDateEpochMillis = epochAt(2026, 11, 1)
+            ),
+            MaintenanceRuleEntity(
+                id = 11L,
+                motorcycleId = 1L,
+                componentName = "Oil Filter",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 6_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 36_400
+            ),
+            MaintenanceRuleEntity(
+                id = 12L,
+                motorcycleId = 1L,
+                componentName = "Spark Plug",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 8_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = null
+            ),
+            MaintenanceRuleEntity(
+                id = 13L,
+                motorcycleId = 1L,
+                componentName = "Air Filter",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 12_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 40_000
+            )
+        )
+
+        val entries = listOf(
+            OdometerEntryEntity(
+                id = 1L,
+                motorcycleId = 1L,
+                readingKm = 42_100,
+                recordedAtEpochMillis = epochAt(2026, 11, 10)
+            )
+        )
+
+        val report = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(bike),
+            activeRules = rules,
+            odometerEntries = entries,
+            settings = ReminderSettings(
+                maintenanceRemindersEnabled = true,
+                odometerRemindersEnabled = true,
+                odometerReminderIntervalDays = 14
+            ),
+            nowEpochMillis = epochAt(2026, 12, 1),
+            zoneId = jakartaZone
+        )
+
+        assertEquals(2, report.maintenanceAlerts.size)
+        assertEquals("Engine Oil", report.maintenanceAlerts[0].componentName)
+        assertEquals(ScheduleStatus.OVERDUE, report.maintenanceAlerts[0].status)
+        assertEquals(DueTrigger.DISTANCE, report.maintenanceAlerts[0].dueTrigger)
+        assertEquals("Oil Filter", report.maintenanceAlerts[1].componentName)
+        assertEquals(ScheduleStatus.DUE_SOON, report.maintenanceAlerts[1].status)
+
+        assertEquals(1, report.odometerAlerts.size)
+        assertEquals(21L, report.odometerAlerts.first().daysSinceLastEntry)
+    }
+
+    @Test
+    fun evaluator_respectsDisabledSettingsAndRecentOdometer() {
+        val bike = MotorcycleEntity(
+            id = 1L,
+            name = "Vixion",
+            brand = "Yamaha",
+            model = "Vixion",
+            currentOdometerKm = 42_500,
+            createdAtEpochMillis = epochAt(2026, 1, 1),
+            updatedAtEpochMillis = epochAt(2026, 12, 1)
+        )
+        val rule = MaintenanceRuleEntity(
+            id = 1L,
+            motorcycleId = 1L,
+            componentName = "Engine Oil",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.DISTANCE,
+            intervalKm = 2_000,
+            source = ScheduleSource.GENERIC,
+            baselineOdometerKm = 40_000
+        )
+        val recentEntry = OdometerEntryEntity(
+            id = 1L,
+            motorcycleId = 1L,
+            readingKm = 42_500,
+            recordedAtEpochMillis = epochAt(2026, 12, 1)
+        )
+
+        val disabledReport = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(bike),
+            activeRules = listOf(rule),
+            odometerEntries = listOf(recentEntry),
+            settings = ReminderSettings(
+                maintenanceRemindersEnabled = false,
+                odometerRemindersEnabled = true,
+                odometerReminderIntervalDays = 14
+            ),
+            nowEpochMillis = epochAt(2026, 12, 7),
+            zoneId = jakartaZone
+        )
+
+        assertFalse(disabledReport.hasAnyAlert)
+        assertTrue(disabledReport.maintenanceAlerts.isEmpty())
+        assertTrue(disabledReport.odometerAlerts.isEmpty())
+    }
+
+    @Test
+    fun reminderCheckRunnerAndViewModel_postNotificationsAndSyncSchedule() = runTest {
+        val bike = MotorcycleEntity(
+            id = 1L,
+            name = "Vixion 3C1",
+            brand = "Yamaha",
+            model = "3C1 V-IXION 150",
+            currentOdometerKm = 43_000,
+            createdAtEpochMillis = epochAt(2026, 1, 1),
+            updatedAtEpochMillis = epochAt(2026, 10, 1)
+        )
+        val rule = MaintenanceRuleEntity(
+            id = 1L,
+            motorcycleId = 1L,
+            componentName = "Engine Oil",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.DISTANCE,
+            intervalKm = 2_000,
+            source = ScheduleSource.GENERIC,
+            baselineOdometerKm = 40_000
+        )
+
+        val settingsSource = FakeReminderSettingsSource()
+        val postedReports = mutableListOf<ReminderEvaluationReport>()
+        val poster = object : NotificationPoster {
+            override fun postReport(report: ReminderEvaluationReport): Int {
+                postedReports += report
+                return 1
+            }
+        }
+        val runner = ReminderCheckRunner(
+            motorcycleDao = FakeReadMotorcycleDao(listOf(bike)),
+            maintenanceDao = FakeReadMaintenanceDao(listOf(rule)),
+            odometerDao = FakeReadOdometerDao(emptyList()),
+            settingsSource = settingsSource,
+            notificationPoster = poster
+        )
+
+        val syncedSettings = mutableListOf<ReminderSettings>()
+        val vm = ReminderSettingsViewModel(
+            settingsSource = settingsSource,
+            checkRunner = runner,
+            syncSchedule = { syncedSettings += it }
+        )
+        val job = backgroundScope.launch { vm.uiState.collect() }
+        advanceUntilIdle()
+
+        vm.onOdometerIntervalSelected(7)
+        vm.checkRemindersNow()
+        advanceUntilIdle()
+
+        assertEquals(7, syncedSettings.last().odometerReminderIntervalDays)
+        assertEquals(1, postedReports.size)
+        val checkResult = vm.uiState.value.lastCheckResult!!
+        assertEquals(1, checkResult.report.maintenanceAlerts.size)
+        assertEquals(1, checkResult.report.odometerAlerts.size)
+        assertEquals(1, checkResult.notificationsPosted)
+
+        job.cancel()
+    }
+}
+
+private class FakeReminderSettingsSource : ReminderSettingsSource {
+    private val _flow = MutableStateFlow(ReminderSettings())
+    override val settingsFlow: StateFlow<ReminderSettings> = _flow
+    override fun currentSettings(): ReminderSettings = _flow.value
+    override fun setMaintenanceRemindersEnabled(enabled: Boolean) {
+        _flow.value = _flow.value.copy(maintenanceRemindersEnabled = enabled)
+    }
+    override fun setOdometerRemindersEnabled(enabled: Boolean) {
+        _flow.value = _flow.value.copy(odometerRemindersEnabled = enabled)
+    }
+    override fun setOdometerReminderIntervalDays(days: Int) {
+        _flow.value = _flow.value.copy(odometerReminderIntervalDays = days)
+    }
+}
+
+private class FakeReadMotorcycleDao(private val bikes: List<MotorcycleEntity>) : MotorcycleDao {
+    private val flow = MutableStateFlow(bikes)
+    override fun observeAll(): Flow<List<MotorcycleEntity>> = flow
+    override suspend fun getAll(): List<MotorcycleEntity> = bikes
+    override fun observeById(id: Long): Flow<MotorcycleEntity?> = flow.map { it.firstOrNull { b -> b.id == id } }
+    override suspend fun getById(id: Long): MotorcycleEntity? = bikes.firstOrNull { it.id == id }
+    override suspend fun insert(motorcycle: MotorcycleEntity): Long = 0L
+    override suspend fun update(motorcycle: MotorcycleEntity) {}
+    override suspend fun updateCurrentOdometer(id: Long, newOdometerKm: Int, updatedAtEpochMillis: Long) {}
+    override suspend fun deleteById(id: Long) {}
+}
+
+private class FakeReadOdometerDao(private val entries: List<OdometerEntryEntity>) : OdometerDao {
+    private val flow = MutableStateFlow(entries)
+    override fun observeForMotorcycle(motorcycleId: Long): Flow<List<OdometerEntryEntity>> = flow
+    override suspend fun getForMotorcycle(motorcycleId: Long): List<OdometerEntryEntity> =
+        entries.filter { it.motorcycleId == motorcycleId }
+    override suspend fun getAllEntries(): List<OdometerEntryEntity> = entries
+    override suspend fun insert(entry: OdometerEntryEntity): Long = 0L
+}
+
+private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEntity>) : MaintenanceDao {
+    private val ruleFlow = MutableStateFlow(rules)
+    private val recordFlow = MutableStateFlow<List<MaintenanceRecordEntity>>(emptyList())
+    private val expenseFlow = MutableStateFlow<List<ExpenseEntity>>(emptyList())
+    override fun observeRulesForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>> = ruleFlow
+    override suspend fun getRulesForMotorcycle(motorcycleId: Long): List<MaintenanceRuleEntity> =
+        rules.filter { it.motorcycleId == motorcycleId }
+    override suspend fun getRuleById(ruleId: Long): MaintenanceRuleEntity? = rules.firstOrNull { it.id == ruleId }
+    override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> = ruleFlow
+    override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> = rules.filter { it.isActive }
+    override suspend fun insertRule(rule: MaintenanceRuleEntity): Long = 0L
+    override suspend fun updateRule(rule: MaintenanceRuleEntity) {}
+    override suspend fun updateRuleBaseline(ruleId: Long, baselineOdometerKm: Int, baselineDateEpochMillis: Long) {}
+    override suspend fun deleteRuleById(ruleId: Long) {}
+    override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> = recordFlow
+    override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> = emptyList()
+    override suspend fun insertRecord(record: MaintenanceRecordEntity): Long = 0L
+    override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> = expenseFlow
+    override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> = emptyList()
+    override fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenseFlow
+    override fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long> = MutableStateFlow(0L)
+    override suspend fun insertExpense(expense: ExpenseEntity): Long = 0L
+    override suspend fun deleteExpenseById(expenseId: Long) {}
+}

@@ -16,12 +16,15 @@ import com.motorcycletracker.ui.garage.GarageDashboardScreen
 import com.motorcycletracker.ui.garage.GarageDashboardViewModel
 import com.motorcycletracker.ui.garage.MotorcycleDetailScreen
 import com.motorcycletracker.ui.garage.MotorcycleDetailViewModel
+import com.motorcycletracker.ui.settings.ReminderSettingsScreen
+import com.motorcycletracker.ui.settings.ReminderSettingsViewModel
 
 private object Routes {
     const val DASHBOARD = "dashboard"
     const val ADD_MOTORCYCLE = "add_motorcycle"
     const val EDIT_MOTORCYCLE = "edit_motorcycle/{motorcycleId}"
     const val MOTORCYCLE_DETAIL = "motorcycle_detail/{motorcycleId}"
+    const val REMINDERS = "reminders"
 
     fun editMotorcycle(id: Long) = "edit_motorcycle/$id"
     fun motorcycleDetail(id: Long) = "motorcycle_detail/$id"
@@ -49,6 +52,9 @@ fun AppNavGraph(container: AppContainer) {
                 onAddMotorcycle = { navController.navigate(Routes.ADD_MOTORCYCLE) },
                 onSelectMotorcycle = { id ->
                     navController.navigate(Routes.motorcycleDetail(id))
+                },
+                onOpenReminders = {
+                    navController.navigate(Routes.REMINDERS)
                 }
             )
         }
@@ -113,6 +119,22 @@ fun AppNavGraph(container: AppContainer) {
                 onEditMotorcycle = { id ->
                     navController.navigate(Routes.editMotorcycle(id))
                 }
+            )
+        }
+
+        composable(Routes.REMINDERS) {
+            val viewModel: ReminderSettingsViewModel = viewModel(
+                factory = simpleFactory {
+                    ReminderSettingsViewModel(
+                        settingsSource = container.reminderPreferences,
+                        checkRunner = container.reminderCheckRunner,
+                        scheduler = container.reminderScheduler
+                    )
+                }
+            )
+            ReminderSettingsScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }

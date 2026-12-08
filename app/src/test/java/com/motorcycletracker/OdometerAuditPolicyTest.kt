@@ -209,6 +209,8 @@ private class FakeMotorcycleDao : MotorcycleDao {
 
     override fun observeAll(): Flow<List<MotorcycleEntity>> = items
 
+    override suspend fun getAll(): List<MotorcycleEntity> = items.value
+
     override fun observeById(id: Long): Flow<MotorcycleEntity?> =
         items.map { list -> list.firstOrNull { it.id == id } }
 
@@ -261,6 +263,9 @@ private class FakeOdometerDao : OdometerDao {
         entries.value
             .filter { it.motorcycleId == motorcycleId }
             .sortedWith(compareByDescending<OdometerEntryEntity> { it.recordedAtEpochMillis }.thenByDescending { it.id })
+
+    override suspend fun getAllEntries(): List<OdometerEntryEntity> =
+        entries.value.sortedWith(compareByDescending<OdometerEntryEntity> { it.recordedAtEpochMillis }.thenByDescending { it.id })
 
     override suspend fun insert(entry: OdometerEntryEntity): Long {
         val id = nextId++
