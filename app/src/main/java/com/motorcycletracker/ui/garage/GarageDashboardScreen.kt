@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +54,7 @@ fun GarageDashboardScreen(
     onAddMotorcycle: () -> Unit,
     onSelectMotorcycle: (Long) -> Unit,
     onOpenReminders: () -> Unit = {},
+    onOpenBackupExport: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,6 +78,15 @@ fun GarageDashboardScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = onOpenBackupExport,
+                        modifier = Modifier.testTag("btn_open_backup_export")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = stringResource(R.string.title_backup_export)
+                        )
+                    }
                     IconButton(
                         onClick = onOpenReminders,
                         modifier = Modifier.testTag("btn_open_reminders")

@@ -26,8 +26,14 @@ interface MaintenanceDao {
     @Query("SELECT * FROM maintenance_rules WHERE isActive = 1 ORDER BY id ASC")
     suspend fun getAllActiveRules(): List<MaintenanceRuleEntity>
 
+    @Query("SELECT * FROM maintenance_rules ORDER BY id ASC")
+    suspend fun getAllRules(): List<MaintenanceRuleEntity>
+
     @Insert
     suspend fun insertRule(rule: MaintenanceRuleEntity): Long
+
+    @Insert
+    suspend fun insertRules(rules: List<MaintenanceRuleEntity>)
 
     @Update
     suspend fun updateRule(rule: MaintenanceRuleEntity)
@@ -44,6 +50,9 @@ interface MaintenanceDao {
     @Query("DELETE FROM maintenance_rules WHERE id = :ruleId")
     suspend fun deleteRuleById(ruleId: Long)
 
+    @Query("DELETE FROM maintenance_rules")
+    suspend fun deleteAllRules()
+
     @Query(
         "SELECT * FROM maintenance_records WHERE motorcycleId = :motorcycleId ORDER BY performedAtEpochMillis DESC, id DESC"
     )
@@ -54,8 +63,17 @@ interface MaintenanceDao {
     )
     suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity>
 
+    @Query("SELECT * FROM maintenance_records ORDER BY performedAtEpochMillis DESC, id DESC")
+    suspend fun getAllRecords(): List<MaintenanceRecordEntity>
+
     @Insert
     suspend fun insertRecord(record: MaintenanceRecordEntity): Long
+
+    @Insert
+    suspend fun insertRecords(records: List<MaintenanceRecordEntity>)
+
+    @Query("DELETE FROM maintenance_records")
+    suspend fun deleteAllRecords()
 
     @Query(
         "SELECT * FROM expenses WHERE motorcycleId = :motorcycleId ORDER BY incurredAtEpochMillis DESC, id DESC"
@@ -70,12 +88,21 @@ interface MaintenanceDao {
     @Query("SELECT * FROM expenses ORDER BY incurredAtEpochMillis DESC, id DESC")
     fun observeAllExpenses(): Flow<List<ExpenseEntity>>
 
+    @Query("SELECT * FROM expenses ORDER BY incurredAtEpochMillis DESC, id DESC")
+    suspend fun getAllExpenses(): List<ExpenseEntity>
+
     @Query("SELECT COALESCE(SUM(amountIdr), 0) FROM expenses WHERE motorcycleId = :motorcycleId")
     fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long>
 
     @Insert
     suspend fun insertExpense(expense: ExpenseEntity): Long
 
+    @Insert
+    suspend fun insertExpenses(expenses: List<ExpenseEntity>)
+
     @Query("DELETE FROM expenses WHERE id = :expenseId")
     suspend fun deleteExpenseById(expenseId: Long)
+
+    @Query("DELETE FROM expenses")
+    suspend fun deleteAllExpenses()
 }

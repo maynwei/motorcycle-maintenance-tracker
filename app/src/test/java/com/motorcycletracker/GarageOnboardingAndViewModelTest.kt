@@ -234,6 +234,14 @@ private class TestGarageStore {
         override suspend fun deleteById(id: Long) {
             bikes.value = bikes.value.filterNot { it.id == id }
         }
+        override suspend fun insertAll(motorcycles: List<MotorcycleEntity>) {
+            bikes.value = bikes.value + motorcycles
+            val maxId = motorcycles.maxOfOrNull { it.id } ?: 0L
+            if (maxId >= nextBikeId) nextBikeId = maxId + 1
+        }
+        override suspend fun deleteAll() {
+            bikes.value = emptyList()
+        }
     }
 
     val odometerDao = object : OdometerDao {
@@ -251,6 +259,14 @@ private class TestGarageStore {
             entries.value = entries.value + entry.copy(id = id)
             return id
         }
+        override suspend fun insertAll(entries: List<OdometerEntryEntity>) {
+            this@TestGarageStore.entries.value = this@TestGarageStore.entries.value + entries
+            val maxId = entries.maxOfOrNull { it.id } ?: 0L
+            if (maxId >= nextOdoId) nextOdoId = maxId + 1
+        }
+        override suspend fun deleteAll() {
+            entries.value = emptyList()
+        }
     }
 
     val maintenanceDao = object : MaintenanceDao {
@@ -264,10 +280,14 @@ private class TestGarageStore {
             rules.map { l -> l.filter { it.isActive } }
         override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> =
             rules.value.filter { it.isActive }
+        override suspend fun getAllRules(): List<MaintenanceRuleEntity> = rules.value
         override suspend fun insertRule(rule: MaintenanceRuleEntity): Long {
             val id = nextRuleId++
             rules.value = rules.value + rule.copy(id = id)
             return id
+        }
+        override suspend fun insertRules(rules: List<MaintenanceRuleEntity>) {
+            this@TestGarageStore.rules.value = this@TestGarageStore.rules.value + rules
         }
         override suspend fun updateRule(rule: MaintenanceRuleEntity) {
             rules.value = rules.value.map { if (it.id == rule.id) rule else it }
@@ -280,19 +300,30 @@ private class TestGarageStore {
         override suspend fun deleteRuleById(ruleId: Long) {
             rules.value = rules.value.filterNot { it.id == ruleId }
         }
+        override suspend fun deleteAllRules() {
+            rules.value = emptyList()
+        }
         override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
             records.map { l -> l.filter { it.motorcycleId == motorcycleId } }
         override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> =
             records.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun getAllRecords(): List<MaintenanceRecordEntity> = records.value
         override suspend fun insertRecord(record: MaintenanceRecordEntity): Long {
             val id = nextRecordId++
             records.value = records.value + record.copy(id = id)
             return id
         }
+        override suspend fun insertRecords(records: List<MaintenanceRecordEntity>) {
+            this@TestGarageStore.records.value = this@TestGarageStore.records.value + records
+        }
+        override suspend fun deleteAllRecords() {
+            records.value = emptyList()
+        }
         override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> =
             expenses.map { l -> l.filter { it.motorcycleId == motorcycleId } }
         override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
             expenses.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun getAllExpenses(): List<ExpenseEntity> = expenses.value
         override fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenses
         override fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long> =
             expenses.map { list -> list.filter { it.motorcycleId == motorcycleId }.sumOf { it.amountIdr } }
@@ -301,8 +332,14 @@ private class TestGarageStore {
             expenses.value = expenses.value + expense.copy(id = id)
             return id
         }
+        override suspend fun insertExpenses(expenses: List<ExpenseEntity>) {
+            this@TestGarageStore.expenses.value = this@TestGarageStore.expenses.value + expenses
+        }
         override suspend fun deleteExpenseById(expenseId: Long) {
             expenses.value = expenses.value.filterNot { it.id == expenseId }
+        }
+        override suspend fun deleteAllExpenses() {
+            expenses.value = emptyList()
         }
     }
 }

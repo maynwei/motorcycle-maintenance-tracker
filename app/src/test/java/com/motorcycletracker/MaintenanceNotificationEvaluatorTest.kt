@@ -285,6 +285,8 @@ private class FakeReadMotorcycleDao(private val bikes: List<MotorcycleEntity>) :
     override suspend fun update(motorcycle: MotorcycleEntity) {}
     override suspend fun updateCurrentOdometer(id: Long, newOdometerKm: Int, updatedAtEpochMillis: Long) {}
     override suspend fun deleteById(id: Long) {}
+    override suspend fun insertAll(motorcycles: List<MotorcycleEntity>) {}
+    override suspend fun deleteAll() {}
 }
 
 private class FakeReadOdometerDao(private val entries: List<OdometerEntryEntity>) : OdometerDao {
@@ -294,6 +296,8 @@ private class FakeReadOdometerDao(private val entries: List<OdometerEntryEntity>
         entries.filter { it.motorcycleId == motorcycleId }
     override suspend fun getAllEntries(): List<OdometerEntryEntity> = entries
     override suspend fun insert(entry: OdometerEntryEntity): Long = 0L
+    override suspend fun insertAll(entries: List<OdometerEntryEntity>) {}
+    override suspend fun deleteAll() {}
 }
 
 private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEntity>) : MaintenanceDao {
@@ -306,17 +310,26 @@ private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEnti
     override suspend fun getRuleById(ruleId: Long): MaintenanceRuleEntity? = rules.firstOrNull { it.id == ruleId }
     override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> = ruleFlow
     override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> = rules.filter { it.isActive }
+    override suspend fun getAllRules(): List<MaintenanceRuleEntity> = rules
     override suspend fun insertRule(rule: MaintenanceRuleEntity): Long = 0L
+    override suspend fun insertRules(rules: List<MaintenanceRuleEntity>) {}
     override suspend fun updateRule(rule: MaintenanceRuleEntity) {}
     override suspend fun updateRuleBaseline(ruleId: Long, baselineOdometerKm: Int, baselineDateEpochMillis: Long) {}
     override suspend fun deleteRuleById(ruleId: Long) {}
+    override suspend fun deleteAllRules() {}
     override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> = recordFlow
     override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> = emptyList()
+    override suspend fun getAllRecords(): List<MaintenanceRecordEntity> = emptyList()
     override suspend fun insertRecord(record: MaintenanceRecordEntity): Long = 0L
+    override suspend fun insertRecords(records: List<MaintenanceRecordEntity>) {}
+    override suspend fun deleteAllRecords() {}
     override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> = expenseFlow
     override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> = emptyList()
+    override suspend fun getAllExpenses(): List<ExpenseEntity> = emptyList()
     override fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenseFlow
     override fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long> = MutableStateFlow(0L)
     override suspend fun insertExpense(expense: ExpenseEntity): Long = 0L
+    override suspend fun insertExpenses(expenses: List<ExpenseEntity>) {}
     override suspend fun deleteExpenseById(expenseId: Long) {}
+    override suspend fun deleteAllExpenses() {}
 }

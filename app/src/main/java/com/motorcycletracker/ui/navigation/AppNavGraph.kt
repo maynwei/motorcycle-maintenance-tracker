@@ -10,6 +10,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.motorcycletracker.di.AppContainer
+import com.motorcycletracker.ui.backup.BackupAndExportScreen
+import com.motorcycletracker.ui.backup.BackupAndExportViewModel
 import com.motorcycletracker.ui.garage.AddEditMotorcycleScreen
 import com.motorcycletracker.ui.garage.AddEditMotorcycleViewModel
 import com.motorcycletracker.ui.garage.GarageDashboardScreen
@@ -25,6 +27,7 @@ private object Routes {
     const val EDIT_MOTORCYCLE = "edit_motorcycle/{motorcycleId}"
     const val MOTORCYCLE_DETAIL = "motorcycle_detail/{motorcycleId}"
     const val REMINDERS = "reminders"
+    const val BACKUP_EXPORT = "backup_export"
 
     fun editMotorcycle(id: Long) = "edit_motorcycle/$id"
     fun motorcycleDetail(id: Long) = "motorcycle_detail/$id"
@@ -55,6 +58,9 @@ fun AppNavGraph(container: AppContainer) {
                 },
                 onOpenReminders = {
                     navController.navigate(Routes.REMINDERS)
+                },
+                onOpenBackupExport = {
+                    navController.navigate(Routes.BACKUP_EXPORT)
                 }
             )
         }
@@ -133,6 +139,20 @@ fun AppNavGraph(container: AppContainer) {
                 }
             )
             ReminderSettingsScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.BACKUP_EXPORT) {
+            val viewModel: BackupAndExportViewModel = viewModel(
+                factory = simpleFactory {
+                    BackupAndExportViewModel(
+                        backupRepository = container.backupRepository
+                    )
+                }
+            )
+            BackupAndExportScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() }
             )

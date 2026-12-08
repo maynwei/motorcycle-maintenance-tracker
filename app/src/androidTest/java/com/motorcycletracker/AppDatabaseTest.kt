@@ -3,6 +3,9 @@ package com.motorcycletracker
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.backup.BackupValidationResult
+import com.motorcycletracker.data.backup.LocalBackupRepository
+import com.motorcycletracker.data.backup.RestoreOutcome
 import com.motorcycletracker.data.local.AppDatabase
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
@@ -12,6 +15,8 @@ import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.preferences.ReminderSettings
+import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
@@ -20,10 +25,14 @@ import com.motorcycletracker.data.repository.OdometerRejectionReason
 import com.motorcycletracker.data.repository.OdometerUpdateOutcome
 import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.RoomTransactionRunner
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -248,5 +257,111 @@ class AppDatabaseTest {
         val ruleAfterReplacement = database.maintenanceDao().getRuleById(addedRule.ruleId)!!
         assertEquals(40_200, ruleAfterReplacement.baselineOdometerKm)
         assertEquals(60_000L, ruleAfterReplacement.baselineDateEpochMillis)
+    }
+
+    @Test
+    fun backupExportAndRestore_replacesAllRoomTablesWithoutMerging() = runTest {
+        val settingsState = MutableStateFlow(ReminderSettings())
+        var syncedSettings: ReminderSettings? = null
+        val settingsSource = object : ReminderSettingsSource {
+            override val settingsFlow: StateFlow<ReminderSettings> = settingsState.asStateFlow()
+            override fun currentSettings(): ReminderSettings = settingsState.value
+            override fun setMaintenanceRemindersEnabled(enabled: Boolean) {
+                settingsState.value = settingsState.value.copy(maintenanceRemindersEnabled = enabled)
+            }
+            override fun setOdometerRemindersEnabled(enabled: Boolean) {
+                settingsState.value = settingsState.value.copy(odometerRemindersEnabled = enabled)
+            }
+            override fun setOdometerReminderIntervalDays(days: Int) {
+                settingsState.value = settingsState.value.copy(odometerReminderIntervalDays = days)
+            }
+        }
+        val backupRepository = LocalBackupRepository(
+            motorcycleDao = database.motorcycleDao(),
+            odometerDao = database.odometerDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = RoomTransactionRunner(database),
+            reminderSettingsSource = settingsSource,
+            onReminderSettingsRestored = { syncedSettings = it }
+        )
+
+        val maintenanceRepository = LocalMaintenanceRepository(
+            motorcycleDao = database.motorcycleDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = RoomTransactionRunner(database)
+        )
+
+        settingsSource.setOdometerReminderIntervalDays(7)
+        val vixionId = repository.addMotorcycle(
+            NewMotorcycleInput(
+                name = "Vixion 3C1",
+                brand = "Yamaha",
+                model = "Vixion",
+                year = 2010,
+                initialOdometerKm = 40_000
+            )
+        )
+        val ruleAdded = maintenanceRepository.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = vixionId,
+                componentName = "Engine Oil",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 60,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 40_000,
+                baselineDateEpochMillis = 10_000L
+            )
+        ) as AddRuleOutcome.Added
+        maintenanceRepository.recordReplacement(
+            motorcycleId = vixionId,
+            ruleId = ruleAdded.ruleId,
+            componentName = "Engine Oil",
+            odometerKm = 40_500,
+            performedAtEpochMillis = 20_000L,
+            expenseTitle = "Yamahalube Super Sport",
+            expenseAmountIdr = 92_000L
+        )
+
+        val backupJson = backupRepository.exportBackupJson(nowEpochMillis = 123_456L)
+
+        // Mutate database after backup with an unrelated second bike & changed settings.
+        repository.addMotorcycle(
+            NewMotorcycleInput(
+                name = "Temp Bike To Overwrite",
+                brand = "Honda",
+                model = "Genio",
+                year = 2022,
+                initialOdometerKm = 1_500
+            )
+        )
+        settingsSource.setMaintenanceRemindersEnabled(false)
+        settingsSource.setOdometerReminderIntervalDays(30)
+        assertEquals(2, database.motorcycleDao().getAll().size)
+
+        val valid = backupRepository.validateBackupJson(backupJson) as BackupValidationResult.Valid
+        val outcome = backupRepository.restoreFromSnapshot(valid.snapshot)
+        assertTrue(outcome is RestoreOutcome.Restored)
+
+        // All Room tables and reminder settings must match the backup with zero leftover merged rows.
+        val bikesAfterRestore = database.motorcycleDao().getAll()
+        assertEquals(1, bikesAfterRestore.size)
+        assertEquals("Vixion 3C1", bikesAfterRestore.single().name)
+        assertEquals(1, database.odometerDao().getAllEntries().size)
+        assertEquals(1, database.maintenanceDao().getAllRules().size)
+        assertEquals(1, database.maintenanceDao().getAllRecords().size)
+        assertEquals(1, database.maintenanceDao().getAllExpenses().size)
+        assertEquals(92_000L, database.maintenanceDao().getAllExpenses().single().amountIdr)
+        assertTrue(settingsSource.currentSettings().maintenanceRemindersEnabled)
+        assertEquals(7, settingsSource.currentSettings().odometerReminderIntervalDays)
+        assertEquals(settingsSource.currentSettings(), syncedSettings)
+
+        // Reject invalid snapshot without corrupting restored SQLite data.
+        val rejected = backupRepository.restoreFromSnapshot(
+            valid.snapshot.copy(schemaVersion = 999)
+        )
+        assertTrue(rejected is RestoreOutcome.Rejected)
+        assertFalse(database.motorcycleDao().getAll().isEmpty())
     }
 }

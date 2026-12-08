@@ -1,0 +1,468 @@
+package com.motorcycletracker
+
+import com.motorcycletracker.data.backup.AppBackupSnapshot
+import com.motorcycletracker.data.backup.BackupValidationError
+import com.motorcycletracker.data.backup.BackupValidationResult
+import com.motorcycletracker.data.backup.BackupValidator
+import com.motorcycletracker.data.backup.LocalBackupRepository
+import com.motorcycletracker.data.backup.RestoreOutcome
+import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.InspectionOutcome
+import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.preferences.ReminderSettings
+import com.motorcycletracker.data.preferences.ReminderSettingsSource
+import com.motorcycletracker.data.repository.TransactionRunner
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackupSerializerAndValidatorTest {
+
+    @Test
+    fun exportAndRestoreRoundTrip_replacesExistingDataWithoutMerging() = runTest {
+        val sourceStore = InMemoryBackupStore()
+        sourceStore.reminderSettingsSource.setMaintenanceRemindersEnabled(false)
+        sourceStore.reminderSettingsSource.setOdometerRemindersEnabled(true)
+        sourceStore.reminderSettingsSource.setOdometerReminderIntervalDays(7)
+
+        sourceStore.motorcycleDao.insertAll(
+            listOf(
+                MotorcycleEntity(
+                    id = 1L,
+                    name = "Vixion Merah",
+                    brand = "Yamaha",
+                    model = "Vixion 150",
+                    year = 2010,
+                    variant = "3C1",
+                    isVariantConfirmed = true,
+                    currentOdometerKm = 42_500,
+                    hasUnknownServiceHistory = false,
+                    notes = "Primary bike",
+                    createdAtEpochMillis = 1_000L,
+                    updatedAtEpochMillis = 2_000L
+                )
+            )
+        )
+        sourceStore.odometerDao.insertAll(
+            listOf(
+                OdometerEntryEntity(
+                    id = 10L,
+                    motorcycleId = 1L,
+                    readingKm = 42_500,
+                    recordedAtEpochMillis = 2_000L,
+                    isCorrection = true,
+                    previousReadingKm = 43_000,
+                    correctionReason = "Typo on previous entry"
+                )
+            )
+        )
+        sourceStore.maintenanceDao.insertRules(
+            listOf(
+                MaintenanceRuleEntity(
+                    id = 20L,
+                    motorcycleId = 1L,
+                    componentName = "Engine Oil",
+                    activityType = ActivityType.REPLACEMENT,
+                    intervalType = IntervalType.HYBRID,
+                    intervalKm = 2_000,
+                    intervalDays = 60,
+                    source = ScheduleSource.MANUFACTURER,
+                    sourceReference = "Yamaha 3C1 Manual p.6-3",
+                    baselineOdometerKm = 42_000,
+                    baselineDateEpochMillis = 1_500L,
+                    isActive = true
+                )
+            )
+        )
+        sourceStore.maintenanceDao.insertRecords(
+            listOf(
+                MaintenanceRecordEntity(
+                    id = 30L,
+                    motorcycleId = 1L,
+                    ruleId = 20L,
+                    componentName = "Engine Oil",
+                    activityType = ActivityType.REPLACEMENT,
+                    performedAtEpochMillis = 1_500L,
+                    odometerKm = 42_000,
+                    inspectionOutcome = InspectionOutcome.GOOD,
+                    notes = "Smooth idle"
+                )
+            )
+        )
+        sourceStore.maintenanceDao.insertExpenses(
+            listOf(
+                ExpenseEntity(
+                    id = 40L,
+                    motorcycleId = 1L,
+                    maintenanceRecordId = 30L,
+                    title = "Oil change 1L",
+                    amountIdr = 95_000L,
+                    incurredAtEpochMillis = 1_500L,
+                    category = "Maintenance",
+                    notes = "Workshop A"
+                )
+            )
+        )
+
+        val json = sourceStore.repository.exportBackupJson(nowEpochMillis = 99_999L)
+        val validation = sourceStore.repository.validateBackupJson(json)
+        assertTrue(validation is BackupValidationResult.Valid)
+        val valid = validation as BackupValidationResult.Valid
+        assertEquals(99_999L, valid.summary.exportedAtEpochMillis)
+        assertEquals(1, valid.summary.motorcycleCount)
+        assertEquals(1, valid.summary.odometerEntryCount)
+        assertEquals(1, valid.summary.ruleCount)
+        assertEquals(1, valid.summary.recordCount)
+        assertEquals(1, valid.summary.expenseCount)
+
+        // Pre-populate destination store with unrelated data that MUST NOT merge on restore.
+        val targetStore = InMemoryBackupStore()
+        targetStore.motorcycleDao.insertAll(
+            listOf(
+                MotorcycleEntity(
+                    id = 99L,
+                    name = "Temp Bike To Wipe",
+                    brand = "Honda",
+                    model = "Genio",
+                    year = 2022,
+                    variant = null,
+                    isVariantConfirmed = false,
+                    currentOdometerKm = 1_200,
+                    hasUnknownServiceHistory = true,
+                    notes = null,
+                    createdAtEpochMillis = 5_000L,
+                    updatedAtEpochMillis = 5_000L
+                )
+            )
+        )
+        targetStore.reminderSettingsSource.setOdometerReminderIntervalDays(30)
+
+        val outcome = targetStore.repository.restoreFromSnapshot(valid.snapshot)
+        assertTrue(outcome is RestoreOutcome.Restored)
+
+        val restoredBikes = targetStore.motorcycleDao.getAll()
+        assertEquals(1, restoredBikes.size)
+        assertEquals(1L, restoredBikes.single().id)
+        assertEquals("Vixion Merah", restoredBikes.single().name)
+        assertEquals(1, targetStore.odometerDao.getAllEntries().size)
+        assertEquals(1, targetStore.maintenanceDao.getAllRules().size)
+        assertEquals(1, targetStore.maintenanceDao.getAllRecords().size)
+        assertEquals(1, targetStore.maintenanceDao.getAllExpenses().size)
+        assertEquals(
+            ReminderSettings(
+                maintenanceRemindersEnabled = false,
+                odometerRemindersEnabled = true,
+                odometerReminderIntervalDays = 7
+            ),
+            targetStore.restoredSettingsCallbackValue
+        )
+    }
+
+    @Test
+    fun parseAndValidate_rejectsMalformedAndUnknownFieldsJson() {
+        val malformed = BackupValidator.parseAndValidate("{not valid json")
+        assertTrue(malformed is BackupValidationResult.Invalid)
+        assertEquals(
+            setOf(BackupValidationError.INVALID_JSON),
+            (malformed as BackupValidationResult.Invalid).errors
+        )
+
+        val validJson = """
+            {
+              "schemaVersion": 1,
+              "exportedAtEpochMillis": 1000,
+              "motorcycles": [],
+              "odometerEntries": [],
+              "maintenanceRules": [],
+              "maintenanceRecords": [],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 14
+              },
+              "unexpectedField": true
+            }
+        """.trimIndent()
+        val withUnknownField = BackupValidator.parseAndValidate(validJson)
+        assertTrue(withUnknownField is BackupValidationResult.Invalid)
+        assertEquals(
+            setOf(BackupValidationError.INVALID_JSON),
+            (withUnknownField as BackupValidationResult.Invalid).errors
+        )
+    }
+
+    @Test
+    fun validateSnapshot_rejectsBrokenReferencesInvalidRulesAndMissingCorrectionReason() = runTest {
+        val store = InMemoryBackupStore()
+        store.motorcycleDao.insertAll(
+            listOf(
+                MotorcycleEntity(
+                    id = 5L,
+                    name = "Kept Bike",
+                    brand = "Yamaha",
+                    model = "Vixion",
+                    year = 2010,
+                    variant = null,
+                    isVariantConfirmed = false,
+                    currentOdometerKm = 10_000,
+                    hasUnknownServiceHistory = true,
+                    notes = null,
+                    createdAtEpochMillis = 1_000L,
+                    updatedAtEpochMillis = 1_000L
+                )
+            )
+        )
+
+        val invalidSnapshot = BackupValidator.parseAndValidate(
+            """
+            {
+              "schemaVersion": 2,
+              "exportedAtEpochMillis": -5,
+              "motorcycles": [
+                {
+                  "id": 1,
+                  "name": "Bike 1",
+                  "brand": "Yamaha",
+                  "model": "Vixion",
+                  "currentOdometerKm": 1000,
+                  "createdAtEpochMillis": 100,
+                  "updatedAtEpochMillis": 100
+                },
+                {
+                  "id": 1,
+                  "name": "Bike Duplicate",
+                  "brand": "Honda",
+                  "model": "Genio",
+                  "currentOdometerKm": 500,
+                  "createdAtEpochMillis": 100,
+                  "updatedAtEpochMillis": 100
+                }
+              ],
+              "odometerEntries": [
+                {
+                  "id": 0,
+                  "motorcycleId": 999,
+                  "readingKm": 1000,
+                  "recordedAtEpochMillis": 100,
+                  "isCorrection": true,
+                  "previousReadingKm": 1200,
+                  "correctionReason": " "
+                }
+              ],
+              "maintenanceRules": [
+                {
+                  "id": 10,
+                  "motorcycleId": 1,
+                  "componentName": "Engine Oil",
+                  "activityType": "REPLACEMENT",
+                  "intervalType": "DISTANCE",
+                  "intervalKm": 2000,
+                  "source": "MANUFACTURER",
+                  "sourceReference": ""
+                }
+              ],
+              "maintenanceRecords": [
+                {
+                  "id": 20,
+                  "motorcycleId": 1,
+                  "ruleId": 999,
+                  "componentName": "Engine Oil",
+                  "activityType": "REPLACEMENT",
+                  "performedAtEpochMillis": 200,
+                  "odometerKm": 1000
+                }
+              ],
+              "expenses": [
+                {
+                  "id": 30,
+                  "motorcycleId": 1,
+                  "maintenanceRecordId": 888,
+                  "title": "Oil",
+                  "amountIdr": -100,
+                  "incurredAtEpochMillis": 200,
+                  "category": "Maintenance"
+                }
+              ],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 0
+              }
+            }
+            """.trimIndent()
+        )
+
+        assertTrue(invalidSnapshot is BackupValidationResult.Invalid)
+        val errors = (invalidSnapshot as BackupValidationResult.Invalid).errors
+        assertTrue(BackupValidationError.UNSUPPORTED_SCHEMA_VERSION in errors)
+        assertTrue(BackupValidationError.NEGATIVE_TIMESTAMP in errors)
+        assertTrue(BackupValidationError.DUPLICATE_ID in errors)
+        assertTrue(BackupValidationError.NON_POSITIVE_ID in errors)
+        assertTrue(BackupValidationError.BROKEN_MOTORCYCLE_REFERENCE in errors)
+        assertTrue(BackupValidationError.MISSING_CORRECTION_REASON in errors)
+        assertTrue(BackupValidationError.INVALID_RULE_DEFINITION in errors)
+        assertTrue(BackupValidationError.BROKEN_RULE_REFERENCE in errors)
+        assertTrue(BackupValidationError.BROKEN_RECORD_REFERENCE in errors)
+        assertTrue(BackupValidationError.NEGATIVE_VALUE in errors)
+        assertTrue(BackupValidationError.INVALID_REMINDER_INTERVAL in errors)
+
+        val badModel = AppBackupSnapshot(
+            schemaVersion = 99,
+            exportedAtEpochMillis = 1_000L,
+            motorcycles = emptyList(),
+            odometerEntries = emptyList(),
+            maintenanceRules = emptyList(),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = com.motorcycletracker.data.backup.BackupReminderSettings(
+                maintenanceRemindersEnabled = true,
+                odometerRemindersEnabled = true,
+                odometerReminderIntervalDays = 14
+            )
+        )
+        val restoreResult = store.repository.restoreFromSnapshot(badModel)
+        assertTrue(restoreResult is RestoreOutcome.Rejected)
+        assertEquals(listOf(5L), store.motorcycleDao.getAll().map { it.id })
+    }
+}
+
+private class InMemoryBackupStore {
+    var restoredSettingsCallbackValue: ReminderSettings? = null
+
+    val motorcycleDao = object : MotorcycleDao {
+        private val state = MutableStateFlow<List<MotorcycleEntity>>(emptyList())
+        override fun observeAll(): Flow<List<MotorcycleEntity>> = state
+        override suspend fun getAll(): List<MotorcycleEntity> = state.value
+        override fun observeById(id: Long): Flow<MotorcycleEntity?> =
+            state.map { list -> list.firstOrNull { it.id == id } }
+        override suspend fun getById(id: Long): MotorcycleEntity? =
+            state.value.firstOrNull { it.id == id }
+        override suspend fun insert(motorcycle: MotorcycleEntity): Long {
+            state.value = state.value + motorcycle
+            return motorcycle.id
+        }
+        override suspend fun insertAll(motorcycles: List<MotorcycleEntity>) {
+            state.value = state.value + motorcycles
+        }
+        override suspend fun update(motorcycle: MotorcycleEntity) {
+            state.value = state.value.map { if (it.id == motorcycle.id) motorcycle else it }
+        }
+        override suspend fun updateCurrentOdometer(id: Long, newOdometerKm: Int, updatedAtEpochMillis: Long) {}
+        override suspend fun deleteById(id: Long) {
+            state.value = state.value.filterNot { it.id == id }
+        }
+        override suspend fun deleteAll() {
+            state.value = emptyList()
+        }
+    }
+
+    val odometerDao = object : OdometerDao {
+        private val state = MutableStateFlow<List<OdometerEntryEntity>>(emptyList())
+        override fun observeForMotorcycle(motorcycleId: Long): Flow<List<OdometerEntryEntity>> = state
+        override suspend fun getForMotorcycle(motorcycleId: Long): List<OdometerEntryEntity> =
+            state.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun getAllEntries(): List<OdometerEntryEntity> = state.value
+        override suspend fun insert(entry: OdometerEntryEntity): Long {
+            state.value = state.value + entry
+            return entry.id
+        }
+        override suspend fun insertAll(entries: List<OdometerEntryEntity>) {
+            state.value = state.value + entries
+        }
+        override suspend fun deleteAll() {
+            state.value = emptyList()
+        }
+    }
+
+    val maintenanceDao = object : MaintenanceDao {
+        private val rules = MutableStateFlow<List<MaintenanceRuleEntity>>(emptyList())
+        private val records = MutableStateFlow<List<MaintenanceRecordEntity>>(emptyList())
+        private val expenses = MutableStateFlow<List<ExpenseEntity>>(emptyList())
+
+        override fun observeRulesForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>> = rules
+        override suspend fun getRulesForMotorcycle(motorcycleId: Long): List<MaintenanceRuleEntity> =
+            rules.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun getRuleById(ruleId: Long): MaintenanceRuleEntity? =
+            rules.value.firstOrNull { it.id == ruleId }
+        override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> = rules
+        override suspend fun getAllActiveRules(): List<MaintenanceRuleEntity> = rules.value.filter { it.isActive }
+        override suspend fun getAllRules(): List<MaintenanceRuleEntity> = rules.value
+        override suspend fun insertRule(rule: MaintenanceRuleEntity): Long = rule.id
+        override suspend fun insertRules(rules: List<MaintenanceRuleEntity>) {
+            this.rules.value = this.rules.value + rules
+        }
+        override suspend fun updateRule(rule: MaintenanceRuleEntity) {}
+        override suspend fun updateRuleBaseline(ruleId: Long, baselineOdometerKm: Int, baselineDateEpochMillis: Long) {}
+        override suspend fun deleteRuleById(ruleId: Long) {}
+        override suspend fun deleteAllRules() {
+            rules.value = emptyList()
+        }
+        override fun observeRecordsForMotorcycle(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> = records
+        override suspend fun getRecordsForMotorcycle(motorcycleId: Long): List<MaintenanceRecordEntity> =
+            records.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun getAllRecords(): List<MaintenanceRecordEntity> = records.value
+        override suspend fun insertRecord(record: MaintenanceRecordEntity): Long = record.id
+        override suspend fun insertRecords(records: List<MaintenanceRecordEntity>) {
+            this.records.value = this.records.value + records
+        }
+        override suspend fun deleteAllRecords() {
+            records.value = emptyList()
+        }
+        override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> = expenses
+        override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> =
+            expenses.value.filter { it.motorcycleId == motorcycleId }
+        override suspend fun getAllExpenses(): List<ExpenseEntity> = expenses.value
+        override fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenses
+        override fun observeTotalExpensesIdr(motorcycleId: Long): Flow<Long> = MutableStateFlow(0L)
+        override suspend fun insertExpense(expense: ExpenseEntity): Long = expense.id
+        override suspend fun insertExpenses(expenses: List<ExpenseEntity>) {
+            this.expenses.value = this.expenses.value + expenses
+        }
+        override suspend fun deleteExpenseById(expenseId: Long) {}
+        override suspend fun deleteAllExpenses() {
+            expenses.value = emptyList()
+        }
+    }
+
+    val reminderSettingsSource = object : ReminderSettingsSource {
+        private val flow = MutableStateFlow(ReminderSettings())
+        override val settingsFlow: StateFlow<ReminderSettings> = flow.asStateFlow()
+        override fun currentSettings(): ReminderSettings = flow.value
+        override fun setMaintenanceRemindersEnabled(enabled: Boolean) {
+            flow.value = flow.value.copy(maintenanceRemindersEnabled = enabled)
+        }
+        override fun setOdometerRemindersEnabled(enabled: Boolean) {
+            flow.value = flow.value.copy(odometerRemindersEnabled = enabled)
+        }
+        override fun setOdometerReminderIntervalDays(days: Int) {
+            flow.value = flow.value.copy(odometerReminderIntervalDays = days)
+        }
+    }
+
+    val repository = LocalBackupRepository(
+        motorcycleDao = motorcycleDao,
+        odometerDao = odometerDao,
+        maintenanceDao = maintenanceDao,
+        transactionRunner = object : TransactionRunner {
+            override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+        },
+        reminderSettingsSource = reminderSettingsSource,
+        onReminderSettingsRestored = { restoredSettingsCallbackValue = it }
+    )
+}
