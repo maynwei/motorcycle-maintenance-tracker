@@ -96,7 +96,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Perbaikan oli null:** `selectedOilProductId` tidak terhapus saat penggantian tanpa `oilProductId`; `f256427`.
 - **Poin 3 — panel More:** kartu Engine Oil/Oil Filter tetap ringkas dan detail dibuka pada satu panel full-width di bawah baris kartu; tes UI pernah lulus dalam instrumentation sebelumnya. Commit `54290d8`.
 - **Poin 2 — palet:** primary `#2E2A26`, background `#F4F2EC`, surface putih, outline `#C0BDB1`, aksen `#D9622B`; token status OK/Due/Overdue tetap terpisah. Shade teks aksen `#963D1B` memiliki rasio kontras `7.05:1` terhadap putih. Commit `c5bc473`.
-- **Aset chibi:** aset JPG/AVIF diganti PNG; 11 resource WebP di `drawable-nodpi` diganti PNG bernama sama agar tidak ada resource duplikat. Ada 12 PNG unik berukuran 2048×2048; total ukuran satu set adalah **53.89 MB**. Commit `b4c7218`.
+- **Aset chibi (M11-E):** 11 aset aktif di `drawable-nodpi` berformat WebP 512×512; ilustrasi Genio yang belum dipakai disimpan kecil di dokumentasi. Semua 12 PNG sumber besar dihapus, tidak ada resource duplikat.
+- **APK debug M10 terpasang dan dibuka di Galaxy S23** pada 2026-12-09 (`RRCW304F2YW`); `installDebug` berhasil. APK: `app/build/outputs/apk/debug/app-debug.apk`.
 - Sesudah migrasi aset, `testDebugUnitTest` dan `assembleDebug` lulus. APK dibangun di `app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Belum diverifikasi
@@ -172,7 +173,7 @@ git checkout -b milestone/07-backup-csv
 
 ### M8A — Data Foundation, Vixion `3C1` Pre-Seed, Oil Database & Aturan Oli (Aturan Awal M8)
 1. **My-Bike First & Pre-seeded Vixion (`3C1 V-IXION 150` 2010):**
-   - Profil awal Yamaha `3C1 V-IXION 150` (2010, Merah, Nopol `B 3515 TDL`, Odometer awal `~100.000 km` yang mudah diubah user saat merapikan data, STNK s/d `02-08-2027`, Pajak `Rp 233.000`, ban terpasang **Pirelli Diablo Rosso Sport** Depan `90/80-17` / Belakang `130/70-17` dengan catatan max belakang `110/70-17` dan OEM resmi `2,75-17 41P` / `90/90-17M/C 49P`) + foto `bike_vixion_b3515tdl.jpg` + jadwal resmi `Manufacturer` dari `3C1-F8199-B3`.
+   - Profil awal Yamaha `3C1 V-IXION 150` (2010, Merah, Nopol `B 3515 TDL`, Odometer awal `~100.000 km` yang mudah diubah user saat merapikan data, STNK s/d `02-08-2027`, Pajak `Rp 233.000`, ban terpasang **Pirelli Diablo Rosso Sport** Depan `90/80-17` / Belakang `130/70-17` dengan catatan max belakang `110/70-17` dan OEM resmi `2,75-17 41P` / `90/90-17M/C 49P`) + foto WebP `bike_vixion_b3515tdl.webp` + jadwal resmi `Manufacturer` dari `3C1-F8199-B3`.
    - Tombol **"Reset ke Profil Awal Vixion"** untuk *trial error*, tetap mempertahankan `+ Tambah Motor` (untuk Genio nanti).
 2. **Data STNK/Pajak, Ban & Migrasi Room v1→v2 / JSON v1→v2:**
    - Field STNK, pajak, ban depan/belakang (merek, ukuran, tahun produksi bila diketahui), serta pengingat tahunan STNK via `NotificationManager` M6; backup JSON `schemaVersion = 2` tetap kompatibel mundur untuk file M7 `schemaVersion = 1`.
@@ -184,7 +185,7 @@ git checkout -b milestone/07-backup-csv
 1. **Layout Referensi (`docs/assets/m8_seed/ui_reference_concept.jpg`):**
    - Hero Card odometer + foto motor + bar indeks perhatian (`Optimal` → `Normal` → `Critical`) + pesan status deterministik lokal; Grid 2 kolom **Engine Oil** & **Front Tire** + Wide Card **Rear Tire** (`Diablo Rosso Sport`); List komponen bergambar + thumbnail botol oli & ban; Bottom Navigation 4 tab (`Components`, `Expenses`, `Services`, `Profile`).
 2. **Vector Icon & Aset Visual:**
-   - Vector icon komponen + siluet motor (`Naked`, `Matic`, `Sport`), gambar botol 9 oli & ban `Diablo Rosso Sport` (konversi `.avif` ke `.webp`/`.png` untuk kompatibilitas `minSdk = 26`).
+   - Vector icon komponen + siluet motor (`Naked`, `Matic`, `Sport`), gambar botol 9 oli & ban `Diablo Rosso Sport` (aset foto produk dan motor dikonversi ke WebP 512×512 untuk kompatibilitas `minSdk = 26`; PNG sumber besar dibersihkan di M11-E).
 
 ---
 
