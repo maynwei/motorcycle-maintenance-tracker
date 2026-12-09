@@ -81,6 +81,8 @@
     <string name="activity_inspection">Inspeksi</string>
     <string name="source_manufacturer">Manufacturer</string>
     <string name="source_generic">Generic</string>
+    <string name="source_personal">Pribadi</string>
+    <string name="source_brand">Merek</string>
     <string name="source_custom">Custom</string>
     <string name="status_overdue">Terlambat</string>
     <string name="status_due_soon">Segera Jatuh Tempo</string>
@@ -236,13 +238,17 @@
     <string name="section_oil_status">Status oli mesin</string>
     <string name="oil_status_good">Baik</string>
     <string name="oil_status_need_change">Perlu ganti</string>
+    <string name="oil_status_need_attention">Perlu perhatian</string>
     <string name="oil_status_overdue">Terlambat</string>
     <string name="oil_status_unknown">Riwayat servis belum diketahui</string>
     <string name="oil_status_distance">%1$,d km sejak ganti terakhir (target %2$,d km, batas %3$,d km)</string>
     <string name="oil_filter_status_distance">%1$,d km sejak ganti terakhir (target pribadi %2$,d km, maksimum %3$,d km)</string>
     <string name="dashboard_distance_since_change">%1$,d km sejak ganti</string>
     <string name="dashboard_oil_personal_target">Target ganti oli pribadi: %1$,d km</string>
+    <string name="dashboard_oil_recommendations">%1$s: %2$,d km · %3$s: %4$,d km · %5$s: %6$,d km</string>
+    <string name="dashboard_oil_time_limit">Batas waktu generik: %1$d bulan</string>
     <string name="dashboard_service_overdue">%1$s sudah melewati jadwal</string>
+    <string name="dashboard_service_attention">%1$s sudah melewati interval pabrikan</string>
     <string name="dashboard_service_due">%1$s mendekati waktu ganti</string>
     <string name="dashboard_service_all_good">Perawatan utama masih aman</string>
     <string name="dashboard_service_unknown">Catat servis terakhir untuk melihat status perawatan</string>

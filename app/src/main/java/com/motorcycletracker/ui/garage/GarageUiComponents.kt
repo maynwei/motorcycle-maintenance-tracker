@@ -12,7 +12,10 @@ import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.ui.theme.StatusAttentionContainer
+import com.motorcycletracker.ui.theme.StatusAttentionContent
 import com.motorcycletracker.ui.theme.StatusDueContainer
 import com.motorcycletracker.ui.theme.StatusDueContent
 import com.motorcycletracker.ui.theme.StatusOkContainer
@@ -87,6 +90,25 @@ fun ScheduleStatusBadge(status: ScheduleStatus) {
         ScheduleStatus.DUE_SOON -> StatusDueContainer to StatusDueContent
         ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
         ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
+    }
+    StatusBadge(text = label, containerColor = bg, contentColor = fg)
+}
+
+@Composable
+fun OilChangeStatusBadge(status: OilChangeStatus) {
+    val label = when (status) {
+        OilChangeStatus.GOOD -> stringResource(R.string.oil_status_good)
+        OilChangeStatus.NEED_CHANGE -> stringResource(R.string.oil_status_need_change)
+        OilChangeStatus.NEED_ATTENTION -> stringResource(R.string.oil_status_need_attention)
+        OilChangeStatus.OVERDUE -> stringResource(R.string.oil_status_overdue)
+        OilChangeStatus.UNKNOWN_BASELINE -> stringResource(R.string.oil_status_unknown)
+    }
+    val (bg, fg) = when (status) {
+        OilChangeStatus.GOOD -> StatusOkContainer to StatusOkContent
+        OilChangeStatus.NEED_CHANGE -> StatusDueContainer to StatusDueContent
+        OilChangeStatus.NEED_ATTENTION -> StatusAttentionContainer to StatusAttentionContent
+        OilChangeStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
+        OilChangeStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }

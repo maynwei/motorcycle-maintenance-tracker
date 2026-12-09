@@ -45,7 +45,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
     - Verifikasi lulus di Galaxy S23: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest`.
   - **M9B selesai:** Dashboard motor memprioritaskan status, odometer, Engine Oil/Oil Filter, dan tekanan ban; aksi odometer utama dan aksi lain di menu. Detail komponen bisa dibuka secara ringkas; alur servis memungkinkan pengguna meninjau/mengoreksi odometer pada dialog sebelum menyimpan.
   - **M9C selesai:** Components ditampilkan sebagai kartu dua kolom; hanya kartu yang dipilih membuka rincian, dan memilih kartu lain menutup rincian sebelumnya. Log History memilih motor; More menyediakan katalog/info, biaya, backup/export, pengingat, profil, dan pengaturan bahasa. Filter status mendukung nama template `Oil Filter` maupun OEM `Oil Filter Element`.
-  - **M9D selesai:** `Oil Filter Cleaning` tidak dimasukkan seed baru dan disaring dari jadwal aktif tanpa menyentuh riwayat. Tema aplikasi memakai permukaan putih dan aksen hijau; status unknown tetap berlabel, dengan status OK/due/overdue memakai warna hijau/kuning/merah. Tes seed/regresi serta batas evaluator oli mencakup riwayat tidak diketahui, hijau hingga 1.999 km, kuning mulai 2.000 sampai 3.000 km, merah setelah 3.000 km, dan batas maksimum produk.
+  - **M9D selesai (aturan status saat M9, kemudian diganti M11-G):** `Oil Filter Cleaning` tidak dimasukkan seed baru dan disaring dari jadwal aktif tanpa menyentuh riwayat. Pada M9, status oli masih 3 tingkat dengan merah setelah 3.000 km/batas produk. Aturan oli terkini ada di bagian **M11-G** di bawah.
   - **Review visual & verifikasi akhir M9 (2026-12-08):** Garasi dan dashboard motor dibuka pada Samsung Galaxy S23 untuk memastikan permukaan putih, FAB/aksi hijau, hierarki status, kartu komponen dua kolom, dan layout scroll. `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada `SM-S911B - 17`, termasuk tes komponen-expand/collapse, navigasi, migrasi Room v1→v2, dan restore backup JSON v1. APK terpasang dan dibuka pada perangkat. Tidak ada perubahan skema Room atau format backup.
   - **Follow-up keselarasan Dashboard Vixion:** Header menampilkan foto, nama motor, dan odometer; kartu Status memuat status utama, odometer, pesan ringkas, dan Update Odometer. Engine Oil dan Oil Filter ditata berdampingan dengan progres, status, aksi catat ganti, serta More; Components dibuka sebagai halaman terpisah. Riwayat, biaya, koreksi odometer, inspeksi, aturan custom, detail motor, edit, dan hapus tetap dapat diakses melalui menu. Nama model OEM `V-IXION` dikenali meski memakai tanda hubung agar batas oli pabrikan tetap 3.000 km. Target personal Oil Filter 4.000 km tetap terpisah dari interval maksimum aturan. Rincian/foto produk oli serta detail tekanan ban tetap tersembunyi sampai More dibuka. Tidak ada perubahan skema Room atau format Backup JSON. `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada Galaxy S23; APK debug dipasang dan tampilan Dashboard/Components dibuka di perangkat.
   - **M10-A selesai di `milestone/10-polish`:** `MaintenanceRecordEntity.oilProductId` nullable ditambahkan tanpa foreign key; Room v3 memakai migrasi aditif 2→3 sehingga record lama tetap ada dengan oli `null`. Backup JSON v3 tetap menerima schema v1 dan v2. Penggantian Engine Oil menyimpan oli per catatan dan memperbarui `selectedOilProductId` dalam transaksi yang sama; inspeksi selalu menyimpan `null`. Dialog mencatat oli dan spesifikasi SAE/JASO, riwayat menampilkan nama oli, dan CSV menambah kolom `Oil`.
@@ -77,6 +77,13 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - Backup JSON dinaikkan ke schema **3**. `oilProductId` nullable dengan nilai default `null`; validator menerima schema 1–3, menolak ID oli blank, dan tidak mewajibkan ID ada dalam katalog.
 - Penggantian Engine Oil mencatat pilihan oli pada record dan memperbarui oli terpilih motor secara atomik. Inspeksi tidak mencatat oli. Riwayat lama tanpa oli tetap ditampilkan normal.
 - Gerbang M10-A lulus pada 2026-12-09: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` (**17/17 di Galaxy S23**). Implementasi ada pada commit `c6f8bbf`; perbaikan penggantian Engine Oil dengan `oilProductId = null` ada pada `f256427`.
+
+## Aturan Status Oli M11-G
+
+- Status akhir mengambil kondisi terburuk dari jarak dan waktu: `Good` sebelum ambang personal; `Need Change` mulai ambang personal sampai interval pabrikan; `Need Attention` setelah interval pabrikan sampai batas oli; `Overdue` setelah batas oli terlewati. Untuk Vixion, sumber interval pabrikan adalah manual `3C1-F8199-B3` (`3.000 km`), sedangkan target personal `2.000 km` bukan rekomendasi pabrikan.
+- Batas oli ialah batas merek hanya bila sumbernya terbukti; jika tidak, gunakan batas bawah generik menurut jenis oli: semi-sintetik `5.000 km / 120 hari`, full-sintetik `10.000 km / 180 hari`. Tidak ada batas merek yang telah diverifikasi di katalog saat ini, sehingga `oilMaxKm` produk seed bernilai `null`.
+- Status waktu menjadi `Need Attention` saat memasuki jendela 14 hari sebelum batas generik dan `Overdue` setelah batas hari itu terlewati. Jika salah satu sumbu melewati ambang yang lebih berat, status akhir mengikuti sumbu tersebut. Baseline yang tidak diketahui tetap `Unknown Baseline` kecuali sumbu lain sudah menunjukkan kebutuhan/risiko yang diketahui.
+- Batas produk lebih ketat daripada interval pabrikan menjadi batas merah yang berlaku. M11-G tidak mengubah Room schema atau format backup.
 
 ---
 
@@ -163,15 +170,15 @@ git checkout -b milestone/07-backup-csv
 
 ## Blueprint Milestone 8 (Post-MVP — Personalization & Catalog Pack)
 
-### M8A — Data Foundation, Vixion `3C1` Pre-Seed, Oil Database & Aturan 3-Tier
+### M8A — Data Foundation, Vixion `3C1` Pre-Seed, Oil Database & Aturan Oli (Aturan Awal M8)
 1. **My-Bike First & Pre-seeded Vixion (`3C1 V-IXION 150` 2010):**
    - Profil awal Yamaha `3C1 V-IXION 150` (2010, Merah, Nopol `B 3515 TDL`, Odometer awal `~100.000 km` yang mudah diubah user saat merapikan data, STNK s/d `02-08-2027`, Pajak `Rp 233.000`, ban terpasang **Pirelli Diablo Rosso Sport** Depan `90/80-17` / Belakang `130/70-17` dengan catatan max belakang `110/70-17` dan OEM resmi `2,75-17 41P` / `90/90-17M/C 49P`) + foto `bike_vixion_b3515tdl.jpg` + jadwal resmi `Manufacturer` dari `3C1-F8199-B3`.
    - Tombol **"Reset ke Profil Awal Vixion"** untuk *trial error*, tetap mempertahankan `+ Tambah Motor` (untuk Genio nanti).
 2. **Data STNK/Pajak, Ban & Migrasi Room v1→v2 / JSON v1→v2:**
    - Field STNK, pajak, ban depan/belakang (merek, ukuran, tahun produksi bila diketahui), serta pengingat tahunan STNK via `NotificationManager` M6; backup JSON `schemaVersion = 2` tetap kompatibel mundur untuk file M7 `schemaVersion = 1`.
-3. **Oil Database (`oil_products`) & Logika Peringatan Oli 3-Tier:**
+3. **Oil Database (`oil_products`) & Logika Peringatan Oli (Aturan Awal M8):**
    - Katalog 9 oli tervalidasi + foto kemasan (lihat [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md)), spesifikasi `SAE`, `Base Oil`, `API`, `JASO` (`MA`/`MA2`/`MB` + peringatan kopling basah).
-   - Evaluasi status 3-tier: **Hijau (`Good`)** `< personalTargetKm (2.000 km)`, **Kuning/Amber (`Need Change`)** `>= 2.000 km` selama belum melewati batas resmi manual Vixion (`3.000 km`) / batas maksimal oli, dan **Merah (`Overdue`)** setelah melewati batas `Manufacturer` / batas maksimal oli.
+   - Aturan status oli yang berlaku sekarang adalah 4 tingkat dan sumbu jarak + waktu sesuai bagian **M11-G**; aturan M8/M9 3 tingkat sudah superseded. `oilMaxKm` hanya boleh berisi batas yang benar-benar diterbitkan merek, bukan placeholder.
 
 ### M8B — Visual Redesign (UI Referensi) & Icon/Aset Komponen
 1. **Layout Referensi (`docs/assets/m8_seed/ui_reference_concept.jpg`):**
@@ -193,7 +200,7 @@ git checkout -b milestone/07-backup-csv
 - Genio tetap placeholder statis/non-interaktif sampai profil dan seed datanya disiapkan. Jangan membuat data atau status servis fiktif.
 - Jangan memakai atau menghapus watermark dari aset pihak lain. Bila foto produk bersih/berizin belum tersedia, gunakan placeholder.
 - Tekanan `29/33 psi` yang tampil di mockup tidak boleh dinyatakan sebagai rekomendasi resmi khusus untuk kombinasi beban pengguna; tampilkan sumber dan caveat yang sudah dicatat di dokumentasi manual.
-- Pertahankan Engine Oil: hijau sebelum target personal `2.000 km`, kuning dari target sampai batas `3.000 km` belum terlewati, merah setelah batas tersebut terlewati. Kasus batas (`2.000`, `2.001`, `3.000`, dan di atas `3.000 km`) harus diuji terhadap aturan evaluator yang sudah disepakati.
+- Aturan Engine Oil M11-G: hijau sebelum target personal `2.000 km`, kuning mulai target sampai interval pabrikan `3.000 km`, oranye setelah interval pabrikan hingga batas oli, lalu merah hanya setelah batas oli terlewati. Batas oli ialah batas merek yang bersumber atau batas generik menurut jenis oli; status waktu turut mengevaluasi 120 hari semi-sintetik / 180 hari full-sintetik. Kasus batas wajib dites.
 - Oil Filter: pisahkan kebiasaan personal pengguna (ganti tiap dua kali ganti oli atau sekitar `4.000 km`) dari jadwal resmi `Oil Filter Element` `10.000 km`. Jangan menyebut `4.000 km` sebagai rekomendasi pabrikan; UI harus mengomunikasikan interval personal dan batas/jadwal pabrikan tanpa mencampur sumber.
 - Keluarkan `Oil Filter Cleaning` dari pengalaman aktif/default seed sesuai keputusan produk, **tanpa menghapus maintenance history atau data pengguna yang sudah tersimpan**. Pertahankan riwayat yang tak diketahui sebagai tak diketahui.
 - Tidak merencanakan perubahan skema Room atau versi backup JSON. Jika inspeksi implementasi membuktikan perubahan skema diperlukan, hentikan bagian itu untuk meninjau dampak migrasi/backup sebelum mengubahnya.
@@ -208,7 +215,7 @@ git checkout -b milestone/07-backup-csv
 
 ### Kriteria selesai M9
 1. Alur dan isi layar cocok dengan mockup terkunci; halaman utama tidak kembali penuh detail atau menu yang tidak prioritas.
-2. Status Engine Oil dan Oil Filter menunjukkan teks serta progress yang tidak menyesatkan; nilai batas diuji, termasuk transisi kuning/merah dan riwayat belum diketahui.
+2. Status Engine Oil dan Oil Filter menunjukkan teks serta progress yang tidak menyesatkan; status oli mengikuti empat tingkat M11-G dan riwayat belum diketahui tetap dilabeli.
 3. Pengguna dapat mencatat penggantian dari odometer saat ini, meninjau/mengoreksi odometer, lalu mengonfirmasi sebelum data disimpan.
 4. Navigasi ke histori, Components, More, Expenses, katalog, backup, dan pengingat berfungsi; Genio tetap non-interaktif sampai datanya tersedia.
 5. Tidak ada riwayat servis yang terhapus; penggantian katalog/seed tidak menimpa data pengguna. Backup M7 JSON v1 dan migrasi Room v1→v2 tetap terlindungi oleh tes regresi yang ada.

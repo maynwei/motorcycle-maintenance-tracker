@@ -41,7 +41,7 @@ object OilProductCatalog {
         packaging = packaging,
         imageResourceName = imageResourceName,
         wetClutchCompatible = true,
-        oilMaxKm = if (baseOil.startsWith("Full Synthetic")) 3_000 else 2_500
+        oilMaxKm = null
     )
 }
 

@@ -70,6 +70,7 @@ class GarageDashboardViewModel(
                     it.componentName.equals("Oil Filter", ignoreCase = true)) &&
                     it.activityType == ActivityType.REPLACEMENT
             }
+            val selectedOil = oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
             MotorcycleDashboardItem(
                 motorcycle = bike,
                 overdueCount = statuses.count { it == ScheduleStatus.OVERDUE },
@@ -84,9 +85,10 @@ class GarageDashboardViewModel(
                     personalTargetKm = bike.personalOilTargetKm,
                     manufacturerIntervalKm = oilRule?.intervalKm
                         ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM,
-                    productMaximumKm = oilProducts.firstOrNull {
-                        it.id == bike.selectedOilProductId
-                    }?.oilMaxKm
+                    productMaximumKm = selectedOil?.oilMaxKm,
+                    baseOil = selectedOil?.baseOil,
+                    baselineDateEpochMillis = oilRule?.baselineDateEpochMillis,
+                    nowEpochMillis = now
                 ),
                 oilFilterStatus = oilFilterRule?.let { rule ->
                     ScheduleCalculator.evaluate(

@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
 import com.motorcycletracker.ui.theme.StatusDueContent
+import com.motorcycletracker.ui.theme.StatusAttentionContent
 import com.motorcycletracker.ui.theme.StatusOkContent
 import com.motorcycletracker.ui.theme.StatusOverdueContent
 import com.motorcycletracker.ui.theme.StatusUnknownContent
@@ -554,6 +555,8 @@ private fun BikeStatusCard(
     val overallStatus = when {
         oilStatus == OilChangeStatus.OVERDUE || filterStatus == ScheduleStatus.OVERDUE ->
             ScheduleStatus.OVERDUE
+        oilStatus == OilChangeStatus.NEED_ATTENTION ->
+            ScheduleStatus.DUE_SOON
         oilStatus == OilChangeStatus.NEED_CHANGE || filterStatus == ScheduleStatus.DUE_SOON ->
             ScheduleStatus.DUE_SOON
         oilStatus == OilChangeStatus.GOOD && filterStatus == ScheduleStatus.OK ->
@@ -568,6 +571,10 @@ private fun BikeStatusCard(
         filterStatus == ScheduleStatus.OVERDUE -> stringResource(
             R.string.dashboard_service_overdue,
             filterComponentName.orEmpty()
+        )
+        oilStatus == OilChangeStatus.NEED_ATTENTION -> stringResource(
+            R.string.dashboard_service_attention,
+            oilComponentName.orEmpty()
         )
         oilStatus == OilChangeStatus.NEED_CHANGE -> stringResource(
             R.string.dashboard_service_due,
@@ -599,7 +606,13 @@ private fun BikeStatusCard(
                     stringResource(R.string.section_maintenance_status),
                     style = MaterialTheme.typography.titleMedium
                 )
-                ScheduleStatusBadge(status = overallStatus)
+                if (oilStatus == OilChangeStatus.NEED_ATTENTION &&
+                    filterStatus != ScheduleStatus.OVERDUE
+                ) {
+                    OilChangeStatusBadge(OilChangeStatus.NEED_ATTENTION)
+                } else {
+                    ScheduleStatusBadge(status = overallStatus)
+                }
             }
             Text(
                 text = stringResource(R.string.label_odometer_km, bike.currentOdometerKm),
@@ -645,6 +658,7 @@ private fun MainMaintenanceCard(
     val status = when (oilEvaluation?.status) {
         OilChangeStatus.GOOD -> ScheduleStatus.OK
         OilChangeStatus.NEED_CHANGE -> ScheduleStatus.DUE_SOON
+        OilChangeStatus.NEED_ATTENTION -> ScheduleStatus.DUE_SOON
         OilChangeStatus.OVERDUE -> ScheduleStatus.OVERDUE
         OilChangeStatus.UNKNOWN_BASELINE -> item.evaluation.status
         null -> OilFilterStatusEvaluator.evaluate(
@@ -688,7 +702,11 @@ private fun MainMaintenanceCard(
                     minLines = 1,
                     maxLines = 2
                 )
-                ScheduleStatusBadge(status = status)
+                if (oilEvaluation != null) {
+                    OilChangeStatusBadge(oilEvaluation.status)
+                } else {
+                    ScheduleStatusBadge(status = status)
+                }
                 if (isEngineOil) {
                     if (selectedOil == null) {
                         Text(
@@ -720,7 +738,7 @@ private fun MainMaintenanceCard(
                     LinearProgressIndicator(
                         progress = { progress.coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth(),
-                        color = statusColor(status),
+                        color = oilEvaluation?.let { oilChangeStatusColor(it.status) } ?: statusColor(status),
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
@@ -815,6 +833,11 @@ private fun MainMaintenanceDetailsPanel(
                 )
                 selectedOil?.let {
                     OilProductDetails(it)
+                    OilChangeRecommendations(
+                        bike = bike,
+                        item = item,
+                        oil = it
+                    )
                 } ?: Text(
                     stringResource(R.string.dashboard_oil_product_not_selected),
                     style = MaterialTheme.typography.bodySmall,
@@ -876,6 +899,42 @@ private fun OilProductDetails(oil: OilProductEntity) {
 }
 
 @Composable
+private fun OilChangeRecommendations(
+    bike: MotorcycleEntity,
+    item: EvaluatedScheduleItem,
+    oil: OilProductEntity
+) {
+    val genericLimit = OilChangeEvaluator.genericLimitFor(oil.baseOil)
+    val manufacturerIntervalKm = item.rule.intervalKm
+        ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
+    val limitSource = if (oil.oilMaxKm != null) {
+        stringResource(R.string.source_brand)
+    } else {
+        stringResource(R.string.source_generic)
+    }
+    val limitKm = oil.oilMaxKm ?: genericLimit?.maximumKm ?: manufacturerIntervalKm
+
+    Text(
+        stringResource(
+            R.string.dashboard_oil_recommendations,
+            stringResource(R.string.source_manufacturer),
+            manufacturerIntervalKm,
+            stringResource(R.string.source_personal),
+            bike.personalOilTargetKm,
+            limitSource,
+            limitKm
+        ),
+        style = MaterialTheme.typography.bodySmall
+    )
+    genericLimit?.let {
+        Text(
+            stringResource(R.string.dashboard_oil_time_limit, it.months),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
 private fun TirePressureCard() {
     var expanded by remember { mutableStateOf(false) }
     Card(
@@ -922,19 +981,29 @@ private fun isOilFilter(rule: MaintenanceRuleEntity): Boolean =
 private fun evaluateEngineOil(
     bike: MotorcycleEntity,
     item: EvaluatedScheduleItem
-) = OilChangeEvaluator.evaluate(
-    currentOdometerKm = bike.currentOdometerKm,
-    lastChangeOdometerKm = item.rule.baselineOdometerKm,
-    personalTargetKm = bike.personalOilTargetKm,
-    manufacturerIntervalKm = if (OilChangeEvaluator.isVixionModel(bike.model)) {
-        OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
-    } else {
-        item.rule.intervalKm ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
-    },
-    productMaximumKm = OilProductCatalog.products
-        .firstOrNull { it.id == bike.selectedOilProductId }
-        ?.oilMaxKm
-)
+) = OilProductCatalog.products.firstOrNull { it.id == bike.selectedOilProductId }.let { oil ->
+    OilChangeEvaluator.evaluate(
+        currentOdometerKm = bike.currentOdometerKm,
+        lastChangeOdometerKm = item.rule.baselineOdometerKm,
+        personalTargetKm = bike.personalOilTargetKm,
+        manufacturerIntervalKm = if (OilChangeEvaluator.isVixionModel(bike.model)) {
+            OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
+        } else {
+            item.rule.intervalKm ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
+        },
+        productMaximumKm = oil?.oilMaxKm,
+        baseOil = oil?.baseOil,
+        baselineDateEpochMillis = item.rule.baselineDateEpochMillis
+    )
+}
+
+private fun oilChangeStatusColor(status: OilChangeStatus): Color = when (status) {
+    OilChangeStatus.GOOD -> StatusOkContent
+    OilChangeStatus.NEED_CHANGE -> StatusDueContent
+    OilChangeStatus.NEED_ATTENTION -> StatusAttentionContent
+    OilChangeStatus.OVERDUE -> StatusOverdueContent
+    OilChangeStatus.UNKNOWN_BASELINE -> StatusUnknownContent
+}
 
 @Composable
 private fun statusColor(status: ScheduleStatus): Color = when (status) {
