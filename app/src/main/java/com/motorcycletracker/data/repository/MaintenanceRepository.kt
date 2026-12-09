@@ -351,11 +351,9 @@ class LocalMaintenanceRepository(
                 )
             }
 
-            // Only a replacement event resets the matching replacement rule baseline
-            // (and an older historical entry does not overwrite a newer baseline).
-            if (activityType == ActivityType.REPLACEMENT &&
-                linkedRule != null &&
-                linkedRule.activityType == ActivityType.REPLACEMENT &&
+            // Only a matching activity resets its rule baseline; older history cannot move it backward.
+            if (linkedRule != null &&
+                linkedRule.activityType == activityType &&
                 (linkedRule.baselineDateEpochMillis == null || performedAtEpochMillis >= linkedRule.baselineDateEpochMillis)
             ) {
                 maintenanceDao.updateRuleBaseline(

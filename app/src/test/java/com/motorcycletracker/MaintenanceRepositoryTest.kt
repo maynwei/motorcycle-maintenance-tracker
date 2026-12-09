@@ -205,6 +205,109 @@ class MaintenanceRepositoryTest {
     }
 
     @Test
+    fun recordInspection_resetsMatchingInspectionRuleForEveryOutcome() = runTest {
+        val outcomes = listOf(
+            InspectionOutcome.GOOD,
+            InspectionOutcome.NEEDS_ATTENTION,
+            InspectionOutcome.REPLACE_REQUIRED
+        )
+
+        outcomes.forEachIndexed { index, outcome ->
+            val (repo, bikeId) = createFixture()
+            val ruleId = (repo.addRule(
+                MaintenanceRuleEntity(
+                    motorcycleId = bikeId,
+                    componentName = "Brake Pad",
+                    activityType = ActivityType.INSPECTION,
+                    intervalType = IntervalType.HYBRID,
+                    intervalKm = 2_000,
+                    intervalDays = 30,
+                    source = ScheduleSource.GENERIC,
+                    baselineOdometerKm = 38_000,
+                    baselineDateEpochMillis = 10_000L
+                )
+            ) as AddRuleOutcome.Added).ruleId
+
+            val result = repo.recordInspection(
+                motorcycleId = bikeId,
+                ruleId = ruleId,
+                componentName = "Brake Pad",
+                odometerKm = 40_100 + index,
+                performedAtEpochMillis = 20_000L + index,
+                outcome = outcome
+            )
+
+            assertTrue(result is RecordMaintenanceOutcome.Recorded)
+            val updatedRule = repo.observeRules(bikeId).first().single()
+            assertEquals(40_100 + index, updatedRule.baselineOdometerKm)
+            assertEquals(20_000L + index, updatedRule.baselineDateEpochMillis)
+        }
+    }
+
+    @Test
+    fun recordReplacement_doesNotResetInspectionRuleBaseline() = runTest {
+        val (repo, bikeId) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.INSPECTION,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 30,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 38_000,
+                baselineDateEpochMillis = 10_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val result = repo.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = ruleId,
+            componentName = "Brake Pad",
+            odometerKm = 40_100,
+            performedAtEpochMillis = 20_000L
+        )
+
+        assertTrue(result is RecordMaintenanceOutcome.Recorded)
+        val unchangedRule = repo.observeRules(bikeId).first().single()
+        assertEquals(38_000, unchangedRule.baselineOdometerKm)
+        assertEquals(10_000L, unchangedRule.baselineDateEpochMillis)
+    }
+
+    @Test
+    fun recordInspection_olderHistoryDoesNotOverwriteNewerBaseline() = runTest {
+        val (repo, bikeId) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.INSPECTION,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 30,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 39_000,
+                baselineDateEpochMillis = 30_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val result = repo.recordInspection(
+            motorcycleId = bikeId,
+            ruleId = ruleId,
+            componentName = "Brake Pad",
+            odometerKm = 38_000,
+            performedAtEpochMillis = 20_000L,
+            outcome = InspectionOutcome.GOOD
+        )
+
+        assertTrue(result is RecordMaintenanceOutcome.Recorded)
+        val unchangedRule = repo.observeRules(bikeId).first().single()
+        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
+    }
+
+    @Test
     fun observeEvaluatedSchedules_evaluatesUnknownAndUpdatedRules() = runTest {
         val (repo, bikeId) = createFixture()
         repo.addRule(
