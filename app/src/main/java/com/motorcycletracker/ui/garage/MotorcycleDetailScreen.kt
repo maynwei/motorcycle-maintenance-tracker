@@ -285,6 +285,7 @@ fun MotorcycleDetailScreen(
                                     item = item,
                                     bike = bike,
                                     isEngineOil = true,
+                                    expanded = expandedComponentId == item.rule.id,
                                     modifier = if (hasBothMainItems) {
                                         Modifier.weight(1f).fillMaxHeight()
                                     } else {
@@ -302,6 +303,7 @@ fun MotorcycleDetailScreen(
                                     item = item,
                                     bike = bike,
                                     isEngineOil = false,
+                                    expanded = expandedComponentId == item.rule.id,
                                     modifier = if (hasBothMainItems) {
                                         Modifier.weight(1f).fillMaxHeight()
                                     } else {
@@ -648,6 +650,7 @@ private fun MainMaintenanceCard(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
     isEngineOil: Boolean,
+    expanded: Boolean,
     modifier: Modifier,
     onToggle: () -> Unit,
     onLogRule: () -> Unit
@@ -695,7 +698,15 @@ private fun MainMaintenanceCard(
                     if (isEngineOil) "main_component_card_engine_oil"
                     else "main_component_card_oil_filter"
                 ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(
+                if (expanded) 2.dp else 1.dp,
+                if (expanded) MaterialTheme.colorScheme.secondary
+                else MaterialTheme.colorScheme.outlineVariant
+            ),
+            colors = CardDefaults.cardColors(
+                containerColor = if (expanded) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.surface
+            )
         ) {
             Column(
                 modifier = Modifier
@@ -781,7 +792,11 @@ private fun MainMaintenanceCard(
                         else "main_component_more_oil_filter"
                     )
                 ) {
-                    Text(stringResource(R.string.title_more))
+                    Text(
+                        stringResource(
+                            if (expanded) R.string.action_collapse else R.string.title_more
+                        )
+                    )
                 }
             }
         }
@@ -800,14 +815,6 @@ private fun MainMaintenanceDetailsPanel(
     } else {
         null
     }
-    val distanceSinceChange = if (isEngineOil) {
-        evaluateEngineOil(bike, item).kilometersSinceChange
-    } else {
-        item.rule.baselineOdometerKm?.let {
-            (bike.currentOdometerKm - it).coerceAtLeast(0)
-        }
-    }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -823,13 +830,6 @@ private fun MainMaintenanceDetailsPanel(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            distanceSinceChange?.let { distance ->
-                Text(
-                    stringResource(R.string.dashboard_distance_since_change, distance),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-
             if (isEngineOil) {
                 Text(
                     stringResource(
@@ -1102,7 +1102,11 @@ private fun ComponentSummaryCard(
     Card(
         onClick = onClick,
         modifier = modifier.testTag("component_${item.rule.id}"),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            if (expanded) 2.dp else 1.dp,
+            if (expanded) MaterialTheme.colorScheme.secondary
+            else MaterialTheme.colorScheme.outlineVariant
+        ),
         colors = CardDefaults.cardColors(
             containerColor = if (expanded) MaterialTheme.colorScheme.secondaryContainer
             else MaterialTheme.colorScheme.surface
@@ -1122,7 +1126,9 @@ private fun ComponentSummaryCard(
             )
             ScheduleStatusBadge(status = item.evaluation.status)
             Text(
-                stringResource(R.string.title_more),
+                stringResource(
+                    if (expanded) R.string.action_collapse else R.string.title_more
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )

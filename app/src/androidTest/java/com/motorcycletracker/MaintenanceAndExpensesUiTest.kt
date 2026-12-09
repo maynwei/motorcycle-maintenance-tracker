@@ -84,6 +84,7 @@ class MaintenanceAndExpensesUiTest {
 
         composeTestRule.onNodeWithTag("main_component_more_engine_oil").performClick()
         composeTestRule.onNodeWithTag("main_component_details_engine_oil").assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_collapse)).assertIsDisplayed()
         val engineOilCardHeightAfterExpand = composeTestRule
             .onNodeWithTag("main_component_card_engine_oil")
             .fetchSemanticsNode()
@@ -107,6 +108,7 @@ class MaintenanceAndExpensesUiTest {
             .onNodeWithTag("main_component_more_oil_filter")
             .performScrollTo()
             .performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_collapse)).assertIsDisplayed()
         composeTestRule
             .onNodeWithTag("main_component_details_oil_filter")
             .performScrollTo()
@@ -121,6 +123,10 @@ class MaintenanceAndExpensesUiTest {
             .onNodeWithTag("main_component_more_oil_filter")
             .performScrollTo()
             .performClick()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("main_component_details_oil_filter")
+                .fetchSemanticsNodes().isEmpty()
+        )
         composeTestRule.onNodeWithTag("btn_open_components").performScrollTo()
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
@@ -278,6 +284,12 @@ class MaintenanceAndExpensesUiTest {
         val firstHeight = composeTestRule.onNodeWithTag(cardTags[0]).fetchSemanticsNode().boundsInRoot.height
         val secondHeight = composeTestRule.onNodeWithTag(cardTags[1]).fetchSemanticsNode().boundsInRoot.height
         assertEquals(firstHeight, secondHeight, 0.5f)
+        val moreLabel = context.getString(R.string.title_more)
+        val collapseLabel = context.getString(R.string.action_collapse)
+        composeTestRule.onNodeWithTag(cardTags[0]).performClick()
+        assertEquals(1, composeTestRule.onAllNodesWithText(collapseLabel).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithTag(cardTags[0]).performClick()
+        assertEquals(2, composeTestRule.onAllNodesWithText(moreLabel).fetchSemanticsNodes().size)
     }
 
     private fun selectDetailSection(tab: DetailTab) {
