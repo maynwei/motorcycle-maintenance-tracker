@@ -241,6 +241,7 @@
     <string name="oil_status_distance">%1$,d km since last change (target %2$,d km, limit %3$,d km)</string>
     <string name="oil_filter_status_distance">%1$,d km since last change (personal target %2$,d km, maximum %3$,d km)</string>
     <string name="dashboard_distance_since_change">%1$,d km since change</string>
+    <string name="dashboard_oil_personal_target">Personal oil change target: %1$,d km</string>
     <string name="dashboard_service_overdue">%1$s is overdue</string>
     <string name="dashboard_service_due">%1$s is approaching its service interval</string>
     <string name="dashboard_service_all_good">Main maintenance is in good condition</string>
@@ -274,7 +275,7 @@
     <string name="more_motorcycle_profile">Motorcycle profile</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
     <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
-    <string name="dashboard_filter_intervals">Personal reminder: about 4,000 km / every 2 oil changes. The schedule source and interval are shown above.</string>
+    <string name="dashboard_filter_intervals">Personal reminder: about 4,000 km / every 2 oil changes. The schedule interval and source are shown in the card below.</string>
     <string name="tire_pressure_summary">Manual baseline: front 29 psi · rear 33 psi</string>
     <string name="dashboard_tire_pressure">Source: Yamaha V-IXION 3C1 owner manual, pages 6-16 and 8-2. The manual\'s load tables differ and list up to 150 kg; the stated combined load of about 155 kg exceeds that range. These figures are not a verified recommendation for that load. Confirm with Yamaha or the tire manufacturer.</string>
     <string name="section_components">Components</string>

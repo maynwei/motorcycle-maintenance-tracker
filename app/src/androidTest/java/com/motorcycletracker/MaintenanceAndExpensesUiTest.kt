@@ -2,7 +2,9 @@ package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.seed.OilProductCatalog
 import com.motorcycletracker.ui.garage.DetailTab
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -62,6 +65,59 @@ class MaintenanceAndExpensesUiTest {
         }
         composeTestRule.onNodeWithTag("btn_primary_replace_engine_oil").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_primary_replace_oil_filter").assertIsDisplayed()
+        val engineOilCardHeight = composeTestRule
+            .onNodeWithTag("main_component_card_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+        val engineOilCardWidth = composeTestRule
+            .onNodeWithTag("main_component_card_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.width
+        val oilFilterCardHeight = composeTestRule
+            .onNodeWithTag("main_component_card_oil_filter")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+
+        composeTestRule.onNodeWithTag("main_component_more_engine_oil").performClick()
+        composeTestRule.onNodeWithTag("main_component_details_engine_oil").assertIsDisplayed()
+        val engineOilCardHeightAfterExpand = composeTestRule
+            .onNodeWithTag("main_component_card_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+        val oilFilterCardHeightAfterExpand = composeTestRule
+            .onNodeWithTag("main_component_card_oil_filter")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+        val oilDetailsWidth = composeTestRule
+            .onNodeWithTag("main_component_details_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.width
+        assertEquals(engineOilCardHeight, engineOilCardHeightAfterExpand, 0.5f)
+        assertEquals(oilFilterCardHeight, oilFilterCardHeightAfterExpand, 0.5f)
+        assertTrue(oilDetailsWidth > engineOilCardWidth * 1.8f)
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.dashboard_oil_personal_target, 2_000)
+        ).assertIsDisplayed()
+
+        composeTestRule
+            .onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
+            .performClick()
+        composeTestRule
+            .onNodeWithTag("main_component_details_oil_filter")
+            .performScrollTo()
+            .assertIsDisplayed()
+        assertTrue(
+            composeTestRule
+                .onAllNodesWithTag("main_component_details_engine_oil")
+                .fetchSemanticsNodes()
+                .isEmpty()
+        )
+        composeTestRule
+            .onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo()
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
         composeTestRule
@@ -134,6 +190,21 @@ class MaintenanceAndExpensesUiTest {
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText(nextDueLabel).performScrollTo().assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(selectedOilName)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(
+                context.getString(
+                    R.string.label_oil_spec,
+                    selectedOil.sae,
+                    selectedOil.api,
+                    selectedOil.jaso
+                )
+            )
+            .performScrollTo()
+            .assertIsDisplayed()
         composeTestRule
             .onNodeWithTag("main_component_more_oil_filter")
             .performScrollTo()

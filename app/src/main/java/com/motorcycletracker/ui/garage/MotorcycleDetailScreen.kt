@@ -251,6 +251,11 @@ fun MotorcycleDetailScreen(
                             it.rule.intervalKm
                         )
                     }
+                    val expandedMainItem = when (expandedComponentId) {
+                        engineOilItem?.rule?.id -> engineOilItem?.let { it to true }
+                        oilFilterItem?.rule?.id -> oilFilterItem?.let { it to false }
+                        else -> null
+                    }
                     item {
                         BikeStatusCard(
                             bike = bike,
@@ -280,7 +285,6 @@ fun MotorcycleDetailScreen(
                                     } else {
                                         Modifier.fillMaxWidth()
                                     },
-                                    expanded = expandedComponentId == item.rule.id,
                                     onToggle = {
                                         expandedComponentId =
                                             if (expandedComponentId == item.rule.id) null else item.rule.id
@@ -298,7 +302,6 @@ fun MotorcycleDetailScreen(
                                     } else {
                                         Modifier.fillMaxWidth()
                                     },
-                                    expanded = expandedComponentId == item.rule.id,
                                     onToggle = {
                                         expandedComponentId =
                                             if (expandedComponentId == item.rule.id) null else item.rule.id
@@ -306,6 +309,16 @@ fun MotorcycleDetailScreen(
                                     onLogRule = { viewModel.openReplacementDialog(item.rule) }
                                 )
                             }
+                        }
+                    }
+                    expandedMainItem?.let { (scheduleItem, isEngineOil) ->
+                        item(key = "main_component_details_${scheduleItem.rule.id}") {
+                            MainMaintenanceDetailsPanel(
+                                item = scheduleItem,
+                                bike = bike,
+                                isEngineOil = isEngineOil,
+                                onLogRule = viewModel::openReplacementDialog
+                            )
                         }
                     }
                     item {
@@ -612,7 +625,6 @@ private fun MainMaintenanceCard(
     bike: MotorcycleEntity,
     isEngineOil: Boolean,
     modifier: Modifier,
-    expanded: Boolean,
     onToggle: () -> Unit,
     onLogRule: () -> Unit
 ) {
@@ -744,38 +756,74 @@ private fun MainMaintenanceCard(
                 }
             }
         }
-        if (expanded) {
-            if (distanceSinceChange != null && maximumInterval != null) {
+    }
+}
+
+@Composable
+private fun MainMaintenanceDetailsPanel(
+    item: EvaluatedScheduleItem,
+    bike: MotorcycleEntity,
+    isEngineOil: Boolean,
+    onLogRule: (MaintenanceRuleEntity) -> Unit
+) {
+    val selectedOil = if (isEngineOil) {
+        OilProductCatalog.products.firstOrNull { it.id == bike.selectedOilProductId }
+    } else {
+        null
+    }
+    val distanceSinceChange = if (isEngineOil) {
+        evaluateEngineOil(bike, item).kilometersSinceChange
+    } else {
+        item.rule.baselineOdometerKm?.let {
+            (bike.currentOdometerKm - it).coerceAtLeast(0)
+        }
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(
+                if (isEngineOil) "main_component_details_engine_oil"
+                else "main_component_details_oil_filter"
+            ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            distanceSinceChange?.let { distance ->
                 Text(
-                    if (isEngineOil) {
-                        stringResource(
-                            R.string.oil_status_distance,
-                            distanceSinceChange,
-                            bike.personalOilTargetKm,
-                            maximumInterval
-                        )
-                    } else {
-                        stringResource(
-                            R.string.oil_filter_status_distance,
-                            distanceSinceChange,
-                            OilFilterStatusEvaluator.PERSONAL_INTERVAL_KM,
-                            maximumInterval
-                        )
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    stringResource(R.string.dashboard_distance_since_change, distance),
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
-            if (isEngineOil && selectedOil != null) {
-                OilProductDetails(selectedOil)
-            } else if (!isEngineOil) {
+
+            if (isEngineOil) {
+                Text(
+                    stringResource(
+                        R.string.dashboard_oil_personal_target,
+                        bike.personalOilTargetKm
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                selectedOil?.let {
+                    OilProductDetails(it)
+                } ?: Text(
+                    stringResource(R.string.dashboard_oil_product_not_selected),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
                 Text(
                     stringResource(R.string.dashboard_filter_intervals),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
-            ScheduleRuleCard(item = item, onLogRule = { onLogRule() })
+
+            ScheduleRuleCard(item = item, onLogRule = onLogRule)
         }
     }
 }
