@@ -128,6 +128,7 @@ class MaintenanceAndExpensesUiTest {
         // 1. Log Inspection (Replace Required) with Rp 25.000
         openMotorcycleActions()
         composeTestRule.onNodeWithTag("detail_action_2").performClick()
+        composeTestRule.onNodeWithTag("input_maint_component").assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_maint_component").performTextReplacement("Engine Oil")
         composeTestRule.onNodeWithTag("chip_outcome_REPLACE_REQUIRED").performClick()
         composeTestRule.onNodeWithTag("input_maint_expense").performTextInput("25000")
@@ -143,6 +144,10 @@ class MaintenanceAndExpensesUiTest {
 
         val logSeparateLabel = context.getString(R.string.action_log_replacement_separately)
         composeTestRule.onNodeWithText(logSeparateLabel).performClick()
+        composeTestRule.onNodeWithTag("text_maint_component_read_only").assertIsDisplayed()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("input_maint_component").fetchSemanticsNodes().isEmpty()
+        )
 
         // 2. Log Replacement separately at 40,500 km with Rp 75.000
         val selectedOil = OilProductCatalog.products.first()

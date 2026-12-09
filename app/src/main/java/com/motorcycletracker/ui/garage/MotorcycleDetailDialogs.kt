@@ -167,21 +167,33 @@ fun LogMaintenanceDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
-                    value = state.componentNameInput,
-                    onValueChange = onComponentChange,
-                    label = { Text(stringResource(R.string.field_component_name)) },
-                    isError = state.componentError,
-                    supportingText = if (state.componentError) {
-                        { Text(stringResource(R.string.error_required_field)) }
-                    } else {
-                        null
-                    },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("input_maint_component")
-                )
+                if (state.linkedRuleId != null) {
+                    Text(
+                        text = stringResource(R.string.field_component_name),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Text(
+                        text = state.componentNameInput,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.testTag("text_maint_component_read_only")
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = state.componentNameInput,
+                        onValueChange = onComponentChange,
+                        label = { Text(stringResource(R.string.field_component_name)) },
+                        isError = state.componentError,
+                        supportingText = if (state.componentError) {
+                            { Text(stringResource(R.string.error_required_field)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_maint_component")
+                    )
+                }
 
                 OutlinedTextField(
                     value = state.odometerKmInput,

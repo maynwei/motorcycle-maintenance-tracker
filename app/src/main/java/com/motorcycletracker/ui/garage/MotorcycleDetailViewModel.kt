@@ -394,7 +394,12 @@ class MotorcycleDetailViewModel(
 
     fun onMaintenanceComponentChange(value: String) {
         dialogBundle.update {
-            it.copy(maintenanceDialog = it.maintenanceDialog.copy(componentNameInput = value, componentError = false))
+            val dialog = it.maintenanceDialog
+            if (dialog.linkedRuleId != null) {
+                it
+            } else {
+                it.copy(maintenanceDialog = dialog.copy(componentNameInput = value, componentError = false))
+            }
         }
     }
 
@@ -430,7 +435,7 @@ class MotorcycleDetailViewModel(
 
     fun submitMaintenanceDialog() {
         val dlg = dialogBundle.value.maintenanceDialog
-        val componentBad = dlg.componentNameInput.isBlank()
+        val componentBad = dlg.linkedRuleId == null && dlg.componentNameInput.isBlank()
         val parsedKm = dlg.odometerKmInput.trim().toIntOrNull()?.takeIf { it >= 0 }
         val kmBad = parsedKm == null
 
