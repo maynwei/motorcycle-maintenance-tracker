@@ -12,9 +12,9 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (`milestone-9-verified`)
 - **Checkpoint Terverifikasi Terakhir:** `milestone-9-verified`
-- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → **M9 (DONE, UX Refresh berdasarkan mockup terkunci)**
-- **Milestone Berikutnya:** Belum ditentukan; M9 telah selesai, diverifikasi, dan di-merge ke `main`.
-- **Catatan Sesi Terakhir (2026-12-08):**
+- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → M9 (**DONE**, UX Refresh berdasarkan mockup terkunci) → **M10-A (DONE, pencatatan oli per servis)**
+- **Milestone Berikutnya:** Belum ditentukan; M10-A selesai dan diverifikasi di `milestone/10-polish`.
+- **Catatan Sesi Terakhir (2026-12-09):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
     - Ditambahkan plugin `org.jetbrains.kotlin.plugin.serialization` (`2.4.0`) + `org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0`, method bulk/clear pada `MotorcycleDao`, `OdometerDao`, dan `MaintenanceDao` untuk operasi backup/restore transaksional.
@@ -48,6 +48,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
   - **M9D selesai:** `Oil Filter Cleaning` tidak dimasukkan seed baru dan disaring dari jadwal aktif tanpa menyentuh riwayat. Tema aplikasi memakai permukaan putih dan aksen hijau; status unknown tetap berlabel, dengan status OK/due/overdue memakai warna hijau/kuning/merah. Tes seed/regresi serta batas evaluator oli mencakup riwayat tidak diketahui, hijau hingga 1.999 km, kuning mulai 2.000 sampai 3.000 km, merah setelah 3.000 km, dan batas maksimum produk.
   - **Review visual & verifikasi akhir M9 (2026-12-08):** Garasi dan dashboard motor dibuka pada Samsung Galaxy S23 untuk memastikan permukaan putih, FAB/aksi hijau, hierarki status, kartu komponen dua kolom, dan layout scroll. `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada `SM-S911B - 17`, termasuk tes komponen-expand/collapse, navigasi, migrasi Room v1→v2, dan restore backup JSON v1. APK terpasang dan dibuka pada perangkat. Tidak ada perubahan skema Room atau format backup.
   - **Follow-up keselarasan Dashboard Vixion:** Header menampilkan foto, nama motor, dan odometer; kartu Status memuat status utama, odometer, pesan ringkas, dan Update Odometer. Engine Oil dan Oil Filter ditata berdampingan dengan progres, status, aksi catat ganti, serta More; Components dibuka sebagai halaman terpisah. Riwayat, biaya, koreksi odometer, inspeksi, aturan custom, detail motor, edit, dan hapus tetap dapat diakses melalui menu. Nama model OEM `V-IXION` dikenali meski memakai tanda hubung agar batas oli pabrikan tetap 3.000 km. Target personal Oil Filter 4.000 km tetap terpisah dari interval maksimum aturan. Rincian/foto produk oli serta detail tekanan ban tetap tersembunyi sampai More dibuka. Tidak ada perubahan skema Room atau format Backup JSON. `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada Galaxy S23; APK debug dipasang dan tampilan Dashboard/Components dibuka di perangkat.
+  - **M10-A selesai di `milestone/10-polish`:** `MaintenanceRecordEntity.oilProductId` nullable ditambahkan tanpa foreign key; Room v3 memakai migrasi aditif 2→3 sehingga record lama tetap ada dengan oli `null`. Backup JSON v3 tetap menerima schema v1 dan v2. Penggantian Engine Oil menyimpan oli per catatan dan memperbarui `selectedOilProductId` dalam transaksi yang sama; inspeksi selalu menyimpan `null`. Dialog mencatat oli dan spesifikasi SAE/JASO, riwayat menampilkan nama oli, dan CSV menambah kolom `Oil`.
+  - **Verifikasi penuh M10-A (2026-12-09):** `testDebugUnitTest` lulus pada run bersih, `assembleDebug` lulus, dan `connectedDebugAndroidTest` lulus **17/17 di Galaxy S23 (`SM-S911B - 17`)**, termasuk migrasi Room v2→v3 yang mempertahankan record lama serta UI test pemilih oli/riwayat. Assertion UI yang sebelumnya gagal karena elemen di luar viewport diperbaiki dengan `performScrollTo()`. Setelah tes, database beserta WAL/SHM dan preferensi dipulihkan dari backup lokal; APK debug dipasang dan `MainActivity` berhasil dibuka tanpa crash. Belum merge atau membuat tag.
 
 ---
 
@@ -65,6 +67,16 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
 | **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
 | **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **DONE** | `milestone/09-ux-refresh` → `main` → `milestone-9-verified` | Gerbang penuh M9 lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
+| **M10-A** | Pencatatan oli per penggantian, riwayat servis, ekspor CSV; Room/Backup v3 | **DONE** | `milestone/10-polish` | Gerbang penuh lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**17/17 di S23**); migrasi v2→v3 dan pemilih oli teruji |
+
+---
+
+## Keputusan M10-A — Skema Oli per Servis
+
+- Room dinaikkan ke versi **3**. `maintenance_records.oilProductId` berupa `TEXT` nullable tanpa foreign key; `MIGRATION_2_3` hanya menambahkan kolom tersebut. Record lama tidak dihapus atau diubah dan akan memiliki `oilProductId = null`.
+- Backup JSON dinaikkan ke schema **3**. `oilProductId` nullable dengan nilai default `null`; validator menerima schema 1–3, menolak ID oli blank, dan tidak mewajibkan ID ada dalam katalog.
+- Penggantian Engine Oil mencatat pilihan oli pada record dan memperbarui oli terpilih motor secara atomik. Inspeksi tidak mencatat oli. Riwayat lama tanpa oli tetap ditampilkan normal.
+- Gerbang M10-A lulus pada 2026-12-09: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di Galaxy S23. Perubahan siap di-commit dengan prefix `feat:`; merge atau tag dilakukan hanya pada tahap milestone berikutnya bila disepakati.
 
 ---
 

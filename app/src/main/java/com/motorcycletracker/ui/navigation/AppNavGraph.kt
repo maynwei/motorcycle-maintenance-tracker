@@ -202,7 +202,8 @@ fun AppNavGraph(container: AppContainer) {
                         motorcycleId = motorcycleId,
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
-                        initialTab = initialTab
+                        initialTab = initialTab,
+                        oilProductsFlow = container.database.oilProductDao().observeAll()
                     )
                 }
             )

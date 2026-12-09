@@ -78,7 +78,8 @@ interface MaintenanceRepository {
         performedAtEpochMillis: Long,
         notes: String? = null,
         expenseAmountIdr: Long? = null,
-        expenseTitle: String? = null
+        expenseTitle: String? = null,
+        oilProductId: String? = null
     ): RecordMaintenanceOutcome
 
     suspend fun recordInspection(
@@ -183,7 +184,8 @@ class LocalMaintenanceRepository(
         performedAtEpochMillis: Long,
         notes: String?,
         expenseAmountIdr: Long?,
-        expenseTitle: String?
+        expenseTitle: String?,
+        oilProductId: String?
     ): RecordMaintenanceOutcome = recordMaintenanceEvent(
         motorcycleId = motorcycleId,
         ruleId = ruleId,
@@ -194,7 +196,8 @@ class LocalMaintenanceRepository(
         inspectionOutcome = null,
         notes = notes,
         expenseAmountIdr = expenseAmountIdr,
-        expenseTitle = expenseTitle
+        expenseTitle = expenseTitle,
+        oilProductId = oilProductId
     )
 
     override suspend fun recordInspection(
@@ -217,7 +220,8 @@ class LocalMaintenanceRepository(
         inspectionOutcome = outcome,
         notes = notes,
         expenseAmountIdr = expenseAmountIdr,
-        expenseTitle = expenseTitle
+        expenseTitle = expenseTitle,
+        oilProductId = null
     )
 
     override suspend fun recordStandaloneExpense(
@@ -271,7 +275,8 @@ class LocalMaintenanceRepository(
         inspectionOutcome: InspectionOutcome?,
         notes: String?,
         expenseAmountIdr: Long?,
-        expenseTitle: String?
+        expenseTitle: String?,
+        oilProductId: String?
     ): RecordMaintenanceOutcome {
         val trimmedComponent = componentName.trim()
         if (trimmedComponent.isEmpty()) {
@@ -311,9 +316,21 @@ class LocalMaintenanceRepository(
                     performedAtEpochMillis = performedAtEpochMillis,
                     odometerKm = odometerKm,
                     inspectionOutcome = inspectionOutcome,
-                    notes = notes?.trim()?.ifEmpty { null }
+                    notes = notes?.trim()?.ifEmpty { null },
+                    oilProductId = oilProductId
                 )
             )
+
+            if (activityType == ActivityType.REPLACEMENT &&
+                trimmedComponent.equals("Engine Oil", ignoreCase = true)
+            ) {
+                motorcycleDao.update(
+                    bike.copy(
+                        selectedOilProductId = oilProductId,
+                        updatedAtEpochMillis = maxOf(bike.updatedAtEpochMillis, performedAtEpochMillis)
+                    )
+                )
+            }
 
             // Advance odometer monotonically if this maintenance event was recorded at a newer reading.
             if (odometerDao != null && odometerKm > bike.currentOdometerKm) {

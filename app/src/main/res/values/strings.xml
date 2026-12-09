@@ -127,6 +127,12 @@
     <string name="dialog_log_inspection_title">Log Inspection</string>
     <string name="field_component_name">Component name (e.g. Engine Oil)</string>
     <string name="field_service_odometer">Service odometer (km)</string>
+    <string name="field_oil_product">Oil used</string>
+    <string name="label_select_oil_product">Select oil product</string>
+    <string name="option_oil_unspecified">Oil not specified</string>
+    <string name="label_oil_product_spec">SAE %1$s · JASO %2$s</string>
+    <string name="warning_oil_wet_clutch_incompatible">Warning: this oil is not marked compatible with a wet clutch.</string>
+    <string name="history_oil_product">Oil: %1$s</string>
     <string name="field_optional_expense_idr">Cost in IDR (optional)</string>
     <string name="label_inspection_outcome">Inspection outcome</string>
     <string name="error_invalid_expense">Enter a valid IDR amount</string>

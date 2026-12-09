@@ -34,7 +34,7 @@ import org.junit.Test
  */
 class MaintenanceRepositoryTest {
 
-    private fun createFixture(): Pair<LocalMaintenanceRepository, Long> {
+    private fun createFixture(): Triple<LocalMaintenanceRepository, Long, InMemoryMotorcycleDao> {
         val motorcycleDao = InMemoryMotorcycleDao()
         val maintenanceDao = InMemoryMaintenanceDao()
         val tx = object : TransactionRunner {
@@ -54,7 +54,7 @@ class MaintenanceRepositoryTest {
                 updatedAtEpochMillis = 1_000L
             )
         )
-        return repo to bikeId
+        return Triple(repo, bikeId, motorcycleDao)
     }
 
     @Test
@@ -82,7 +82,7 @@ class MaintenanceRepositoryTest {
 
     @Test
     fun recordReplacement_resetsOnlyMatchingReplacementRuleBaseline() = runTest {
-        val (repo, bikeId) = createFixture()
+        val (repo, bikeId, motorcycleDao) = createFixture()
 
         val oilRuleId = (repo.addRule(
             MaintenanceRuleEntity(
@@ -117,7 +117,8 @@ class MaintenanceRepositoryTest {
             componentName = "Engine Oil",
             odometerKm = 40_150,
             performedAtEpochMillis = 90_000L,
-            notes = "Ganti oli rutin"
+            notes = "Ganti oli rutin",
+            oilProductId = "oil-product-1"
         )
 
         assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
@@ -134,11 +135,13 @@ class MaintenanceRepositoryTest {
         assertEquals(1, records.size)
         assertEquals(ActivityType.REPLACEMENT, records.first().activityType)
         assertNull(records.first().inspectionOutcome)
+        assertEquals("oil-product-1", records.first().oilProductId)
+        assertEquals("oil-product-1", motorcycleDao.getById(bikeId)!!.selectedOilProductId)
     }
 
     @Test
     fun recordInspection_includingReplaceRequired_neverResetsReplacementOrCreatesReplacement() = runTest {
-        val (repo, bikeId) = createFixture()
+        val (repo, bikeId, motorcycleDao) = createFixture()
 
         val brakeReplacementRuleId = (repo.addRule(
             MaintenanceRuleEntity(
@@ -173,6 +176,8 @@ class MaintenanceRepositoryTest {
         assertEquals(1, records.size)
         assertEquals(ActivityType.INSPECTION, records.first().activityType)
         assertEquals(InspectionOutcome.REPLACE_REQUIRED, records.first().inspectionOutcome)
+        assertNull(records.first().oilProductId)
+        assertNull(motorcycleDao.getById(bikeId)!!.selectedOilProductId)
     }
 
     @Test

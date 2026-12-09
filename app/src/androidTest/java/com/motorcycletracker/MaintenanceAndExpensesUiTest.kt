@@ -10,7 +10,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.seed.OilProductCatalog
 import com.motorcycletracker.ui.garage.DetailTab
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,6 +31,9 @@ class MaintenanceAndExpensesUiTest {
     fun clearDatabase() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
         app.container.database.clearAllTables()
+        runBlocking {
+            app.container.database.oilProductDao().insertAll(OilProductCatalog.products)
+        }
     }
 
     @Test
@@ -84,12 +89,29 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithText(logSeparateLabel).performClick()
 
         // 2. Log Replacement separately at 40,500 km with Rp 75.000
+        val selectedOil = OilProductCatalog.products.first()
+        val selectedOilName = "${selectedOil.brand} ${selectedOil.productName}"
+        composeTestRule.onNodeWithTag("btn_select_oil_product").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_select_oil_product").performClick()
+        composeTestRule.onNodeWithText(selectedOilName).performClick()
+        composeTestRule.onNodeWithText(
+            context.getString(
+                R.string.label_oil_product_spec,
+                selectedOil.sae,
+                selectedOil.jaso
+            )
+        ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_maint_odometer").performTextReplacement("40500")
         composeTestRule.onNodeWithTag("input_maint_expense").performTextInput("75000")
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
 
-        // 3. Add standalone IDR expense Rp 35.000
+        selectDetailSection(DetailTab.HISTORY)
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.history_oil_product, selectedOilName)
+        ).assertIsDisplayed()
         selectDetailSection(DetailTab.SCHEDULES)
+
+        // 3. Add standalone IDR expense Rp 35.000
         openMotorcycleActions()
         composeTestRule.onNodeWithTag("detail_action_3").performClick()
         composeTestRule.onNodeWithTag("input_expense_title").performTextInput("Chain Lube")
@@ -111,8 +133,11 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText(nextDueLabel).assertIsDisplayed()
-        composeTestRule.onNodeWithTag("main_component_more_oil_filter").performClick()
+        composeTestRule.onNodeWithText(nextDueLabel).performScrollTo().assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
+            .performClick()
         assertTrue(
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isEmpty()
         )

@@ -283,6 +283,7 @@ class AppDatabaseTest {
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
+            oilProductDao = database.oilProductDao(),
             transactionRunner = RoomTransactionRunner(database),
             reminderSettingsSource = settingsSource,
             onReminderSettingsRestored = { syncedSettings = it }
@@ -451,6 +452,54 @@ class AppDatabaseTest {
             migrated.query("SELECT COUNT(*) FROM oil_products").use { cursor ->
                 assertTrue(cursor.moveToFirst())
                 assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun roomV2MigrationAddsOilProductIdWithoutChangingExistingMaintenanceRecords() {
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "m10-v2-migration-test"
+        helper.createDatabase(dbName, 2).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                    hasUnknownServiceHistory, personalOilTargetKm,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (1, 'Old Vixion', 'Yamaha', 'Vixion', 1, 45000, 1, 2000, 100, 100)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO maintenance_records (
+                    id, motorcycleId, ruleId, componentName, activityType,
+                    performedAtEpochMillis, odometerKm, inspectionOutcome, notes
+                ) VALUES (7, 1, NULL, 'Engine Oil', 'REPLACEMENT', 200, 44000, NULL, 'Legacy record')
+                """.trimIndent()
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            3,
+            true,
+            AppDatabase.MIGRATION_2_3
+        ).use { migrated ->
+            migrated.query(
+                "SELECT id, componentName, odometerKm, notes, oilProductId FROM maintenance_records"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(7L, cursor.getLong(0))
+                assertEquals("Engine Oil", cursor.getString(1))
+                assertEquals(44_000, cursor.getInt(2))
+                assertEquals("Legacy record", cursor.getString(3))
+                assertTrue(cursor.isNull(4))
+                assertFalse(cursor.moveToNext())
             }
         }
     }

@@ -81,6 +81,7 @@ class BackupAndExportUiTest {
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
+            oilProductDao = database.oilProductDao(),
             transactionRunner = txRunner,
             reminderSettingsSource = settingsSource
         )

@@ -404,6 +404,7 @@ fun MotorcycleDetailScreen(
                         ) { item ->
                             MaintenanceHistoryCard(
                                 item = item,
+                                oilProductName = item.oilProduct?.let { "${it.brand} ${it.productName}" },
                                 onLogReplacementFromInspection = {
                                     viewModel.openReplacementFromInspection(item.record)
                                 }
@@ -466,9 +467,11 @@ fun MotorcycleDetailScreen(
     if (uiState.maintenanceDialog.isOpen) {
         LogMaintenanceDialog(
             state = uiState.maintenanceDialog,
+            oilProducts = uiState.oilProducts,
             onComponentChange = viewModel::onMaintenanceComponentChange,
             onOdometerChange = viewModel::onMaintenanceOdometerChange,
             onOutcomeChange = viewModel::onInspectionOutcomeChange,
+            onOilProductChange = viewModel::onMaintenanceOilProductChange,
             onExpenseChange = viewModel::onMaintenanceExpenseChange,
             onNotesChange = viewModel::onMaintenanceNotesChange,
             onDismiss = viewModel::dismissMaintenanceDialog,
@@ -1134,6 +1137,7 @@ private fun ScheduleRuleCard(
 @Composable
 private fun MaintenanceHistoryCard(
     item: MaintenanceRecordWithExpense,
+    oilProductName: String?,
     onLogReplacementFromInspection: () -> Unit
 ) {
     val record = item.record
@@ -1191,6 +1195,14 @@ private fun MaintenanceHistoryCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            oilProductName?.let { name ->
+                Text(
+                    text = stringResource(R.string.history_oil_product, name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             record.notes?.let { notes ->
                 Text(text = notes, style = MaterialTheme.typography.bodyMedium)

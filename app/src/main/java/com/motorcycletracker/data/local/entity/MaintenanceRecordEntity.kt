@@ -41,5 +41,6 @@ data class MaintenanceRecordEntity(
     val performedAtEpochMillis: Long,
     val odometerKm: Int,
     val inspectionOutcome: InspectionOutcome? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    val oilProductId: String? = null
 )

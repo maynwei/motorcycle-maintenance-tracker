@@ -1,6 +1,9 @@
 package com.motorcycletracker
 
 import com.motorcycletracker.data.backup.AppBackupSnapshot
+import com.motorcycletracker.data.backup.BackupMaintenanceRecord
+import com.motorcycletracker.data.backup.BackupMotorcycle
+import com.motorcycletracker.data.backup.BackupReminderSettings
 import com.motorcycletracker.data.backup.BackupValidationError
 import com.motorcycletracker.data.backup.BackupValidationResult
 import com.motorcycletracker.data.backup.BackupValidator
@@ -9,11 +12,13 @@ import com.motorcycletracker.data.backup.RestoreOutcome
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
@@ -28,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -100,7 +106,8 @@ class BackupSerializerAndValidatorTest {
                     performedAtEpochMillis = 1_500L,
                     odometerKm = 42_000,
                     inspectionOutcome = InspectionOutcome.GOOD,
-                    notes = "Smooth idle"
+                    notes = "Smooth idle",
+                    oilProductId = "oil-test-product"
                 )
             )
         )
@@ -124,11 +131,16 @@ class BackupSerializerAndValidatorTest {
         assertTrue(validation is BackupValidationResult.Valid)
         val valid = validation as BackupValidationResult.Valid
         assertEquals(99_999L, valid.summary.exportedAtEpochMillis)
+        assertEquals(3, valid.snapshot.schemaVersion)
         assertEquals(1, valid.summary.motorcycleCount)
         assertEquals(1, valid.summary.odometerEntryCount)
         assertEquals(1, valid.summary.ruleCount)
         assertEquals(1, valid.summary.recordCount)
         assertEquals(1, valid.summary.expenseCount)
+        assertEquals(
+            "oil-test-product",
+            valid.snapshot.maintenanceRecords.single().oilProductId
+        )
 
         // Pre-populate destination store with unrelated data that MUST NOT merge on restore.
         val targetStore = InMemoryBackupStore()
@@ -162,6 +174,10 @@ class BackupSerializerAndValidatorTest {
         assertEquals(1, targetStore.odometerDao.getAllEntries().size)
         assertEquals(1, targetStore.maintenanceDao.getAllRules().size)
         assertEquals(1, targetStore.maintenanceDao.getAllRecords().size)
+        assertEquals(
+            "oil-test-product",
+            targetStore.maintenanceDao.getAllRecords().single().oilProductId
+        )
         assertEquals(1, targetStore.maintenanceDao.getAllExpenses().size)
         assertEquals(
             ReminderSettings(
@@ -241,6 +257,98 @@ class BackupSerializerAndValidatorTest {
         assertEquals(null, restored.registrationNumber)
         assertEquals(null, restored.selectedOilProductId)
         assertEquals(2_000, restored.personalOilTargetKm)
+    }
+
+    @Test
+    fun m8SchemaV2_backupRemainsRestorableWithoutOilProductId() {
+        val m8Backup = """
+            {
+              "schemaVersion": 2,
+              "exportedAtEpochMillis": 1234,
+              "motorcycles": [{
+                "id": 1,
+                "name": "Vixion",
+                "brand": "Yamaha",
+                "model": "Vixion",
+                "currentOdometerKm": 100000,
+                "createdAtEpochMillis": 100,
+                "updatedAtEpochMillis": 100
+              }],
+              "odometerEntries": [],
+              "maintenanceRules": [],
+              "maintenanceRecords": [{
+                "id": 10,
+                "motorcycleId": 1,
+                "componentName": "Engine Oil",
+                "activityType": "REPLACEMENT",
+                "performedAtEpochMillis": 200,
+                "odometerKm": 99000
+              }],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 14
+              }
+            }
+        """.trimIndent()
+
+        val result = BackupValidator.parseAndValidate(m8Backup)
+
+        assertTrue(result is BackupValidationResult.Valid)
+        assertNull((result as BackupValidationResult.Valid).snapshot.maintenanceRecords.single().oilProductId)
+    }
+
+    @Test
+    fun backupValidator_rejectsBlankOilProductIdButDoesNotRequireCatalogMembership() {
+        val base = AppBackupSnapshot(
+            schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
+            exportedAtEpochMillis = 1_000L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 1L,
+                    name = "Vixion",
+                    brand = "Yamaha",
+                    model = "Vixion",
+                    currentOdometerKm = 10_000,
+                    createdAtEpochMillis = 100L,
+                    updatedAtEpochMillis = 100L
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = emptyList(),
+            maintenanceRecords = listOf(
+                BackupMaintenanceRecord(
+                    id = 2L,
+                    motorcycleId = 1L,
+                    componentName = "Engine Oil",
+                    activityType = ActivityType.REPLACEMENT,
+                    performedAtEpochMillis = 200L,
+                    odometerKm = 9_000,
+                    oilProductId = "missing-from-catalog"
+                )
+            ),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(
+                maintenanceRemindersEnabled = true,
+                odometerRemindersEnabled = true,
+                odometerReminderIntervalDays = 14
+            )
+        )
+        assertTrue(BackupValidator.validateSnapshot(base) is BackupValidationResult.Valid)
+
+        val invalid = BackupValidator.validateSnapshot(
+            base.copy(
+                maintenanceRecords = listOf(
+                    base.maintenanceRecords.single().copy(oilProductId = "   ")
+                )
+            )
+        )
+        assertTrue(invalid is BackupValidationResult.Invalid)
+        assertTrue(
+            BackupValidationError.BLANK_REQUIRED_FIELD in
+                (invalid as BackupValidationResult.Invalid).errors
+        )
     }
 
     @Test
@@ -495,10 +603,20 @@ private class InMemoryBackupStore {
         }
     }
 
+    val oilProductDao = object : OilProductDao {
+        private val state = MutableStateFlow<List<OilProductEntity>>(emptyList())
+        override fun observeAll(): Flow<List<OilProductEntity>> = state
+        override suspend fun getAll(): List<OilProductEntity> = state.value
+        override suspend fun insertAll(products: List<OilProductEntity>) {
+            state.value = (state.value + products).distinctBy { it.id }
+        }
+    }
+
     val repository = LocalBackupRepository(
         motorcycleDao = motorcycleDao,
         odometerDao = odometerDao,
         maintenanceDao = maintenanceDao,
+        oilProductDao = oilProductDao,
         transactionRunner = object : TransactionRunner {
             override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
         },
