@@ -34,6 +34,7 @@ Urutan kerja: prioritas tertinggi dulu, lalu item S sebagai kemenangan cepat. It
 | – | Kecilkan 12 PNG (2048 px, 4–7 MB) menjadi 512 px `.webp`; hapus salinan di `docs/assets/` | P1 | S | M11-E |
 | 5 | Peringatan STNK di dashboard motor + tombol Update STNK | P2 | M | M11-F |
 | 3,4,6 | Fondasi multi-motor: spesifikasi per model, komponen per model, Oil Catalog dan Tire Catalog terpisah, hapus asumsi Vixion | P1 | L | M12 |
+| – | Masa berlaku plat nomor (TNKB): kolom tanggal nullable, input `MM.YY` disimpan sebagai akhir bulan ISO, pengingat 30 hari, dan aksi Update plat | P2 | M | M12 |
 | 2 | Pisahkan Tires dan Tire Pressure; katalog ban bergambar dan berdeskripsi | P2 | L | M13 (bergantung M12) |
 | – | Onboarding Honda Genio | P3 | L | M14 (bergantung M12) |
 | – | Perbarui rujukan `.jpg`/`.avif` di `docs/M8_SEED_CATALOG_AND_MANUAL.md`; catat `installDebug` berhasil di PROGRESS | P3 | S | M11-E |
@@ -120,6 +121,7 @@ Tulis `docs/MULTI_MODEL_DESIGN.md` dulu dan setujui bersama. Yang perlu diputusk
 - **Oil Catalog** dan **Tire Catalog** terpisah, dengan kompatibilitas per model (misalnya filter oli berdasarkan kelas JASO).
 - Hapus asumsi Vixion dari kode: `OilChangeEvaluator.isVixionModel(...)`, konstanta interval Vixion, katalog oli statis di dalam kode.
 - Satu migrasi saja: Room v4 dan backup v4 (kompatibel mundur v1–v3).
+- **Masa berlaku plat nomor (TNKB):** tambah kolom tanggal nullable pada tabel motor, disertakan dalam migrasi Room v4 dan backup v4. Format input plat `MM.YY` disimpan sebagai tanggal ISO pada hari terakhir bulan tersebut. Peringatan menggunakan ulang `RegistrationExpiryEvaluator` (jendela 30 hari), berupa baris ramping di dashboard dan notifikasi. Sediakan tombol **Update plat** di baris peringatan dan di Profil, dengan tanggal awal = tanggal lama + 5 tahun. Isi masa berlaku plat Genio `06.27` saat M14. Ubah label **Registration expiry date** menjadi **STNK expiry date** agar tidak tertukar dengan tanggal berlaku plat.
 
 ### M13 — Tires dan Tire Pressure
 - Dua aturan terpisah: **Tires** (hybrid KM + umur ban; umur dari tahun produksi ban, label `Generic`/`Custom`) dan **Tire Pressure** (KM saja).
