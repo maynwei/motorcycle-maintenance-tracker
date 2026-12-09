@@ -18,6 +18,8 @@ enum class ActivityType {
     INSPECTION
 }
 
+const val ENGINE_OIL_COMPONENT_NAME = "Engine Oil"
+
 /**
  * Inspection outcome options. Inspections do not reset replacement intervals.
  */

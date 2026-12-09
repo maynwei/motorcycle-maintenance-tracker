@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
@@ -148,7 +149,7 @@ fun LogMaintenanceDialog(
 ) {
     val isInspection = state.activityType == ActivityType.INSPECTION
     val isEngineOilReplacement = !isInspection &&
-        state.componentNameInput.trim().equals("Engine Oil", ignoreCase = true)
+        state.componentNameInput.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
     val selectedOil = oilProducts.firstOrNull { it.id == state.oilProductId }
     var oilMenuExpanded by remember(state.isOpen) { mutableStateOf(false) }
 

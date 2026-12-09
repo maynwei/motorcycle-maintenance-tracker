@@ -8,6 +8,7 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.RuleValidationResult
@@ -322,7 +323,8 @@ class LocalMaintenanceRepository(
             )
 
             if (activityType == ActivityType.REPLACEMENT &&
-                trimmedComponent.equals("Engine Oil", ignoreCase = true)
+                trimmedComponent.equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true) &&
+                oilProductId != null
             ) {
                 motorcycleDao.update(
                     bike.copy(
