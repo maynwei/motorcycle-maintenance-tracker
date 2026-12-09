@@ -2,6 +2,7 @@ package com.motorcycletracker.ui.garage
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -59,10 +60,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
+import com.motorcycletracker.ui.common.RegistrationExpiryDialog
 import com.motorcycletracker.ui.theme.StatusDueContent
+import com.motorcycletracker.ui.theme.StatusDueContainer
 import com.motorcycletracker.ui.theme.StatusAttentionContent
 import com.motorcycletracker.ui.theme.StatusOkContent
 import com.motorcycletracker.ui.theme.StatusOverdueContent
+import com.motorcycletracker.ui.theme.StatusOverdueContainer
 import com.motorcycletracker.ui.theme.StatusUnknownContent
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
@@ -79,6 +83,11 @@ import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.oil.OilFilterStatusEvaluator
+import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
+import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
+import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
+import java.time.LocalDate
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +101,13 @@ fun MotorcycleDetailScreen(
     val bike = uiState.motorcycle
     var expandedComponentId by remember { mutableStateOf<Long?>(null) }
     var moreMenuExpanded by remember { mutableStateOf(false) }
+    var showRegistrationDialog by remember { mutableStateOf(false) }
+    val registrationExpiry = bike?.let {
+        RegistrationExpiryEvaluator.evaluate(
+            it.registrationExpiryDate,
+            LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        )
+    }
     val engineOilItem = uiState.schedules.firstOrNull { isEngineOil(it.rule) }
     val oilFilterItem = uiState.schedules.firstOrNull { isOilFilter(it.rule) }
     val otherComponents = uiState.schedules.filterNot {
@@ -271,6 +287,16 @@ fun MotorcycleDetailScreen(
                             onNormalUpdate = viewModel::openNormalUpdateDialog
                         )
                     }
+                    registrationExpiry
+                        ?.takeIf { it.status != RegistrationExpiryStatus.HIDDEN }
+                        ?.let { evaluation ->
+                            item {
+                                RegistrationExpiryStrip(
+                                    evaluation = evaluation,
+                                    onUpdate = { showRegistrationDialog = true }
+                                )
+                            }
+                        }
                     item {
                         val hasBothMainItems = engineOilItem != null && oilFilterItem != null
                         Row(
@@ -479,6 +505,17 @@ fun MotorcycleDetailScreen(
         }
     }
 
+    if (showRegistrationDialog && bike != null) {
+        RegistrationExpiryDialog(
+            currentExpiryDate = bike.registrationExpiryDate,
+            onDismiss = { showRegistrationDialog = false },
+            onSave = { isoDate ->
+                viewModel.updateRegistrationExpiry(isoDate)
+                showRegistrationDialog = false
+            }
+        )
+    }
+
     if (uiState.odometerDialog.mode != OdometerDialogMode.NONE && bike != null) {
         OdometerUpdateDialog(
             state = uiState.odometerDialog,
@@ -549,6 +586,46 @@ fun MotorcycleDetailScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun RegistrationExpiryStrip(
+    evaluation: RegistrationExpiryEvaluation,
+    onUpdate: () -> Unit
+) {
+    val isExpired = evaluation.status == RegistrationExpiryStatus.EXPIRED
+    val days = evaluation.daysUntilExpiry ?: return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = if (isExpired) StatusOverdueContainer else StatusDueContainer,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(
+                if (isExpired) {
+                    R.string.registration_expiry_overdue
+                } else {
+                    R.string.registration_expiry_soon
+                },
+                if (isExpired) -days else days
+            ),
+            color = if (isExpired) StatusOverdueContent else StatusDueContent,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(
+            onClick = onUpdate,
+            modifier = Modifier.testTag("btn_update_registration")
+        ) {
+            Text(stringResource(R.string.action_update_registration))
+        }
     }
 }
 

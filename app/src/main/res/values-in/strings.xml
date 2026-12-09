@@ -53,6 +53,11 @@
     <string name="field_registration_number">Nomor polisi</string>
     <string name="field_registration_expiry">Tanggal berlaku STNK</string>
     <string name="hint_iso_date">Gunakan format YYYY-MM-DD</string>
+    <string name="registration_expiry_soon">STNK berakhir dalam %1$d hari</string>
+    <string name="registration_expiry_overdue">STNK lewat %1$d hari</string>
+    <string name="action_update_registration">Update STNK</string>
+    <string name="dialog_update_registration_title">Update tanggal STNK</string>
+    <string name="error_invalid_registration_date">Masukkan tanggal valid dengan format YYYY-MM-DD.</string>
     <string name="field_annual_tax">Pajak tahunan (IDR)</string>
     <string name="section_front_tire">Ban depan</string>
     <string name="section_rear_tire">Ban belakang</string>

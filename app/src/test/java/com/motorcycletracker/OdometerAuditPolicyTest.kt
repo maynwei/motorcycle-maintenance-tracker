@@ -69,6 +69,41 @@ class OdometerAuditPolicyTest {
     }
 
     @Test
+    fun updateRegistrationExpiryChangesOnlyRegistrationDateAndRejectsInvalidDates() = runTest {
+        val repository = createRepository()
+        val bikeId = repository.addMotorcycle(
+            input = NewMotorcycleInput(
+                name = "Vixion",
+                brand = "Yamaha",
+                model = "Vixion",
+                initialOdometerKm = 42_500,
+                registrationNumber = "B 1234 XYZ",
+                registrationExpiryDate = "2027-08-02"
+            ),
+            recordedAtEpochMillis = 1_000L
+        )
+
+        assertTrue(
+            repository.updateRegistrationExpiry(
+                motorcycleId = bikeId,
+                isoDate = "2032-08-02",
+                updatedAtEpochMillis = 2_000L
+            )
+        )
+        val updated = repository.observeMotorcycle(bikeId).first()!!
+        assertEquals("2032-08-02", updated.registrationExpiryDate)
+        assertEquals("B 1234 XYZ", updated.registrationNumber)
+        assertEquals(42_500, updated.currentOdometerKm)
+        assertEquals(2_000L, updated.updatedAtEpochMillis)
+        assertFalse(repository.updateRegistrationExpiry(999L, "2032-08-02"))
+        assertTrue(
+            runCatching {
+                repository.updateRegistrationExpiry(bikeId, "2032-02-30")
+            }.exceptionOrNull() is IllegalArgumentException
+        )
+    }
+
+    @Test
     fun recordOdometerReading_acceptsSameOrHigherReading() = runTest {
         val repository = createRepository()
         val bikeId = repository.addMotorcycle(

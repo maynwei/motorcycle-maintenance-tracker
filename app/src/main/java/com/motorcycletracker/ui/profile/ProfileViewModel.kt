@@ -57,6 +57,12 @@ class ProfileViewModel(
 
     fun clearMessage() = actions.update { it.copy(message = null) }
 
+    fun updateRegistrationExpiry(motorcycleId: Long, isoDate: String) {
+        viewModelScope.launch {
+            garageRepository.updateRegistrationExpiry(motorcycleId, isoDate)
+        }
+    }
+
     fun selectOil(motorcycle: MotorcycleEntity, oilProductId: String?) {
         viewModelScope.launch {
             garageRepository.updateMotorcycleProfile(

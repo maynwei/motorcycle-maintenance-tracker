@@ -14,6 +14,8 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
+import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
+import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
@@ -226,6 +228,31 @@ class MaintenanceNotificationEvaluatorTest {
         assertTrue(report.hasAnyAlert)
         assertEquals(1, report.registrationAlerts.size)
         assertEquals(19L, report.registrationAlerts.single().daysUntilExpiry)
+    }
+
+    @Test
+    fun registrationExpiryStatusIsHiddenUpcomingOrExpiredAtBoundaries() {
+        val today = LocalDate.of(2026, 12, 9)
+
+        assertEquals(
+            RegistrationExpiryStatus.HIDDEN,
+            RegistrationExpiryEvaluator.evaluate("2027-01-09", today).status
+        )
+        val dueSoon = RegistrationExpiryEvaluator.evaluate("2027-01-08", today)
+        assertEquals(RegistrationExpiryStatus.UPCOMING, dueSoon.status)
+        assertEquals(30L, dueSoon.daysUntilExpiry)
+
+        val expired = RegistrationExpiryEvaluator.evaluate("2026-12-08", today)
+        assertEquals(RegistrationExpiryStatus.EXPIRED, expired.status)
+        assertEquals(-1L, expired.daysUntilExpiry)
+        assertEquals(
+            RegistrationExpiryStatus.HIDDEN,
+            RegistrationExpiryEvaluator.evaluate(null, today).status
+        )
+        assertEquals(
+            RegistrationExpiryStatus.HIDDEN,
+            RegistrationExpiryEvaluator.evaluate("2026-02-31", today).status
+        )
     }
 
     @Test

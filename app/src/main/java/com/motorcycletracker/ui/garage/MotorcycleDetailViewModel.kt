@@ -234,6 +234,12 @@ class MotorcycleDetailViewModel(
         dialogBundle.update { it.copy(selectedTab = tab) }
     }
 
+    fun updateRegistrationExpiry(isoDate: String) {
+        viewModelScope.launch {
+            garageRepository.updateRegistrationExpiry(motorcycleId, isoDate)
+        }
+    }
+
     // --- Odometer dialogs ---
 
     fun openNormalUpdateDialog() {

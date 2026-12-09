@@ -5,14 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
+import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 
 enum class AddEditFieldError {
     REQUIRED,
@@ -162,7 +161,7 @@ class AddEditMotorcycleViewModel(
         val rearYear = current.rearTireProductionYear.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
         val personalOilTarget = current.personalOilTargetText.trim().toIntOrNull()
         val registrationDateError = current.registrationExpiryDate.isNotBlank() &&
-            !isValidIsoDate(current.registrationExpiryDate.trim())
+            !RegistrationExpiryEvaluator.isValidIsoDate(current.registrationExpiryDate.trim())
         val metadataErr = if (
             (current.annualTaxText.isNotBlank() && (annualTax == null || annualTax < 0L)) ||
             (current.frontTireProductionYear.isNotBlank() && frontYear?.let { it !in 1900..2100 } != false) ||
@@ -248,10 +247,4 @@ class AddEditMotorcycleViewModel(
         }
     }
 
-    private fun isValidIsoDate(value: String): Boolean = try {
-        LocalDate.parse(value)
-        true
-    } catch (_: DateTimeParseException) {
-        false
-    }
 }
