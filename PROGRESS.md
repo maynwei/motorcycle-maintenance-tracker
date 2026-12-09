@@ -10,9 +10,9 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (checkpoint M11 siap diverifikasi/diintegrasikan; belum push).
-- **Branch kerja:** `milestone/11-correctness`.
-- **Checkpoint Terverifikasi Terakhir:** M11 (`milestone-11-verified`, setelah merge dan tag lokal).
+- **Branch Stabil:** `main` (M10 dan M11 telah diverifikasi dan di-merge; belum push).
+- **Branch kerja terakhir:** `milestone/11-correctness`, telah di-merge ke `main`.
+- **Checkpoint Terverifikasi Terakhir:** M11 (`milestone-11-verified`, tag lokal).
 - **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → M9 (**DONE**, UX Refresh berdasarkan mockup terkunci) → M10-A (**DONE**, pencatatan oli per servis) → M11 (**DONE**, unit, build, dan instrumentation lulus).
 - **Milestone Berikutnya:** M12 — mulai dengan dokumen desain multi-model, bukan kode.
 - **Catatan Sesi Terakhir (2026-12-09):**
