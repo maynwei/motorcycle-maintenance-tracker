@@ -371,11 +371,18 @@ fun MotorcycleDetailScreen(
                             items = otherComponents.chunked(2),
                             key = { row -> "component_row_${row.first().rule.id}" }
                         ) { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 row.forEach { component ->
                                     ComponentSummaryCard(
                                         item = component,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight(),
                                         expanded = expandedComponentId == component.rule.id,
                                         onClick = {
                                             expandedComponentId =
@@ -1102,10 +1109,17 @@ private fun ComponentSummaryCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(item.rule.componentName, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = item.rule.componentName,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             ScheduleStatusBadge(status = item.evaluation.status)
             Text(
                 stringResource(R.string.title_more),

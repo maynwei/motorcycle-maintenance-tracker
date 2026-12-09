@@ -13,6 +13,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.seed.OilProductCatalog
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.ui.garage.DetailTab
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -217,6 +221,63 @@ class MaintenanceAndExpensesUiTest {
         assertTrue(
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isEmpty()
         )
+    }
+
+    @Test
+    fun componentCardsWithLongNamesHaveEqualRowHeights() {
+        val context = composeTestRule.activity
+        composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
+        composeTestRule.onNodeWithTag("input_bike_name").performTextInput("Vixion Harian")
+        composeTestRule.onNodeWithTag("input_bike_brand").performTextInput("Yamaha")
+        composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
+        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2011")
+        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("40000")
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.preset_vixion_generic))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_save_motorcycle").performScrollTo().performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("btn_open_components").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val ruleIds = runBlocking {
+            val bikeId = app.container.database.motorcycleDao().getAll().single().id
+            val dao = app.container.database.maintenanceDao()
+            dao.deleteRulesForMotorcycle(bikeId)
+            listOf(
+                "Steering & Swingarm Bearings",
+                "Throttle Body & Injector"
+            ).map { componentName ->
+                dao.insertRule(
+                    MaintenanceRuleEntity(
+                        motorcycleId = bikeId,
+                        componentName = componentName,
+                        activityType = ActivityType.INSPECTION,
+                        intervalType = IntervalType.DISTANCE,
+                        intervalKm = 1_000,
+                        source = ScheduleSource.GENERIC,
+                        baselineOdometerKm = 40_000,
+                        baselineDateEpochMillis = 1L
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo().performClick()
+        val cardTags = ruleIds.map { "component_$it" }
+        cardTags.forEach { tag ->
+            composeTestRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+        }
+        composeTestRule
+            .onNodeWithText("Steering & Swingarm Bearings")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Throttle Body & Injector").assertIsDisplayed()
+        val firstHeight = composeTestRule.onNodeWithTag(cardTags[0]).fetchSemanticsNode().boundsInRoot.height
+        val secondHeight = composeTestRule.onNodeWithTag(cardTags[1]).fetchSemanticsNode().boundsInRoot.height
+        assertEquals(firstHeight, secondHeight, 0.5f)
     }
 
     private fun selectDetailSection(tab: DetailTab) {
