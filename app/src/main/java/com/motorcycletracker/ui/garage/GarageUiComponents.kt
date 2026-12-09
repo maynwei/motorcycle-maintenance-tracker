@@ -13,6 +13,14 @@ import com.motorcycletracker.R
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.ui.theme.StatusDueContainer
+import com.motorcycletracker.ui.theme.StatusDueContent
+import com.motorcycletracker.ui.theme.StatusOkContainer
+import com.motorcycletracker.ui.theme.StatusOkContent
+import com.motorcycletracker.ui.theme.StatusOverdueContainer
+import com.motorcycletracker.ui.theme.StatusOverdueContent
+import com.motorcycletracker.ui.theme.StatusUnknownContainer
+import com.motorcycletracker.ui.theme.StatusUnknownContent
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -75,10 +83,10 @@ fun ScheduleStatusBadge(status: ScheduleStatus) {
         ScheduleStatus.UNKNOWN_BASELINE -> stringResource(R.string.status_unknown_baseline)
     }
     val (bg, fg) = when (status) {
-        ScheduleStatus.OVERDUE -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        ScheduleStatus.DUE_SOON -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        ScheduleStatus.OK -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        ScheduleStatus.UNKNOWN_BASELINE -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        ScheduleStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
+        ScheduleStatus.DUE_SOON -> StatusDueContainer to StatusDueContent
+        ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
+        ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }
@@ -91,9 +99,9 @@ fun InspectionOutcomeBadge(outcome: InspectionOutcome) {
         InspectionOutcome.REPLACE_REQUIRED -> stringResource(R.string.outcome_replace_required)
     }
     val (bg, fg) = when (outcome) {
-        InspectionOutcome.GOOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        InspectionOutcome.NEEDS_ATTENTION -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        InspectionOutcome.REPLACE_REQUIRED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        InspectionOutcome.GOOD -> StatusOkContainer to StatusOkContent
+        InspectionOutcome.NEEDS_ATTENTION -> StatusDueContainer to StatusDueContent
+        InspectionOutcome.REPLACE_REQUIRED -> StatusOverdueContainer to StatusOverdueContent
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }

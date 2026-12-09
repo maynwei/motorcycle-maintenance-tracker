@@ -59,6 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
+import com.motorcycletracker.ui.theme.StatusDueContent
+import com.motorcycletracker.ui.theme.StatusOkContent
+import com.motorcycletracker.ui.theme.StatusOverdueContent
+import com.motorcycletracker.ui.theme.StatusUnknownContent
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
@@ -934,10 +938,10 @@ private fun evaluateEngineOil(
 
 @Composable
 private fun statusColor(status: ScheduleStatus): Color = when (status) {
-    ScheduleStatus.OK -> MaterialTheme.colorScheme.primary
-    ScheduleStatus.DUE_SOON -> MaterialTheme.colorScheme.secondary
-    ScheduleStatus.OVERDUE -> MaterialTheme.colorScheme.error
-    ScheduleStatus.UNKNOWN_BASELINE -> MaterialTheme.colorScheme.outline
+    ScheduleStatus.OK -> StatusOkContent
+    ScheduleStatus.DUE_SOON -> StatusDueContent
+    ScheduleStatus.OVERDUE -> StatusOverdueContent
+    ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContent
 }
 
 private fun statusLabel(status: ScheduleStatus): Int = when (status) {

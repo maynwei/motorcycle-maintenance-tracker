@@ -45,13 +45,14 @@ import com.motorcycletracker.R
 import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.ScheduleStatus
-
-private val GoodContainer = Color(0xFFE6F4EA)
-private val GoodContent = Color(0xFF176B36)
-private val DueContainer = Color(0xFFFFF2CF)
-private val DueContent = Color(0xFF805600)
-private val OverdueContainer = Color(0xFFFDE9E7)
-private val OverdueContent = Color(0xFFA3211A)
+import com.motorcycletracker.ui.theme.StatusDueContainer
+import com.motorcycletracker.ui.theme.StatusDueContent
+import com.motorcycletracker.ui.theme.StatusOkContainer
+import com.motorcycletracker.ui.theme.StatusOkContent
+import com.motorcycletracker.ui.theme.StatusOverdueContainer
+import com.motorcycletracker.ui.theme.StatusOverdueContent
+import com.motorcycletracker.ui.theme.StatusUnknownContainer
+import com.motorcycletracker.ui.theme.StatusUnknownContent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +91,9 @@ fun GarageDashboardScreen(
                 modifier = Modifier
                     .testTag("fab_add_motorcycle")
                     .semantics { contentDescription = addMotorcycleDescription },
-                shape = CircleShape
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -290,10 +293,10 @@ private fun GarageStatusBadge(
     status: OilChangeStatus
 ) {
     val colors = when (status) {
-        OilChangeStatus.GOOD -> GoodContainer to GoodContent
-        OilChangeStatus.NEED_CHANGE -> DueContainer to DueContent
-        OilChangeStatus.OVERDUE -> OverdueContainer to OverdueContent
-        OilChangeStatus.UNKNOWN_BASELINE -> Color(0xFFEEF0F2) to Color(0xFF58616A)
+        OilChangeStatus.GOOD -> StatusOkContainer to StatusOkContent
+        OilChangeStatus.NEED_CHANGE -> StatusDueContainer to StatusDueContent
+        OilChangeStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
+        OilChangeStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
     }
     GarageStatusBadgeSurface(label, colors.first, colors.second)
 }
@@ -304,10 +307,10 @@ private fun GarageStatusBadge(
     status: ScheduleStatus
 ) {
     val colors = when (status) {
-        ScheduleStatus.OK -> GoodContainer to GoodContent
-        ScheduleStatus.DUE_SOON -> DueContainer to DueContent
-        ScheduleStatus.OVERDUE -> OverdueContainer to OverdueContent
-        ScheduleStatus.UNKNOWN_BASELINE -> Color(0xFFEEF0F2) to Color(0xFF58616A)
+        ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
+        ScheduleStatus.DUE_SOON -> StatusDueContainer to StatusDueContent
+        ScheduleStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
+        ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
     }
     GarageStatusBadgeSurface(label, colors.first, colors.second)
 }
