@@ -76,7 +76,32 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - Room dinaikkan ke versi **3**. `maintenance_records.oilProductId` berupa `TEXT` nullable tanpa foreign key; `MIGRATION_2_3` hanya menambahkan kolom tersebut. Record lama tidak dihapus atau diubah dan akan memiliki `oilProductId = null`.
 - Backup JSON dinaikkan ke schema **3**. `oilProductId` nullable dengan nilai default `null`; validator menerima schema 1–3, menolak ID oli blank, dan tidak mewajibkan ID ada dalam katalog.
 - Penggantian Engine Oil mencatat pilihan oli pada record dan memperbarui oli terpilih motor secara atomik. Inspeksi tidak mencatat oli. Riwayat lama tanpa oli tetap ditampilkan normal.
-- Gerbang M10-A lulus pada 2026-12-09: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di Galaxy S23. Perubahan siap di-commit dengan prefix `feat:`; merge atau tag dilakukan hanya pada tahap milestone berikutnya bila disepakati.
+- Gerbang M10-A lulus pada 2026-12-09: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` (**17/17 di Galaxy S23**). Implementasi ada pada commit `c6f8bbf`; perbaikan penggantian Engine Oil dengan `oilProductId = null` ada pada `f256427`.
+
+---
+
+## Checkpoint Prototipe v1 (2026-12-09)
+
+**Branch kerja:** `milestone/10-polish`. Checkpoint ini ditandai lokal sebagai `v1-prototype-checkpoint`; push dilakukan user melalui Android Studio.
+
+### Selesai
+- **M10-A:** oli per catatan penggantian, Room/Backup v3, riwayat/CSV; `c6f8bbf`.
+- **Perbaikan oli null:** `selectedOilProductId` tidak terhapus saat penggantian tanpa `oilProductId`; `f256427`.
+- **Poin 3 — panel More:** kartu Engine Oil/Oil Filter tetap ringkas dan detail dibuka pada satu panel full-width di bawah baris kartu; tes UI pernah lulus dalam instrumentation sebelumnya. Commit `54290d8`.
+- **Poin 2 — palet:** primary `#2E2A26`, background `#F4F2EC`, surface putih, outline `#C0BDB1`, aksen `#D9622B`; token status OK/Due/Overdue tetap terpisah. Shade teks aksen `#963D1B` memiliki rasio kontras `7.05:1` terhadap putih. Commit `c5bc473`.
+- **Aset chibi:** aset JPG/AVIF diganti PNG; 11 resource WebP di `drawable-nodpi` diganti PNG bernama sama agar tidak ada resource duplikat. Ada 12 PNG unik berukuran 2048×2048; total ukuran satu set adalah **53.89 MB**. Commit `b4c7218`.
+- Sesudah migrasi aset, `testDebugUnitTest` dan `assembleDebug` lulus. APK dibangun di `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Belum diverifikasi
+- `connectedDebugAndroidTest` setelah Poin 2 dan aset PNG baru belum lulus/terverifikasi. Percobaan emulator sebelumnya terhenti karena error ADB/DDMLib (`ShellCommandUnresponsiveException` dan `UnsupportedOperationException` pada pemfilteran serial perangkat).
+- Review visual menyeluruh pada Garage, Dashboard motor, dan More setelah palet serta aset baru belum dilakukan.
+- Instrumentation untuk Poin 2 dan aset baru masih perlu dijalankan ketika lingkungan emulator kembali stabil.
+
+### Langkah berikutnya
+1. Pasang APK debug ke Galaxy S23 dengan `installDebug`, lalu catat hasil pemasangan dan lokasi APK.
+2. Setelah ada lingkungan uji yang stabil dan persetujuan user, jalankan instrumentation khusus di emulator; jangan memakai S23 untuk tes yang membersihkan database.
+3. Review visual Garage, Dashboard motor, dan More pada perangkat, lalu catat hasilnya di checkpoint.
+4. User melakukan push branch dan tag dari Android Studio; jangan merge ke `main` sebelum verifikasi lanjutan disepakati.
 
 ---
 
