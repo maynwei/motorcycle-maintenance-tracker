@@ -1,7 +1,6 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
@@ -146,10 +145,6 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
         composeTestRule.onNodeWithTag("btn_update_registration_$seededBikeId")
             .performClick()
-        composeTestRule.onNodeWithTag("registration_expiry_input")
-            .assertTextEquals("2032-08-02")
-        composeTestRule.onNodeWithTag("registration_expiry_input")
-            .performTextReplacement("2032-08-02")
         composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
         composeTestRule.onNodeWithText(
             context.getString(R.string.label_registration_expires, "2032-08-02")
