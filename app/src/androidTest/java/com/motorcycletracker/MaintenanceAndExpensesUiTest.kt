@@ -2,7 +2,9 @@ package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,7 +12,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.seed.OilProductCatalog
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.ui.garage.DetailTab
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,6 +38,9 @@ class MaintenanceAndExpensesUiTest {
     fun clearDatabase() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
         app.container.database.clearAllTables()
+        runBlocking {
+            app.container.database.oilProductDao().insertAll(OilProductCatalog.products)
+        }
     }
 
     @Test
@@ -55,10 +67,78 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText("Engine Oil").fetchSemanticsNodes().isNotEmpty()
         }
+        composeTestRule.onNodeWithTag("btn_primary_replace_engine_oil").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_primary_replace_oil_filter").assertIsDisplayed()
+        val engineOilCardHeight = composeTestRule
+            .onNodeWithTag("main_component_card_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+        val engineOilCardWidth = composeTestRule
+            .onNodeWithTag("main_component_card_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.width
+        val oilFilterCardHeight = composeTestRule
+            .onNodeWithTag("main_component_card_oil_filter")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+
+        composeTestRule.onNodeWithTag("main_component_more_engine_oil").performClick()
+        composeTestRule.onNodeWithTag("main_component_details_engine_oil").assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_collapse)).assertIsDisplayed()
+        val engineOilCardHeightAfterExpand = composeTestRule
+            .onNodeWithTag("main_component_card_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+        val oilFilterCardHeightAfterExpand = composeTestRule
+            .onNodeWithTag("main_component_card_oil_filter")
+            .fetchSemanticsNode()
+            .boundsInRoot.height
+        val oilDetailsWidth = composeTestRule
+            .onNodeWithTag("main_component_details_engine_oil")
+            .fetchSemanticsNode()
+            .boundsInRoot.width
+        assertEquals(engineOilCardHeight, engineOilCardHeightAfterExpand, 0.5f)
+        assertEquals(oilFilterCardHeight, oilFilterCardHeightAfterExpand, 0.5f)
+        assertTrue(oilDetailsWidth > engineOilCardWidth * 1.8f)
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.dashboard_oil_personal_target, 2_000)
+        ).assertIsDisplayed()
+
+        composeTestRule
+            .onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_collapse)).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTag("main_component_details_oil_filter")
+            .performScrollTo()
+            .assertIsDisplayed()
+        assertTrue(
+            composeTestRule
+                .onAllNodesWithTag("main_component_details_engine_oil")
+                .fetchSemanticsNodes()
+                .isEmpty()
+        )
+        composeTestRule
+            .onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
+            .performClick()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("main_component_details_oil_filter")
+                .fetchSemanticsNodes().isEmpty()
+        )
+        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo()
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
+        composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.action_back_to_dashboard))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
 
         // 1. Log Inspection (Replace Required) with Rp 25.000
-        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+        openMotorcycleActions()
         composeTestRule.onNodeWithTag("detail_action_2").performClick()
+        composeTestRule.onNodeWithTag("input_maint_component").assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_maint_component").performTextReplacement("Engine Oil")
         composeTestRule.onNodeWithTag("chip_outcome_REPLACE_REQUIRED").performClick()
         composeTestRule.onNodeWithTag("input_maint_expense").performTextInput("25000")
@@ -74,15 +154,36 @@ class MaintenanceAndExpensesUiTest {
 
         val logSeparateLabel = context.getString(R.string.action_log_replacement_separately)
         composeTestRule.onNodeWithText(logSeparateLabel).performClick()
+        composeTestRule.onNodeWithTag("text_maint_component_read_only").assertIsDisplayed()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("input_maint_component").fetchSemanticsNodes().isEmpty()
+        )
 
         // 2. Log Replacement separately at 40,500 km with Rp 75.000
+        val selectedOil = OilProductCatalog.products.first()
+        val selectedOilName = "${selectedOil.brand} ${selectedOil.productName}"
+        composeTestRule.onNodeWithTag("btn_select_oil_product").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_select_oil_product").performClick()
+        composeTestRule.onNodeWithText(selectedOilName).performClick()
+        composeTestRule.onNodeWithText(
+            context.getString(
+                R.string.label_oil_product_spec,
+                selectedOil.sae,
+                selectedOil.jaso
+            )
+        ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_maint_odometer").performTextReplacement("40500")
         composeTestRule.onNodeWithTag("input_maint_expense").performTextInput("75000")
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
 
-        // 3. Add standalone IDR expense Rp 35.000
+        selectDetailSection(DetailTab.HISTORY)
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.history_oil_product, selectedOilName)
+        ).assertIsDisplayed()
         selectDetailSection(DetailTab.SCHEDULES)
-        composeTestRule.onNodeWithTag("btn_detail_actions").performClick()
+
+        // 3. Add standalone IDR expense Rp 35.000
+        openMotorcycleActions()
         composeTestRule.onNodeWithTag("detail_action_3").performClick()
         composeTestRule.onNodeWithTag("input_expense_title").performTextInput("Chain Lube")
         composeTestRule.onNodeWithTag("input_expense_amount").performTextInput("35000")
@@ -103,19 +204,110 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText(nextDueLabel).assertIsDisplayed()
-        composeTestRule.onNodeWithTag("main_component_more_oil_filter").performClick()
+        composeTestRule.onNodeWithText(nextDueLabel).performScrollTo().assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(selectedOilName)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(
+                context.getString(
+                    R.string.label_oil_spec,
+                    selectedOil.sae,
+                    selectedOil.api,
+                    selectedOil.jaso
+                )
+            )
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
+            .performClick()
         assertTrue(
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isEmpty()
         )
     }
 
-    private fun selectDetailSection(tab: DetailTab) {
-        if (tab == DetailTab.SCHEDULES) {
-            composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
-        } else {
-            composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
-            composeTestRule.onNodeWithTag("detail_nav_${tab.name}").performClick()
+    @Test
+    fun componentCardsWithLongNamesHaveEqualRowHeights() {
+        val context = composeTestRule.activity
+        composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
+        composeTestRule.onNodeWithTag("input_bike_name").performTextInput("Vixion Harian")
+        composeTestRule.onNodeWithTag("input_bike_brand").performTextInput("Yamaha")
+        composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
+        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2011")
+        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("40000")
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.preset_vixion_generic))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_save_motorcycle").performScrollTo().performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("btn_open_components").fetchSemanticsNodes().isNotEmpty()
         }
+
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val ruleIds = runBlocking {
+            val bikeId = app.container.database.motorcycleDao().getAll().single().id
+            val dao = app.container.database.maintenanceDao()
+            dao.deleteRulesForMotorcycle(bikeId)
+            listOf(
+                "Steering & Swingarm Bearings",
+                "Throttle Body & Injector"
+            ).map { componentName ->
+                dao.insertRule(
+                    MaintenanceRuleEntity(
+                        motorcycleId = bikeId,
+                        componentName = componentName,
+                        activityType = ActivityType.INSPECTION,
+                        intervalType = IntervalType.DISTANCE,
+                        intervalKm = 1_000,
+                        source = ScheduleSource.GENERIC,
+                        baselineOdometerKm = 40_000,
+                        baselineDateEpochMillis = 1L
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo().performClick()
+        val cardTags = ruleIds.map { "component_$it" }
+        cardTags.forEach { tag ->
+            composeTestRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+        }
+        composeTestRule
+            .onNodeWithText("Steering & Swingarm Bearings")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Throttle Body & Injector").assertIsDisplayed()
+        val firstHeight = composeTestRule.onNodeWithTag(cardTags[0]).fetchSemanticsNode().boundsInRoot.height
+        val secondHeight = composeTestRule.onNodeWithTag(cardTags[1]).fetchSemanticsNode().boundsInRoot.height
+        assertEquals(firstHeight, secondHeight, 0.5f)
+        val moreLabel = context.getString(R.string.title_more)
+        val collapseLabel = context.getString(R.string.action_collapse)
+        composeTestRule.onNodeWithTag(cardTags[0]).performClick()
+        assertEquals(1, composeTestRule.onAllNodesWithText(collapseLabel).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithTag(cardTags[0]).performClick()
+        assertEquals(2, composeTestRule.onAllNodesWithText(moreLabel).fetchSemanticsNodes().size)
+    }
+
+    private fun selectDetailSection(tab: DetailTab) {
+        when (tab) {
+            DetailTab.SCHEDULES -> {
+                composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+            }
+            DetailTab.COMPONENTS -> {
+                composeTestRule.onNodeWithTag("btn_open_components").performClick()
+            }
+            else -> {
+                composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+                composeTestRule.onNodeWithTag("detail_nav_${tab.name}").performClick()
+            }
+        }
+    }
+
+    private fun openMotorcycleActions() {
+        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
     }
 }

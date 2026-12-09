@@ -153,7 +153,7 @@ object BackupValidator {
                     errors += BackupValidationError.BROKEN_RULE_REFERENCE
                 }
             }
-            if (record.componentName.isBlank()) {
+            if (record.componentName.isBlank() || record.oilProductId?.isBlank() == true) {
                 errors += BackupValidationError.BLANK_REQUIRED_FIELD
             }
             if (record.odometerKm < 0) {

@@ -8,6 +8,7 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.RuleValidationResult
@@ -78,7 +79,8 @@ interface MaintenanceRepository {
         performedAtEpochMillis: Long,
         notes: String? = null,
         expenseAmountIdr: Long? = null,
-        expenseTitle: String? = null
+        expenseTitle: String? = null,
+        oilProductId: String? = null
     ): RecordMaintenanceOutcome
 
     suspend fun recordInspection(
@@ -183,7 +185,8 @@ class LocalMaintenanceRepository(
         performedAtEpochMillis: Long,
         notes: String?,
         expenseAmountIdr: Long?,
-        expenseTitle: String?
+        expenseTitle: String?,
+        oilProductId: String?
     ): RecordMaintenanceOutcome = recordMaintenanceEvent(
         motorcycleId = motorcycleId,
         ruleId = ruleId,
@@ -194,7 +197,8 @@ class LocalMaintenanceRepository(
         inspectionOutcome = null,
         notes = notes,
         expenseAmountIdr = expenseAmountIdr,
-        expenseTitle = expenseTitle
+        expenseTitle = expenseTitle,
+        oilProductId = oilProductId
     )
 
     override suspend fun recordInspection(
@@ -217,7 +221,8 @@ class LocalMaintenanceRepository(
         inspectionOutcome = outcome,
         notes = notes,
         expenseAmountIdr = expenseAmountIdr,
-        expenseTitle = expenseTitle
+        expenseTitle = expenseTitle,
+        oilProductId = null
     )
 
     override suspend fun recordStandaloneExpense(
@@ -271,7 +276,8 @@ class LocalMaintenanceRepository(
         inspectionOutcome: InspectionOutcome?,
         notes: String?,
         expenseAmountIdr: Long?,
-        expenseTitle: String?
+        expenseTitle: String?,
+        oilProductId: String?
     ): RecordMaintenanceOutcome {
         val trimmedComponent = componentName.trim()
         if (trimmedComponent.isEmpty()) {
@@ -311,9 +317,22 @@ class LocalMaintenanceRepository(
                     performedAtEpochMillis = performedAtEpochMillis,
                     odometerKm = odometerKm,
                     inspectionOutcome = inspectionOutcome,
-                    notes = notes?.trim()?.ifEmpty { null }
+                    notes = notes?.trim()?.ifEmpty { null },
+                    oilProductId = oilProductId
                 )
             )
+
+            if (activityType == ActivityType.REPLACEMENT &&
+                trimmedComponent.equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true) &&
+                oilProductId != null
+            ) {
+                motorcycleDao.update(
+                    bike.copy(
+                        selectedOilProductId = oilProductId,
+                        updatedAtEpochMillis = maxOf(bike.updatedAtEpochMillis, performedAtEpochMillis)
+                    )
+                )
+            }
 
             // Advance odometer monotonically if this maintenance event was recorded at a newer reading.
             if (odometerDao != null && odometerKm > bike.currentOdometerKm) {
@@ -332,11 +351,9 @@ class LocalMaintenanceRepository(
                 )
             }
 
-            // Only a replacement event resets the matching replacement rule baseline
-            // (and an older historical entry does not overwrite a newer baseline).
-            if (activityType == ActivityType.REPLACEMENT &&
-                linkedRule != null &&
-                linkedRule.activityType == ActivityType.REPLACEMENT &&
+            // Only a matching activity resets its rule baseline; older history cannot move it backward.
+            if (linkedRule != null &&
+                linkedRule.activityType == activityType &&
                 (linkedRule.baselineDateEpochMillis == null || performedAtEpochMillis >= linkedRule.baselineDateEpochMillis)
             ) {
                 maintenanceDao.updateRuleBaseline(

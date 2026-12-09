@@ -14,6 +14,7 @@ class M8SeedCatalogTest {
     fun catalogHasNineWetClutchProductsAndOfficialVixionRules() {
         assertEquals(9, OilProductCatalog.products.size)
         assertTrue(OilProductCatalog.products.all { it.wetClutchCompatible && it.jaso != "MB" })
+        assertTrue(OilProductCatalog.products.all { it.oilMaxKm == null })
 
         val bike = M8SeedCatalog.initialVixion(1_000L)
         assertEquals("B 3515 TDL", bike.registrationNumber)

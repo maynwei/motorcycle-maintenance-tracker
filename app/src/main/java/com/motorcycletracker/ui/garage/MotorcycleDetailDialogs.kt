@@ -1,6 +1,7 @@
 package com.motorcycletracker.ui.garage
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -9,12 +10,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -22,9 +30,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.domain.schedule.RuleValidationError
 
 @Composable
@@ -127,15 +137,21 @@ fun OdometerUpdateDialog(
 @Composable
 fun LogMaintenanceDialog(
     state: MaintenanceDialogState,
+    oilProducts: List<OilProductEntity>,
     onComponentChange: (String) -> Unit,
     onOdometerChange: (String) -> Unit,
     onOutcomeChange: (InspectionOutcome) -> Unit,
+    onOilProductChange: (String?) -> Unit,
     onExpenseChange: (String) -> Unit,
     onNotesChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
     val isInspection = state.activityType == ActivityType.INSPECTION
+    val isEngineOilReplacement = !isInspection &&
+        state.componentNameInput.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
+    val selectedOil = oilProducts.firstOrNull { it.id == state.oilProductId }
+    var oilMenuExpanded by remember(state.isOpen) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -151,21 +167,33 @@ fun LogMaintenanceDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
-                    value = state.componentNameInput,
-                    onValueChange = onComponentChange,
-                    label = { Text(stringResource(R.string.field_component_name)) },
-                    isError = state.componentError,
-                    supportingText = if (state.componentError) {
-                        { Text(stringResource(R.string.error_required_field)) }
-                    } else {
-                        null
-                    },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("input_maint_component")
-                )
+                if (state.linkedRuleId != null) {
+                    Text(
+                        text = stringResource(R.string.field_component_name),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Text(
+                        text = state.componentNameInput,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.testTag("text_maint_component_read_only")
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = state.componentNameInput,
+                        onValueChange = onComponentChange,
+                        label = { Text(stringResource(R.string.field_component_name)) },
+                        isError = state.componentError,
+                        supportingText = if (state.componentError) {
+                            { Text(stringResource(R.string.error_required_field)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_maint_component")
+                    )
+                }
 
                 OutlinedTextField(
                     value = state.odometerKmInput,
@@ -183,6 +211,65 @@ fun LogMaintenanceDialog(
                         .fillMaxWidth()
                         .testTag("input_maint_odometer")
                 )
+
+                if (isEngineOilReplacement) {
+                    Text(
+                        text = stringResource(R.string.field_oil_product),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Box {
+                        OutlinedButton(
+                            onClick = { oilMenuExpanded = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("btn_select_oil_product")
+                        ) {
+                            Text(
+                                selectedOil?.let { "${it.brand} ${it.productName}" }
+                                    ?: stringResource(R.string.label_select_oil_product)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = oilMenuExpanded,
+                            onDismissRequest = { oilMenuExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.option_oil_unspecified)) },
+                                onClick = {
+                                    onOilProductChange(null)
+                                    oilMenuExpanded = false
+                                }
+                            )
+                            oilProducts.forEach { oil ->
+                                DropdownMenuItem(
+                                    text = { Text("${oil.brand} ${oil.productName}") },
+                                    onClick = {
+                                        onOilProductChange(oil.id)
+                                        oilMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    selectedOil?.let { oil ->
+                        Text(
+                            text = stringResource(
+                                R.string.label_oil_product_spec,
+                                oil.sae,
+                                oil.jaso
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (!oil.wetClutchCompatible) {
+                            Text(
+                                text = stringResource(R.string.warning_oil_wet_clutch_incompatible),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
 
                 if (isInspection) {
                     Text(

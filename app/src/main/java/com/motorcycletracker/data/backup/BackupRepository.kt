@@ -4,6 +4,7 @@ import com.motorcycletracker.data.export.CsvReportExporter
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.TransactionRunner
@@ -29,6 +30,7 @@ class LocalBackupRepository(
     private val motorcycleDao: MotorcycleDao,
     private val odometerDao: OdometerDao,
     private val maintenanceDao: MaintenanceDao,
+    private val oilProductDao: OilProductDao,
     private val transactionRunner: TransactionRunner,
     private val reminderSettingsSource: ReminderSettingsSource,
     private val onReminderSettingsRestored: (ReminderSettings) -> Unit = {}
@@ -93,10 +95,12 @@ class LocalBackupRepository(
         val motorcycles = motorcycleDao.getAll()
         val records = maintenanceDao.getAllRecords()
         val expenses = maintenanceDao.getAllExpenses()
+        val oilProducts = oilProductDao.getAll()
         return CsvReportExporter.export(
             motorcycles = motorcycles,
             records = records,
             expenses = expenses,
+            oilProducts = oilProducts,
             zoneId = zoneId
         )
     }

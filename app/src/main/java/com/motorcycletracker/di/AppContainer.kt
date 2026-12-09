@@ -85,6 +85,7 @@ class AppContainer(context: Context) {
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
+            oilProductDao = database.oilProductDao(),
             transactionRunner = transactionRunner,
             reminderSettingsSource = reminderPreferences,
             onReminderSettingsRestored = { restoredSettings ->

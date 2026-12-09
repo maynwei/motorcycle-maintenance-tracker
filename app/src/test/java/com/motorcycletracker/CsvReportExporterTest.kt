@@ -4,6 +4,7 @@ import com.motorcycletracker.data.export.CsvReportExporter
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import java.time.ZoneId
@@ -39,7 +40,21 @@ class CsvReportExporterTest {
             performedAtEpochMillis = 1_704_067_200_000L, // 2024-01-01 07:00 Asia/Jakarta
             odometerKm = 44_000,
             inspectionOutcome = InspectionOutcome.GOOD,
-            notes = "Full synthetic\nChecked drain bolt"
+            notes = "Full synthetic\nChecked drain bolt",
+            oilProductId = "yamalube-super-sport"
+        )
+        val oil = OilProductEntity(
+            id = "yamalube-super-sport",
+            brand = "Yamalube",
+            productName = "Super Sport",
+            sae = "10W-40",
+            baseOil = "Full Synthetic",
+            api = "SL",
+            jaso = "MA",
+            packaging = "1L",
+            imageResourceName = "oil_yamalube",
+            wetClutchCompatible = true,
+            oilMaxKm = 3_000
         )
         val linkedExpense = ExpenseEntity(
             id = 100L,
@@ -66,13 +81,14 @@ class CsvReportExporterTest {
             motorcycles = listOf(bike),
             records = listOf(record),
             expenses = listOf(linkedExpense, standaloneExpense),
+            oilProducts = listOf(oil),
             zoneId = ZoneId.of("Asia/Jakarta")
         )
 
         val expected = listOf(
-            "RecordType,MotorcycleName,BrandModel,DateTime,OdometerKm,ComponentOrTitle,ActivityOrCategory,InspectionOutcome,AmountIdr,Notes",
-            "EXPENSE,\"Vixion, \"\"Red\"\" 3C1\",Yamaha Vixion,2024-01-02 07:00,,Front Tire Valve,Tire,,25000,Quick stop",
-            "MAINTENANCE,\"Vixion, \"\"Red\"\" 3C1\",Yamaha Vixion,2024-01-01 07:00,44000,Engine Oil,REPLACEMENT,GOOD,90000,\"Full synthetic\nChecked drain bolt\""
+            "RecordType,MotorcycleName,BrandModel,DateTime,OdometerKm,ComponentOrTitle,Oil,ActivityOrCategory,InspectionOutcome,AmountIdr,Notes",
+            "EXPENSE,\"Vixion, \"\"Red\"\" 3C1\",Yamaha Vixion,2024-01-02 07:00,,Front Tire Valve,,Tire,,25000,Quick stop",
+            "MAINTENANCE,\"Vixion, \"\"Red\"\" 3C1\",Yamaha Vixion,2024-01-01 07:00,44000,Engine Oil,Yamalube Super Sport,REPLACEMENT,GOOD,90000,\"Full synthetic\nChecked drain bolt\""
         ).joinToString("\n")
 
         assertEquals(expected, csv)

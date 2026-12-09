@@ -11,6 +11,7 @@ import com.motorcycletracker.domain.schedule.RuleValidationResult
 import com.motorcycletracker.domain.schedule.ScheduleSourcePolicy
 import com.motorcycletracker.domain.template.MaintenanceTemplateCatalog
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
+import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -93,6 +94,12 @@ interface GarageRepository {
 
     suspend fun updateMotorcycleProfile(
         input: EditMotorcycleInput,
+        updatedAtEpochMillis: Long = System.currentTimeMillis()
+    ): Boolean
+
+    suspend fun updateRegistrationExpiry(
+        motorcycleId: Long,
+        isoDate: String,
         updatedAtEpochMillis: Long = System.currentTimeMillis()
     ): Boolean
 
@@ -246,6 +253,26 @@ class LocalGarageRepository(
                     rearTireProductionYear = input.rearTireProductionYear,
                     selectedOilProductId = input.selectedOilProductId,
                     personalOilTargetKm = input.personalOilTargetKm,
+                    updatedAtEpochMillis = updatedAtEpochMillis
+                )
+            )
+            true
+        }
+    }
+
+    override suspend fun updateRegistrationExpiry(
+        motorcycleId: Long,
+        isoDate: String,
+        updatedAtEpochMillis: Long
+    ): Boolean {
+        require(RegistrationExpiryEvaluator.isValidIsoDate(isoDate)) {
+            "Registration expiry must be a valid ISO date"
+        }
+        return transactionRunner.runInTransaction {
+            val existing = motorcycleDao.getById(motorcycleId) ?: return@runInTransaction false
+            motorcycleDao.update(
+                existing.copy(
+                    registrationExpiryDate = isoDate,
                     updatedAtEpochMillis = updatedAtEpochMillis
                 )
             )

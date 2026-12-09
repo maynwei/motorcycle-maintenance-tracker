@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
+import com.motorcycletracker.ui.common.RegistrationExpiryDialog
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 
@@ -119,7 +120,10 @@ fun ProfileScreen(
                     motorcycle = bike,
                     oils = state.oilProducts,
                     onEdit = { onEditMotorcycle(bike.id) },
-                    onSelectOil = { viewModel.selectOil(bike, it) }
+                    onSelectOil = { viewModel.selectOil(bike, it) },
+                    onUpdateRegistrationExpiry = {
+                        viewModel.updateRegistrationExpiry(bike.id, it)
+                    }
                 )
             }
             if (resetBike != null) {
@@ -187,10 +191,12 @@ private fun MotorcycleProfileCard(
     motorcycle: MotorcycleEntity,
     oils: List<OilProductEntity>,
     onEdit: () -> Unit,
-    onSelectOil: (String?) -> Unit
+    onSelectOil: (String?) -> Unit,
+    onUpdateRegistrationExpiry: (String) -> Unit
 ) {
     val selectedOil = oils.firstOrNull { it.id == motorcycle.selectedOilProductId }
     var oilMenuExpanded by remember { mutableStateOf(false) }
+    var showRegistrationDialog by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -217,6 +223,12 @@ private fun MotorcycleProfileCard(
             }
             motorcycle.registrationExpiryDate?.let {
                 Text(stringResource(R.string.label_registration_expires, it))
+            }
+            TextButton(
+                onClick = { showRegistrationDialog = true },
+                modifier = Modifier.testTag("btn_update_registration_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.action_update_registration))
             }
             motorcycle.annualTaxIdr?.let {
                 Text(stringResource(R.string.label_annual_tax, formatIdrProfile(it)))
@@ -253,6 +265,17 @@ private fun MotorcycleProfileCard(
                         }
                     )
                 }
+            }
+
+            if (showRegistrationDialog) {
+                RegistrationExpiryDialog(
+                    currentExpiryDate = motorcycle.registrationExpiryDate,
+                    onDismiss = { showRegistrationDialog = false },
+                    onSave = { date ->
+                        onUpdateRegistrationExpiry(date)
+                        showRegistrationDialog = false
+                    }
+                )
             }
         }
     }

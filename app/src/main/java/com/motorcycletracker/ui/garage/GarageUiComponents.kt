@@ -12,7 +12,18 @@ import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.ui.theme.StatusAttentionContainer
+import com.motorcycletracker.ui.theme.StatusAttentionContent
+import com.motorcycletracker.ui.theme.StatusDueContainer
+import com.motorcycletracker.ui.theme.StatusDueContent
+import com.motorcycletracker.ui.theme.StatusOkContainer
+import com.motorcycletracker.ui.theme.StatusOkContent
+import com.motorcycletracker.ui.theme.StatusOverdueContainer
+import com.motorcycletracker.ui.theme.StatusOverdueContent
+import com.motorcycletracker.ui.theme.StatusUnknownContainer
+import com.motorcycletracker.ui.theme.StatusUnknownContent
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -75,10 +86,29 @@ fun ScheduleStatusBadge(status: ScheduleStatus) {
         ScheduleStatus.UNKNOWN_BASELINE -> stringResource(R.string.status_unknown_baseline)
     }
     val (bg, fg) = when (status) {
-        ScheduleStatus.OVERDUE -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        ScheduleStatus.DUE_SOON -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        ScheduleStatus.OK -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        ScheduleStatus.UNKNOWN_BASELINE -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        ScheduleStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
+        ScheduleStatus.DUE_SOON -> StatusDueContainer to StatusDueContent
+        ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
+        ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
+    }
+    StatusBadge(text = label, containerColor = bg, contentColor = fg)
+}
+
+@Composable
+fun OilChangeStatusBadge(status: OilChangeStatus) {
+    val label = when (status) {
+        OilChangeStatus.GOOD -> stringResource(R.string.oil_status_good)
+        OilChangeStatus.NEED_CHANGE -> stringResource(R.string.oil_status_need_change)
+        OilChangeStatus.NEED_ATTENTION -> stringResource(R.string.oil_status_need_attention)
+        OilChangeStatus.OVERDUE -> stringResource(R.string.oil_status_overdue)
+        OilChangeStatus.UNKNOWN_BASELINE -> stringResource(R.string.oil_status_unknown)
+    }
+    val (bg, fg) = when (status) {
+        OilChangeStatus.GOOD -> StatusOkContainer to StatusOkContent
+        OilChangeStatus.NEED_CHANGE -> StatusDueContainer to StatusDueContent
+        OilChangeStatus.NEED_ATTENTION -> StatusAttentionContainer to StatusAttentionContent
+        OilChangeStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
+        OilChangeStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }
@@ -91,9 +121,9 @@ fun InspectionOutcomeBadge(outcome: InspectionOutcome) {
         InspectionOutcome.REPLACE_REQUIRED -> stringResource(R.string.outcome_replace_required)
     }
     val (bg, fg) = when (outcome) {
-        InspectionOutcome.GOOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        InspectionOutcome.NEEDS_ATTENTION -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        InspectionOutcome.REPLACE_REQUIRED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        InspectionOutcome.GOOD -> StatusOkContainer to StatusOkContent
+        InspectionOutcome.NEEDS_ATTENTION -> StatusDueContainer to StatusDueContent
+        InspectionOutcome.REPLACE_REQUIRED -> StatusOverdueContainer to StatusOverdueContent
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }

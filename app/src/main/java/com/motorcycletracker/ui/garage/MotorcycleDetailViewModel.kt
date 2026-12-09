@@ -7,6 +7,7 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
@@ -21,16 +22,19 @@ import com.motorcycletracker.data.repository.RecordExpenseOutcome
 import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class DetailTab {
     SCHEDULES,
+    COMPONENTS,
     VEHICLE_DETAILS,
     HISTORY,
     EXPENSES,
@@ -65,6 +69,7 @@ data class MaintenanceDialogState(
     val inspectionOutcome: InspectionOutcome = InspectionOutcome.GOOD,
     val expenseIdrInput: String = "",
     val notesInput: String = "",
+    val oilProductId: String? = null,
     val componentError: Boolean = false,
     val odometerError: Boolean = false,
     val expenseError: Boolean = false
@@ -101,7 +106,8 @@ data class RuleDialogState(
 
 data class MaintenanceRecordWithExpense(
     val record: MaintenanceRecordEntity,
-    val linkedExpenseIdr: Long?
+    val linkedExpenseIdr: Long?,
+    val oilProduct: OilProductEntity? = null
 )
 
 data class MotorcycleDetailUiState(
@@ -110,6 +116,7 @@ data class MotorcycleDetailUiState(
     val selectedTab: DetailTab = DetailTab.SCHEDULES,
     val schedules: List<EvaluatedScheduleItem> = emptyList(),
     val records: List<MaintenanceRecordWithExpense> = emptyList(),
+    val oilProducts: List<OilProductEntity> = emptyList(),
     val expenses: List<ExpenseEntity> = emptyList(),
     val totalExpensesIdr: Long = 0L,
     val odometerHistory: List<OdometerEntryEntity> = emptyList(),
@@ -142,7 +149,8 @@ class MotorcycleDetailViewModel(
     private val garageRepository: GarageRepository,
     private val maintenanceRepository: MaintenanceRepository,
     private val clockMillis: () -> Long = { System.currentTimeMillis() },
-    initialTab: DetailTab = DetailTab.SCHEDULES
+    initialTab: DetailTab = DetailTab.SCHEDULES,
+    oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList())
 ) : ViewModel() {
 
     private val dialogBundle = MutableStateFlow(DetailDialogBundle(selectedTab = initialTab))
@@ -165,8 +173,9 @@ class MotorcycleDetailViewModel(
 
     val uiState: StateFlow<MotorcycleDetailUiState> = combine(
         dataFlow,
+        oilProductsFlow,
         dialogBundle
-    ) { snapshot, bundle ->
+    ) { snapshot, oilProducts, bundle ->
         val now = clockMillis()
         val bike = snapshot.bike
         val evaluated = if (bike == null) {
@@ -190,10 +199,12 @@ class MotorcycleDetailViewModel(
             .groupBy { it.maintenanceRecordId!! }
             .mapValues { (_, list) -> list.sumOf { it.amountIdr } }
 
+        val oilProductsById = oilProducts.associateBy { it.id }
         val recordsWithExpenses = snapshot.records.map { rec ->
             MaintenanceRecordWithExpense(
                 record = rec,
-                linkedExpenseIdr = expensesByRecordId[rec.id]
+                linkedExpenseIdr = expensesByRecordId[rec.id],
+                oilProduct = rec.oilProductId?.let(oilProductsById::get)
             )
         }
 
@@ -203,6 +214,7 @@ class MotorcycleDetailViewModel(
             selectedTab = bundle.selectedTab,
             schedules = evaluated,
             records = recordsWithExpenses,
+            oilProducts = oilProducts,
             expenses = snapshot.expenses,
             totalExpensesIdr = snapshot.expenses.sumOf { it.amountIdr },
             odometerHistory = snapshot.odometerHistory,
@@ -220,6 +232,12 @@ class MotorcycleDetailViewModel(
 
     fun selectTab(tab: DetailTab) {
         dialogBundle.update { it.copy(selectedTab = tab) }
+    }
+
+    fun updateRegistrationExpiry(isoDate: String) {
+        viewModelScope.launch {
+            garageRepository.updateRegistrationExpiry(motorcycleId, isoDate)
+        }
     }
 
     // --- Odometer dialogs ---
@@ -331,7 +349,8 @@ class MotorcycleDetailViewModel(
                     activityType = ActivityType.REPLACEMENT,
                     linkedRuleId = rule?.id,
                     componentNameInput = rule?.componentName.orEmpty(),
-                    odometerKmInput = currentKm
+                    odometerKmInput = currentKm,
+                    oilProductId = uiState.value.motorcycle?.selectedOilProductId
                 )
             )
         }
@@ -352,7 +371,8 @@ class MotorcycleDetailViewModel(
                     activityType = ActivityType.REPLACEMENT,
                     linkedRuleId = matchingRule?.id,
                     componentNameInput = matchingRule?.componentName ?: record.componentName,
-                    odometerKmInput = currentKm
+                    odometerKmInput = currentKm,
+                    oilProductId = uiState.value.motorcycle?.selectedOilProductId
                 )
             )
         }
@@ -380,7 +400,12 @@ class MotorcycleDetailViewModel(
 
     fun onMaintenanceComponentChange(value: String) {
         dialogBundle.update {
-            it.copy(maintenanceDialog = it.maintenanceDialog.copy(componentNameInput = value, componentError = false))
+            val dialog = it.maintenanceDialog
+            if (dialog.linkedRuleId != null) {
+                it
+            } else {
+                it.copy(maintenanceDialog = dialog.copy(componentNameInput = value, componentError = false))
+            }
         }
     }
 
@@ -408,9 +433,15 @@ class MotorcycleDetailViewModel(
         }
     }
 
+    fun onMaintenanceOilProductChange(value: String?) {
+        dialogBundle.update {
+            it.copy(maintenanceDialog = it.maintenanceDialog.copy(oilProductId = value))
+        }
+    }
+
     fun submitMaintenanceDialog() {
         val dlg = dialogBundle.value.maintenanceDialog
-        val componentBad = dlg.componentNameInput.isBlank()
+        val componentBad = dlg.linkedRuleId == null && dlg.componentNameInput.isBlank()
         val parsedKm = dlg.odometerKmInput.trim().toIntOrNull()?.takeIf { it >= 0 }
         val kmBad = parsedKm == null
 
@@ -445,7 +476,8 @@ class MotorcycleDetailViewModel(
                     odometerKm = parsedKm,
                     performedAtEpochMillis = now,
                     notes = dlg.notesInput,
-                    expenseAmountIdr = parsedExpense
+                    expenseAmountIdr = parsedExpense,
+                    oilProductId = dlg.oilProductId
                 )
             } else {
                 maintenanceRepository.recordInspection(

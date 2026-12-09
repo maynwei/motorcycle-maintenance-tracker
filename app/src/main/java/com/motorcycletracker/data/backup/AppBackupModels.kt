@@ -24,7 +24,7 @@ data class AppBackupSnapshot(
     val reminderSettings: BackupReminderSettings
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 2
+        const val CURRENT_SCHEMA_VERSION = 3
     }
 }
 
@@ -92,7 +92,8 @@ data class BackupMaintenanceRecord(
     val performedAtEpochMillis: Long,
     val odometerKm: Int,
     val inspectionOutcome: InspectionOutcome? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    val oilProductId: String? = null
 )
 
 @Serializable
@@ -225,7 +226,8 @@ fun MaintenanceRecordEntity.toBackup() = BackupMaintenanceRecord(
     performedAtEpochMillis = performedAtEpochMillis,
     odometerKm = odometerKm,
     inspectionOutcome = inspectionOutcome,
-    notes = notes
+    notes = notes,
+    oilProductId = oilProductId
 )
 
 fun BackupMaintenanceRecord.toEntity() = MaintenanceRecordEntity(
@@ -237,7 +239,8 @@ fun BackupMaintenanceRecord.toEntity() = MaintenanceRecordEntity(
     performedAtEpochMillis = performedAtEpochMillis,
     odometerKm = odometerKm,
     inspectionOutcome = inspectionOutcome,
-    notes = notes?.trim()?.ifEmpty { null }
+    notes = notes?.trim()?.ifEmpty { null },
+    oilProductId = oilProductId
 )
 
 fun ExpenseEntity.toBackup() = BackupExpense(

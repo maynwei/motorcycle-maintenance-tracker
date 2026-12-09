@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -16,6 +17,8 @@ import kotlinx.coroutines.withContext
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class M8PersonalizationUiTest {
     private var seededBikeId: Long = 0L
@@ -98,5 +101,53 @@ class M8PersonalizationUiTest {
             .performClick()
         composeTestRule.onNodeWithText(context.getString(R.string.empty_history))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun dashboardShowsRegistrationStripAndValidatesDateUpdate() {
+        val context = composeTestRule.activity
+        val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        val dueDate = today.plusDays(30)
+        val expiredDate = today.minusDays(2)
+        val app = context.applicationContext as MotorcycleTrackerApp
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val dao = app.container.database.motorcycleDao()
+                val motorcycle = dao.getById(seededBikeId)!!
+                dao.update(motorcycle.copy(registrationExpiryDate = dueDate.toString()))
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.registration_expiry_soon, 30)
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_update_registration").performClick()
+        composeTestRule.onNodeWithTag("registration_expiry_input")
+            .performTextReplacement("2026-02-31")
+        composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.error_invalid_registration_date)
+        ).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("registration_expiry_input")
+            .performTextReplacement(expiredDate.toString())
+        composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.registration_expiry_overdue, 2)
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun profileHasPermanentRegistrationUpdateAction() {
+        val context = composeTestRule.activity
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
+        composeTestRule.onNodeWithTag("btn_update_registration_$seededBikeId")
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.label_registration_expires, "2032-08-02")
+        ).assertIsDisplayed()
     }
 }

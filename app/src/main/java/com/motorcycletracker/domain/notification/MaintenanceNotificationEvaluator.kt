@@ -10,7 +10,6 @@ import com.motorcycletracker.domain.schedule.ScheduleStatus
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import java.time.format.DateTimeParseException
 
 data class MaintenanceDueAlert(
     val motorcycleId: Long,
@@ -131,13 +130,9 @@ object MaintenanceNotificationEvaluator {
         val today = Instant.ofEpochMilli(nowEpochMillis).atZone(zoneId).toLocalDate()
         val registrationAlerts = motorcycles.mapNotNull { bike ->
             val expiryValue = bike.registrationExpiryDate ?: return@mapNotNull null
-            val expiryDate = try {
-                java.time.LocalDate.parse(expiryValue)
-            } catch (_: DateTimeParseException) {
-                return@mapNotNull null
-            }
-            val daysUntilExpiry = ChronoUnit.DAYS.between(today, expiryDate)
-            if (daysUntilExpiry <= REGISTRATION_REMINDER_LEAD_DAYS) {
+            val evaluation = RegistrationExpiryEvaluator.evaluate(expiryValue, today)
+            val daysUntilExpiry = evaluation.daysUntilExpiry
+            if (evaluation.status != RegistrationExpiryStatus.HIDDEN && daysUntilExpiry != null) {
                 RegistrationExpiryAlert(
                     motorcycleId = bike.id,
                     motorcycleName = bike.name,
@@ -156,5 +151,6 @@ object MaintenanceNotificationEvaluator {
         )
     }
 
-    const val REGISTRATION_REMINDER_LEAD_DAYS = 30L
+    const val REGISTRATION_REMINDER_LEAD_DAYS =
+        RegistrationExpiryEvaluator.REGISTRATION_REMINDER_LEAD_DAYS
 }

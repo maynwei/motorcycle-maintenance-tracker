@@ -6,23 +6,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val LightColors = lightColorScheme(
-    primary = GreenPrimary,
-    onPrimary = GreenOnPrimary,
-    primaryContainer = GreenPrimaryContainer,
-    onPrimaryContainer = GreenOnPrimaryContainer,
-    secondary = AmberSecondary,
-    onSecondary = AmberOnSecondary,
-    secondaryContainer = AmberSecondaryContainer,
-    onSecondaryContainer = AmberOnSecondaryContainer,
-    background = Color.White,
-    surface = Color.White,
+    primary = BrandPrimary,
+    onPrimary = OnBrandPrimary,
+    primaryContainer = BrandPrimaryContainer,
+    onPrimaryContainer = OnBrandPrimaryContainer,
+    secondary = BrandAccent,
+    onSecondary = OnBrandAccent,
+    secondaryContainer = BrandAccentContainer,
+    onSecondaryContainer = OnBrandAccentContainer,
+    tertiary = BrandAccentText,
+    onTertiary = OnBrandPrimary,
+    tertiaryContainer = BrandAccentContainer,
+    onTertiaryContainer = OnBrandAccentContainer,
+    background = AppBackground,
+    onBackground = AppOnSurface,
+    surface = AppSurface,
+    onSurface = AppOnSurface,
     surfaceTint = Color.Transparent,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color.White,
-    surfaceContainer = Color.White,
-    surfaceContainerHigh = Color.White,
-    surfaceContainerHighest = Color.White,
-    surfaceVariant = Color(0xFFF3F5F4)
+    surfaceContainerLowest = AppSurface,
+    surfaceContainerLow = AppSurface,
+    surfaceContainer = AppSurface,
+    surfaceContainerHigh = AppSurface,
+    surfaceContainerHighest = AppSurface,
+    surfaceVariant = AppSurfaceVariant,
+    onSurfaceVariant = AppOnSurfaceVariant,
+    outline = AppOutline,
+    outlineVariant = AppOutline
 )
 
 @Composable

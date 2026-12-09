@@ -13,7 +13,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Android Studio `2026.2` (`AI-262.10968.63.2622.17032966`) beserta JBR `OpenJDK 25.0.4.1` sudah terpasang dan terverifikasi.
 - Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
 - Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
-- **Milestone 0–9** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-9-verified`): MVP inti M0–M7, personalisasi/katalog M8, dan UX refresh M9. Dashboard detail Vixion kemudian diselaraskan lagi dengan mockup tanpa menghapus fitur lama; follow-up ini juga lulus `testDebugUnitTest`, `assembleDebug`, dan seluruh `connectedDebugAndroidTest` pada Galaxy S23. Tag `milestone-9-verified` tetap menunjuk pada penyelesaian M9 awal. Rincian perubahan, hasil tes, dan status Git ada di [PROGRESS.md](PROGRESS.md).
+- **Milestone 0–9** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-9-verified`): MVP inti M0–M7, personalisasi/katalog M8, dan UX refresh M9. Follow-up Dashboard Vixion kemudian mengikuti preview terbaru: header foto motor, status/odometer ringkas, kartu Engine Oil dan Oil Filter berdampingan, dan Components sebagai halaman terpisah; fitur servis lama tetap tersedia melalui menu. Follow-up lulus `testDebugUnitTest`, `assembleDebug`, dan seluruh `connectedDebugAndroidTest` pada Galaxy S23. Tag `milestone-9-verified` tetap menunjuk pada penyelesaian M9 awal. Rincian perubahan, hasil tes, dan status Git ada di [PROGRESS.md](PROGRESS.md).
 - Lihat [PROGRESS.md](PROGRESS.md) untuk status milestone, stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
 
 ## Keputusan Produk yang Sudah Dipastikan
@@ -100,6 +100,7 @@ Ditunda ke luar MVP:
 - Inspeksi `Replace Required` tidak otomatis membuat penggantian; catatan penggantian harus dibuat terpisah.
 - Pembacaan odometer menurun harus ditolak oleh default, tetapi koreksi sah harus tercatat sebagai audit history.
 - Android dapat menunda pekerjaan WorkManager. Notifikasi tidak boleh dijanjikan tepat pada satu menit tertentu.
+- Status Engine Oil memakai empat tingkat dan menggabungkan jarak serta waktu: hijau (`Good`) sebelum target personal 2.000 km, kuning (`Need Change`) mulai target sampai interval pabrikan 3.000 km untuk Vixion, oranye (`Need Attention`) setelah interval pabrikan sampai batas oli, lalu merah (`Overdue`) setelah batas oli terlewati. Batas oli harus berasal dari informasi merek yang terverifikasi atau nilai generik sesuai jenis oli; `oilMaxKm` placeholder bukan rekomendasi merek. Garis merah generik saat ini adalah semi-sintetik 5.000 km/120 hari dan full-sintetik 10.000 km/180 hari. Tampilkan sumber interval pabrikan, target personal, dan batas merek/generik secara terpisah.
 
 ## Status Environment
 

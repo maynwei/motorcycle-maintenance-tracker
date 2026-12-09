@@ -53,6 +53,11 @@
     <string name="field_registration_number">Nomor polisi</string>
     <string name="field_registration_expiry">Tanggal berlaku STNK</string>
     <string name="hint_iso_date">Gunakan format YYYY-MM-DD</string>
+    <string name="registration_expiry_soon">STNK berakhir dalam %1$d hari</string>
+    <string name="registration_expiry_overdue">STNK lewat %1$d hari</string>
+    <string name="action_update_registration">Update STNK</string>
+    <string name="dialog_update_registration_title">Update tanggal STNK</string>
+    <string name="error_invalid_registration_date">Masukkan tanggal valid dengan format YYYY-MM-DD.</string>
     <string name="field_annual_tax">Pajak tahunan (IDR)</string>
     <string name="section_front_tire">Ban depan</string>
     <string name="section_rear_tire">Ban belakang</string>
@@ -81,6 +86,8 @@
     <string name="activity_inspection">Inspeksi</string>
     <string name="source_manufacturer">Manufacturer</string>
     <string name="source_generic">Generic</string>
+    <string name="source_personal">Pribadi</string>
+    <string name="source_brand">Merek</string>
     <string name="source_custom">Custom</string>
     <string name="status_overdue">Terlambat</string>
     <string name="status_due_soon">Segera Jatuh Tempo</string>
@@ -115,6 +122,8 @@
     <string name="dialog_delete_message">Tindakan ini menghapus %1$s beserta riwayat odometer dan aturan perawatannya di perangkat ini.</string>
 
     <string name="action_log_replacement">Catat Penggantian</string>
+    <string name="action_log_engine_oil">Catat ganti oli</string>
+    <string name="action_log_oil_filter">Catat ganti filter</string>
     <string name="action_log_inspection">Catat Inspeksi</string>
     <string name="action_add_expense">Tambah Biaya</string>
     <string name="action_add_rule">Tambah Jadwal</string>
@@ -129,6 +138,12 @@
     <string name="dialog_log_inspection_title">Catat Inspeksi</string>
     <string name="field_component_name">Nama komponen (mis. Engine Oil)</string>
     <string name="field_service_odometer">Odometer saat servis (km)</string>
+    <string name="field_oil_product">Oli yang digunakan</string>
+    <string name="label_select_oil_product">Pilih produk oli</string>
+    <string name="option_oil_unspecified">Oli tidak ditentukan</string>
+    <string name="label_oil_product_spec">SAE %1$s · JASO %2$s</string>
+    <string name="warning_oil_wet_clutch_incompatible">Peringatan: oli ini tidak ditandai kompatibel dengan kopling basah.</string>
+    <string name="history_oil_product">Oli: %1$s</string>
     <string name="field_optional_expense_idr">Biaya dalam IDR (opsional)</string>
     <string name="label_inspection_outcome">Hasil inspeksi</string>
     <string name="error_invalid_expense">Masukkan nominal IDR yang valid</string>
@@ -228,9 +243,21 @@
     <string name="section_oil_status">Status oli mesin</string>
     <string name="oil_status_good">Baik</string>
     <string name="oil_status_need_change">Perlu ganti</string>
+    <string name="oil_status_need_attention">Perlu perhatian</string>
     <string name="oil_status_overdue">Terlambat</string>
     <string name="oil_status_unknown">Riwayat servis belum diketahui</string>
     <string name="oil_status_distance">%1$,d km sejak ganti terakhir (target %2$,d km, batas %3$,d km)</string>
+    <string name="oil_filter_status_distance">%1$,d km sejak ganti terakhir (target pribadi %2$,d km, maksimum %3$,d km)</string>
+    <string name="dashboard_distance_since_change">%1$,d km sejak ganti</string>
+    <string name="dashboard_oil_personal_target">Target ganti oli pribadi: %1$,d km</string>
+    <string name="dashboard_oil_recommendations">%1$s: %2$,d km · %3$s: %4$,d km · %5$s: %6$,d km</string>
+    <string name="dashboard_oil_time_limit">Batas waktu generik: %1$d bulan</string>
+    <string name="dashboard_service_overdue">%1$s sudah melewati jadwal</string>
+    <string name="dashboard_service_attention">%1$s sudah melewati interval pabrikan</string>
+    <string name="dashboard_service_due">%1$s mendekati waktu ganti</string>
+    <string name="dashboard_service_all_good">Perawatan utama masih aman</string>
+    <string name="dashboard_service_unknown">Catat servis terakhir untuk melihat status perawatan</string>
+    <string name="dashboard_oil_product_not_selected">Tipe oli belum dipilih</string>
     <string name="tab_components">Komponen</string>
     <string name="tab_expenses">Biaya</string>
     <string name="tab_services">Servis</string>
@@ -259,7 +286,7 @@
     <string name="more_motorcycle_profile">Profil motor</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
     <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
-    <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Sumber dan interval jadwal tercantum di atas.</string>
+    <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Interval dan sumber jadwal tercantum di kartu bawah.</string>
     <string name="tire_pressure_summary">Baseline manual: depan 29 psi · belakang 33 psi</string>
     <string name="dashboard_tire_pressure">Sumber: Buku Petunjuk Yamaha V-IXION 3C1, halaman 6-16 dan 8-2. Tabel beban di manual berbeda dan mencantumkan hingga 150 kg; total beban yang disebutkan sekitar 155 kg melebihi rentang tersebut. Angka ini bukan rekomendasi terverifikasi untuk beban itu. Konfirmasikan ke Yamaha atau produsen ban.</string>
     <string name="section_components">Komponen</string>

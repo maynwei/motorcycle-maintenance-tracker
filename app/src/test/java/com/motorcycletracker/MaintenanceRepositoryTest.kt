@@ -7,6 +7,7 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
@@ -34,7 +35,7 @@ import org.junit.Test
  */
 class MaintenanceRepositoryTest {
 
-    private fun createFixture(): Pair<LocalMaintenanceRepository, Long> {
+    private fun createFixture(): Triple<LocalMaintenanceRepository, Long, InMemoryMotorcycleDao> {
         val motorcycleDao = InMemoryMotorcycleDao()
         val maintenanceDao = InMemoryMaintenanceDao()
         val tx = object : TransactionRunner {
@@ -54,7 +55,7 @@ class MaintenanceRepositoryTest {
                 updatedAtEpochMillis = 1_000L
             )
         )
-        return repo to bikeId
+        return Triple(repo, bikeId, motorcycleDao)
     }
 
     @Test
@@ -82,7 +83,7 @@ class MaintenanceRepositoryTest {
 
     @Test
     fun recordReplacement_resetsOnlyMatchingReplacementRuleBaseline() = runTest {
-        val (repo, bikeId) = createFixture()
+        val (repo, bikeId, motorcycleDao) = createFixture()
 
         val oilRuleId = (repo.addRule(
             MaintenanceRuleEntity(
@@ -117,7 +118,8 @@ class MaintenanceRepositoryTest {
             componentName = "Engine Oil",
             odometerKm = 40_150,
             performedAtEpochMillis = 90_000L,
-            notes = "Ganti oli rutin"
+            notes = "Ganti oli rutin",
+            oilProductId = "oil-product-1"
         )
 
         assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
@@ -134,11 +136,36 @@ class MaintenanceRepositoryTest {
         assertEquals(1, records.size)
         assertEquals(ActivityType.REPLACEMENT, records.first().activityType)
         assertNull(records.first().inspectionOutcome)
+        assertEquals("oil-product-1", records.first().oilProductId)
+        assertEquals("oil-product-1", motorcycleDao.getById(bikeId)!!.selectedOilProductId)
+    }
+
+    @Test
+    fun recordReplacement_withNullOilProductId_preservesSelectedOilProductId() = runTest {
+        val (repo, bikeId, motorcycleDao) = createFixture()
+        val selectedOilProductId = "oil-product-previous"
+        motorcycleDao.update(
+            motorcycleDao.getById(bikeId)!!.copy(selectedOilProductId = selectedOilProductId)
+        )
+
+        val outcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            componentName = ENGINE_OIL_COMPONENT_NAME,
+            odometerKm = 40_100,
+            performedAtEpochMillis = 20_000L
+        )
+
+        assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
+        assertNull(repo.observeRecords(bikeId).first().single().oilProductId)
+        assertEquals(
+            selectedOilProductId,
+            motorcycleDao.getById(bikeId)!!.selectedOilProductId
+        )
     }
 
     @Test
     fun recordInspection_includingReplaceRequired_neverResetsReplacementOrCreatesReplacement() = runTest {
-        val (repo, bikeId) = createFixture()
+        val (repo, bikeId, motorcycleDao) = createFixture()
 
         val brakeReplacementRuleId = (repo.addRule(
             MaintenanceRuleEntity(
@@ -173,6 +200,111 @@ class MaintenanceRepositoryTest {
         assertEquals(1, records.size)
         assertEquals(ActivityType.INSPECTION, records.first().activityType)
         assertEquals(InspectionOutcome.REPLACE_REQUIRED, records.first().inspectionOutcome)
+        assertNull(records.first().oilProductId)
+        assertNull(motorcycleDao.getById(bikeId)!!.selectedOilProductId)
+    }
+
+    @Test
+    fun recordInspection_resetsMatchingInspectionRuleForEveryOutcome() = runTest {
+        val outcomes = listOf(
+            InspectionOutcome.GOOD,
+            InspectionOutcome.NEEDS_ATTENTION,
+            InspectionOutcome.REPLACE_REQUIRED
+        )
+
+        outcomes.forEachIndexed { index, outcome ->
+            val (repo, bikeId) = createFixture()
+            val ruleId = (repo.addRule(
+                MaintenanceRuleEntity(
+                    motorcycleId = bikeId,
+                    componentName = "Brake Pad",
+                    activityType = ActivityType.INSPECTION,
+                    intervalType = IntervalType.HYBRID,
+                    intervalKm = 2_000,
+                    intervalDays = 30,
+                    source = ScheduleSource.GENERIC,
+                    baselineOdometerKm = 38_000,
+                    baselineDateEpochMillis = 10_000L
+                )
+            ) as AddRuleOutcome.Added).ruleId
+
+            val result = repo.recordInspection(
+                motorcycleId = bikeId,
+                ruleId = ruleId,
+                componentName = "Brake Pad",
+                odometerKm = 40_100 + index,
+                performedAtEpochMillis = 20_000L + index,
+                outcome = outcome
+            )
+
+            assertTrue(result is RecordMaintenanceOutcome.Recorded)
+            val updatedRule = repo.observeRules(bikeId).first().single()
+            assertEquals(40_100 + index, updatedRule.baselineOdometerKm)
+            assertEquals(20_000L + index, updatedRule.baselineDateEpochMillis)
+        }
+    }
+
+    @Test
+    fun recordReplacement_doesNotResetInspectionRuleBaseline() = runTest {
+        val (repo, bikeId) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.INSPECTION,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 30,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 38_000,
+                baselineDateEpochMillis = 10_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val result = repo.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = ruleId,
+            componentName = "Brake Pad",
+            odometerKm = 40_100,
+            performedAtEpochMillis = 20_000L
+        )
+
+        assertTrue(result is RecordMaintenanceOutcome.Recorded)
+        val unchangedRule = repo.observeRules(bikeId).first().single()
+        assertEquals(38_000, unchangedRule.baselineOdometerKm)
+        assertEquals(10_000L, unchangedRule.baselineDateEpochMillis)
+    }
+
+    @Test
+    fun recordInspection_olderHistoryDoesNotOverwriteNewerBaseline() = runTest {
+        val (repo, bikeId) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.INSPECTION,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 30,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 39_000,
+                baselineDateEpochMillis = 30_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val result = repo.recordInspection(
+            motorcycleId = bikeId,
+            ruleId = ruleId,
+            componentName = "Brake Pad",
+            odometerKm = 38_000,
+            performedAtEpochMillis = 20_000L,
+            outcome = InspectionOutcome.GOOD
+        )
+
+        assertTrue(result is RecordMaintenanceOutcome.Recorded)
+        val unchangedRule = repo.observeRules(bikeId).first().single()
+        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
     }
 
     @Test
