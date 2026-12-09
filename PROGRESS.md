@@ -11,9 +11,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (`milestone-9-verified`)
+- **Branch kerja saat ini:** `milestone/11-correctness` (M11 telah diimplementasikan; belum merge, push, atau diberi tag).
 - **Checkpoint Terverifikasi Terakhir:** `milestone-9-verified`
-- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → M9 (**DONE**, UX Refresh berdasarkan mockup terkunci) → **M10-A (DONE, pencatatan oli per servis)**
-- **Milestone Berikutnya:** Belum ditentukan; M10-A selesai dan diverifikasi di `milestone/10-polish`.
+- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → M9 (**DONE**, UX Refresh berdasarkan mockup terkunci) → M10-A (**DONE**, pencatatan oli per servis) → M11 (**implementasi selesai; verifikasi instrumentation belum sepenuhnya lulus**).
+- **Milestone Berikutnya:** M12 setelah hasil connected test M11 dapat diverifikasi tuntas.
 - **Catatan Sesi Terakhir (2026-12-09):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -84,6 +85,24 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - Batas oli ialah batas merek hanya bila sumbernya terbukti; jika tidak, gunakan batas bawah generik menurut jenis oli: semi-sintetik `5.000 km / 120 hari`, full-sintetik `10.000 km / 180 hari`. Tidak ada batas merek yang telah diverifikasi di katalog saat ini, sehingga `oilMaxKm` produk seed bernilai `null`.
 - Status waktu menjadi `Need Attention` saat memasuki jendela 14 hari sebelum batas generik dan `Overdue` setelah batas hari itu terlewati. Jika salah satu sumbu melewati ambang yang lebih berat, status akhir mengikuti sumbu tersebut. Baseline yang tidak diketahui tetap `Unknown Baseline` kecuali sumbu lain sudah menunjukkan kebutuhan/risiko yang diketahui.
 - Batas produk lebih ketat daripada interval pabrikan menjadi batas merah yang berlaku. M11-G tidak mengubah Room schema atau format backup.
+
+## M11 — Correctness (2026-12-09)
+
+| Item | Status dan hasil | Commit |
+|---|---|---|
+| M11-A | DONE — inspeksi hanya mengatur ulang baseline inspeksi yang cocok; catatan historis yang lebih lama tidak mengubah baseline terbaru. | `59f6bd2` |
+| M11-G | DONE — status oli 4 tingkat, ambang jarak/waktu dan sumber interval diperbarui; aturan lama merah setelah 3.000 km diganti. | `8c33d24` |
+| M11-B | DONE — nama komponen pada aturan terkait tidak dapat diedit dari dialog Log. | `6883c26` |
+| M11-C | DONE — kartu Components dalam satu baris memiliki tinggi seimbang dan nama panjang dibatasi. | `6b49a0a` |
+| M11-D | DONE — More menjadi Less/Tutup ketika panel terbuka dan jarak ganda dihapus. | `6cef82f` |
+| M11-E | DONE — 11 aset aktif dan ilustrasi Genio memakai WebP 512×512; PNG sumber besar dibersihkan, referensi dokumentasi diperbarui, dan instalasi S23 dicatat. | `5015fc2` |
+| M11-F | IMPLEMENTASI DONE — strip peringatan STNK 30 hari, dialog tanggal ISO dengan default tanggal lama + 5 tahun, dan tombol permanen di Profil. Tes UI kemudian diperbaiki setelah assertion awal mencakup label TextField. | `b9a72ad`, koreksi tes `18bc3ac` |
+
+**Verifikasi M11**
+- `testDebugUnitTest` lulus untuk setiap item. Run pertama saat M11-F tertahan oleh snapshot incremental KSP; pengulangan dengan `-Pkotlin.incremental=false -Pksp.incremental=false` lulus. Setelah koreksi assertion UI, unit test dan kompilasi `compileDebugAndroidTestKotlin` juga lulus.
+- `assembleDebug` lulus. `connectedDebugAndroidTest` dijalankan **satu kali** pada Galaxy S23 `SM-S911B - 17` (`RRCW304F2YW`): **19/20 lulus, 1 gagal** pada assertion tes prefill tanggal karena semantics menggabungkan label dan nilai input. Assertion diperbaiki pada `18bc3ac`, tetapi connected test tidak diulang untuk mematuhi batas satu kali.
+- `installDebug` berhasil; aplikasi dibuka di Galaxy S23. APK: `app/build/outputs/apk/debug/app-debug.apk`.
+- **Belum terverifikasi:** hasil connected test setelah koreksi assertion dan review visual manual seluruh layar. Tidak ada emulator yang digunakan. Tidak ada perubahan skema Room atau format backup pada M11.
 
 ---
 
