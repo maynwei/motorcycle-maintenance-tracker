@@ -214,6 +214,8 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("model_option_honda_genio_110").performClick()
         composeTestRule.onNodeWithTag("input_bike_brand").assertTextContains("Honda")
         composeTestRule.onNodeWithTag("input_bike_model").assertTextContains("Genio")
-        composeTestRule.onNodeWithTag("input_plate_expiry").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("input_plate_expiry")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 }
