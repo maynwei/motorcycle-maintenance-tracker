@@ -228,6 +228,9 @@
     <string name="backup_err_invalid_rule">Contains invalid rule interval or Manufacturer rule without source reference.</string>
     <string name="backup_err_invalid_reminder_interval">Invalid odometer reminder interval.</string>
     <string name="backup_err_invalid_registration_date">Contains an invalid registration expiry date.</string>
+    <string name="backup_err_invalid_plate_date">Contains an invalid plate expiry date.</string>
+    <string name="backup_err_invalid_tire_data">Contains an invalid tire DOT or installation value.</string>
+    <string name="backup_err_duplicate_tire_position">Contains more than one tire for the same position.</string>
     <string name="section_my_motorcycle">My motorcycle</string>
     <string name="label_registration">Plate: %1$s</string>
     <string name="label_registration_expires">Registration valid until: %1$s</string>

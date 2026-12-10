@@ -21,7 +21,10 @@ enum class BackupValidationError {
     BROKEN_RECORD_REFERENCE,
     INVALID_RULE_DEFINITION,
     INVALID_REMINDER_INTERVAL,
-    INVALID_REGISTRATION_DATE
+    INVALID_REGISTRATION_DATE,
+    INVALID_PLATE_DATE,
+    INVALID_TIRE_DATA,
+    DUPLICATE_TIRE_POSITION
 }
 
 data class BackupSummary(
@@ -94,6 +97,9 @@ object BackupValidator {
             if (bike.name.isBlank() || bike.brand.isBlank() || bike.model.isBlank()) {
                 errors += BackupValidationError.BLANK_REQUIRED_FIELD
             }
+            if (bike.modelId?.isBlank() == true) {
+                errors += BackupValidationError.BLANK_REQUIRED_FIELD
+            }
             if (bike.currentOdometerKm < 0) {
                 errors += BackupValidationError.NEGATIVE_VALUE
             }
@@ -108,6 +114,27 @@ object BackupValidator {
                 !isValidIsoDate(bike.registrationExpiryDate)
             ) {
                 errors += BackupValidationError.INVALID_REGISTRATION_DATE
+            }
+            if (bike.plateExpiryDate != null && !isValidIsoDate(bike.plateExpiryDate)) {
+                errors += BackupValidationError.INVALID_PLATE_DATE
+            }
+            val tirePositions = HashSet<com.motorcycletracker.data.model.TirePosition>()
+            bike.tires.forEach { tire ->
+                if (!tirePositions.add(tire.position)) {
+                    errors += BackupValidationError.DUPLICATE_TIRE_POSITION
+                }
+                if ((tire.dotWeek != null &&
+                        (tire.dotWeek !in 1..53 || tire.dotYear == null)) ||
+                    (tire.dotYear != null && tire.dotYear !in 1900..2100)
+                ) {
+                    errors += BackupValidationError.INVALID_TIRE_DATA
+                }
+                if (tire.installedAtOdometerKm != null && tire.installedAtOdometerKm < 0) {
+                    errors += BackupValidationError.NEGATIVE_VALUE
+                }
+                if (tire.installedAtEpochMillis != null && tire.installedAtEpochMillis < 0L) {
+                    errors += BackupValidationError.NEGATIVE_TIMESTAMP
+                }
             }
             if (bike.createdAtEpochMillis < 0L || bike.updatedAtEpochMillis < 0L) {
                 errors += BackupValidationError.NEGATIVE_TIMESTAMP

@@ -83,6 +83,7 @@ class AppContainer(context: Context) {
     val backupRepository: BackupRepository by lazy {
         LocalBackupRepository(
             motorcycleDao = database.motorcycleDao(),
+            motorcycleTireDao = database.motorcycleTireDao(),
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),

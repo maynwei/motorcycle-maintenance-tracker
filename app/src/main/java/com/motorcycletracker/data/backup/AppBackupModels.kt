@@ -4,11 +4,13 @@ import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.ReminderSettings
 import kotlinx.serialization.Serializable
 
@@ -24,7 +26,7 @@ data class AppBackupSnapshot(
     val reminderSettings: BackupReminderSettings
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 3
+        const val CURRENT_SCHEMA_VERSION = 4
     }
 }
 
@@ -42,6 +44,8 @@ data class BackupMotorcycle(
     val notes: String? = null,
     val registrationNumber: String? = null,
     val registrationExpiryDate: String? = null,
+    val plateExpiryDate: String? = null,
+    val modelId: String? = null,
     val annualTaxIdr: Long? = null,
     val frontTireBrand: String? = null,
     val frontTireSize: String? = null,
@@ -49,10 +53,24 @@ data class BackupMotorcycle(
     val rearTireBrand: String? = null,
     val rearTireSize: String? = null,
     val rearTireProductionYear: Int? = null,
+    val tires: List<BackupMotorcycleTire> = emptyList(),
     val selectedOilProductId: String? = null,
     val personalOilTargetKm: Int = 2_000,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
+)
+
+@Serializable
+data class BackupMotorcycleTire(
+    val id: Long = 0L,
+    val position: TirePosition,
+    val brand: String? = null,
+    val model: String? = null,
+    val tireSize: String? = null,
+    val dotWeek: Int? = null,
+    val dotYear: Int? = null,
+    val installedAtOdometerKm: Int? = null,
+    val installedAtEpochMillis: Long? = null
 )
 
 @Serializable
@@ -115,7 +133,9 @@ data class BackupReminderSettings(
     val odometerReminderIntervalDays: Int
 )
 
-fun MotorcycleEntity.toBackup() = BackupMotorcycle(
+fun MotorcycleEntity.toBackup(
+    tires: List<MotorcycleTireEntity> = emptyList()
+) = BackupMotorcycle(
     id = id,
     name = name,
     brand = brand,
@@ -128,6 +148,8 @@ fun MotorcycleEntity.toBackup() = BackupMotorcycle(
     notes = notes,
     registrationNumber = registrationNumber,
     registrationExpiryDate = registrationExpiryDate,
+    plateExpiryDate = plateExpiryDate,
+    modelId = modelId,
     annualTaxIdr = annualTaxIdr,
     frontTireBrand = frontTireBrand,
     frontTireSize = frontTireSize,
@@ -135,6 +157,7 @@ fun MotorcycleEntity.toBackup() = BackupMotorcycle(
     rearTireBrand = rearTireBrand,
     rearTireSize = rearTireSize,
     rearTireProductionYear = rearTireProductionYear,
+    tires = tires.map { it.toBackup() },
     selectedOilProductId = selectedOilProductId,
     personalOilTargetKm = personalOilTargetKm,
     createdAtEpochMillis = createdAtEpochMillis,
@@ -154,6 +177,8 @@ fun BackupMotorcycle.toEntity() = MotorcycleEntity(
     notes = notes?.trim()?.ifEmpty { null },
     registrationNumber = registrationNumber?.trim()?.ifEmpty { null },
     registrationExpiryDate = registrationExpiryDate?.trim()?.ifEmpty { null },
+    plateExpiryDate = plateExpiryDate?.trim()?.ifEmpty { null },
+    modelId = modelId?.trim()?.ifEmpty { null },
     annualTaxIdr = annualTaxIdr,
     frontTireBrand = frontTireBrand?.trim()?.ifEmpty { null },
     frontTireSize = frontTireSize?.trim()?.ifEmpty { null },
@@ -165,6 +190,72 @@ fun BackupMotorcycle.toEntity() = MotorcycleEntity(
     personalOilTargetKm = personalOilTargetKm,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
+)
+
+fun MotorcycleTireEntity.toBackup() = BackupMotorcycleTire(
+    id = id,
+    position = position,
+    brand = brand,
+    model = model,
+    tireSize = tireSize,
+    dotWeek = dotWeek,
+    dotYear = dotYear,
+    installedAtOdometerKm = installedAtOdometerKm,
+    installedAtEpochMillis = installedAtEpochMillis
+)
+
+fun BackupMotorcycle.toTireEntities(): List<MotorcycleTireEntity> {
+    if (tires.isNotEmpty()) {
+        return tires.map { it.toEntity(motorcycleId = id) }
+    }
+
+    return listOfNotNull(
+        legacyTire(
+            position = TirePosition.FRONT,
+            brand = frontTireBrand,
+            tireSize = frontTireSize,
+            dotYear = frontTireProductionYear
+        ),
+        legacyTire(
+            position = TirePosition.REAR,
+            brand = rearTireBrand,
+            tireSize = rearTireSize,
+            dotYear = rearTireProductionYear
+        )
+    )
+}
+
+private fun BackupMotorcycle.legacyTire(
+    position: TirePosition,
+    brand: String?,
+    tireSize: String?,
+    dotYear: Int?
+): MotorcycleTireEntity? {
+    if (brand == null && tireSize == null && dotYear == null) return null
+    return MotorcycleTireEntity(
+        motorcycleId = id,
+        position = position,
+        brand = brand?.trim()?.ifEmpty { null },
+        model = null,
+        tireSize = tireSize?.trim()?.ifEmpty { null },
+        dotWeek = null,
+        dotYear = dotYear,
+        installedAtOdometerKm = null,
+        installedAtEpochMillis = null
+    )
+}
+
+fun BackupMotorcycleTire.toEntity(motorcycleId: Long) = MotorcycleTireEntity(
+    id = id,
+    motorcycleId = motorcycleId,
+    position = position,
+    brand = brand?.trim()?.ifEmpty { null },
+    model = model?.trim()?.ifEmpty { null },
+    tireSize = tireSize?.trim()?.ifEmpty { null },
+    dotWeek = dotWeek,
+    dotYear = dotYear,
+    installedAtOdometerKm = installedAtOdometerKm,
+    installedAtEpochMillis = installedAtEpochMillis
 )
 
 fun OdometerEntryEntity.toBackup() = BackupOdometerEntry(

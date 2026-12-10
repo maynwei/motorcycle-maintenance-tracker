@@ -3,6 +3,7 @@ package com.motorcycletracker.data.backup
 import com.motorcycletracker.data.export.CsvReportExporter
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.preferences.ReminderSettings
@@ -28,6 +29,7 @@ interface BackupRepository {
  */
 class LocalBackupRepository(
     private val motorcycleDao: MotorcycleDao,
+    private val motorcycleTireDao: MotorcycleTireDao,
     private val odometerDao: OdometerDao,
     private val maintenanceDao: MaintenanceDao,
     private val oilProductDao: OilProductDao,
@@ -38,10 +40,13 @@ class LocalBackupRepository(
 
     override suspend fun exportBackupJson(nowEpochMillis: Long): String {
         val snapshot = transactionRunner.runInTransaction {
+            val tiresByMotorcycle = motorcycleTireDao.getAll().groupBy { it.motorcycleId }
             AppBackupSnapshot(
                 schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
                 exportedAtEpochMillis = nowEpochMillis,
-                motorcycles = motorcycleDao.getAll().map { it.toBackup() },
+                motorcycles = motorcycleDao.getAll().map { bike ->
+                    bike.toBackup(tiresByMotorcycle[bike.id].orEmpty())
+                },
                 odometerEntries = odometerDao.getAllEntries().map { it.toBackup() },
                 maintenanceRules = maintenanceDao.getAllRules().map { it.toBackup() },
                 maintenanceRecords = maintenanceDao.getAllRecords().map { it.toBackup() },
@@ -68,9 +73,11 @@ class LocalBackupRepository(
             maintenanceDao.deleteAllRecords()
             maintenanceDao.deleteAllRules()
             odometerDao.deleteAll()
+            motorcycleTireDao.deleteAll()
             motorcycleDao.deleteAll()
 
             motorcycleDao.insertAll(snapshot.motorcycles.map { it.toEntity() })
+            motorcycleTireDao.insertAll(snapshot.motorcycles.flatMap { it.toTireEntities() })
             odometerDao.insertAll(snapshot.odometerEntries.map { it.toEntity() })
             maintenanceDao.insertRules(snapshot.maintenanceRules.map { it.toEntity() })
             maintenanceDao.insertRecords(snapshot.maintenanceRecords.map { it.toEntity() })
@@ -96,11 +103,13 @@ class LocalBackupRepository(
         val records = maintenanceDao.getAllRecords()
         val expenses = maintenanceDao.getAllExpenses()
         val oilProducts = oilProductDao.getAll()
+        val tires = motorcycleTireDao.getAll()
         return CsvReportExporter.export(
             motorcycles = motorcycles,
             records = records,
             expenses = expenses,
             oilProducts = oilProducts,
+            motorcycleTires = tires,
             zoneId = zoneId
         )
     }

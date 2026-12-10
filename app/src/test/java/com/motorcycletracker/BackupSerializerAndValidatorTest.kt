@@ -3,26 +3,31 @@ package com.motorcycletracker
 import com.motorcycletracker.data.backup.AppBackupSnapshot
 import com.motorcycletracker.data.backup.BackupMaintenanceRecord
 import com.motorcycletracker.data.backup.BackupMotorcycle
+import com.motorcycletracker.data.backup.BackupMotorcycleTire
 import com.motorcycletracker.data.backup.BackupReminderSettings
 import com.motorcycletracker.data.backup.BackupValidationError
 import com.motorcycletracker.data.backup.BackupValidationResult
 import com.motorcycletracker.data.backup.BackupValidator
 import com.motorcycletracker.data.backup.LocalBackupRepository
 import com.motorcycletracker.data.backup.RestoreOutcome
+import com.motorcycletracker.data.backup.toTireEntities
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.TransactionRunner
@@ -59,8 +64,27 @@ class BackupSerializerAndValidatorTest {
                     currentOdometerKm = 42_500,
                     hasUnknownServiceHistory = false,
                     notes = "Primary bike",
+                    registrationExpiryDate = "2027-08-02",
+                    plateExpiryDate = "2027-06-30",
+                    modelId = "yamaha_vixion_3c1",
                     createdAtEpochMillis = 1_000L,
                     updatedAtEpochMillis = 2_000L
+                )
+            )
+        )
+        sourceStore.motorcycleTireDao.insertAll(
+            listOf(
+                MotorcycleTireEntity(
+                    id = 1L,
+                    motorcycleId = 1L,
+                    position = TirePosition.FRONT,
+                    brand = "Pirelli",
+                    model = "Diablo Rosso Sport",
+                    tireSize = "90/80-17",
+                    dotWeek = 35,
+                    dotYear = 2025,
+                    installedAtOdometerKm = 40_000,
+                    installedAtEpochMillis = 900L
                 )
             )
         )
@@ -131,7 +155,7 @@ class BackupSerializerAndValidatorTest {
         assertTrue(validation is BackupValidationResult.Valid)
         val valid = validation as BackupValidationResult.Valid
         assertEquals(99_999L, valid.summary.exportedAtEpochMillis)
-        assertEquals(3, valid.snapshot.schemaVersion)
+        assertEquals(4, valid.snapshot.schemaVersion)
         assertEquals(1, valid.summary.motorcycleCount)
         assertEquals(1, valid.summary.odometerEntryCount)
         assertEquals(1, valid.summary.ruleCount)
@@ -141,6 +165,10 @@ class BackupSerializerAndValidatorTest {
             "oil-test-product",
             valid.snapshot.maintenanceRecords.single().oilProductId
         )
+        assertEquals("yamaha_vixion_3c1", valid.snapshot.motorcycles.single().modelId)
+        assertEquals("2027-06-30", valid.snapshot.motorcycles.single().plateExpiryDate)
+        assertEquals(35, valid.snapshot.motorcycles.single().tires.single().dotWeek)
+        assertEquals(40_000, valid.snapshot.motorcycles.single().tires.single().installedAtOdometerKm)
 
         // Pre-populate destination store with unrelated data that MUST NOT merge on restore.
         val targetStore = InMemoryBackupStore()
@@ -171,6 +199,12 @@ class BackupSerializerAndValidatorTest {
         assertEquals(1, restoredBikes.size)
         assertEquals(1L, restoredBikes.single().id)
         assertEquals("Vixion Merah", restoredBikes.single().name)
+        assertEquals("yamaha_vixion_3c1", restoredBikes.single().modelId)
+        assertEquals("2027-06-30", restoredBikes.single().plateExpiryDate)
+        assertEquals(
+            sourceStore.motorcycleTireDao.getAll(),
+            targetStore.motorcycleTireDao.getAll()
+        )
         assertEquals(1, targetStore.odometerDao.getAllEntries().size)
         assertEquals(1, targetStore.maintenanceDao.getAllRules().size)
         assertEquals(1, targetStore.maintenanceDao.getAllRecords().size)
@@ -297,6 +331,106 @@ class BackupSerializerAndValidatorTest {
 
         assertTrue(result is BackupValidationResult.Valid)
         assertNull((result as BackupValidationResult.Valid).snapshot.maintenanceRecords.single().oilProductId)
+    }
+
+    @Test
+    fun m10SchemaV3_backupRemainsRestorableAndMapsLegacyTires() {
+        val m10Backup = """
+            {
+              "schemaVersion": 3,
+              "exportedAtEpochMillis": 1234,
+              "motorcycles": [{
+                "id": 9,
+                "name": "Genio",
+                "brand": "Honda",
+                "model": "Genio",
+                "currentOdometerKm": 15000,
+                "frontTireBrand": "Federal",
+                "frontTireSize": "100/90-12",
+                "frontTireProductionYear": 2022,
+                "rearTireBrand": "Federal",
+                "rearTireSize": "110/90-12",
+                "rearTireProductionYear": 2022,
+                "createdAtEpochMillis": 100,
+                "updatedAtEpochMillis": 100
+              }],
+              "odometerEntries": [],
+              "maintenanceRules": [],
+              "maintenanceRecords": [{
+                "id": 10,
+                "motorcycleId": 9,
+                "componentName": "Engine Oil",
+                "activityType": "REPLACEMENT",
+                "performedAtEpochMillis": 200,
+                "odometerKm": 14000,
+                "oilProductId": "retired-product-id"
+              }],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 14
+              }
+            }
+        """.trimIndent()
+
+        val result = BackupValidator.parseAndValidate(m10Backup)
+
+        assertTrue(result is BackupValidationResult.Valid)
+        val snapshot = (result as BackupValidationResult.Valid).snapshot
+        val motorcycle = snapshot.motorcycles.single()
+        assertEquals(3, snapshot.schemaVersion)
+        assertNull(motorcycle.modelId)
+        assertNull(motorcycle.plateExpiryDate)
+        assertTrue(motorcycle.tires.isEmpty())
+        val tires = motorcycle.toTireEntities()
+        assertEquals(2, tires.size)
+        assertNull(tires.first { it.position == TirePosition.FRONT }.dotWeek)
+        assertEquals(2022, tires.first { it.position == TirePosition.FRONT }.dotYear)
+        assertEquals("retired-product-id", snapshot.maintenanceRecords.single().oilProductId)
+    }
+
+    @Test
+    fun backupValidator_rejectsInvalidPlateDateAndTireDot() {
+        val invalid = BackupValidator.validateSnapshot(
+            AppBackupSnapshot(
+                schemaVersion = 4,
+                exportedAtEpochMillis = 1_000L,
+                motorcycles = listOf(
+                    BackupMotorcycle(
+                        id = 1L,
+                        name = "Genio",
+                        brand = "Honda",
+                        model = "Genio",
+                        currentOdometerKm = 1_000,
+                        plateExpiryDate = "2027-02-29",
+                        tires = listOf(
+                            BackupMotorcycleTire(
+                                position = TirePosition.FRONT,
+                                dotWeek = 54,
+                                dotYear = 2022
+                            )
+                        ),
+                        createdAtEpochMillis = 100L,
+                        updatedAtEpochMillis = 100L
+                    )
+                ),
+                odometerEntries = emptyList(),
+                maintenanceRules = emptyList(),
+                maintenanceRecords = emptyList(),
+                expenses = emptyList(),
+                reminderSettings = BackupReminderSettings(
+                    maintenanceRemindersEnabled = true,
+                    odometerRemindersEnabled = true,
+                    odometerReminderIntervalDays = 14
+                )
+            )
+        )
+
+        assertTrue(invalid is BackupValidationResult.Invalid)
+        val errors = (invalid as BackupValidationResult.Invalid).errors
+        assertTrue(BackupValidationError.INVALID_PLATE_DATE in errors)
+        assertTrue(BackupValidationError.INVALID_TIRE_DATA in errors)
     }
 
     @Test
@@ -516,6 +650,25 @@ private class InMemoryBackupStore {
         }
     }
 
+    val motorcycleTireDao = object : MotorcycleTireDao {
+        private val state = MutableStateFlow<List<MotorcycleTireEntity>>(emptyList())
+
+        override suspend fun getAll(): List<MotorcycleTireEntity> = state.value
+
+        override suspend fun insertAll(tires: List<MotorcycleTireEntity>) {
+            tires.forEach { tire ->
+                state.value = state.value
+                    .filterNot {
+                        it.motorcycleId == tire.motorcycleId && it.position == tire.position
+                    } + tire
+            }
+        }
+
+        override suspend fun deleteAll() {
+            state.value = emptyList()
+        }
+    }
+
     val odometerDao = object : OdometerDao {
         private val state = MutableStateFlow<List<OdometerEntryEntity>>(emptyList())
         override fun observeForMotorcycle(motorcycleId: Long): Flow<List<OdometerEntryEntity>> = state
@@ -614,6 +767,7 @@ private class InMemoryBackupStore {
 
     val repository = LocalBackupRepository(
         motorcycleDao = motorcycleDao,
+        motorcycleTireDao = motorcycleTireDao,
         odometerDao = odometerDao,
         maintenanceDao = maintenanceDao,
         oilProductDao = oilProductDao,

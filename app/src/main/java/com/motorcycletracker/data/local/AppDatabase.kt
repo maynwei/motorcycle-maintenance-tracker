@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
@@ -41,6 +42,7 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun motorcycleDao(): MotorcycleDao
+    abstract fun motorcycleTireDao(): MotorcycleTireDao
     abstract fun odometerDao(): OdometerDao
     abstract fun maintenanceDao(): MaintenanceDao
     abstract fun oilProductDao(): OilProductDao

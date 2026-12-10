@@ -281,6 +281,7 @@ class AppDatabaseTest {
         }
         val backupRepository = LocalBackupRepository(
             motorcycleDao = database.motorcycleDao(),
+            motorcycleTireDao = database.motorcycleTireDao(),
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
