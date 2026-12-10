@@ -88,6 +88,8 @@ class M8PersonalizationUiTest {
             .performScrollToNode(hasTestTag("btn_reset_vixion_profile"))
         composeTestRule.onNodeWithTag("btn_reset_vixion_profile").performClick()
         composeTestRule.onNodeWithTag("btn_confirm_reset_vixion").performClick()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("msg_reset_vixion_success"))
         composeTestRule.onNodeWithTag("msg_reset_vixion_success")
             .assertIsDisplayed()
     }
