@@ -1,6 +1,8 @@
 package com.motorcycletracker
 
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
+import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.seed.M8SeedCatalog
@@ -10,6 +12,7 @@ import com.motorcycletracker.data.seed.OilProductCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,5 +60,34 @@ class M8SeedCatalogTest {
                     it.intervalKm == null
             }
         )
+        listOf(
+            MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            MotorcycleModelIds.HONDA_GENIO_110
+        ).forEach { modelId ->
+            val tireTemplate = MotorcycleModelCatalog.templates.single {
+                it.modelId == modelId && it.componentName == TIRES_COMPONENT_NAME
+            }
+            assertEquals(IntervalType.HYBRID, tireTemplate.intervalType)
+            assertEquals(10_000, tireTemplate.intervalKm)
+            assertEquals(1_825, tireTemplate.intervalDays)
+            assertEquals(ScheduleSource.CUSTOM, tireTemplate.source)
+            assertTrue(tireTemplate.sourceReference!!.contains("5 years"))
+
+            val pressureTemplate = MotorcycleModelCatalog.templates.single {
+                it.modelId == modelId && it.componentName == TIRE_PRESSURE_COMPONENT_NAME
+            }
+            assertEquals(IntervalType.DISTANCE, pressureTemplate.intervalType)
+            assertEquals(1_000, pressureTemplate.intervalKm)
+            assertNull(pressureTemplate.intervalDays)
+            assertEquals(ScheduleSource.CUSTOM, pressureTemplate.source)
+        }
+        assertFalse(
+            MotorcycleModelCatalog.templates.any {
+                it.componentName == "Tires & Tire Pressure"
+            }
+        )
+        assertTrue(MotorcycleModelCatalog.tirePressures.all {
+            it.source == ScheduleSource.MANUFACTURER && it.sourceReference.contains("p.")
+        })
     }
 }

@@ -8,6 +8,8 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEn
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
+import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
@@ -100,8 +102,14 @@ object MotorcycleModelIds {
 object MotorcycleModelCatalog {
     private const val VIXION_REFERENCE =
         "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-2..6-4, 8-1..8-3)"
+    private const val VIXION_TIRE_PRESSURE_REFERENCE =
+        "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-16, 8-2)"
     private const val GENIO_REFERENCE =
         "Honda Genio Owner Manual (pp. 49-50, 105); Service Book (pp. 12-15)"
+    private const val TIRES_REFERENCE =
+        "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic"
+    private const val TIRE_PRESSURE_REFERENCE =
+        "Check every 1,000 km from the last recorded pressure check: Custom"
 
     val models = listOf(
         MotorcycleModelEntity(
@@ -163,7 +171,29 @@ object MotorcycleModelCatalog {
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "brake_hoses", "Brake Hoses", ActivityType.REPLACEMENT, IntervalType.TIME, null, 1_460, VIXION_REFERENCE),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "coolant", "Coolant", ActivityType.REPLACEMENT, IntervalType.TIME, null, 1_095, VIXION_REFERENCE),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "steering_swingarm_bearings", "Steering & Swingarm Bearings", ActivityType.INSPECTION, IntervalType.DISTANCE, 24_000, null, VIXION_REFERENCE),
-        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "tires_pressure", "Tires & Tire Pressure", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365, VIXION_REFERENCE),
+        template(
+            MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            "tires",
+            TIRES_COMPONENT_NAME,
+            ActivityType.REPLACEMENT,
+            IntervalType.HYBRID,
+            10_000,
+            1_825,
+            TIRES_REFERENCE,
+            ScheduleSource.CUSTOM,
+            "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year."
+        ),
+        template(
+            MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            "tire_pressure",
+            TIRE_PRESSURE_COMPONENT_NAME,
+            ActivityType.INSPECTION,
+            IntervalType.DISTANCE,
+            1_000,
+            null,
+            TIRE_PRESSURE_REFERENCE,
+            ScheduleSource.CUSTOM
+        ),
         template(MotorcycleModelIds.HONDA_GENIO_110, "engine_oil", "Engine Oil", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 4_000, null, GENIO_REFERENCE),
         template(MotorcycleModelIds.HONDA_GENIO_110, "oil_strainer", "Oil Strainer", ActivityType.INSPECTION, IntervalType.DISTANCE, 12_000, null, GENIO_REFERENCE),
         template(MotorcycleModelIds.HONDA_GENIO_110, "final_drive_oil", "Final Drive Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 8_000, 730, GENIO_REFERENCE),
@@ -183,12 +213,35 @@ object MotorcycleModelCatalog {
             null,
             "Manual interval not found",
             ScheduleSource.GENERIC
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "tires",
+            TIRES_COMPONENT_NAME,
+            ActivityType.REPLACEMENT,
+            IntervalType.HYBRID,
+            10_000,
+            1_825,
+            TIRES_REFERENCE,
+            ScheduleSource.CUSTOM,
+            "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "tire_pressure",
+            TIRE_PRESSURE_COMPONENT_NAME,
+            ActivityType.INSPECTION,
+            IntervalType.DISTANCE,
+            1_000,
+            null,
+            TIRE_PRESSURE_REFERENCE,
+            ScheduleSource.CUSTOM
         )
     )
 
     val tirePressures = listOf(
-        pressure("vixion_0_90", MotorcycleModelIds.YAMAHA_VIXION_3C1, 0, 90, false, 175, 200, VIXION_REFERENCE),
-        pressure("vixion_90_110", MotorcycleModelIds.YAMAHA_VIXION_3C1, 90, 110, false, 200, 228, VIXION_REFERENCE),
+        pressure("vixion_0_90", MotorcycleModelIds.YAMAHA_VIXION_3C1, 0, 90, false, 175, 200, VIXION_TIRE_PRESSURE_REFERENCE),
+        pressure("vixion_90_110", MotorcycleModelIds.YAMAHA_VIXION_3C1, 90, 110, false, 200, 228, VIXION_TIRE_PRESSURE_REFERENCE),
         pressure("genio_all_loads", MotorcycleModelIds.HONDA_GENIO_110, null, null, true, 200, 225, "$GENIO_REFERENCE, p.105")
     )
 
@@ -244,7 +297,8 @@ object MotorcycleModelCatalog {
         km: Int?,
         days: Int?,
         reference: String,
-        source: ScheduleSource = ScheduleSource.MANUFACTURER
+        source: ScheduleSource = ScheduleSource.MANUFACTURER,
+        specificationText: String? = null
     ) = MaintenanceComponentTemplateEntity(
         modelId = modelId,
         componentKey = key,
@@ -255,7 +309,7 @@ object MotorcycleModelCatalog {
         intervalDays = days,
         source = source,
         sourceReference = reference,
-        specificationText = null
+        specificationText = specificationText
     )
 
     private fun pressure(
@@ -306,9 +360,9 @@ object M8SeedCatalog {
             .defaultPersonalOilTargetKm)
     )
 
-    fun manufacturerRules(motorcycleId: Long): List<MaintenanceRuleEntity> =
+    fun modelRules(motorcycleId: Long, modelId: String): List<MaintenanceRuleEntity> =
         MotorcycleModelCatalog.templates
-            .filter { it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
+            .filter { it.modelId == modelId }
             .map { template ->
                 MaintenanceRuleEntity(
                     motorcycleId = motorcycleId,
@@ -323,4 +377,8 @@ object M8SeedCatalog {
                     baselineDateEpochMillis = null
                 )
             }
+
+    fun manufacturerRules(motorcycleId: Long): List<MaintenanceRuleEntity> =
+        modelRules(motorcycleId, MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            .filter { it.source == ScheduleSource.MANUFACTURER }
 }

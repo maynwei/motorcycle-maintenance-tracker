@@ -19,6 +19,9 @@ enum class ActivityType {
 }
 
 const val ENGINE_OIL_COMPONENT_NAME = "Engine Oil"
+const val TIRES_COMPONENT_NAME = "Tires"
+const val TIRE_PRESSURE_COMPONENT_NAME = "Tire Pressure"
+const val LEGACY_TIRES_AND_TIRE_PRESSURE_COMPONENT_NAME = "Tires & Tire Pressure"
 
 /**
  * Inspection outcome options. Inspections do not reset replacement intervals.

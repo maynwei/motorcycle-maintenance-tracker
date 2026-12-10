@@ -5,6 +5,13 @@ import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.LEGACY_TIRES_AND_TIRE_PRESSURE_COMPONENT_NAME
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
+import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
+import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.seed.MotorcycleModelIds.HONDA_GENIO_110
+import com.motorcycletracker.data.seed.MotorcycleModelIds.YAMAHA_VIXION_3C1
 import com.motorcycletracker.data.repository.TransactionRunner
 
 class M8DataInitializer(
@@ -33,7 +40,9 @@ class M8DataInitializer(
                         recordedAtEpochMillis = nowEpochMillis
                     )
                 )
-                maintenanceDao.insertRules(M8SeedCatalog.manufacturerRules(bikeId))
+                maintenanceDao.insertRules(
+                    M8SeedCatalog.modelRules(bikeId, MotorcycleModelIds.YAMAHA_VIXION_3C1)
+                )
             } else {
                 motorcycles
                     .filter {
@@ -47,7 +56,48 @@ class M8DataInitializer(
                             motorcycle.copy(modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1)
                         )
                     }
+                motorcycles.forEach { motorcycle ->
+                    val modelId = when {
+                        motorcycle.modelId != null -> motorcycle.modelId
+                        motorcycle.brand.equals("Yamaha", ignoreCase = true) &&
+                            motorcycle.model == "3C1 V-IXION 150" &&
+                            motorcycle.variant == "3C1" -> YAMAHA_VIXION_3C1
+                        else -> null
+                    }
+                    if (modelId == YAMAHA_VIXION_3C1 || modelId == HONDA_GENIO_110) {
+                        ensureSplitTireRules(motorcycle.id, modelId)
+                    }
+                }
             }
+        }
+    }
+
+    private suspend fun ensureSplitTireRules(motorcycleId: Long, modelId: String) {
+        val rules = maintenanceDao.getRulesForMotorcycle(motorcycleId)
+        rules.filter {
+            it.isActive &&
+                it.componentName.equals(LEGACY_TIRES_AND_TIRE_PRESSURE_COMPONENT_NAME, ignoreCase = true) &&
+                it.activityType == ActivityType.INSPECTION &&
+                it.intervalKm == 3_000 &&
+                it.intervalDays == 365 &&
+                it.source == ScheduleSource.MANUFACTURER &&
+                it.sourceReference?.contains("3C1-F8199-B3") == true
+        }.forEach { legacyRule ->
+            maintenanceDao.updateRule(legacyRule.copy(isActive = false))
+        }
+
+        val expected = M8SeedCatalog.modelRules(motorcycleId, modelId)
+            .filter {
+                it.componentName == TIRES_COMPONENT_NAME ||
+                    it.componentName == TIRE_PRESSURE_COMPONENT_NAME
+            }
+        expected.forEach { seededRule ->
+            val alreadyExists = rules.any {
+                it.isActive &&
+                it.componentName.equals(seededRule.componentName, ignoreCase = true) &&
+                    it.activityType == seededRule.activityType
+            }
+            if (!alreadyExists) maintenanceDao.insertRule(seededRule)
         }
     }
 
@@ -79,7 +129,9 @@ class M8DataInitializer(
                     recordedAtEpochMillis = nowEpochMillis
                 )
             )
-            maintenanceDao.insertRules(M8SeedCatalog.manufacturerRules(motorcycleId))
+            maintenanceDao.insertRules(
+                M8SeedCatalog.modelRules(motorcycleId, MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            )
         }
     }
 }

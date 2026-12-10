@@ -12,6 +12,7 @@ import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
 import com.motorcycletracker.data.repository.MaintenanceRepository
 import com.motorcycletracker.data.repository.RoomTransactionRunner
+import com.motorcycletracker.data.repository.LocalTireRepository
 import com.motorcycletracker.notifications.AndroidNotificationPoster
 import com.motorcycletracker.notifications.NotificationPoster
 import com.motorcycletracker.notifications.ReminderCheckRunner
@@ -60,6 +61,15 @@ class AppContainer(context: Context) {
         )
     }
 
+    val tireRepository: LocalTireRepository by lazy {
+        LocalTireRepository(
+            motorcycleDao = database.motorcycleDao(),
+            motorcycleTireDao = database.motorcycleTireDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = transactionRunner
+        )
+    }
+
     val reminderPreferences: ReminderSettingsSource by lazy {
         ReminderPreferences(appContext)
     }
@@ -73,6 +83,7 @@ class AppContainer(context: Context) {
             motorcycleDao = database.motorcycleDao(),
             maintenanceDao = database.maintenanceDao(),
             odometerDao = database.odometerDao(),
+            motorcycleTireDao = database.motorcycleTireDao(),
             settingsSource = reminderPreferences,
             notificationPoster = notificationPoster
         )

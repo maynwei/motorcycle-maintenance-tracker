@@ -656,6 +656,14 @@ private class InMemoryBackupStore {
     val motorcycleTireDao = object : MotorcycleTireDao {
         private val state = MutableStateFlow<List<MotorcycleTireEntity>>(emptyList())
 
+        override fun observeForMotorcycle(motorcycleId: Long): Flow<List<MotorcycleTireEntity>> =
+            state.map { tires -> tires.filter { it.motorcycleId == motorcycleId } }
+
+        override fun observeAll(): Flow<List<MotorcycleTireEntity>> = state
+
+        override suspend fun getForMotorcycle(motorcycleId: Long): List<MotorcycleTireEntity> =
+            state.value.filter { it.motorcycleId == motorcycleId }
+
         override suspend fun getAll(): List<MotorcycleTireEntity> = state.value
 
         override suspend fun insertAll(tires: List<MotorcycleTireEntity>) {

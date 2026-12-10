@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
@@ -23,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
@@ -45,8 +48,12 @@ import com.motorcycletracker.ui.common.PlateExpiryDialog
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.domain.tire.TireDotCode
+import com.motorcycletracker.domain.tire.TireDotCodeParser
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,12 +126,22 @@ fun ProfileScreen(
                     )
                 }
             }
+            if (state.message == "profile_update_failed") {
+                item {
+                    Text(
+                        text = stringResource(R.string.msg_profile_update_failed),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("msg_profile_update_failed")
+                    )
+                }
+            }
             items(state.motorcycles, key = { "profile_bike_${it.id}" }) { bike ->
                 MotorcycleProfileCard(
                     motorcycle = bike,
                     oils = state.oilProducts,
                     motorcycleModels = state.motorcycleModels,
                     oilCompatibility = state.oilCompatibility,
+                    tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
                     onEdit = { onEditMotorcycle(bike.id) },
                     onSelectOil = { viewModel.selectOil(bike, it) },
                     onUpdateRegistrationExpiry = {
@@ -132,6 +149,9 @@ fun ProfileScreen(
                     },
                     onUpdatePlateExpiry = {
                         viewModel.updatePlateExpiry(bike.id, it)
+                    },
+                    onUpdateTireDotCode = { position, dotCode ->
+                        viewModel.updateTireDotCode(bike.id, position, dotCode)
                     }
                 )
             }
@@ -201,10 +221,12 @@ private fun MotorcycleProfileCard(
     oils: List<OilProductEntity>,
     motorcycleModels: List<MotorcycleModelEntity>,
     oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
+    tires: List<MotorcycleTireEntity>,
     onEdit: () -> Unit,
     onSelectOil: (String?) -> Unit,
     onUpdateRegistrationExpiry: (String) -> Unit,
-    onUpdatePlateExpiry: (String) -> Unit
+    onUpdatePlateExpiry: (String) -> Unit,
+    onUpdateTireDotCode: (TirePosition, TireDotCode?) -> Unit
 ) {
     val selectedOil = oils.firstOrNull {
         it.id == motorcycle.selectedOilProductId && it.category == OilCategory.ENGINE
@@ -222,6 +244,9 @@ private fun MotorcycleProfileCard(
     var oilMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
     var showPlateDialog by remember { mutableStateOf(false) }
+    var editingTirePosition by remember { mutableStateOf<TirePosition?>(null) }
+    val frontTire = tires.firstOrNull { it.position == TirePosition.FRONT }
+    val rearTire = tires.firstOrNull { it.position == TirePosition.REAR }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -282,6 +307,34 @@ private fun MotorcycleProfileCard(
             }
             motorcycle.rearTireSize?.let {
                 Text(stringResource(R.string.label_rear_tire, motorcycle.rearTireBrand.orEmpty(), it))
+            }
+            Text(
+                stringResource(
+                    R.string.label_front_tire_dot,
+                    TireDotCodeParser.format(frontTire?.dotWeek, frontTire?.dotYear)
+                        .ifEmpty { stringResource(R.string.label_unknown) }
+                ),
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(
+                onClick = { editingTirePosition = TirePosition.FRONT },
+                modifier = Modifier.testTag("btn_update_tire_dot_front_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.action_update_tire_dot_front))
+            }
+            Text(
+                stringResource(
+                    R.string.label_rear_tire_dot,
+                    TireDotCodeParser.format(rearTire?.dotWeek, rearTire?.dotYear)
+                        .ifEmpty { stringResource(R.string.label_unknown) }
+                ),
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(
+                onClick = { editingTirePosition = TirePosition.REAR },
+                modifier = Modifier.testTag("btn_update_tire_dot_rear_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.action_update_tire_dot_rear))
             }
             Text(stringResource(R.string.label_oil_category_engine), style = MaterialTheme.typography.labelLarge)
             Button(
@@ -360,8 +413,93 @@ private fun MotorcycleProfileCard(
                     }
                 )
             }
+            editingTirePosition?.let { position ->
+                val tire = if (position == TirePosition.FRONT) frontTire else rearTire
+                val legacyYear = if (position == TirePosition.FRONT) {
+                    motorcycle.frontTireProductionYear
+                } else {
+                    motorcycle.rearTireProductionYear
+                }
+                TireDotEditDialog(
+                    position = position,
+                    currentDotCode = TireDotCodeParser.format(tire?.dotWeek, tire?.dotYear),
+                    legacyYear = legacyYear,
+                    onDismiss = { editingTirePosition = null },
+                    onSave = { dotCode ->
+                        onUpdateTireDotCode(position, dotCode)
+                        editingTirePosition = null
+                    }
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun TireDotEditDialog(
+    position: TirePosition,
+    currentDotCode: String,
+    legacyYear: Int?,
+    onDismiss: () -> Unit,
+    onSave: (TireDotCode?) -> Unit
+) {
+    var input by remember(position, currentDotCode) { mutableStateOf(currentDotCode) }
+    var hasError by remember { mutableStateOf(false) }
+    val positionLabel = stringResource(
+        if (position == TirePosition.FRONT) R.string.section_front_tire else R.string.section_rear_tire
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_update_tire_dot_title, positionLabel)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                legacyYear?.takeIf { currentDotCode.isBlank() }?.let {
+                    Text(stringResource(R.string.label_tire_legacy_year, it))
+                }
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it
+                        hasError = false
+                    },
+                    label = { Text(stringResource(R.string.field_tire_dot_code)) },
+                    placeholder = { Text("WW/YY") },
+                    supportingText = if (hasError) {
+                        { Text(stringResource(R.string.error_invalid_tire_dot)) }
+                    } else {
+                        { Text(stringResource(R.string.hint_tire_dot)) }
+                    },
+                    isError = hasError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("input_tire_dot_profile_${position.name.lowercase()}")
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val dotCode = if (input.isBlank()) null else TireDotCodeParser.parse(input)
+                    if (input.isNotBlank() && dotCode == null) {
+                        hasError = true
+                    } else {
+                        onSave(dotCode)
+                    }
+                },
+                modifier = Modifier.testTag("btn_save_tire_dot_${position.name.lowercase()}")
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable

@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
@@ -127,7 +129,8 @@ class MaintenanceAndExpensesUiTest {
             composeTestRule.onAllNodesWithTag("main_component_details_oil_filter")
                 .fetchSemanticsNodes().isEmpty()
         )
-        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
         composeTestRule
@@ -243,9 +246,8 @@ class MaintenanceAndExpensesUiTest {
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithTag("btn_save_motorcycle").performScrollTo().performClick()
-        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithTag("btn_open_components").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_open_components"))
 
         val app = InstrumentationRegistry.getInstrumentation()
             .targetContext.applicationContext as MotorcycleTrackerApp
@@ -272,7 +274,9 @@ class MaintenanceAndExpensesUiTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_open_components"))
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
         val cardTags = ruleIds.map { "component_$it" }
         cardTags.forEach { tag ->
             composeTestRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()

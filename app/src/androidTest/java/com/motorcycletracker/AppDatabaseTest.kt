@@ -17,6 +17,8 @@ import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
+import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.AddRuleOutcome
@@ -393,15 +395,20 @@ class AppDatabaseTest {
         assertEquals(9, database.oilProductDao().getCompatible("yamaha_vixion_3c1", OilCategory.ENGINE).size)
         assertEquals(2, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.ENGINE).size)
         assertEquals(1, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.FINAL_DRIVE).size)
-        assertEquals(10, database.motorcycleModelDao().getTemplates("honda_genio_110").size)
-        assertEquals(13, database.maintenanceDao().getAllRules().size)
-        assertTrue(database.maintenanceDao().getAllRules().all {
+        assertEquals(12, database.motorcycleModelDao().getTemplates("honda_genio_110").size)
+        val seededRules = database.maintenanceDao().getAllRules()
+        assertEquals(14, seededRules.size)
+        val tireComponents = setOf(TIRES_COMPONENT_NAME, TIRE_PRESSURE_COMPONENT_NAME)
+        assertTrue(seededRules.filterNot { it.componentName in tireComponents }.all {
             it.source == ScheduleSource.MANUFACTURER && it.sourceReference?.contains("3C1-F8199-B3") == true
+        })
+        assertTrue(seededRules.filter { it.componentName in tireComponents }.all {
+            it.source == ScheduleSource.CUSTOM
         })
 
         initializer.initialize(nowEpochMillis = 2_000L)
         assertEquals(1, database.motorcycleDao().getAll().size)
-        assertEquals(13, database.maintenanceDao().getAllRules().size)
+        assertEquals(14, database.maintenanceDao().getAllRules().size)
 
         val genioId = database.motorcycleDao().insert(
             MotorcycleEntity(
@@ -420,7 +427,7 @@ class AppDatabaseTest {
         assertEquals(2_000, database.motorcycleDao().getById(genioId)!!.currentOdometerKm)
         assertEquals(100_000, database.motorcycleDao().getById(seeded.id)!!.currentOdometerKm)
         assertEquals(1, database.odometerDao().getForMotorcycle(seeded.id).size)
-        assertEquals(13, database.maintenanceDao().getRulesForMotorcycle(seeded.id).size)
+        assertEquals(14, database.maintenanceDao().getRulesForMotorcycle(seeded.id).size)
         assertTrue(database.maintenanceDao().getRecordsForMotorcycle(seeded.id).isEmpty())
         assertTrue(database.maintenanceDao().getExpensesForMotorcycle(seeded.id).isEmpty())
     }
@@ -448,7 +455,7 @@ class AppDatabaseTest {
         )
 
         assertEquals(3_000, database.motorcycleDao().getById(motorcycleId)!!.personalOilTargetKm)
-        assertEquals(9, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
+        assertEquals(11, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
     }
 
     @Test

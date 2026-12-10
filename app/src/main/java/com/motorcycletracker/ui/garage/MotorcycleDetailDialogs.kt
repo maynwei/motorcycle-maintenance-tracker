@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,8 +26,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -37,6 +43,8 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.model.OilCategory
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.domain.schedule.RuleValidationError
 
 @Composable
@@ -383,6 +391,299 @@ fun LogMaintenanceDialog(
             }
         }
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LogTireChangeDialog(
+    state: TireChangeDialogState,
+    catalog: List<TireCatalogProduct>,
+    onPositionChange: (TireChangePositionSelection) -> Unit,
+    onCatalogSelectionChange: (String?) -> Unit,
+    onManualInputChange: (TirePosition, TireManualField, String) -> Unit,
+    onDotInputChange: (TirePosition, String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val selectedProduct = catalog.firstOrNull { it.id == state.catalogProductId }
+    var menuExpanded by remember(state.isOpen) { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_log_tire_change)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(stringResource(R.string.field_tire_positions))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TireChangePositionSelection.entries.forEach { selection ->
+                        val label = when (selection) {
+                            TireChangePositionSelection.FRONT -> R.string.position_front
+                            TireChangePositionSelection.REAR -> R.string.position_rear
+                            TireChangePositionSelection.BOTH -> R.string.position_both
+                        }
+                        FilterChip(
+                            selected = state.positionSelection == selection,
+                            onClick = { onPositionChange(selection) },
+                            label = { Text(stringResource(label)) },
+                            modifier = Modifier.testTag("chip_tire_position_${selection.name}")
+                        )
+                    }
+                }
+
+                Box {
+                    OutlinedButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("btn_select_tire_catalog")
+                    ) {
+                        Text(
+                            selectedProduct?.let { "${it.brand} ${it.model}" }
+                                ?: stringResource(R.string.label_manual_tire_entry)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.label_manual_tire_entry)) },
+                            onClick = {
+                                onCatalogSelectionChange(null)
+                                menuExpanded = false
+                            },
+                            modifier = Modifier.testTag("option_tire_catalog_manual")
+                        )
+                        catalog.forEach { product ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "${product.brand} ${product.model}" +
+                                            if (product.confidence ==
+                                                com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED
+                                            ) {
+                                                " • ${stringResource(R.string.label_tire_suspected)}"
+                                            } else {
+                                                ""
+                                            }
+                                    )
+                                },
+                                onClick = {
+                                    onCatalogSelectionChange(product.id)
+                                    menuExpanded = false
+                                },
+                                modifier = Modifier.testTag("option_tire_catalog_${product.id}")
+                            )
+                        }
+                    }
+                }
+
+                selectedProduct?.let { product ->
+                    val context = LocalContext.current
+                    val drawableId = remember(product.imageResourceName) {
+                        context.resources.getIdentifier(
+                            product.imageResourceName,
+                            "drawable",
+                            context.packageName
+                        )
+                    }
+                    if (drawableId != 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(drawableId),
+                                contentDescription = "${product.brand} ${product.model}",
+                                modifier = Modifier.size(72.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    stringResource(tireCatalogStringId(product.descriptionResourceName)),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    stringResource(tireCatalogStringId(product.fitmentNoteResourceName)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.label_source, product.sourceReference),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                state.positionSelection.positions.forEach { position ->
+                    val isFront = position == TirePosition.FRONT
+                    Text(
+                        stringResource(if (isFront) R.string.position_front else R.string.position_rear),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    if (selectedProduct == null) {
+                        OutlinedTextField(
+                            value = if (isFront) state.frontBrandInput else state.rearBrandInput,
+                            onValueChange = { onManualInputChange(position, TireManualField.BRAND, it) },
+                            label = { Text(stringResource(R.string.field_tire_brand_manual)) },
+                            isError = if (isFront) state.frontBrandError else state.rearBrandError,
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_tire_brand_${position.name.lowercase()}")
+                        )
+                        OutlinedTextField(
+                            value = if (isFront) state.frontModelInput else state.rearModelInput,
+                            onValueChange = { onManualInputChange(position, TireManualField.MODEL, it) },
+                            label = { Text(stringResource(R.string.field_tire_model)) },
+                            isError = if (isFront) state.frontModelError else state.rearModelError,
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_tire_model_${position.name.lowercase()}")
+                        )
+                        OutlinedTextField(
+                            value = if (isFront) state.frontSizeInput else state.rearSizeInput,
+                            onValueChange = { onManualInputChange(position, TireManualField.SIZE, it) },
+                            label = { Text(stringResource(R.string.field_tire_size_optional)) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_tire_size_${position.name.lowercase()}")
+                        )
+                    } else {
+                        val size = if (isFront) selectedProduct.frontTireSize
+                            else selectedProduct.rearTireSize
+                        Text(
+                            stringResource(
+                                R.string.label_tire_size_for_position,
+                                size ?: stringResource(R.string.label_unknown)
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    OutlinedTextField(
+                        value = if (isFront) state.frontDotInput else state.rearDotInput,
+                        onValueChange = { onDotInputChange(position, it) },
+                        label = { Text(stringResource(R.string.field_tire_dot_code)) },
+                        placeholder = { Text("WW/YY") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = if (isFront) state.frontDotError else state.rearDotError,
+                        supportingText = if (if (isFront) state.frontDotError else state.rearDotError) {
+                            { Text(stringResource(R.string.error_invalid_tire_dot)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_tire_dot_${position.name.lowercase()}")
+                    )
+                }
+
+                Text(
+                    stringResource(R.string.label_current_odometer, state.odometerKm),
+                    modifier = Modifier.testTag("text_tire_change_odometer")
+                )
+                if (state.submissionError) {
+                    Text(
+                        stringResource(R.string.error_tire_record_save),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("btn_confirm_tire_change")
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+fun LogTirePressureDialog(
+    state: TirePressureDialogState,
+    onPressureChange: (Boolean, String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_log_tire_pressure)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = state.frontPressureInput,
+                    onValueChange = { onPressureChange(true, it) },
+                    label = { Text(stringResource(R.string.field_front_pressure_psi)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = state.frontPressureError,
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("input_tire_pressure_front")
+                )
+                OutlinedTextField(
+                    value = state.rearPressureInput,
+                    onValueChange = { onPressureChange(false, it) },
+                    label = { Text(stringResource(R.string.field_rear_pressure_psi)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = state.rearPressureError,
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("input_tire_pressure_rear")
+                )
+                Text(
+                    stringResource(R.string.label_current_odometer, state.odometerKm),
+                    modifier = Modifier.testTag("text_tire_pressure_odometer")
+                )
+                if (state.frontPressureError || state.rearPressureError) {
+                    Text(
+                        stringResource(R.string.error_invalid_tire_pressure),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (state.submissionError) {
+                    Text(
+                        stringResource(R.string.error_tire_record_save),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("btn_confirm_tire_pressure")
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+private fun tireCatalogStringId(resourceName: String): Int = when (resourceName) {
+    "tire_catalog_pirelli_description" -> R.string.tire_catalog_pirelli_description
+    "tire_catalog_pirelli_fitment" -> R.string.tire_catalog_pirelli_fitment
+    "tire_catalog_federal_description" -> R.string.tire_catalog_federal_description
+    "tire_catalog_federal_fitment" -> R.string.tire_catalog_federal_fitment
+    else -> R.string.label_unknown
 }
 
 private fun oilCategoryForComponent(componentName: String): OilCategory? = when {

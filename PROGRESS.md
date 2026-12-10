@@ -11,9 +11,9 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (M10–M12 telah diverifikasi dan di-merge; belum push).
-- **Branch kerja terakhir:** `milestone/12-design`, telah di-merge ke `main`.
-- **Checkpoint Terverifikasi Terakhir:** M12 (`milestone-12-verified`, tag lokal).
-- **Urutan Disepakati:** M7–M12 (**DONE**; M12 lulus verifikasi di Galaxy S23).
+- **Branch kerja terakhir:** `milestone/13-tires`; verifikasi M13 selesai, menunggu merge lokal.
+- **Checkpoint Terverifikasi Terakhir:** M12 (`milestone-12-verified`, tag lokal); M13 telah lulus gerbang verifikasi.
+- **Urutan Disepakati:** M7–M13 (**DONE**; M13 lulus verifikasi di Galaxy S23).
 - **Catatan Sesi Terakhir (2026-12-10):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -70,6 +70,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M10-A** | Pencatatan oli per penggantian, riwayat servis, ekspor CSV; Room/Backup v3 | **DONE** | `milestone/10-polish` | Gerbang penuh lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**17/17 di S23**); migrasi v2→v3 dan pemilih oli teruji |
 | **M11** | Correctness: inspeksi, status oli, UI Components/More, STNK, aset | **DONE** | `milestone/11-correctness` → `main` | Gerbang penuh lulus: unit, build, connected tests (**20/20 di S23**) |
 | **M12** | Multi-model, katalog oli per kategori, ban per posisi, plat & STNK | **DONE** | `milestone/12-design` → `main`, `milestone-12-verified` | Unit tests lulus; `connectedDebugAndroidTest` **25/25 di S23** setelah satu retry untuk assertion viewport; `installDebug` lulus |
+| **M13** | Ban per posisi, katalog ban, pencatatan ganti/tekanan, status dashboard | **VERIFIED** | `milestone/13-tires` (menunggu merge lokal) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**29/29 di S23** setelah satu retry), `installDebug` dan peluncuran aplikasi lulus |
 
 ---
 
@@ -128,6 +129,25 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - APK: `app/build/outputs/apk/debug/app-debug.apk`.
 - **Belum diverifikasi:** review visual manual semua layar dan pemeriksaan notifikasi secara langsung pada perangkat.
 - M12 digabung ke `main` dengan `--no-ff` pada commit `456cdc3`; tag lokal `milestone-12-verified` dibuat setelah pembaruan catatan ini. Branch belum di-push.
+
+---
+
+## M13 — Pemantauan Ban dan Tekanan (2026-12-10)
+
+| Tahap | Hasil | Commit |
+|---|---|---|
+| Tahap 1 | Aturan Tires dan Tire Pressure dipisah; jarak ban 10.000 km (Custom), umur DOT 5 tahun (Generic), dan tekanan 1.000 km (Custom). Riwayat aturan gabungan tetap dipertahankan. | `4ceb446` |
+| Tahap 2 | Katalog ban terpisah dari oli; Pirelli Diablo Rosso Sport untuk Vixion dan Federal FT 293 untuk Genio (dugaan, belum dikonfirmasi), tanpa mengarang spesifikasi. | `6c1a9e2` |
+| Tahap 3 | Dialog pencatatan ganti ban (posisi, katalog/manual, DOT, odometer) dan tekanan; pembaruan ban serta baseline dilakukan melalui repository. | `fadf533` |
+| Tahap 4 | Profil dapat mengedit DOT depan/belakang secara terpisah; Dashboard menampilkan kartu Tires dan Tire Pressure terpisah dengan sumber jadwal dan spesifikasi tekanan model. | `5862d4d` |
+| Perbaikan verifikasi | Assertion seed/template diperbarui dan tes UI men-scroll ke elemen lazy-list sebelum interaksi/assertion. | `b4ace20` |
+
+**Verifikasi M13**
+- `testDebugUnitTest` lulus setelah setiap tahap; `compileDebugAndroidTestKotlin` lulus untuk tes instrumentation yang ditambahkan dan diperbarui.
+- `assembleDebug` lulus. `connectedDebugAndroidTest` pertama gagal pada 5 assertion/test setup yang tidak mengikuti jumlah template M13 dan konten di viewport; setelah tes diperbaiki, satu retry di Galaxy S23 `SM-S911B - 17` (`RRCW304F2YW`) lulus **29/29**. Tidak ada perubahan skema Room atau format backup; database tetap v4.
+- `installDebug` berhasil di Galaxy S23 dan `MainActivity` berhasil diluncurkan. APK: `app/build/outputs/apk/debug/app-debug.apk` (**21.827.708 byte**).
+- **Belum diverifikasi:** review visual manual menyeluruh pada perangkat dan pemeriksaan interaksi pengguna secara manual. Backup JSON yang dibuat pemilik tidak dipulihkan setelah instrumentation; pastikan data yang diinginkan dipulihkan dari backup jika diperlukan.
+- Branch M13 telah diverifikasi dan siap di-merge secara lokal; tidak ada push.
 
 ---
 
