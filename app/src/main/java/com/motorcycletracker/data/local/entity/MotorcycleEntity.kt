@@ -21,6 +21,8 @@ data class MotorcycleEntity(
     val notes: String? = null,
     val registrationNumber: String? = null,
     val registrationExpiryDate: String? = null,
+    val plateExpiryDate: String? = null,
+    val modelId: String? = null,
     val annualTaxIdr: Long? = null,
     val frontTireBrand: String? = null,
     val frontTireSize: String? = null,

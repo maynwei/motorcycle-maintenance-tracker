@@ -5,6 +5,7 @@ import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TirePosition
 
 /**
  * Room type converters for domain enums stored as stable enum names.
@@ -34,4 +35,10 @@ class Converters {
 
     @TypeConverter
     fun toIntervalType(value: String): IntervalType = IntervalType.valueOf(value)
+
+    @TypeConverter
+    fun fromTirePosition(value: TirePosition): String = value.name
+
+    @TypeConverter
+    fun toTirePosition(value: String): TirePosition = TirePosition.valueOf(value)
 }

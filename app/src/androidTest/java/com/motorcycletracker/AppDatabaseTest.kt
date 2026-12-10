@@ -503,4 +503,105 @@ class AppDatabaseTest {
             }
         }
     }
+
+    @Test
+    fun roomV3MigrationAddsModelAndPlateFieldsAndPreservesLegacyTireData() {
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "m12-v3-migration-test"
+        helper.createDatabase(dbName, 3).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, year, variant, isVariantConfirmed,
+                    currentOdometerKm, hasUnknownServiceHistory, registrationNumber,
+                    registrationExpiryDate, frontTireBrand, frontTireSize,
+                    frontTireProductionYear, rearTireBrand, rearTireSize,
+                    rearTireProductionYear, selectedOilProductId, personalOilTargetKm,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (
+                    1, 'Vixion merah', 'Yamaha', 'Vixion', 2010, '3C1', 1,
+                    100000, 0, 'B 3515 TDL', '2027-08-02',
+                    'Pirelli Diablo Rosso Sport', '90/80-17', 2025,
+                    'Pirelli Diablo Rosso Sport', '130/70-17', 2024,
+                    'oil-castrol-power1', 2000, 100, 200
+                )
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO maintenance_records (
+                    id, motorcycleId, ruleId, componentName, activityType,
+                    performedAtEpochMillis, odometerKm, inspectionOutcome, notes, oilProductId
+                ) VALUES (
+                    7, 1, NULL, 'Engine Oil', 'REPLACEMENT', 150, 99000,
+                    NULL, 'Keep history', 'oil-castrol-power1'
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            4,
+            true,
+            AppDatabase.MIGRATION_3_4
+        ).use { migrated ->
+            migrated.query(
+                """
+                SELECT modelId, plateExpiryDate, registrationExpiryDate,
+                    frontTireBrand, frontTireSize, frontTireProductionYear
+                FROM motorcycles WHERE id = 1
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+                assertTrue(cursor.isNull(1))
+                assertEquals("2027-08-02", cursor.getString(2))
+                assertEquals("Pirelli Diablo Rosso Sport", cursor.getString(3))
+                assertEquals("90/80-17", cursor.getString(4))
+                assertEquals(2025, cursor.getInt(5))
+            }
+
+            migrated.query(
+                """
+                SELECT position, brand, model, tireSize, dotWeek, dotYear,
+                    installedAtOdometerKm, installedAtEpochMillis
+                FROM motorcycle_tires ORDER BY position
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("FRONT", cursor.getString(0))
+                assertEquals("Pirelli Diablo Rosso Sport", cursor.getString(1))
+                assertTrue(cursor.isNull(2))
+                assertEquals("90/80-17", cursor.getString(3))
+                assertTrue(cursor.isNull(4))
+                assertEquals(2025, cursor.getInt(5))
+                assertTrue(cursor.isNull(6))
+                assertTrue(cursor.isNull(7))
+
+                assertTrue(cursor.moveToNext())
+                assertEquals("REAR", cursor.getString(0))
+                assertEquals("Pirelli Diablo Rosso Sport", cursor.getString(1))
+                assertEquals("130/70-17", cursor.getString(3))
+                assertTrue(cursor.isNull(4))
+                assertEquals(2024, cursor.getInt(5))
+                assertTrue(cursor.isNull(6))
+                assertTrue(cursor.isNull(7))
+                assertFalse(cursor.moveToNext())
+            }
+
+            migrated.query(
+                "SELECT componentName, notes, oilProductId FROM maintenance_records WHERE id = 7"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Engine Oil", cursor.getString(0))
+                assertEquals("Keep history", cursor.getString(1))
+                assertEquals("oil-castrol-power1", cursor.getString(2))
+            }
+        }
+    }
 }
