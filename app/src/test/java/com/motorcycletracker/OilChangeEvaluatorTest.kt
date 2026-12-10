@@ -108,6 +108,22 @@ class OilChangeEvaluatorTest {
     }
 
     @Test
+    fun genericSemiSyntheticTimeLimitStillAppliesAlongsideGenioDistanceInterval() {
+        val afterGenericLimit = OilChangeEvaluator.evaluate(
+            currentOdometerKm = 100_000,
+            lastChangeOdometerKm = 100_000,
+            personalTargetKm = 3_000,
+            manufacturerIntervalKm = 4_000,
+            baseOil = "Semi-Synthetic",
+            baselineDateEpochMillis = 0L,
+            nowEpochMillis = 121 * MILLIS_PER_DAY
+        )
+
+        assertEquals(OilChangeStatus.OVERDUE, afterGenericLimit.status)
+        assertEquals(5_000, afterGenericLimit.effectiveMaximumKm)
+    }
+
+    @Test
     fun statusUsesWorstKnownAxisAndUnknownBaselineIsNotTreatedAsGood() {
         val combined = OilChangeEvaluator.evaluate(
             currentOdometerKm = 102_000,

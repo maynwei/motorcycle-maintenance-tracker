@@ -2,6 +2,7 @@ package com.motorcycletracker
 
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.OilCategory
+import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
@@ -40,6 +41,15 @@ class M8SeedCatalogTest {
             MotorcycleModelCatalog.models.single { it.id == MotorcycleModelIds.HONDA_GENIO_110 }
                 .manufacturerEngineOilIntervalKm
         )
+        val genioEngineOil = MotorcycleModelCatalog.templates.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                it.componentKey == "engine_oil"
+        }
+        assertEquals(IntervalType.DISTANCE, genioEngineOil.intervalType)
+        assertEquals(4_000, genioEngineOil.intervalKm)
+        assertTrue(genioEngineOil.intervalDays == null)
+        assertEquals(ScheduleSource.MANUFACTURER, genioEngineOil.source)
+        assertTrue(genioEngineOil.sourceReference?.contains("Honda Genio Owner Manual") == true)
         assertTrue(
             MotorcycleModelCatalog.templates.any {
                 it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&

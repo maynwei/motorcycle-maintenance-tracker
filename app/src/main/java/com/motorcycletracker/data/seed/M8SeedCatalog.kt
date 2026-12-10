@@ -164,7 +164,7 @@ object MotorcycleModelCatalog {
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "coolant", "Coolant", ActivityType.REPLACEMENT, IntervalType.TIME, null, 1_095, VIXION_REFERENCE),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "steering_swingarm_bearings", "Steering & Swingarm Bearings", ActivityType.INSPECTION, IntervalType.DISTANCE, 24_000, null, VIXION_REFERENCE),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "tires_pressure", "Tires & Tire Pressure", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365, VIXION_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "engine_oil", "Engine Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 4_000, 120, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "engine_oil", "Engine Oil", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 4_000, null, GENIO_REFERENCE),
         template(MotorcycleModelIds.HONDA_GENIO_110, "oil_strainer", "Oil Strainer", ActivityType.INSPECTION, IntervalType.DISTANCE, 12_000, null, GENIO_REFERENCE),
         template(MotorcycleModelIds.HONDA_GENIO_110, "final_drive_oil", "Final Drive Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 8_000, 730, GENIO_REFERENCE),
         template(MotorcycleModelIds.HONDA_GENIO_110, "brake_fluid", "Brake Fluid", ActivityType.REPLACEMENT, IntervalType.TIME, null, 730, GENIO_REFERENCE),
