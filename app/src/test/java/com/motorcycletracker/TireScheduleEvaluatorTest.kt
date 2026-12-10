@@ -1,0 +1,97 @@
+package com.motorcycletracker
+
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.domain.schedule.DueTrigger
+import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.domain.tire.TireScheduleEvaluator
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class TireScheduleEvaluatorTest {
+    @Test
+    fun unknownInstallationOdometer_keepsDistanceAxisUnknown_butCalculatesDotAge() {
+        val tire = tire(dotWeek = 17, dotYear = 2022, installedAtOdometerKm = null)
+
+        val result = TireScheduleEvaluator.evaluate(
+            tires = listOf(tire),
+            currentOdometerKm = 100_000,
+            today = LocalDate.of(2026, 10, 27)
+        )
+
+        val front = result.positions.single { it.position == TirePosition.FRONT }
+        assertEquals(ScheduleStatus.UNKNOWN_BASELINE, front.distance.status)
+        assertEquals(ScheduleStatus.DUE_SOON, front.age.status)
+        assertEquals(ScheduleStatus.DUE_SOON, result.status)
+        assertEquals(DueTrigger.TIME, result.dueTrigger)
+        assertNull(front.distance.remainingKm)
+        assertEquals(180L, front.age.remainingDays)
+    }
+
+    @Test
+    fun distanceWarningStartsAtConfiguredWindowAndExactLimitIsOverdue() {
+        val tire = tire(dotWeek = null, dotYear = null, installedAtOdometerKm = 20_000)
+
+        val outsideWindow = TireScheduleEvaluator.evaluate(
+            listOf(tire),
+            currentOdometerKm = 28_499,
+            today = LocalDate.of(2026, 1, 1)
+        )
+        val atWarningBoundary = TireScheduleEvaluator.evaluate(
+            listOf(tire),
+            currentOdometerKm = 28_500,
+            today = LocalDate.of(2026, 1, 1)
+        )
+        val atLimit = TireScheduleEvaluator.evaluate(
+            listOf(tire),
+            currentOdometerKm = 30_000,
+            today = LocalDate.of(2026, 1, 1)
+        )
+
+        assertEquals(ScheduleStatus.UNKNOWN_BASELINE, outsideWindow.status)
+        assertEquals(ScheduleStatus.DUE_SOON, atWarningBoundary.status)
+        assertEquals(DueTrigger.DISTANCE, atWarningBoundary.dueTrigger)
+        assertEquals(ScheduleStatus.OVERDUE, atLimit.status)
+    }
+
+    @Test
+    fun unknownDotAndInstallationOdometerRemainUnknown() {
+        val result = TireScheduleEvaluator.evaluate(
+            tires = emptyList(),
+            currentOdometerKm = 0,
+            today = LocalDate.of(2026, 1, 1)
+        )
+
+        assertEquals(ScheduleStatus.UNKNOWN_BASELINE, result.status)
+        assertEquals(DueTrigger.NONE, result.dueTrigger)
+        assertTrue(result.positions.all {
+            it.distance.status == ScheduleStatus.UNKNOWN_BASELINE &&
+                it.age.status == ScheduleStatus.UNKNOWN_BASELINE
+        })
+    }
+
+    @Test
+    fun dotWeekUsesIsoWeekMondayAndRejectsNonexistentWeek53() {
+        assertEquals(LocalDate.of(2022, 4, 25), TireScheduleEvaluator.dotWeekStartDate(17, 2022))
+        assertNull(TireScheduleEvaluator.dotWeekStartDate(53, 2021))
+    }
+
+    private fun tire(
+        dotWeek: Int?,
+        dotYear: Int?,
+        installedAtOdometerKm: Int?
+    ) = MotorcycleTireEntity(
+        motorcycleId = 1L,
+        position = TirePosition.FRONT,
+        brand = null,
+        model = null,
+        tireSize = null,
+        dotWeek = dotWeek,
+        dotYear = dotYear,
+        installedAtOdometerKm = installedAtOdometerKm,
+        installedAtEpochMillis = null
+    )
+}

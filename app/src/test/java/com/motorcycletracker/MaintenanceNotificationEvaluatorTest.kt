@@ -3,14 +3,17 @@ package com.motorcycletracker
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
@@ -39,6 +42,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -54,6 +58,58 @@ class MaintenanceNotificationEvaluatorTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+    }
+
+    @Test
+    fun tireReminder_usesDotAgeAndInstallationOdometerInsteadOfLegacyRuleBaseline() {
+        val bike = MotorcycleEntity(
+            id = 1L,
+            name = "Genio",
+            brand = "Honda",
+            model = "Genio",
+            currentOdometerKm = 108_500,
+            createdAtEpochMillis = epochAt(2022, 1, 1),
+            updatedAtEpochMillis = epochAt(2026, 1, 1)
+        )
+        val tiresRule = MaintenanceRuleEntity(
+            id = 99L,
+            motorcycleId = bike.id,
+            componentName = "Tires",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.HYBRID,
+            intervalKm = 10_000,
+            intervalDays = 1_825,
+            source = ScheduleSource.CUSTOM,
+            baselineOdometerKm = 20_000,
+            baselineDateEpochMillis = epochAt(2022, 1, 1)
+        )
+        val tire = MotorcycleTireEntity(
+            motorcycleId = bike.id,
+            position = TirePosition.FRONT,
+            brand = "Federal",
+            model = "FT 293",
+            tireSize = "100/90-12 59J",
+            dotWeek = 17,
+            dotYear = 2022,
+            installedAtOdometerKm = null,
+            installedAtEpochMillis = null
+        )
+
+        val report = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(bike),
+            activeRules = listOf(tiresRule),
+            odometerEntries = emptyList(),
+            settings = ReminderSettings(),
+            nowEpochMillis = epochAt(2026, 10, 27),
+            motorcycleTires = listOf(tire),
+            zoneId = jakartaZone
+        )
+
+        val alert = report.maintenanceAlerts.single()
+        assertEquals(ScheduleStatus.DUE_SOON, alert.status)
+        assertEquals(DueTrigger.TIME, alert.dueTrigger)
+        assertNull(alert.remainingKm)
+        assertEquals(180L, alert.remainingDays)
     }
 
     @After
@@ -322,6 +378,7 @@ class MaintenanceNotificationEvaluatorTest {
             motorcycleDao = FakeReadMotorcycleDao(listOf(bike)),
             maintenanceDao = FakeReadMaintenanceDao(listOf(rule)),
             odometerDao = FakeReadOdometerDao(emptyList()),
+            motorcycleTireDao = FakeReadMotorcycleTireDao(),
             settingsSource = settingsSource,
             notificationPoster = poster
         )
@@ -348,6 +405,12 @@ class MaintenanceNotificationEvaluatorTest {
 
         job.cancel()
     }
+}
+
+private class FakeReadMotorcycleTireDao : MotorcycleTireDao {
+    override suspend fun getAll(): List<MotorcycleTireEntity> = emptyList()
+    override suspend fun insertAll(tires: List<MotorcycleTireEntity>) {}
+    override suspend fun deleteAll() {}
 }
 
 private class FakeReminderSettingsSource : ReminderSettingsSource {

@@ -2,11 +2,14 @@ package com.motorcycletracker.domain.notification
 
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import com.motorcycletracker.domain.schedule.ScheduleStatus
+import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -65,9 +68,11 @@ object MaintenanceNotificationEvaluator {
         odometerEntries: List<OdometerEntryEntity>,
         settings: ReminderSettings,
         nowEpochMillis: Long,
+        motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
         zoneId: ZoneId = ZoneId.of("Asia/Jakarta")
     ): ReminderEvaluationReport {
         val bikesById = motorcycles.associateBy { it.id }
+        val tiresByBikeId = motorcycleTires.groupBy { it.motorcycleId }
 
         val maintenanceAlerts = if (!settings.maintenanceRemindersEnabled) {
             emptyList()
@@ -77,25 +82,44 @@ object MaintenanceNotificationEvaluator {
                 .filter { it.isActive }
                 .mapNotNull { rule ->
                     val bike = bikesById[rule.motorcycleId] ?: return@mapNotNull null
-                    val eval = ScheduleCalculator.evaluate(
-                        rule = rule,
-                        currentOdometerKm = bike.currentOdometerKm,
-                        currentEpochMillis = nowEpochMillis,
-                        dueSoonKmThreshold = settings.dueSoonKmThreshold,
-                        dueSoonDaysThreshold = settings.dueSoonDaysThreshold,
-                        zoneId = zoneId
-                    )
-                    if (eval.status == ScheduleStatus.OVERDUE || eval.status == ScheduleStatus.DUE_SOON) {
+                    val eval = if (rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true)) {
+                        val tireEvaluation = TireScheduleEvaluator.evaluate(
+                            tires = tiresByBikeId[bike.id].orEmpty(),
+                            currentOdometerKm = bike.currentOdometerKm,
+                            today = Instant.ofEpochMilli(nowEpochMillis).atZone(zoneId).toLocalDate()
+                        )
                         MaintenanceDueAlert(
                             motorcycleId = bike.id,
                             motorcycleName = bike.name,
                             ruleId = rule.id,
                             componentName = rule.componentName,
-                            status = eval.status,
-                            dueTrigger = eval.dueTrigger,
-                            remainingKm = eval.remainingKm,
-                            remainingDays = eval.remainingDays
+                            status = tireEvaluation.status,
+                            dueTrigger = tireEvaluation.dueTrigger,
+                            remainingKm = tireEvaluation.remainingKm,
+                            remainingDays = tireEvaluation.remainingDays
                         )
+                    } else {
+                        val scheduleEvaluation = ScheduleCalculator.evaluate(
+                            rule = rule,
+                            currentOdometerKm = bike.currentOdometerKm,
+                            currentEpochMillis = nowEpochMillis,
+                            dueSoonKmThreshold = settings.dueSoonKmThreshold,
+                            dueSoonDaysThreshold = settings.dueSoonDaysThreshold,
+                            zoneId = zoneId
+                        )
+                        MaintenanceDueAlert(
+                            motorcycleId = bike.id,
+                            motorcycleName = bike.name,
+                            ruleId = rule.id,
+                            componentName = rule.componentName,
+                            status = scheduleEvaluation.status,
+                            dueTrigger = scheduleEvaluation.dueTrigger,
+                            remainingKm = scheduleEvaluation.remainingKm,
+                            remainingDays = scheduleEvaluation.remainingDays
+                        )
+                    }
+                    if (eval.status == ScheduleStatus.OVERDUE || eval.status == ScheduleStatus.DUE_SOON) {
+                        eval
                     } else {
                         null
                     }
