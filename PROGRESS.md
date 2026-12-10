@@ -10,10 +10,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (M10–M13 telah diverifikasi dan di-merge; belum push).
-- **Branch kerja terakhir:** `milestone/14-specs`, verifikasi selesai dan menunggu merge lokal.
-- **Checkpoint Terverifikasi Terakhir:** M13 (`milestone-13-verified`, tag lokal).
-- **Urutan Disepakati:** M7–M14 (**DONE**; M14 lulus verifikasi di Galaxy S23 dan menunggu merge/tag lokal).
+- **Branch Stabil:** `main` (M10–M14 telah diverifikasi dan di-merge; belum push).
+- **Branch kerja terakhir:** `milestone/14-specs`, telah di-merge ke `main`.
+- **Checkpoint Terverifikasi Terakhir:** M14 (`milestone-14-verified`, tag lokal).
+- **Urutan Disepakati:** M7–M14 (**DONE**; M14 lulus verifikasi di Galaxy S23).
 - **Catatan Sesi Terakhir (2026-12-11):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -71,7 +71,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M11** | Correctness: inspeksi, status oli, UI Components/More, STNK, aset | **DONE** | `milestone/11-correctness` → `main` | Gerbang penuh lulus: unit, build, connected tests (**20/20 di S23**) |
 | **M12** | Multi-model, katalog oli per kategori, ban per posisi, plat & STNK | **DONE** | `milestone/12-design` → `main`, `milestone-12-verified` | Unit tests lulus; `connectedDebugAndroidTest` **25/25 di S23** setelah satu retry untuk assertion viewport; `installDebug` lulus |
 | **M13** | Ban per posisi, katalog ban, pencatatan ganti/tekanan, status dashboard | **DONE** | `milestone/13-tires` → `main`, `milestone-13-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**29/29 di S23** setelah satu retry), `installDebug` dan peluncuran aplikasi lulus |
-| **M14** | Koreksi dashboard/masukan DOT, katalog ban Profil, spesifikasi komponen, tekanan Vixion | **VERIFIED** | `milestone/14-specs` (menunggu merge lokal) | `testDebugUnitTest` lulus tiap tahap; `assembleDebug`; `connectedDebugAndroidTest` **32/32 di S23** setelah satu retry; `installDebug` lulus |
+| **M14** | Koreksi dashboard/masukan DOT, katalog ban Profil, spesifikasi komponen, tekanan Vixion | **DONE** | `milestone/14-specs` → `main`, `milestone-14-verified` | `testDebugUnitTest` lulus tiap tahap; `assembleDebug`; `connectedDebugAndroidTest` **32/32 di S23** setelah satu retry; `installDebug` lulus |
 
 ---
 
@@ -166,7 +166,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - `assembleDebug` lulus. Connected run pertama mendapatkan **29/32** karena tiga assertion UI (viewport pemilih oli, pencarian item katalog, dan asumsi jumlah node sumber). Setelah perbaikan tersebut, satu retry yang diizinkan di Galaxy S23 `SM-S911B - 17` (`RRCW304F2YW`) lulus **32/32**.
 - `installDebug` berhasil di Galaxy S23. APK: `app/build/outputs/apk/debug/app-debug.apk`. Tidak ada perubahan skema Room atau format backup; schema tetap v4.
 - **Belum diverifikasi:** review visual manual menyeluruh pada perangkat. Backup JSON baru yang dibuat pemilik tidak dipulihkan setelah instrumentation; restore dari backup bila data uji menggantikan data yang ingin dipakai.
-- M14 telah diverifikasi dan siap di-merge lokal; belum push.
+- M14 di-merge tanpa fast-forward ke `main` pada commit `6cb2eb6`; tag lokal `milestone-14-verified` menunjuk merge commit tersebut. Branch belum di-push.
 
 ---
 
