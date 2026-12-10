@@ -1520,7 +1520,8 @@ private fun ScheduleRuleCard(
                         Text(
                             stringResource(R.string.label_source, reference),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("component_specification_source")
                         )
                     }
                 }

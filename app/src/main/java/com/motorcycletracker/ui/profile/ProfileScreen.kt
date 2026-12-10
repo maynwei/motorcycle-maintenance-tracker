@@ -347,12 +347,6 @@ private fun MotorcycleProfileCard(
             ) {
                 Text(stringResource(R.string.action_update_tire_dot_rear))
             }
-            TextButton(
-                onClick = onLogTireChange,
-                modifier = Modifier.testTag("btn_log_tire_change_profile_${motorcycle.id}")
-            ) {
-                Text(stringResource(R.string.action_log_tire_change))
-            }
             Text(stringResource(R.string.label_oil_category_engine), style = MaterialTheme.typography.labelLarge)
             Button(
                 onClick = { oilMenuExpanded = true },
@@ -408,6 +402,12 @@ private fun MotorcycleProfileCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            TextButton(
+                onClick = onLogTireChange,
+                modifier = Modifier.testTag("btn_log_tire_change_profile_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.action_log_tire_change))
             }
 
             if (showRegistrationDialog) {

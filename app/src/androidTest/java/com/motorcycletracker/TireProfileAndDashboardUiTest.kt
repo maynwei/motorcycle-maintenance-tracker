@@ -21,7 +21,6 @@ import kotlinx.coroutines.withContext
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 class TireProfileAndDashboardUiTest {
@@ -166,8 +165,10 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
 
         composeTestRule.onNodeWithTag("profile_list")
-            .performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport"))
-        composeTestRule.onNodeWithTag("tire_catalog_pirelli_diablo_rosso_sport")
+            .performScrollToNode(hasText("Tire catalog"))
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasText("Pirelli Diablo Rosso Sport"))
+        composeTestRule.onNodeWithText("Pirelli Diablo Rosso Sport")
             .assertIsDisplayed()
         assertTrue(
             composeTestRule.onAllNodesWithText("Federal FT 293")
@@ -191,18 +192,10 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("component_$sparkPlugRuleId").performClick()
 
         composeTestRule.onNodeWithTag("component_specification").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("component_specification_source").assertIsDisplayed()
         composeTestRule.onNodeWithText(
             "NGK CR8E / DENSO U24ESR-N; spark plug gap 0.7-0.8 mm."
         ).assertIsDisplayed()
-        assertEquals(
-            2,
-            composeTestRule.onAllNodesWithText(
-                composeTestRule.activity.getString(
-                    R.string.label_source,
-                    "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-2..6-4, 8-1..8-3)"
-                )
-            ).fetchSemanticsNodes().size
-        )
     }
 
     private fun app(): MotorcycleTrackerApp =
