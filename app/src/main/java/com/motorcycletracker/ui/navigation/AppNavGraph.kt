@@ -35,13 +35,17 @@ private object Routes {
     const val MORE = "more"
     const val ADD_MOTORCYCLE = "add_motorcycle"
     const val EDIT_MOTORCYCLE = "edit_motorcycle/{motorcycleId}"
-    const val MOTORCYCLE_DETAIL = "motorcycle_detail/{motorcycleId}?tab={tab}"
+    const val MOTORCYCLE_DETAIL =
+        "motorcycle_detail/{motorcycleId}?tab={tab}&logTireChange={logTireChange}"
     const val REMINDERS = "reminders"
     const val BACKUP_EXPORT = "backup_export"
 
     fun editMotorcycle(id: Long) = "edit_motorcycle/$id"
-    fun motorcycleDetail(id: Long, tab: DetailTab = DetailTab.SCHEDULES) =
-        "motorcycle_detail/$id?tab=${tab.name}"
+    fun motorcycleDetail(
+        id: Long,
+        tab: DetailTab = DetailTab.SCHEDULES,
+        logTireChange: Boolean = false
+    ) = "motorcycle_detail/$id?tab=${tab.name}&logTireChange=$logTireChange"
     const val PROFILE = "profile"
 }
 
@@ -194,6 +198,10 @@ fun AppNavGraph(container: AppContainer) {
                 navArgument("tab") {
                     type = NavType.StringType
                     defaultValue = DetailTab.SCHEDULES.name
+                },
+                navArgument("logTireChange") {
+                    type = NavType.BoolType
+                    defaultValue = false
                 }
             )
         ) { backStackEntry ->
@@ -201,6 +209,7 @@ fun AppNavGraph(container: AppContainer) {
             val initialTab = backStackEntry.arguments?.getString("tab")
                 ?.let { value -> DetailTab.entries.firstOrNull { it.name == value } }
                 ?: DetailTab.SCHEDULES
+            val logTireChange = backStackEntry.arguments?.getBoolean("logTireChange") ?: false
             val viewModel: MotorcycleDetailViewModel = viewModel(
                 factory = simpleFactory {
                     MotorcycleDetailViewModel(
@@ -223,7 +232,8 @@ fun AppNavGraph(container: AppContainer) {
                 onNavigateBack = { navController.popBackStack() },
                 onEditMotorcycle = { id ->
                     navController.navigate(Routes.editMotorcycle(id))
-                }
+                },
+                openTireChangeOnLoad = logTireChange
             )
         }
 
@@ -275,7 +285,10 @@ fun AppNavGraph(container: AppContainer) {
                 onEditMotorcycle = { id -> navController.navigate(Routes.editMotorcycle(id)) },
                 onAddMotorcycle = { navController.navigate(Routes.ADD_MOTORCYCLE) },
                 onOpenBackup = { navController.navigate(Routes.BACKUP_EXPORT) },
-                onOpenReminders = { navController.navigate(Routes.REMINDERS) }
+                onOpenReminders = { navController.navigate(Routes.REMINDERS) },
+                onLogTireChange = { id ->
+                    navController.navigate(Routes.motorcycleDetail(id, logTireChange = true))
+                }
             )
         }
     }

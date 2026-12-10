@@ -2,6 +2,9 @@ package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -10,15 +13,19 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.model.TirePosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertTrue
 
 class TireProfileAndDashboardUiTest {
     private var seededBikeId: Long = 0L
+    private var sparkPlugRuleId: Long = 0L
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
@@ -32,6 +39,10 @@ class TireProfileAndDashboardUiTest {
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
                 seededBikeId = app.container.database.motorcycleDao().getAll().single().id
+                sparkPlugRuleId = app.container.database.maintenanceDao()
+                    .getRulesForMotorcycle(seededBikeId)
+                    .single { it.componentName == "Spark Plug" }
+                    .id
             }
         }
     }
@@ -64,11 +75,18 @@ class TireProfileAndDashboardUiTest {
     }
 
     @Test
-    fun dashboardShowsSeparateTireStatusCardsAndModelPressureRanges() {
+    fun dashboardHidesTiresCardAndKeepsTirePressureCard() {
+        val context = composeTestRule.activity
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("dashboard_tires_card").assertIsDisplayed()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("dashboard_tires_card")
+                .fetchSemanticsNodes().isEmpty()
+        )
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("dashboard_tires_warning")
+                .fetchSemanticsNodes().isEmpty()
+        )
         composeTestRule.onNodeWithTag("dashboard_tire_pressure_card").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("btn_tires_more").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_tire_pressure_more").performScrollTo().performClick()
 
         composeTestRule.onNodeWithTag("tire_pressure_spec_vixion_0_90")
@@ -78,11 +96,106 @@ class TireProfileAndDashboardUiTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            composeTestRule.activity.getString(R.string.dashboard_tire_distance_source)
+            context.getString(R.string.dashboard_tire_pressure_values, 200, 225)
         ).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun dashboardShowsTireWarningOnlyWhenDueOrOverdue() {
+        val app = app()
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleTireDao().insertAll(
+                    listOf(
+                        MotorcycleTireEntity(
+                            motorcycleId = seededBikeId,
+                            position = TirePosition.FRONT,
+                            brand = null,
+                            model = null,
+                            tireSize = null,
+                            dotWeek = null,
+                            dotYear = null,
+                            installedAtOdometerKm = 91_500,
+                            installedAtEpochMillis = null
+                        )
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("dashboard_tires_warning").assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            composeTestRule.activity.getString(R.string.dashboard_tire_age_source)
-        ).performScrollTo().assertIsDisplayed()
+            composeTestRule.activity.getString(R.string.dashboard_tires_due_soon)
+        ).assertIsDisplayed()
+
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleTireDao().insertAll(
+                    listOf(
+                        MotorcycleTireEntity(
+                            motorcycleId = seededBikeId,
+                            position = TirePosition.FRONT,
+                            brand = null,
+                            model = null,
+                            tireSize = null,
+                            dotWeek = null,
+                            dotYear = null,
+                            installedAtOdometerKm = 90_000,
+                            installedAtEpochMillis = null
+                        )
+                    )
+                )
+            }
+        }
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText(
+                composeTestRule.activity.getString(R.string.dashboard_tires_overdue)
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(
+            composeTestRule.activity.getString(R.string.dashboard_tires_overdue)
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun profileShowsOnlyAvailableTireCatalogAndCanOpenTireChangeLog() {
+        val context = composeTestRule.activity
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
+
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasText("Tire catalog"))
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasText("Pirelli Diablo Rosso Sport"))
+        composeTestRule.onNodeWithText("Pirelli Diablo Rosso Sport")
+            .assertIsDisplayed()
+        assertTrue(
+            composeTestRule.onAllNodesWithText("Federal FT 293")
+                .fetchSemanticsNodes().isEmpty()
+        )
+
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("btn_log_tire_change_profile_$seededBikeId"))
+        composeTestRule.onNodeWithTag("btn_log_tire_change_profile_$seededBikeId")
+            .performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.dialog_log_tire_change))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun componentPanelShowsSpecificationAndManualSource() {
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("component_$sparkPlugRuleId"))
+        composeTestRule.onNodeWithTag("component_$sparkPlugRuleId").performClick()
+
+        composeTestRule.onNodeWithTag("component_specification").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("component_specification_source").assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            "NGK CR8E / DENSO U24ESR-N; spark plug gap 0.7-0.8 mm."
+        ).assertIsDisplayed()
     }
 
     private fun app(): MotorcycleTrackerApp =

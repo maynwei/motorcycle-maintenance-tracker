@@ -511,7 +511,18 @@ fun LogTireChangeDialog(
                         }
                     }
                     Text(
-                        stringResource(R.string.label_source, product.sourceReference),
+                        stringResource(
+                            R.string.label_source,
+                            stringResource(
+                                if (product.confidence ==
+                                    com.motorcycletracker.data.seed.TireCatalogConfidence.OWNER_RECORDED
+                                ) {
+                                    R.string.source_owner_data
+                                } else {
+                                    R.string.source_owner_manual_genio
+                                }
+                            )
+                        ),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -567,7 +578,7 @@ fun LogTireChangeDialog(
                         value = if (isFront) state.frontDotInput else state.rearDotInput,
                         onValueChange = { onDotInputChange(position, it) },
                         label = { Text(stringResource(R.string.field_tire_dot_code)) },
-                        placeholder = { Text("WW/YY") },
+                        placeholder = { Text("3525") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = if (isFront) state.frontDotError else state.rearDotError,
                         supportingText = if (if (isFront) state.frontDotError else state.rearDotError) {

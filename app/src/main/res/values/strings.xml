@@ -77,7 +77,7 @@
     <string name="action_update_tire_dot_rear">Update rear tire DOT</string>
     <string name="dialog_update_tire_dot_title">Update %1$s DOT</string>
     <string name="label_tire_legacy_year">Previously recorded production year: %1$d</string>
-    <string name="hint_tire_dot">Enter manufacturing week/year, such as 17/22. Leave blank to clear.</string>
+    <string name="hint_tire_dot">Enter manufacturing week/year, such as 3525. Leave blank to clear.</string>
     <string name="msg_profile_update_failed">Could not update this motorcycle profile. Try again.</string>
     <string name="field_personal_oil_target">Personal oil change target (km)</string>
     <string name="error_invalid_profile_metadata">Enter a valid date, tax amount, tire production year, and oil target.</string>
@@ -324,6 +324,15 @@
     <string name="section_maintenance_status">Status</string>
     <string name="section_tire_pressure">Tire pressure</string>
     <string name="section_tires">Tires</string>
+    <string name="section_tire_catalog">Tire catalog</string>
+    <string name="label_component_specification">Specification</string>
+    <string name="source_owner_data">Owner data</string>
+    <string name="source_owner_manual_genio">Owner manual · p. 105</string>
+    <string name="label_tire_owner_recorded">Owner-recorded fitment</string>
+    <string name="label_tire_catalog_type">Type: %1$s</string>
+    <string name="label_tire_catalog_size">Front: %1$s · Rear: %2$s</string>
+    <string name="dashboard_tires_due_soon">Tires are due soon</string>
+    <string name="dashboard_tires_overdue">Tires are overdue</string>
     <string name="dialog_log_tire_change">Log tire change</string>
     <string name="dialog_log_tire_pressure">Log tire pressure</string>
     <string name="field_tire_positions">Tire position</string>
@@ -342,7 +351,7 @@
     <string name="label_source">Source: %1$s</string>
     <string name="label_tire_size_for_position">Size: %1$s</string>
     <string name="label_unknown">Unknown</string>
-    <string name="error_invalid_tire_dot">Enter a valid DOT week/year, such as 17/22.</string>
+    <string name="error_invalid_tire_dot">Enter a valid DOT week/year, such as 3525.</string>
     <string name="error_invalid_tire_pressure">Enter both pressures between 1 and 100 psi.</string>
     <string name="error_tire_record_save">Could not save this tire record. Try again.</string>
     <string name="action_log_tire_pressure">Log tire pressure</string>
@@ -351,7 +360,7 @@
     <string name="dashboard_tire_age_source">Age: Generic · 5 years from DOT</string>
     <string name="dashboard_tire_installation_unknown">Installation odometer: Unknown Baseline</string>
     <string name="dashboard_tire_dot_unknown">DOT date: Unknown Baseline</string>
-    <string name="dashboard_tire_distance_remaining">Distance remaining: %1$d km</string>
+    <string name="dashboard_tire_distance_remaining">Distance remaining: %1$,d km</string>
     <string name="dashboard_tire_age_remaining">DOT age remaining: %1$d days</string>
     <string name="dashboard_tire_dot">DOT: %1$s</string>
     <string name="dashboard_tire_installed_at">Installed at %1$,d km</string>
@@ -359,7 +368,7 @@
     <string name="dashboard_tire_age_axis">Age</string>
     <string name="dashboard_tire_pressure_interval">Custom check interval: every %1$,d km</string>
     <string name="dashboard_tire_pressure_last_check">Last check: %1$,d km</string>
-    <string name="dashboard_tire_pressure_remaining">Distance remaining: %1$d km</string>
+    <string name="dashboard_tire_pressure_remaining">Distance remaining: %1$,d km</string>
     <string name="dashboard_tire_pressure_specification_title">Manufacturer pressure specifications</string>
     <string name="dashboard_tire_pressure_no_specs">No pressure specifications are recorded for this model.</string>
     <string name="dashboard_tire_pressure_solo_and_passenger">Same pressure for solo and passenger use</string>

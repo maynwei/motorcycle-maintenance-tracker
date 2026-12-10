@@ -6,13 +6,29 @@ data class TireDotCode(
 )
 
 object TireDotCodeParser {
-    private val pattern = Regex("""^(\d{1,2})/(\d{2}|\d{4})$""")
+    private val separatedPattern = Regex("""^(\d{1,2})[/\-](\d{2}|\d{4})$""")
+    private val compactPattern = Regex("""^(\d{2})(\d{2})$""")
 
     fun parse(value: String): TireDotCode? {
-        val match = pattern.matchEntire(value.trim()) ?: return null
-        val week = match.groupValues[1].toIntOrNull() ?: return null
-        val rawYear = match.groupValues[2].toIntOrNull() ?: return null
-        val year = if (match.groupValues[2].length == 2) 2_000 + rawYear else rawYear
+        val input = value.trim()
+        val match = separatedPattern.matchEntire(input)
+        val compactMatch = compactPattern.matchEntire(input)
+        val weekText: String
+        val yearText: String
+        if (match != null) {
+            weekText = match.groupValues[1]
+            yearText = match.groupValues[2]
+        } else if (compactMatch != null) {
+            weekText = compactMatch.groupValues[1]
+            yearText = compactMatch.groupValues[2]
+        } else {
+            return null
+        }
+
+        val week = weekText.toIntOrNull() ?: return null
+        val rawYear = yearText.toIntOrNull() ?: return null
+        val year = if (yearText.length == 2) 2_000 + rawYear else rawYear
+        if (week !in 1..53 || year !in 2_000..2_099) return null
         if (TireScheduleEvaluator.dotWeekStartDate(week, year) == null) return null
         return TireDotCode(week = week, year = year)
     }

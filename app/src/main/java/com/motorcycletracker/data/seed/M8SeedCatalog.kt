@@ -159,9 +159,29 @@ object MotorcycleModelCatalog {
     )
 
     val templates = listOf(
-        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "engine_oil", "Engine Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 3_000, 365, VIXION_REFERENCE),
+        template(
+            MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            "engine_oil",
+            "Engine Oil",
+            ActivityType.REPLACEMENT,
+            IntervalType.HYBRID,
+            3_000,
+            365,
+            VIXION_REFERENCE,
+            specificationText = "0.95 L without oil filter element change; 1.00 L with element change; SAE 20W-40 or 20W-50; API SF, SG, or SJ."
+        ),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "oil_filter_element", "Oil Filter Element", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000, null, VIXION_REFERENCE),
-        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "spark_plug", "Spark Plug", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 6_000, null, VIXION_REFERENCE),
+        template(
+            MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            "spark_plug",
+            "Spark Plug",
+            ActivityType.REPLACEMENT,
+            IntervalType.DISTANCE,
+            6_000,
+            null,
+            VIXION_REFERENCE,
+            specificationText = "NGK CR8E / DENSO U24ESR-N; spark plug gap 0.7-0.8 mm."
+        ),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "air_filter", "Air Filter", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000, null, VIXION_REFERENCE),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "drive_chain", "Drive Chain", ActivityType.INSPECTION, IntervalType.DISTANCE, 500, null, VIXION_REFERENCE),
         template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "valve_clearance", "Valve Clearance", ActivityType.INSPECTION, IntervalType.DISTANCE, 10_000, null, VIXION_REFERENCE),
@@ -194,15 +214,105 @@ object MotorcycleModelCatalog {
             TIRE_PRESSURE_REFERENCE,
             ScheduleSource.CUSTOM
         ),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "engine_oil", "Engine Oil", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 4_000, null, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "oil_strainer", "Oil Strainer", ActivityType.INSPECTION, IntervalType.DISTANCE, 12_000, null, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "final_drive_oil", "Final Drive Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 8_000, 730, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "brake_fluid", "Brake Fluid", ActivityType.REPLACEMENT, IntervalType.TIME, null, 730, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "drive_belt_inspection", "Drive Belt Inspection", ActivityType.INSPECTION, IntervalType.DISTANCE, 8_000, null, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "drive_belt_replacement", "Drive Belt", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 24_000, null, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "air_filter", "Air Filter", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 16_000, null, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "spark_plug_inspection", "Spark Plug Inspection", ActivityType.INSPECTION, IntervalType.DISTANCE, 4_000, null, GENIO_REFERENCE),
-        template(MotorcycleModelIds.HONDA_GENIO_110, "spark_plug", "Spark Plug", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 8_000, null, GENIO_REFERENCE),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "engine_oil",
+            "Engine Oil",
+            ActivityType.REPLACEMENT,
+            IntervalType.DISTANCE,
+            4_000,
+            null,
+            GENIO_REFERENCE,
+            specificationText = "0.65 L for routine replacement; 0.8 L after engine disassembly; SAE 10W-30; JASO T 903 MB; API SJ or higher."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "oil_strainer",
+            "Oil Strainer",
+            ActivityType.INSPECTION,
+            IntervalType.DISTANCE,
+            12_000,
+            null,
+            GENIO_REFERENCE,
+            specificationText = "Clean every 12,000 km."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "final_drive_oil",
+            "Final Drive Oil",
+            ActivityType.REPLACEMENT,
+            IntervalType.HYBRID,
+            8_000,
+            730,
+            GENIO_REFERENCE,
+            specificationText = "0.07 L for routine replacement; 0.09 L after disassembly; replace every 8,000 km or 2 years."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "brake_fluid",
+            "Brake Fluid",
+            ActivityType.REPLACEMENT,
+            IntervalType.TIME,
+            null,
+            730,
+            GENIO_REFERENCE,
+            specificationText = "Replace every 2 years."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "drive_belt_inspection",
+            "Drive Belt Inspection",
+            ActivityType.INSPECTION,
+            IntervalType.DISTANCE,
+            8_000,
+            null,
+            GENIO_REFERENCE,
+            specificationText = "Inspect at 8,000 and 16,000 km; replace at 24,000 km; inspect at 32,000 and 40,000 km; replace at 48,000 km."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "drive_belt_replacement",
+            "Drive Belt",
+            ActivityType.REPLACEMENT,
+            IntervalType.DISTANCE,
+            24_000,
+            null,
+            GENIO_REFERENCE,
+            specificationText = "Inspect at 8,000 and 16,000 km; replace at 24,000 km; inspect at 32,000 and 40,000 km; replace at 48,000 km."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "air_filter",
+            "Air Filter",
+            ActivityType.REPLACEMENT,
+            IntervalType.DISTANCE,
+            16_000,
+            null,
+            GENIO_REFERENCE,
+            specificationText = "Replace every 16,000 km; service more often in wet or dusty conditions."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "spark_plug_inspection",
+            "Spark Plug Inspection",
+            ActivityType.INSPECTION,
+            IntervalType.DISTANCE,
+            4_000,
+            null,
+            GENIO_REFERENCE,
+            specificationText = "NGK MR9C-9N; spark plug gap 0.8-0.9 mm; replace every 8,000 km."
+        ),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "spark_plug",
+            "Spark Plug",
+            ActivityType.REPLACEMENT,
+            IntervalType.DISTANCE,
+            8_000,
+            null,
+            GENIO_REFERENCE,
+            specificationText = "NGK MR9C-9N; spark plug gap 0.8-0.9 mm."
+        ),
         template(
             MotorcycleModelIds.HONDA_GENIO_110,
             "roller_weight",
@@ -241,7 +351,7 @@ object MotorcycleModelCatalog {
 
     val tirePressures = listOf(
         pressure("vixion_0_90", MotorcycleModelIds.YAMAHA_VIXION_3C1, 0, 90, false, 175, 200, VIXION_TIRE_PRESSURE_REFERENCE),
-        pressure("vixion_90_110", MotorcycleModelIds.YAMAHA_VIXION_3C1, 90, 110, false, 200, 228, VIXION_TIRE_PRESSURE_REFERENCE),
+        pressure("vixion_90_110", MotorcycleModelIds.YAMAHA_VIXION_3C1, 90, 110, false, 200, 225, VIXION_TIRE_PRESSURE_REFERENCE),
         pressure("genio_all_loads", MotorcycleModelIds.HONDA_GENIO_110, null, null, true, 200, 225, "$GENIO_REFERENCE, p.105")
     )
 

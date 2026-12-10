@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,20 +72,20 @@ import com.motorcycletracker.ui.theme.StatusOverdueContent
 import com.motorcycletracker.ui.theme.StatusOverdueContainer
 import com.motorcycletracker.ui.theme.StatusUnknownContent
 import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
-import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
-import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
@@ -94,7 +95,6 @@ import com.motorcycletracker.domain.oil.OilFilterStatusEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
-import com.motorcycletracker.domain.tire.TireScheduleEvaluation
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import java.time.LocalDate
 import java.time.ZoneId
@@ -105,10 +105,16 @@ fun MotorcycleDetailScreen(
     viewModel: MotorcycleDetailViewModel,
     onNavigateBack: () -> Unit,
     onEditMotorcycle: (Long) -> Unit,
+    openTireChangeOnLoad: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bike = uiState.motorcycle
+    LaunchedEffect(openTireChangeOnLoad, bike?.id) {
+        if (openTireChangeOnLoad && bike != null) {
+            viewModel.openTireChangeDialog()
+        }
+    }
     var expandedComponentId by remember { mutableStateOf<Long?>(null) }
     var moreMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
@@ -352,6 +358,19 @@ fun MotorcycleDetailScreen(
                                 )
                             }
                         }
+                    tireEvaluation
+                        ?.takeIf {
+                            it.status == ScheduleStatus.DUE_SOON ||
+                                it.status == ScheduleStatus.OVERDUE
+                        }
+                        ?.let { evaluation ->
+                            item {
+                                TireScheduleWarning(
+                                    status = evaluation.status,
+                                    onLogTireChange = viewModel::openTireChangeDialog
+                                )
+                            }
+                        }
                     item {
                         val hasBothMainItems = engineOilItem != null && oilFilterItem != null
                         Row(
@@ -423,13 +442,6 @@ fun MotorcycleDetailScreen(
                                 onLogRule = viewModel::openReplacementDialog
                             )
                         }
-                    }
-                    item {
-                        TiresDashboardCard(
-                            evaluation = tireEvaluation,
-                            tires = uiState.motorcycleTires,
-                            onLogTireChange = viewModel::openTireChangeDialog
-                        )
                     }
                     item {
                         TirePressureDashboardCard(
@@ -507,6 +519,7 @@ fun MotorcycleDetailScreen(
                             row.firstOrNull { it.rule.id == expandedComponentId }?.let { item ->
                                 ScheduleRuleCard(
                                     item = item,
+                                    specification = componentTemplate(item.rule, bike.modelId),
                                     onLogRule = { rule ->
                                         when {
                                             rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) ->
@@ -1019,7 +1032,11 @@ private fun MainMaintenanceDetailsPanel(
                 )
             }
 
-            ScheduleRuleCard(item = item, onLogRule = onLogRule)
+            ScheduleRuleCard(
+                item = item,
+                specification = componentTemplate(item.rule, bike.modelId),
+                onLogRule = onLogRule
+            )
         }
     }
 }
@@ -1104,126 +1121,37 @@ private fun OilChangeRecommendations(
 }
 
 @Composable
-private fun TiresDashboardCard(
-    evaluation: TireScheduleEvaluation?,
-    tires: List<MotorcycleTireEntity>,
+private fun TireScheduleWarning(
+    status: ScheduleStatus,
     onLogTireChange: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Card(
+    val isOverdue = status == ScheduleStatus.OVERDUE
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("dashboard_tires_card"),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .background(
+                color = if (isOverdue) StatusOverdueContainer else StatusDueContainer,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
+            .testTag("dashboard_tires_warning"),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+        Text(
+            text = stringResource(
+                if (isOverdue) R.string.dashboard_tires_overdue
+                else R.string.dashboard_tires_due_soon
+            ),
+            color = if (isOverdue) StatusOverdueContent else StatusDueContent,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(
+            onClick = onLogTireChange,
+            modifier = Modifier.testTag("btn_log_tire_change_warning")
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.section_tires), style = MaterialTheme.typography.titleMedium)
-                ScheduleStatusBadge(status = evaluation?.status ?: ScheduleStatus.UNKNOWN_BASELINE)
-            }
-            Text(stringResource(R.string.dashboard_tire_distance_source), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.dashboard_tire_age_source), style = MaterialTheme.typography.bodySmall)
-            if (evaluation == null || evaluation.positions.all { it.distance.remainingKm == null }) {
-                Text(
-                    stringResource(R.string.dashboard_tire_installation_unknown),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                evaluation.remainingKm?.let {
-                    Text(stringResource(R.string.dashboard_tire_distance_remaining, it))
-                }
-            }
-            if (evaluation == null || evaluation.positions.all { it.age.remainingDays == null }) {
-                Text(
-                    stringResource(R.string.dashboard_tire_dot_unknown),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                evaluation.remainingDays?.let {
-                    Text(stringResource(R.string.dashboard_tire_age_remaining, it))
-                }
-            }
-            TextButton(
-                onClick = onLogTireChange,
-                modifier = Modifier.testTag("btn_log_tire_change_dashboard")
-            ) {
-                Text(stringResource(R.string.action_log_tire_change))
-            }
-            TextButton(
-                onClick = { expanded = !expanded },
-                modifier = Modifier.testTag("btn_tires_more")
-            ) {
-                Text(stringResource(if (expanded) R.string.action_collapse else R.string.title_more))
-            }
-            if (expanded) {
-                TirePosition.entries.forEach { position ->
-                    val tire = tires.firstOrNull { it.position == position }
-                    val positionLabel = stringResource(
-                        if (position == TirePosition.FRONT) R.string.section_front_tire
-                        else R.string.section_rear_tire
-                    )
-                    val positionEvaluation = evaluation?.positions?.firstOrNull { it.position == position }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(positionLabel, style = MaterialTheme.typography.titleSmall)
-                        val dotCode = if (tire?.dotWeek != null && tire.dotYear != null) {
-                            "${tire.dotWeek.toString().padStart(2, '0')}/${(tire.dotYear % 100).toString().padStart(2, '0')}"
-                        } else {
-                            stringResource(R.string.label_unknown)
-                        }
-                        Text(
-                            stringResource(R.string.dashboard_tire_dot, dotCode),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Text(
-                            tire?.installedAtOdometerKm?.let {
-                                stringResource(R.string.dashboard_tire_installed_at, it)
-                            } ?: stringResource(R.string.dashboard_tire_installation_unknown),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ScheduleStatusBadge(
-                                status = positionEvaluation?.distance?.status ?: ScheduleStatus.UNKNOWN_BASELINE
-                            )
-                            Text(
-                                stringResource(R.string.dashboard_tire_distance_axis),
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.align(Alignment.CenterVertically)
-                            )
-                            positionEvaluation?.distance?.remainingKm?.let {
-                                Text(
-                                    stringResource(R.string.dashboard_tire_distance_remaining, it),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ScheduleStatusBadge(
-                                status = positionEvaluation?.age?.status ?: ScheduleStatus.UNKNOWN_BASELINE
-                            )
-                            Text(
-                                stringResource(R.string.dashboard_tire_age_axis),
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.align(Alignment.CenterVertically)
-                            )
-                            positionEvaluation?.age?.remainingDays?.let {
-                                Text(
-                                    stringResource(R.string.dashboard_tire_age_remaining, it),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            Text(stringResource(R.string.action_log_tire_change))
         }
     }
 }
@@ -1508,6 +1436,7 @@ private fun EmptySectionHint(text: String) {
 @Composable
 private fun ScheduleRuleCard(
     item: EvaluatedScheduleItem,
+    specification: MaintenanceComponentTemplateEntity?,
     onLogRule: (MaintenanceRuleEntity) -> Unit
 ) {
     val rule = item.rule
@@ -1577,6 +1506,27 @@ private fun ScheduleRuleCard(
                 }
             }
 
+            specification?.specificationText?.takeIf { it.isNotBlank() }?.let { text ->
+                Column(
+                    modifier = Modifier.testTag("component_specification"),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.label_component_specification),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Text(text, style = MaterialTheme.typography.bodySmall)
+                    specification.sourceReference?.let { reference ->
+                        Text(
+                            stringResource(R.string.label_source, reference),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("component_specification_source")
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1611,6 +1561,7 @@ private fun ScheduleRuleCard(
                             )
                         }
                     }
+
                 }
 
                 TextButton(
@@ -1631,6 +1582,17 @@ private fun ScheduleRuleCard(
         }
     }
 }
+
+private fun componentTemplate(
+    rule: MaintenanceRuleEntity,
+    modelId: String?
+): MaintenanceComponentTemplateEntity? =
+    MotorcycleModelCatalog.templates.firstOrNull { template ->
+        template.modelId == modelId &&
+            template.componentName == rule.componentName &&
+            template.source == rule.source &&
+            template.sourceReference == rule.sourceReference
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

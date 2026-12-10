@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.motorcycletracker.data.seed.MotorcycleModelIds
@@ -86,6 +87,12 @@ class TireLoggingUiTest {
         composeTestRule.onNodeWithText(
             context.getString(R.string.label_tire_size_for_position, "90/80-17")
         ).assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(
+                R.string.label_source,
+                context.getString(R.string.source_owner_data)
+            )
+        ).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_tire_dot_front").assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_tire_dot_rear").assertIsDisplayed()
         composeTestRule.onNodeWithTag("text_tire_change_odometer").assertIsDisplayed()

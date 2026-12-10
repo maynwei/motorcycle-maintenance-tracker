@@ -74,9 +74,9 @@ class TireScheduleEvaluatorTest {
     }
 
     @Test
-    fun dotWeekUsesIsoWeekMondayAndRejectsNonexistentWeek53() {
+    fun dotWeekUsesIsoWeekMondayAndMapsWeek53ToYearEnd() {
         assertEquals(LocalDate.of(2022, 4, 25), TireScheduleEvaluator.dotWeekStartDate(17, 2022))
-        assertNull(TireScheduleEvaluator.dotWeekStartDate(53, 2021))
+        assertEquals(LocalDate.of(2021, 12, 27), TireScheduleEvaluator.dotWeekStartDate(53, 2021))
     }
 
     private fun tire(

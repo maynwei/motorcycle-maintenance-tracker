@@ -54,6 +54,9 @@ import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
+import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.TireCatalogConfidence
+import com.motorcycletracker.data.seed.TireCatalogProduct
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,10 +67,14 @@ fun ProfileScreen(
     onAddMotorcycle: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenReminders: () -> Unit,
+    onLogTireChange: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val resetBike = state.motorcycles.firstOrNull(viewModel::isSeededModelProfile)
+    val availableTireProducts = TireCatalog.products.filter { product ->
+        state.motorcycles.any { it.modelId == product.modelId }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -152,7 +159,8 @@ fun ProfileScreen(
                     },
                     onUpdateTireDotCode = { position, dotCode ->
                         viewModel.updateTireDotCode(bike.id, position, dotCode)
-                    }
+                    },
+                    onLogTireChange = { onLogTireChange(bike.id) }
                 )
             }
             if (resetBike != null) {
@@ -181,14 +189,16 @@ fun ProfileScreen(
             items(state.oilProducts, key = { "oil_${it.id}" }) { oil ->
                 OilProductCard(oil)
             }
-            item {
-                Image(
-                    painter = painterResource(R.drawable.tire_pirelli_diablo_rosso_sport),
-                    contentDescription = stringResource(R.string.section_rear_tire),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                )
+            if (availableTireProducts.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.section_tire_catalog),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                items(availableTireProducts, key = { "tire_${it.id}" }) { product ->
+                    TireCatalogCard(product)
+                }
             }
         }
     }
@@ -226,7 +236,8 @@ private fun MotorcycleProfileCard(
     onSelectOil: (String?) -> Unit,
     onUpdateRegistrationExpiry: (String) -> Unit,
     onUpdatePlateExpiry: (String) -> Unit,
-    onUpdateTireDotCode: (TirePosition, TireDotCode?) -> Unit
+    onUpdateTireDotCode: (TirePosition, TireDotCode?) -> Unit,
+    onLogTireChange: () -> Unit
 ) {
     val selectedOil = oils.firstOrNull {
         it.id == motorcycle.selectedOilProductId && it.category == OilCategory.ENGINE
@@ -392,6 +403,12 @@ private fun MotorcycleProfileCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            TextButton(
+                onClick = onLogTireChange,
+                modifier = Modifier.testTag("btn_log_tire_change_profile_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.action_log_tire_change))
+            }
 
             if (showRegistrationDialog) {
                 RegistrationExpiryDialog(
@@ -464,7 +481,7 @@ private fun TireDotEditDialog(
                         hasError = false
                     },
                     label = { Text(stringResource(R.string.field_tire_dot_code)) },
-                    placeholder = { Text("WW/YY") },
+                    placeholder = { Text("3525") },
                     supportingText = if (hasError) {
                         { Text(stringResource(R.string.error_invalid_tire_dot)) }
                     } else {
@@ -537,6 +554,82 @@ private fun OilProductCard(oil: OilProductEntity) {
             }
         }
     }
+}
+
+@Composable
+private fun TireCatalogCard(product: TireCatalogProduct) {
+    val context = LocalContext.current
+    val drawableId = remember(product.imageResourceName) {
+        context.resources.getIdentifier(product.imageResourceName, "drawable", context.packageName)
+    }
+    val confidenceText = stringResource(
+        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
+            R.string.label_tire_owner_recorded
+        } else {
+            R.string.label_tire_suspected
+        }
+    )
+    val sourceText = stringResource(
+        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
+            R.string.source_owner_data
+        } else {
+            R.string.source_owner_manual_genio
+        }
+    )
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("tire_catalog_${product.id}")
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (drawableId != 0) {
+                Image(
+                    painter = painterResource(drawableId),
+                    contentDescription = "${product.brand} ${product.model}",
+                    modifier = Modifier.height(96.dp)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("${product.brand} ${product.model}", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.label_tire_catalog_type, confidenceText),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    stringResource(
+                        R.string.label_tire_catalog_size,
+                        product.frontTireSize ?: stringResource(R.string.label_unknown),
+                        product.rearTireSize ?: stringResource(R.string.label_unknown)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    stringResource(tireCatalogStringId(product.descriptionResourceName)),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    stringResource(tireCatalogStringId(product.fitmentNoteResourceName)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    stringResource(R.string.label_source, sourceText),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+private fun tireCatalogStringId(resourceName: String): Int = when (resourceName) {
+    "tire_catalog_pirelli_description" -> R.string.tire_catalog_pirelli_description
+    "tire_catalog_pirelli_fitment" -> R.string.tire_catalog_pirelli_fitment
+    "tire_catalog_federal_description" -> R.string.tire_catalog_federal_description
+    "tire_catalog_federal_fitment" -> R.string.tire_catalog_federal_fitment
+    else -> R.string.label_unknown
 }
 
 private fun formatIdrProfile(amount: Long): String =

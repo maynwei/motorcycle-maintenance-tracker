@@ -70,7 +70,7 @@
     <string name="action_update_tire_dot_rear">Update DOT ban belakang</string>
     <string name="dialog_update_tire_dot_title">Update DOT %1$s</string>
     <string name="label_tire_legacy_year">Tahun produksi yang tercatat sebelumnya: %1$d</string>
-    <string name="hint_tire_dot">Masukkan minggu/tahun produksi, misalnya 17/22. Kosongkan untuk menghapus.</string>
+    <string name="hint_tire_dot">Masukkan minggu/tahun produksi, misalnya 3525. Kosongkan untuk menghapus.</string>
     <string name="msg_profile_update_failed">Profil motor tidak dapat diperbarui. Coba lagi.</string>
     <string name="field_personal_oil_target">Target pribadi ganti oli (km)</string>
     <string name="error_invalid_profile_metadata">Masukkan tanggal, pajak, tahun produksi ban, dan target oli yang valid.</string>
@@ -303,6 +303,15 @@
     <string name="section_maintenance_status">Status</string>
     <string name="section_tire_pressure">Tekanan ban</string>
     <string name="section_tires">Ban</string>
+    <string name="section_tire_catalog">Katalog ban</string>
+    <string name="label_component_specification">Spesifikasi</string>
+    <string name="source_owner_data">Data pemilik</string>
+    <string name="source_owner_manual_genio">Manual pemilik · hlm. 105</string>
+    <string name="label_tire_owner_recorded">Ukuran tercatat dari pemilik</string>
+    <string name="label_tire_catalog_type">Tipe: %1$s</string>
+    <string name="label_tire_catalog_size">Depan: %1$s · Belakang: %2$s</string>
+    <string name="dashboard_tires_due_soon">Ban akan segera perlu diperiksa</string>
+    <string name="dashboard_tires_overdue">Jadwal ban sudah terlewati</string>
     <string name="dialog_log_tire_change">Catat penggantian ban</string>
     <string name="dialog_log_tire_pressure">Catat tekanan ban</string>
     <string name="field_tire_positions">Posisi ban</string>
@@ -321,7 +330,7 @@
     <string name="label_source">Sumber: %1$s</string>
     <string name="label_tire_size_for_position">Ukuran: %1$s</string>
     <string name="label_unknown">Tidak diketahui</string>
-    <string name="error_invalid_tire_dot">Masukkan minggu/tahun DOT yang valid, misalnya 17/22.</string>
+    <string name="error_invalid_tire_dot">Masukkan minggu/tahun DOT yang valid, misalnya 3525.</string>
     <string name="error_invalid_tire_pressure">Masukkan kedua tekanan antara 1 dan 100 psi.</string>
     <string name="error_tire_record_save">Data ban tidak dapat disimpan. Coba lagi.</string>
     <string name="action_log_tire_pressure">Catat tekanan ban</string>
@@ -330,7 +339,7 @@
     <string name="dashboard_tire_age_source">Usia: Generic · 5 tahun dari DOT</string>
     <string name="dashboard_tire_installation_unknown">Odometer pemasangan: Baseline Belum Ada</string>
     <string name="dashboard_tire_dot_unknown">Tanggal DOT: Baseline Belum Ada</string>
-    <string name="dashboard_tire_distance_remaining">Sisa jarak: %1$d km</string>
+    <string name="dashboard_tire_distance_remaining">Sisa jarak: %1$,d km</string>
     <string name="dashboard_tire_age_remaining">Sisa usia DOT: %1$d hari</string>
     <string name="dashboard_tire_dot">DOT: %1$s</string>
     <string name="dashboard_tire_installed_at">Dipasang pada %1$,d km</string>
@@ -338,7 +347,7 @@
     <string name="dashboard_tire_age_axis">Usia</string>
     <string name="dashboard_tire_pressure_interval">Interval pemeriksaan Custom: setiap %1$,d km</string>
     <string name="dashboard_tire_pressure_last_check">Pemeriksaan terakhir: %1$,d km</string>
-    <string name="dashboard_tire_pressure_remaining">Sisa jarak: %1$d km</string>
+    <string name="dashboard_tire_pressure_remaining">Sisa jarak: %1$,d km</string>
     <string name="dashboard_tire_pressure_specification_title">Spesifikasi tekanan dari pabrikan</string>
     <string name="dashboard_tire_pressure_no_specs">Spesifikasi tekanan untuk model ini belum tercatat.</string>
     <string name="dashboard_tire_pressure_solo_and_passenger">Tekanan sama untuk sendiri maupun berboncengan</string>
