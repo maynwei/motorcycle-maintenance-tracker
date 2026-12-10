@@ -351,7 +351,7 @@ object MotorcycleModelCatalog {
 
     val tirePressures = listOf(
         pressure("vixion_0_90", MotorcycleModelIds.YAMAHA_VIXION_3C1, 0, 90, false, 175, 200, VIXION_TIRE_PRESSURE_REFERENCE),
-        pressure("vixion_90_110", MotorcycleModelIds.YAMAHA_VIXION_3C1, 90, 110, false, 200, 228, VIXION_TIRE_PRESSURE_REFERENCE),
+        pressure("vixion_90_110", MotorcycleModelIds.YAMAHA_VIXION_3C1, 90, 110, false, 200, 225, VIXION_TIRE_PRESSURE_REFERENCE),
         pressure("genio_all_loads", MotorcycleModelIds.HONDA_GENIO_110, null, null, true, 200, 225, "$GENIO_REFERENCE, p.105")
     )
 

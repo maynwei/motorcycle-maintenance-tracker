@@ -96,6 +96,9 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("tire_pressure_spec_vixion_90_110")
             .performScrollTo()
             .assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.dashboard_tire_pressure_values, 200, 225)
+        ).performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -143,5 +143,12 @@ class M8SeedCatalogTest {
         assertTrue(MotorcycleModelCatalog.tirePressures.all {
             it.source == ScheduleSource.MANUFACTURER && it.sourceReference.contains("p.")
         })
+        val vixionHigherLoadPressure = MotorcycleModelCatalog.tirePressures.single {
+            it.id == "vixion_90_110"
+        }
+        assertEquals(200, vixionHigherLoadPressure.frontPressureKpa)
+        assertEquals(225, vixionHigherLoadPressure.rearPressureKpa)
+        assertTrue(vixionHigherLoadPressure.sourceReference.contains("6-16"))
+        assertTrue(vixionHigherLoadPressure.sourceReference.contains("8-2"))
     }
 }
