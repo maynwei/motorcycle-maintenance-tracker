@@ -3,8 +3,12 @@ package com.motorcycletracker.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.local.dao.OilProductDao
+import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.seed.MotorcycleModelIds
@@ -19,6 +23,8 @@ import kotlinx.coroutines.launch
 data class ProfileUiState(
     val motorcycles: List<MotorcycleEntity> = emptyList(),
     val oilProducts: List<OilProductEntity> = emptyList(),
+    val motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
+    val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val isLoading: Boolean = true,
     val showResetConfirmation: Boolean = false,
     val message: String? = null
@@ -27,6 +33,7 @@ data class ProfileUiState(
 class ProfileViewModel(
     private val garageRepository: GarageRepository,
     private val oilProductDao: OilProductDao,
+    private val motorcycleModelDao: MotorcycleModelDao,
     private val resetProfile: suspend (Long) -> Unit
 ) : ViewModel() {
     private val actions = MutableStateFlow(ProfileUiState())
@@ -34,9 +41,17 @@ class ProfileViewModel(
     val uiState: StateFlow<ProfileUiState> = combine(
         garageRepository.observeMotorcycles(),
         oilProductDao.observeAll(),
+        motorcycleModelDao.observeAll(),
+        motorcycleModelDao.observeAllOilCompatibility(),
         actions
-    ) { motorcycles, oils, current ->
-        current.copy(motorcycles = motorcycles, oilProducts = oils, isLoading = false)
+    ) { motorcycles, oils, models, compatibility, current ->
+        current.copy(
+            motorcycles = motorcycles,
+            oilProducts = oils,
+            motorcycleModels = models,
+            oilCompatibility = compatibility,
+            isLoading = false
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -63,7 +78,27 @@ class ProfileViewModel(
         }
     }
 
+    fun updatePlateExpiry(motorcycleId: Long, isoDate: String) {
+        viewModelScope.launch {
+            garageRepository.updatePlateExpiry(motorcycleId, isoDate)
+        }
+    }
+
     fun selectOil(motorcycle: MotorcycleEntity, oilProductId: String?) {
+        val validOilIds = if (motorcycle.modelId == null) {
+            uiState.value.oilProducts
+                .filter { it.category == OilCategory.ENGINE }
+                .mapTo(mutableSetOf()) { it.id }
+        } else {
+            uiState.value.oilCompatibility
+                .filter {
+                    it.modelId == motorcycle.modelId && it.category == OilCategory.ENGINE
+                }
+                .mapTo(mutableSetOf()) { it.oilProductId }
+        }
+        require(oilProductId == null || oilProductId in validOilIds) {
+            "Selected oil is not compatible with this motorcycle model"
+        }
         viewModelScope.launch {
             garageRepository.updateMotorcycleProfile(
                 EditMotorcycleInput(

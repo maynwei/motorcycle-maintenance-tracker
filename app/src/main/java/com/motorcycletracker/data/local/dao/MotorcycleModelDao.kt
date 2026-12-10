@@ -24,6 +24,12 @@ interface MotorcycleModelDao {
     @Query("SELECT * FROM motorcycle_models WHERE id = :modelId")
     fun observeById(modelId: String): Flow<MotorcycleModelEntity?>
 
+    @Query("SELECT * FROM motorcycle_model_oil_compatibility")
+    fun observeAllOilCompatibility(): Flow<List<MotorcycleModelOilCompatibilityEntity>>
+
+    @Query("SELECT * FROM motorcycle_model_oil_compatibility WHERE modelId = :modelId")
+    fun observeOilCompatibility(modelId: String): Flow<List<MotorcycleModelOilCompatibilityEntity>>
+
     @Query(
         "SELECT * FROM maintenance_component_templates WHERE modelId = :modelId ORDER BY componentName"
     )

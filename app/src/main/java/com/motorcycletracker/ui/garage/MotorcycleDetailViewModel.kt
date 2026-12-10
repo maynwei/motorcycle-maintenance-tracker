@@ -7,9 +7,11 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
@@ -120,6 +122,7 @@ data class MotorcycleDetailUiState(
     val motorcycleModel: MotorcycleModelEntity? = null,
     val records: List<MaintenanceRecordWithExpense> = emptyList(),
     val oilProducts: List<OilProductEntity> = emptyList(),
+    val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val expenses: List<ExpenseEntity> = emptyList(),
     val totalExpensesIdr: Long = 0L,
     val odometerHistory: List<OdometerEntryEntity> = emptyList(),
@@ -154,7 +157,8 @@ class MotorcycleDetailViewModel(
     private val clockMillis: () -> Long = { System.currentTimeMillis() },
     initialTab: DetailTab = DetailTab.SCHEDULES,
     oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
-    motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList())
+    motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList()),
+    oilCompatibilityFlow: Flow<List<MotorcycleModelOilCompatibilityEntity>> = flowOf(emptyList())
 ) : ViewModel() {
 
     private val dialogBundle = MutableStateFlow(DetailDialogBundle(selectedTab = initialTab))
@@ -179,8 +183,9 @@ class MotorcycleDetailViewModel(
         dataFlow,
         oilProductsFlow,
         motorcycleModelsFlow,
+        oilCompatibilityFlow,
         dialogBundle
-    ) { snapshot, oilProducts, motorcycleModels, bundle ->
+    ) { snapshot, oilProducts, motorcycleModels, oilCompatibility, bundle ->
         val now = clockMillis()
         val bike = snapshot.bike
         val model = bike?.modelId?.let { modelId ->
@@ -227,6 +232,7 @@ class MotorcycleDetailViewModel(
             motorcycleModel = model,
             records = recordsWithExpenses,
             oilProducts = oilProducts,
+            oilCompatibility = oilCompatibility,
             expenses = snapshot.expenses,
             totalExpensesIdr = snapshot.expenses.sumOf { it.amountIdr },
             odometerHistory = snapshot.odometerHistory,
@@ -249,6 +255,12 @@ class MotorcycleDetailViewModel(
     fun updateRegistrationExpiry(isoDate: String) {
         viewModelScope.launch {
             garageRepository.updateRegistrationExpiry(motorcycleId, isoDate)
+        }
+    }
+
+    fun updatePlateExpiry(isoDate: String) {
+        viewModelScope.launch {
+            garageRepository.updatePlateExpiry(motorcycleId, isoDate)
         }
     }
 
@@ -354,6 +366,8 @@ class MotorcycleDetailViewModel(
 
     fun openReplacementDialog(rule: MaintenanceRuleEntity? = null) {
         val currentKm = uiState.value.motorcycle?.currentOdometerKm?.toString().orEmpty()
+        val isEngineOil = rule == null || rule.componentName
+            .equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
         dialogBundle.update {
             it.copy(
                 maintenanceDialog = MaintenanceDialogState(
@@ -362,7 +376,11 @@ class MotorcycleDetailViewModel(
                     linkedRuleId = rule?.id,
                     componentNameInput = rule?.componentName.orEmpty(),
                     odometerKmInput = currentKm,
-                    oilProductId = uiState.value.motorcycle?.selectedOilProductId
+                    oilProductId = if (isEngineOil) {
+                        uiState.value.motorcycle?.selectedOilProductId
+                    } else {
+                        null
+                    }
                 )
             )
         }
@@ -384,7 +402,14 @@ class MotorcycleDetailViewModel(
                     linkedRuleId = matchingRule?.id,
                     componentNameInput = matchingRule?.componentName ?: record.componentName,
                     odometerKmInput = currentKm,
-                    oilProductId = uiState.value.motorcycle?.selectedOilProductId
+                    oilProductId = if (
+                        (matchingRule?.componentName ?: record.componentName)
+                            .equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
+                    ) {
+                        uiState.value.motorcycle?.selectedOilProductId
+                    } else {
+                        null
+                    }
                 )
             )
         }
@@ -416,7 +441,19 @@ class MotorcycleDetailViewModel(
             if (dialog.linkedRuleId != null) {
                 it
             } else {
-                it.copy(maintenanceDialog = dialog.copy(componentNameInput = value, componentError = false))
+                it.copy(
+                    maintenanceDialog = dialog.copy(
+                        componentNameInput = value,
+                        componentError = false,
+                        oilProductId = if (
+                            value.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
+                        ) {
+                            uiState.value.motorcycle?.selectedOilProductId
+                        } else {
+                            null
+                        }
+                    )
+                )
             }
         }
     }

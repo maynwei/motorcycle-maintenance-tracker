@@ -1,6 +1,7 @@
 package com.motorcycletracker.ui.garage
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +16,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -28,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +87,34 @@ fun AddEditMotorcycleScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (uiState.isEditMode) {
+                val selectedModel = uiState.motorcycleModels.firstOrNull {
+                    it.id == uiState.selectedModelId
+                }
+                Text(
+                    text = selectedModel?.let {
+                        stringResource(
+                            R.string.label_model_specification,
+                            "${it.manufacturer} ${it.modelName} ${it.modelCode.orEmpty()}".trim()
+                        )
+                    } ?: stringResource(R.string.label_model_custom),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else {
+                ModelSelector(
+                    models = uiState.motorcycleModels,
+                    selectedModelId = uiState.selectedModelId,
+                    onSelect = viewModel::onModelSelected
+                )
+                if (uiState.selectedModelId != null) {
+                    Text(
+                        text = stringResource(R.string.label_model_templates_applied),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = uiState.name,
                 onValueChange = viewModel::onNameChange,
@@ -190,6 +226,24 @@ fun AddEditMotorcycleScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                value = uiState.plateExpiryText,
+                onValueChange = viewModel::onPlateExpiryChange,
+                label = { Text(stringResource(R.string.field_plate_expiry)) },
+                isError = uiState.plateExpiryError,
+                supportingText = {
+                    Text(
+                        stringResource(
+                            if (uiState.plateExpiryError) R.string.error_invalid_plate_date
+                            else R.string.hint_plate_expiry
+                        )
+                    )
+                },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("input_plate_expiry")
+            )
+            OutlinedTextField(
                 value = uiState.annualTaxText,
                 onValueChange = viewModel::onAnnualTaxChange,
                 label = { Text(stringResource(R.string.field_annual_tax)) },
@@ -267,7 +321,7 @@ fun AddEditMotorcycleScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (!uiState.isEditMode) {
+            if (!uiState.isEditMode && uiState.selectedModelId == null) {
                 PresetSelector(
                     selected = uiState.selectedPreset,
                     onSelect = viewModel::onPresetSelected
@@ -292,6 +346,55 @@ fun AddEditMotorcycleScreen(
                     .testTag("btn_save_motorcycle")
             ) {
                 Text(stringResource(R.string.action_save))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelSelector(
+    models: List<MotorcycleModelEntity>,
+    selectedModelId: String?,
+    onSelect: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selected = models.firstOrNull { it.id == selectedModelId }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("model_selector")
+        ) {
+            Text(
+                selected?.let {
+                    "${it.manufacturer} ${it.modelName} ${it.modelCode.orEmpty()}".trim()
+                } ?: stringResource(R.string.label_select_model)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.label_custom_model)) },
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                },
+                modifier = Modifier.testTag("model_option_custom")
+            )
+            models.forEach { model ->
+                DropdownMenuItem(
+                    text = {
+                        Text("${model.manufacturer} ${model.modelName} ${model.modelCode.orEmpty()}".trim())
+                    },
+                    onClick = {
+                        onSelect(model.id)
+                        expanded = false
+                    },
+                    modifier = Modifier.testTag("model_option_${model.id}")
+                )
             }
         }
     }

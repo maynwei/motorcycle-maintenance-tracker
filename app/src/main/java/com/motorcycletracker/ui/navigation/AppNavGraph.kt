@@ -150,7 +150,8 @@ fun AppNavGraph(container: AppContainer) {
                 factory = simpleFactory {
                     AddEditMotorcycleViewModel(
                         motorcycleId = null,
-                        garageRepository = container.garageRepository
+                        garageRepository = container.garageRepository,
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
                     )
                 }
             )
@@ -174,7 +175,8 @@ fun AppNavGraph(container: AppContainer) {
                 factory = simpleFactory {
                     AddEditMotorcycleViewModel(
                         motorcycleId = motorcycleId,
-                        garageRepository = container.garageRepository
+                        garageRepository = container.garageRepository,
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
                     )
                 }
             )
@@ -207,7 +209,9 @@ fun AppNavGraph(container: AppContainer) {
                         maintenanceRepository = container.maintenanceRepository,
                         initialTab = initialTab,
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
-                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        oilCompatibilityFlow = container.database.motorcycleModelDao()
+                            .observeAllOilCompatibility()
                     )
                 }
             )
@@ -256,6 +260,7 @@ fun AppNavGraph(container: AppContainer) {
                     ProfileViewModel(
                         garageRepository = container.garageRepository,
                         oilProductDao = container.database.oilProductDao(),
+                        motorcycleModelDao = container.database.motorcycleModelDao(),
                         resetProfile = { id -> container.resetSeededModelProfile(id) }
                     )
                 }

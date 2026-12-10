@@ -41,8 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
 import com.motorcycletracker.ui.common.RegistrationExpiryDialog
+import com.motorcycletracker.ui.common.PlateExpiryDialog
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.model.OilCategory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,10 +123,15 @@ fun ProfileScreen(
                 MotorcycleProfileCard(
                     motorcycle = bike,
                     oils = state.oilProducts,
+                    motorcycleModels = state.motorcycleModels,
+                    oilCompatibility = state.oilCompatibility,
                     onEdit = { onEditMotorcycle(bike.id) },
                     onSelectOil = { viewModel.selectOil(bike, it) },
                     onUpdateRegistrationExpiry = {
                         viewModel.updateRegistrationExpiry(bike.id, it)
+                    },
+                    onUpdatePlateExpiry = {
+                        viewModel.updatePlateExpiry(bike.id, it)
                     }
                 )
             }
@@ -190,13 +199,29 @@ fun ProfileScreen(
 private fun MotorcycleProfileCard(
     motorcycle: MotorcycleEntity,
     oils: List<OilProductEntity>,
+    motorcycleModels: List<MotorcycleModelEntity>,
+    oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
     onEdit: () -> Unit,
     onSelectOil: (String?) -> Unit,
-    onUpdateRegistrationExpiry: (String) -> Unit
+    onUpdateRegistrationExpiry: (String) -> Unit,
+    onUpdatePlateExpiry: (String) -> Unit
 ) {
-    val selectedOil = oils.firstOrNull { it.id == motorcycle.selectedOilProductId }
+    val selectedOil = oils.firstOrNull {
+        it.id == motorcycle.selectedOilProductId && it.category == OilCategory.ENGINE
+    }
+    val selectedModel = motorcycleModels.firstOrNull { it.id == motorcycle.modelId }
+    val modelOilCompatibility = oilCompatibility.filter {
+        it.modelId == motorcycle.modelId && it.category == OilCategory.ENGINE
+    }
+    val availableEngineOils = if (motorcycle.modelId == null) {
+        oils.filter { it.category == OilCategory.ENGINE }
+    } else {
+        val compatibleIds = modelOilCompatibility.mapTo(mutableSetOf()) { it.oilProductId }
+        oils.filter { it.category == OilCategory.ENGINE && it.id in compatibleIds }
+    }
     var oilMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
+    var showPlateDialog by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -210,6 +235,16 @@ private fun MotorcycleProfileCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(motorcycle.name, style = MaterialTheme.typography.titleMedium)
                     Text("${motorcycle.brand} ${motorcycle.model} • ${motorcycle.year ?: "—"}")
+                    Text(
+                        text = selectedModel?.let {
+                            stringResource(
+                                R.string.label_model_specification,
+                                "${it.manufacturer} ${it.modelName} ${it.modelCode.orEmpty()}".trim()
+                            )
+                        } ?: stringResource(R.string.label_model_custom),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 IconButton(onClick = onEdit) {
                     Icon(
@@ -224,11 +259,20 @@ private fun MotorcycleProfileCard(
             motorcycle.registrationExpiryDate?.let {
                 Text(stringResource(R.string.label_registration_expires, it))
             }
+            motorcycle.plateExpiryDate?.let {
+                Text(stringResource(R.string.label_plate_expires, it))
+            }
             TextButton(
                 onClick = { showRegistrationDialog = true },
                 modifier = Modifier.testTag("btn_update_registration_${motorcycle.id}")
             ) {
                 Text(stringResource(R.string.action_update_registration))
+            }
+            TextButton(
+                onClick = { showPlateDialog = true },
+                modifier = Modifier.testTag("btn_update_plate_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.action_update_plate))
             }
             motorcycle.annualTaxIdr?.let {
                 Text(stringResource(R.string.label_annual_tax, formatIdrProfile(it)))
@@ -239,16 +283,14 @@ private fun MotorcycleProfileCard(
             motorcycle.rearTireSize?.let {
                 Text(stringResource(R.string.label_rear_tire, motorcycle.rearTireBrand.orEmpty(), it))
             }
+            Text(stringResource(R.string.label_oil_category_engine), style = MaterialTheme.typography.labelLarge)
             Button(
                 onClick = { oilMenuExpanded = true },
                 modifier = Modifier.testTag("oil_selector_${motorcycle.id}")
             ) {
                 Text(selectedOil?.productName ?: stringResource(R.string.section_oil_catalog))
             }
-            DropdownMenu(
-                expanded = oilMenuExpanded,
-                onDismissRequest = { oilMenuExpanded = false }
-            ) {
+            DropdownMenu(expanded = oilMenuExpanded, onDismissRequest = { oilMenuExpanded = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.label_no_selected_oil)) },
                     onClick = {
@@ -256,15 +298,46 @@ private fun MotorcycleProfileCard(
                         oilMenuExpanded = false
                     }
                 )
-                oils.forEach { oil ->
+                availableEngineOils.forEach { oil ->
+                    val compatibility = modelOilCompatibility.firstOrNull {
+                        it.oilProductId == oil.id
+                    }
                     DropdownMenuItem(
-                        text = { Text("${oil.brand} ${oil.productName} (${oil.jaso})") },
+                        text = {
+                            Text(
+                                "${oil.brand} ${oil.productName} (${oil.sae}, ${oil.jaso})" +
+                                    if (compatibility?.isVerified == false || motorcycle.modelId == null) {
+                                        " • ${stringResource(R.string.label_unverified_short)}"
+                                    } else {
+                                        ""
+                                    }
+                            )
+                        },
                         onClick = {
                             onSelectOil(oil.id)
                             oilMenuExpanded = false
                         }
                     )
                 }
+            }
+            val selectedCompatibility = modelOilCompatibility.firstOrNull {
+                it.oilProductId == selectedOil?.id
+            }
+            if (selectedOil != null &&
+                (selectedCompatibility?.isVerified != true || motorcycle.modelId == null)
+            ) {
+                Text(
+                    stringResource(R.string.label_oil_compatibility_unverified),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            if (motorcycle.modelId != null && availableEngineOils.isEmpty()) {
+                Text(
+                    stringResource(R.string.label_no_compatible_oils),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             if (showRegistrationDialog) {
@@ -274,6 +347,16 @@ private fun MotorcycleProfileCard(
                     onSave = { date ->
                         onUpdateRegistrationExpiry(date)
                         showRegistrationDialog = false
+                    }
+                )
+            }
+            if (showPlateDialog) {
+                PlateExpiryDialog(
+                    currentExpiryDate = motorcycle.plateExpiryDate,
+                    onDismiss = { showPlateDialog = false },
+                    onSave = { date ->
+                        onUpdatePlateExpiry(date)
+                        showPlateDialog = false
                     }
                 )
             }
@@ -301,6 +384,16 @@ private fun OilProductCard(oil: OilProductEntity) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("${oil.brand} ${oil.productName}", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(
+                        if (oil.category == OilCategory.ENGINE) {
+                            R.string.label_oil_category_engine
+                        } else {
+                            R.string.label_oil_category_final_drive
+                        }
+                    ),
+                    style = MaterialTheme.typography.labelMedium
+                )
                 Text(stringResource(R.string.label_oil_spec, oil.sae, oil.api, oil.jaso))
                 Text(stringResource(R.string.label_oil_base, oil.baseOil, oil.packaging))
             }

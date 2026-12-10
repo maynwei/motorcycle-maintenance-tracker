@@ -29,21 +29,28 @@ data class OdometerStaleAlert(
     val daysSinceLastEntry: Long
 )
 
+enum class ExpiryDocumentType {
+    STNK,
+    PLATE
+}
+
 data class RegistrationExpiryAlert(
     val motorcycleId: Long,
     val motorcycleName: String,
     val expiryDate: String,
-    val daysUntilExpiry: Long
+    val daysUntilExpiry: Long,
+    val documentType: ExpiryDocumentType = ExpiryDocumentType.STNK
 )
 
 data class ReminderEvaluationReport(
     val maintenanceAlerts: List<MaintenanceDueAlert>,
     val odometerAlerts: List<OdometerStaleAlert>,
-    val registrationAlerts: List<RegistrationExpiryAlert> = emptyList()
+    val registrationAlerts: List<RegistrationExpiryAlert> = emptyList(),
+    val plateAlerts: List<RegistrationExpiryAlert> = emptyList()
 ) {
     val hasAnyAlert: Boolean
         get() = maintenanceAlerts.isNotEmpty() || odometerAlerts.isNotEmpty() ||
-            registrationAlerts.isNotEmpty()
+            registrationAlerts.isNotEmpty() || plateAlerts.isNotEmpty()
 }
 
 /**
@@ -128,8 +135,11 @@ object MaintenanceNotificationEvaluator {
         }
 
         val today = Instant.ofEpochMilli(nowEpochMillis).atZone(zoneId).toLocalDate()
-        val registrationAlerts = motorcycles.mapNotNull { bike ->
-            val expiryValue = bike.registrationExpiryDate ?: return@mapNotNull null
+        fun expiryAlerts(
+            expiryDate: (MotorcycleEntity) -> String?,
+            documentType: ExpiryDocumentType
+        ) = motorcycles.mapNotNull { bike ->
+            val expiryValue = expiryDate(bike) ?: return@mapNotNull null
             val evaluation = RegistrationExpiryEvaluator.evaluate(expiryValue, today)
             val daysUntilExpiry = evaluation.daysUntilExpiry
             if (evaluation.status != RegistrationExpiryStatus.HIDDEN && daysUntilExpiry != null) {
@@ -137,17 +147,27 @@ object MaintenanceNotificationEvaluator {
                     motorcycleId = bike.id,
                     motorcycleName = bike.name,
                     expiryDate = expiryValue,
-                    daysUntilExpiry = daysUntilExpiry
+                    daysUntilExpiry = daysUntilExpiry,
+                    documentType = documentType
                 )
             } else {
                 null
             }
         }
+        val registrationAlerts = expiryAlerts(
+            expiryDate = MotorcycleEntity::registrationExpiryDate,
+            documentType = ExpiryDocumentType.STNK
+        )
+        val plateAlerts = expiryAlerts(
+            expiryDate = MotorcycleEntity::plateExpiryDate,
+            documentType = ExpiryDocumentType.PLATE
+        )
 
         return ReminderEvaluationReport(
             maintenanceAlerts = maintenanceAlerts,
             odometerAlerts = odometerAlerts,
-            registrationAlerts = registrationAlerts
+            registrationAlerts = registrationAlerts,
+            plateAlerts = plateAlerts
         )
     }
 

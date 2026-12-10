@@ -14,6 +14,7 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
+import com.motorcycletracker.domain.notification.ExpiryDocumentType
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
@@ -228,6 +229,38 @@ class MaintenanceNotificationEvaluatorTest {
         assertTrue(report.hasAnyAlert)
         assertEquals(1, report.registrationAlerts.size)
         assertEquals(19L, report.registrationAlerts.single().daysUntilExpiry)
+    }
+
+    @Test
+    fun plateExpiryUsesASeparateThirtyDayAlertFromStnk() {
+        val bike = MotorcycleEntity(
+            id = 1L,
+            name = "Genio",
+            brand = "Honda",
+            model = "Genio 110",
+            currentOdometerKm = 100_000,
+            registrationExpiryDate = "2027-02-01",
+            plateExpiryDate = "2026-12-31",
+            createdAtEpochMillis = epochAt(2026, 1, 1),
+            updatedAtEpochMillis = epochAt(2026, 12, 1)
+        )
+        val report = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(bike),
+            activeRules = emptyList(),
+            odometerEntries = emptyList(),
+            settings = ReminderSettings(
+                maintenanceRemindersEnabled = false,
+                odometerRemindersEnabled = false,
+                odometerReminderIntervalDays = 14
+            ),
+            nowEpochMillis = epochAt(2026, 12, 1),
+            zoneId = jakartaZone
+        )
+
+        assertTrue(report.registrationAlerts.isEmpty())
+        assertEquals(1, report.plateAlerts.size)
+        assertEquals(ExpiryDocumentType.PLATE, report.plateAlerts.single().documentType)
+        assertEquals(30L, report.plateAlerts.single().daysUntilExpiry)
     }
 
     @Test

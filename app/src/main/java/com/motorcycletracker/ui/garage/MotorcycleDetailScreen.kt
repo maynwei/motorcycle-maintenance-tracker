@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
 import com.motorcycletracker.ui.common.RegistrationExpiryDialog
+import com.motorcycletracker.ui.common.PlateExpiryDialog
+import com.motorcycletracker.ui.common.DocumentExpiryStrip
 import com.motorcycletracker.ui.theme.StatusDueContent
 import com.motorcycletracker.ui.theme.StatusDueContainer
 import com.motorcycletracker.ui.theme.StatusAttentionContent
@@ -102,9 +104,16 @@ fun MotorcycleDetailScreen(
     var expandedComponentId by remember { mutableStateOf<Long?>(null) }
     var moreMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
+    var showPlateDialog by remember { mutableStateOf(false) }
     val registrationExpiry = bike?.let {
         RegistrationExpiryEvaluator.evaluate(
             it.registrationExpiryDate,
+            LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        )
+    }
+    val plateExpiry = bike?.let {
+        RegistrationExpiryEvaluator.evaluate(
+            it.plateExpiryDate,
             LocalDate.now(ZoneId.of("Asia/Jakarta"))
         )
     }
@@ -299,9 +308,27 @@ fun MotorcycleDetailScreen(
                         ?.takeIf { it.status != RegistrationExpiryStatus.HIDDEN }
                         ?.let { evaluation ->
                             item {
-                                RegistrationExpiryStrip(
+                                DocumentExpiryStrip(
                                     evaluation = evaluation,
+                                    soonMessage = R.string.registration_expiry_soon,
+                                    overdueMessage = R.string.registration_expiry_overdue,
+                                    updateAction = R.string.action_update_registration,
+                                    buttonTag = "btn_update_registration",
                                     onUpdate = { showRegistrationDialog = true }
+                                )
+                            }
+                        }
+                    plateExpiry
+                        ?.takeIf { it.status != RegistrationExpiryStatus.HIDDEN }
+                        ?.let { evaluation ->
+                            item {
+                                DocumentExpiryStrip(
+                                    evaluation = evaluation,
+                                    soonMessage = R.string.plate_expiry_soon,
+                                    overdueMessage = R.string.plate_expiry_overdue,
+                                    updateAction = R.string.action_update_plate,
+                                    buttonTag = "btn_update_plate_detail",
+                                    onUpdate = { showPlateDialog = true }
                                 )
                             }
                         }
@@ -539,6 +566,17 @@ fun MotorcycleDetailScreen(
         )
     }
 
+    if (showPlateDialog && bike != null) {
+        PlateExpiryDialog(
+            currentExpiryDate = bike.plateExpiryDate,
+            onDismiss = { showPlateDialog = false },
+            onSave = { isoDate ->
+                viewModel.updatePlateExpiry(isoDate)
+                showPlateDialog = false
+            }
+        )
+    }
+
     if (uiState.odometerDialog.mode != OdometerDialogMode.NONE && bike != null) {
         OdometerUpdateDialog(
             state = uiState.odometerDialog,
@@ -555,6 +593,8 @@ fun MotorcycleDetailScreen(
         LogMaintenanceDialog(
             state = uiState.maintenanceDialog,
             oilProducts = uiState.oilProducts,
+            modelId = bike?.modelId,
+            oilCompatibility = uiState.oilCompatibility,
             onComponentChange = viewModel::onMaintenanceComponentChange,
             onOdometerChange = viewModel::onMaintenanceOdometerChange,
             onOutcomeChange = viewModel::onInspectionOutcomeChange,
@@ -609,46 +649,6 @@ fun MotorcycleDetailScreen(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun RegistrationExpiryStrip(
-    evaluation: RegistrationExpiryEvaluation,
-    onUpdate: () -> Unit
-) {
-    val isExpired = evaluation.status == RegistrationExpiryStatus.EXPIRED
-    val days = evaluation.daysUntilExpiry ?: return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = if (isExpired) StatusOverdueContainer else StatusDueContainer,
-                shape = RoundedCornerShape(8.dp)
-            )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(
-                if (isExpired) {
-                    R.string.registration_expiry_overdue
-                } else {
-                    R.string.registration_expiry_soon
-                },
-                if (isExpired) -days else days
-            ),
-            color = if (isExpired) StatusOverdueContent else StatusDueContent,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f)
-        )
-        TextButton(
-            onClick = onUpdate,
-            modifier = Modifier.testTag("btn_update_registration")
-        ) {
-            Text(stringResource(R.string.action_update_registration))
-        }
     }
 }
 

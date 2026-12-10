@@ -44,6 +44,7 @@ data class NewMotorcycleInput(
     val notes: String? = null,
     val registrationNumber: String? = null,
     val registrationExpiryDate: String? = null,
+    val plateExpiryDate: String? = null,
     val annualTaxIdr: Long? = null,
     val frontTireBrand: String? = null,
     val frontTireSize: String? = null,
@@ -68,6 +69,7 @@ data class EditMotorcycleInput(
     val notes: String? = null,
     val registrationNumber: String? = null,
     val registrationExpiryDate: String? = null,
+    val plateExpiryDate: String? = null,
     val annualTaxIdr: Long? = null,
     val frontTireBrand: String? = null,
     val frontTireSize: String? = null,
@@ -104,6 +106,12 @@ interface GarageRepository {
     ): Boolean
 
     suspend fun updateRegistrationExpiry(
+        motorcycleId: Long,
+        isoDate: String,
+        updatedAtEpochMillis: Long = System.currentTimeMillis()
+    ): Boolean
+
+    suspend fun updatePlateExpiry(
         motorcycleId: Long,
         isoDate: String,
         updatedAtEpochMillis: Long = System.currentTimeMillis()
@@ -196,6 +204,7 @@ class LocalGarageRepository(
                     notes = input.notes?.trim()?.ifEmpty { null },
                     registrationNumber = input.registrationNumber?.trim()?.ifEmpty { null },
                     registrationExpiryDate = input.registrationExpiryDate?.trim()?.ifEmpty { null },
+                    plateExpiryDate = input.plateExpiryDate?.trim()?.ifEmpty { null },
                     annualTaxIdr = input.annualTaxIdr,
                     frontTireBrand = input.frontTireBrand?.trim()?.ifEmpty { null },
                     frontTireSize = input.frontTireSize?.trim()?.ifEmpty { null },
@@ -287,6 +296,8 @@ class LocalGarageRepository(
                     notes = input.notes?.trim()?.ifEmpty { null },
                     registrationNumber = input.registrationNumber?.trim()?.ifEmpty { null },
                     registrationExpiryDate = input.registrationExpiryDate?.trim()?.ifEmpty { null },
+                    plateExpiryDate = input.plateExpiryDate?.trim()?.ifEmpty { null }
+                        ?: existing.plateExpiryDate,
                     annualTaxIdr = input.annualTaxIdr,
                     frontTireBrand = input.frontTireBrand?.trim()?.ifEmpty { null },
                     frontTireSize = input.frontTireSize?.trim()?.ifEmpty { null },
@@ -317,6 +328,26 @@ class LocalGarageRepository(
             motorcycleDao.update(
                 existing.copy(
                     registrationExpiryDate = isoDate,
+                    updatedAtEpochMillis = updatedAtEpochMillis
+                )
+            )
+            true
+        }
+    }
+
+    override suspend fun updatePlateExpiry(
+        motorcycleId: Long,
+        isoDate: String,
+        updatedAtEpochMillis: Long
+    ): Boolean {
+        require(RegistrationExpiryEvaluator.isValidIsoDate(isoDate)) {
+            "Plate expiry must be a valid ISO date"
+        }
+        return transactionRunner.runInTransaction {
+            val existing = motorcycleDao.getById(motorcycleId) ?: return@runInTransaction false
+            motorcycleDao.update(
+                existing.copy(
+                    plateExpiryDate = isoDate,
                     updatedAtEpochMillis = updatedAtEpochMillis
                 )
             )

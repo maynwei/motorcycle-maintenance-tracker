@@ -28,6 +28,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +46,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
+import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.ui.theme.StatusAttentionContainer
@@ -55,6 +62,10 @@ import com.motorcycletracker.ui.theme.StatusOverdueContainer
 import com.motorcycletracker.ui.theme.StatusOverdueContent
 import com.motorcycletracker.ui.theme.StatusUnknownContainer
 import com.motorcycletracker.ui.theme.StatusUnknownContent
+import com.motorcycletracker.ui.common.DocumentExpiryStrip
+import com.motorcycletracker.ui.common.PlateExpiryDialog
+import java.time.LocalDate
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +78,7 @@ fun GarageDashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+    var plateUpdateTarget by remember { mutableStateOf<MotorcycleEntity?>(null) }
     val addMotorcycleDescription = stringResource(R.string.action_add_motorcycle)
 
     Scaffold(
@@ -148,7 +160,8 @@ fun GarageDashboardScreen(
                     ) { item ->
                         GarageMotorcycleCard(
                             item = item,
-                            onClick = { onSelectMotorcycle(item.motorcycle.id) }
+                            onClick = { onSelectMotorcycle(item.motorcycle.id) },
+                            onUpdatePlate = { plateUpdateTarget = item.motorcycle }
                         )
                     }
                     item(key = "genio_placeholder") {
@@ -168,15 +181,31 @@ fun GarageDashboardScreen(
             }
         }
     }
+
+    plateUpdateTarget?.let { motorcycle ->
+        PlateExpiryDialog(
+            currentExpiryDate = motorcycle.plateExpiryDate,
+            onDismiss = { plateUpdateTarget = null },
+            onSave = { isoDate ->
+                viewModel.updatePlateExpiry(motorcycle.id, isoDate)
+                plateUpdateTarget = null
+            }
+        )
+    }
 }
 
 @Composable
 private fun GarageMotorcycleCard(
     item: MotorcycleDashboardItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onUpdatePlate: () -> Unit
 ) {
     val bike = item.motorcycle
     val isSeededVixion = bike.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1
+    val plateExpiry = RegistrationExpiryEvaluator.evaluate(
+        bike.plateExpiryDate,
+        LocalDate.now(ZoneId.of("Asia/Jakarta"))
+    )
 
     Card(
         onClick = onClick,
@@ -242,6 +271,16 @@ private fun GarageMotorcycleCard(
                     ),
                     status = item.oilFilterStatus
                 )
+                if (plateExpiry.status != RegistrationExpiryStatus.HIDDEN) {
+                    DocumentExpiryStrip(
+                        evaluation = plateExpiry,
+                        soonMessage = R.string.plate_expiry_soon,
+                        overdueMessage = R.string.plate_expiry_overdue,
+                        updateAction = R.string.action_update_plate,
+                        buttonTag = "btn_update_plate",
+                        onUpdate = onUpdatePlate
+                    )
+                }
             }
         }
     }
