@@ -35,6 +35,8 @@ import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.domain.schedule.RuleValidationError
 
 @Composable
@@ -138,6 +140,8 @@ fun OdometerUpdateDialog(
 fun LogMaintenanceDialog(
     state: MaintenanceDialogState,
     oilProducts: List<OilProductEntity>,
+    modelId: String?,
+    oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
     onComponentChange: (String) -> Unit,
     onOdometerChange: (String) -> Unit,
     onOutcomeChange: (InspectionOutcome) -> Unit,
@@ -148,9 +152,19 @@ fun LogMaintenanceDialog(
     onConfirm: () -> Unit
 ) {
     val isInspection = state.activityType == ActivityType.INSPECTION
-    val isEngineOilReplacement = !isInspection &&
-        state.componentNameInput.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
-    val selectedOil = oilProducts.firstOrNull { it.id == state.oilProductId }
+    val oilCategory = oilCategoryForComponent(state.componentNameInput)
+    val isOilReplacement = !isInspection && oilCategory != null
+    val categoryCompatibility = oilCompatibility.filter {
+        it.modelId == modelId && it.category == oilCategory
+    }
+    val compatibleIds = categoryCompatibility.mapTo(mutableSetOf()) { it.oilProductId }
+    val categoryOils = oilProducts.filter {
+        it.category == oilCategory && (modelId == null || it.id in compatibleIds)
+    }
+    val selectedOil = categoryOils.firstOrNull { it.id == state.oilProductId }
+    val selectedCompatibility = categoryCompatibility.firstOrNull {
+        it.oilProductId == selectedOil?.id
+    }
     var oilMenuExpanded by remember(state.isOpen) { mutableStateOf(false) }
 
     AlertDialog(
@@ -212,9 +226,15 @@ fun LogMaintenanceDialog(
                         .testTag("input_maint_odometer")
                 )
 
-                if (isEngineOilReplacement) {
+                if (isOilReplacement) {
                     Text(
-                        text = stringResource(R.string.field_oil_product),
+                        text = stringResource(
+                            if (oilCategory == OilCategory.FINAL_DRIVE) {
+                                R.string.field_final_drive_product
+                            } else {
+                                R.string.field_oil_product
+                            }
+                        ),
                         style = MaterialTheme.typography.labelMedium
                     )
                     Box {
@@ -240,9 +260,21 @@ fun LogMaintenanceDialog(
                                     oilMenuExpanded = false
                                 }
                             )
-                            oilProducts.forEach { oil ->
+                            categoryOils.forEach { oil ->
+                                val compatibility = categoryCompatibility.firstOrNull {
+                                    it.oilProductId == oil.id
+                                }
                                 DropdownMenuItem(
-                                    text = { Text("${oil.brand} ${oil.productName}") },
+                                    text = {
+                                        Text(
+                                            "${oil.brand} ${oil.productName}" +
+                                                if (compatibility?.isVerified == false || modelId == null) {
+                                                    " • ${stringResource(R.string.label_unverified_short)}"
+                                                } else {
+                                                    ""
+                                                }
+                                        )
+                                    },
                                     onClick = {
                                         onOilProductChange(oil.id)
                                         oilMenuExpanded = false
@@ -264,6 +296,13 @@ fun LogMaintenanceDialog(
                         if (!oil.wetClutchCompatible) {
                             Text(
                                 text = stringResource(R.string.warning_oil_wet_clutch_incompatible),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (selectedCompatibility?.isVerified != true || modelId == null) {
+                            Text(
+                                text = stringResource(R.string.label_oil_compatibility_unverified),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -293,6 +332,7 @@ fun LogMaintenanceDialog(
                                 modifier = Modifier.testTag("chip_outcome_${outcome.name}")
                             )
                         }
+
                     }
                     Text(
                         text = stringResource(R.string.label_inspection_non_reset_note),
@@ -343,6 +383,16 @@ fun LogMaintenanceDialog(
             }
         }
     )
+}
+
+private fun oilCategoryForComponent(componentName: String): OilCategory? = when {
+    componentName.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true) ->
+        OilCategory.ENGINE
+    componentName.contains("final drive", ignoreCase = true) ||
+        componentName.contains("gear oil", ignoreCase = true) ||
+        componentName.contains("transmission oil", ignoreCase = true) ||
+        componentName.contains("gardan", ignoreCase = true) -> OilCategory.FINAL_DRIVE
+    else -> null
 }
 
 @OptIn(ExperimentalLayoutApi::class)

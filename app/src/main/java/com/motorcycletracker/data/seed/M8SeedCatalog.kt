@@ -2,9 +2,14 @@ package com.motorcycletracker.data.seed
 
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
 
 object OilProductCatalog {
@@ -17,7 +22,46 @@ object OilProductCatalog {
         oil("shell_advance_ultra", "Shell", "Advance Ultra 4T", "10W-40", "Full Synthetic (PurePlus)", "SN (regional: SP)", "MA2", "1L", "oil_shell_advance_ultra_10w40"),
         oil("shell_advance_ax7", "Shell", "Advance AX7 4T", "10W-40", "Semi-Synthetic", "SM/SN (batch-dependent)", "MA2", "1L", "oil_shell_advance_ax7_10w40"),
         oil("pertamina_enduro_racing", "Pertamina", "Enduro 4T Racing", "10W-40", "Full Synthetic", "SN (batch-dependent: SL)", "MA2", "1L", "oil_pertamina_enduro_racing_10w40"),
-        oil("total_hiperf_700", "TotalEnergies", "Hi-Perf 4T 700", "20W-40", "Semi-Synthetic", "SN", "MA2", "1L", "oil_total_hiperf_4t_700_20w40")
+        oil("total_hiperf_700", "TotalEnergies", "Hi-Perf 4T 700", "20W-40", "Semi-Synthetic", "SN", "MA2", "1L", "oil_total_hiperf_4t_700_20w40"),
+        oil(
+            id = "castrol_power1_matic_10w30",
+            brand = "Castrol",
+            productName = "POWER1 Matic",
+            sae = "10W-30",
+            baseOil = "Not specified",
+            api = "Not verified",
+            jaso = "MB (verify product label)",
+            packaging = "0.8 L",
+            imageResourceName = "",
+            category = OilCategory.ENGINE,
+            wetClutchCompatible = false
+        ),
+        oil(
+            id = "ahm_mpx2_10w30",
+            brand = "AHM",
+            productName = "MPX2 Matic",
+            sae = "10W-30",
+            baseOil = "Not specified",
+            api = "Not verified",
+            jaso = "MB (verify product label)",
+            packaging = "0.65 L",
+            imageResourceName = "",
+            category = OilCategory.ENGINE,
+            wetClutchCompatible = false
+        ),
+        oil(
+            id = "castrol_scooter_gear_oil",
+            brand = "Castrol",
+            productName = "Scooter Gear Oil",
+            sae = "Not specified",
+            baseOil = "Gear oil",
+            api = "Not verified",
+            jaso = "Not applicable",
+            packaging = "0.12 L",
+            imageResourceName = "",
+            category = OilCategory.FINAL_DRIVE,
+            wetClutchCompatible = false
+        )
     )
 
     private fun oil(
@@ -29,7 +73,9 @@ object OilProductCatalog {
         api: String,
         jaso: String,
         packaging: String,
-        imageResourceName: String
+        imageResourceName: String,
+        category: OilCategory = OilCategory.ENGINE,
+        wetClutchCompatible: Boolean = true
     ) = OilProductEntity(
         id = id,
         brand = brand,
@@ -40,21 +86,206 @@ object OilProductCatalog {
         jaso = jaso,
         packaging = packaging,
         imageResourceName = imageResourceName,
-        wetClutchCompatible = true,
-        oilMaxKm = null
+        wetClutchCompatible = wetClutchCompatible,
+        oilMaxKm = null,
+        category = category
+    )
+}
+
+object MotorcycleModelIds {
+    const val YAMAHA_VIXION_3C1 = "yamaha_vixion_3c1"
+    const val HONDA_GENIO_110 = "honda_genio_110"
+}
+
+object MotorcycleModelCatalog {
+    private const val VIXION_REFERENCE =
+        "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-2..6-4, 8-1..8-3)"
+    private const val GENIO_REFERENCE =
+        "Honda Genio Owner Manual (pp. 49-50, 105); Service Book (pp. 12-15)"
+
+    val models = listOf(
+        MotorcycleModelEntity(
+            id = MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            manufacturer = "Yamaha",
+            modelName = "V-IXION 150",
+            modelCode = "3C1",
+            vehicleType = "SPORT",
+            manufacturerEngineOilIntervalKm = 3_000,
+            manufacturerEngineOilIntervalDays = 365,
+            defaultPersonalOilTargetKm = 2_000,
+            engineOilChangeCapacityMl = 950,
+            engineOilCapacityWithFilterChangeMl = 1_000,
+            engineOilCapacityAfterDisassemblyMl = null,
+            engineOilSae = "20W-40 or 20W-50",
+            engineOilJaso = "MA/MA2 compatible",
+            engineOilApiMinimum = "SF/SG/SJ",
+            finalDriveOilChangeIntervalKm = null,
+            finalDriveOilChangeIntervalDays = null,
+            finalDriveOilChangeCapacityMl = null,
+            frontTireSize = "2.75-17 41P",
+            rearTireSize = "90/90-17 49P",
+            specificationReference = VIXION_REFERENCE
+        ),
+        MotorcycleModelEntity(
+            id = MotorcycleModelIds.HONDA_GENIO_110,
+            manufacturer = "Honda",
+            modelName = "Genio",
+            modelCode = null,
+            vehicleType = "SCOOTER",
+            manufacturerEngineOilIntervalKm = 4_000,
+            manufacturerEngineOilIntervalDays = 120,
+            defaultPersonalOilTargetKm = 3_000,
+            engineOilChangeCapacityMl = 650,
+            engineOilCapacityWithFilterChangeMl = null,
+            engineOilCapacityAfterDisassemblyMl = 800,
+            engineOilSae = "10W-30",
+            engineOilJaso = "MB",
+            engineOilApiMinimum = "SJ",
+            finalDriveOilChangeIntervalKm = 8_000,
+            finalDriveOilChangeIntervalDays = 730,
+            finalDriveOilChangeCapacityMl = 70,
+            frontTireSize = "100/90-12 59J",
+            rearTireSize = "110/90-12 64J",
+            specificationReference = "$GENIO_REFERENCE; manual fitment applicability requires confirmation"
+        )
+    )
+
+    val templates = listOf(
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "engine_oil", "Engine Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 3_000, 365, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "oil_filter_element", "Oil Filter Element", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000, null, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "spark_plug", "Spark Plug", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 6_000, null, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "air_filter", "Air Filter", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000, null, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "drive_chain", "Drive Chain", ActivityType.INSPECTION, IntervalType.DISTANCE, 500, null, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "valve_clearance", "Valve Clearance", ActivityType.INSPECTION, IntervalType.DISTANCE, 10_000, null, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "throttle_body_injector", "Throttle Body & Injector", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "brake_system", "Brake System", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "brake_fluid", "Brake Fluid", ActivityType.REPLACEMENT, IntervalType.TIME, null, 730, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "brake_hoses", "Brake Hoses", ActivityType.REPLACEMENT, IntervalType.TIME, null, 1_460, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "coolant", "Coolant", ActivityType.REPLACEMENT, IntervalType.TIME, null, 1_095, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "steering_swingarm_bearings", "Steering & Swingarm Bearings", ActivityType.INSPECTION, IntervalType.DISTANCE, 24_000, null, VIXION_REFERENCE),
+        template(MotorcycleModelIds.YAMAHA_VIXION_3C1, "tires_pressure", "Tires & Tire Pressure", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365, VIXION_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "engine_oil", "Engine Oil", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 4_000, null, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "oil_strainer", "Oil Strainer", ActivityType.INSPECTION, IntervalType.DISTANCE, 12_000, null, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "final_drive_oil", "Final Drive Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 8_000, 730, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "brake_fluid", "Brake Fluid", ActivityType.REPLACEMENT, IntervalType.TIME, null, 730, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "drive_belt_inspection", "Drive Belt Inspection", ActivityType.INSPECTION, IntervalType.DISTANCE, 8_000, null, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "drive_belt_replacement", "Drive Belt", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 24_000, null, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "air_filter", "Air Filter", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 16_000, null, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "spark_plug_inspection", "Spark Plug Inspection", ActivityType.INSPECTION, IntervalType.DISTANCE, 4_000, null, GENIO_REFERENCE),
+        template(MotorcycleModelIds.HONDA_GENIO_110, "spark_plug", "Spark Plug", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 8_000, null, GENIO_REFERENCE),
+        template(
+            MotorcycleModelIds.HONDA_GENIO_110,
+            "roller_weight",
+            "Roller Weight",
+            ActivityType.INSPECTION,
+            IntervalType.DISTANCE,
+            null,
+            null,
+            "Manual interval not found",
+            ScheduleSource.GENERIC
+        )
+    )
+
+    val tirePressures = listOf(
+        pressure("vixion_0_90", MotorcycleModelIds.YAMAHA_VIXION_3C1, 0, 90, false, 175, 200, VIXION_REFERENCE),
+        pressure("vixion_90_110", MotorcycleModelIds.YAMAHA_VIXION_3C1, 90, 110, false, 200, 228, VIXION_REFERENCE),
+        pressure("genio_all_loads", MotorcycleModelIds.HONDA_GENIO_110, null, null, true, 200, 225, "$GENIO_REFERENCE, p.105")
+    )
+
+    val oilCompatibility = buildList {
+        OilProductCatalog.products
+            .filter { it.category == OilCategory.ENGINE && it.wetClutchCompatible }
+            .forEach { product ->
+                add(
+                    MotorcycleModelOilCompatibilityEntity(
+                        modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
+                        oilProductId = product.id,
+                        category = OilCategory.ENGINE,
+                        isVerified = true,
+                        verificationNote = "JASO MA/MA2 compatible for wet clutch per product catalog."
+                    )
+                )
+            }
+        add(
+            MotorcycleModelOilCompatibilityEntity(
+                modelId = MotorcycleModelIds.HONDA_GENIO_110,
+                oilProductId = "castrol_power1_matic_10w30",
+                category = OilCategory.ENGINE,
+                isVerified = false,
+                verificationNote = "SAE matches model specification; confirm JASO/API from the product label."
+            )
+        )
+        add(
+            MotorcycleModelOilCompatibilityEntity(
+                modelId = MotorcycleModelIds.HONDA_GENIO_110,
+                oilProductId = "ahm_mpx2_10w30",
+                category = OilCategory.ENGINE,
+                isVerified = false,
+                verificationNote = "SAE matches model specification; confirm JASO/API from the product label."
+            )
+        )
+        add(
+            MotorcycleModelOilCompatibilityEntity(
+                modelId = MotorcycleModelIds.HONDA_GENIO_110,
+                oilProductId = "castrol_scooter_gear_oil",
+                category = OilCategory.FINAL_DRIVE,
+                isVerified = false,
+                verificationNote = "Owner-selected product; grade and compatibility have not been verified."
+            )
+        )
+    }
+
+    private fun template(
+        modelId: String,
+        key: String,
+        name: String,
+        activity: ActivityType,
+        intervalType: IntervalType,
+        km: Int?,
+        days: Int?,
+        reference: String,
+        source: ScheduleSource = ScheduleSource.MANUFACTURER
+    ) = MaintenanceComponentTemplateEntity(
+        modelId = modelId,
+        componentKey = key,
+        componentName = name,
+        activityType = activity,
+        intervalType = intervalType,
+        intervalKm = km,
+        intervalDays = days,
+        source = source,
+        sourceReference = reference,
+        specificationText = null
+    )
+
+    private fun pressure(
+        id: String,
+        modelId: String,
+        minKg: Int?,
+        maxKg: Int?,
+        sameForSoloAndPassenger: Boolean,
+        frontKpa: Int,
+        rearKpa: Int,
+        reference: String
+    ) = MotorcycleModelTirePressureEntity(
+        id = id,
+        modelId = modelId,
+        loadMinKg = minKg,
+        loadMaxKg = maxKg,
+        sameForSoloAndPassenger = sameForSoloAndPassenger,
+        frontPressureKpa = frontKpa,
+        rearPressureKpa = rearKpa,
+        source = ScheduleSource.MANUFACTURER,
+        sourceReference = reference
     )
 }
 
 object M8SeedCatalog {
-    const val VIXION_MODEL = "3C1 V-IXION 150"
-    const val VIXION_NAME = "Vixion Merah (3C1)"
-    const val MANUAL_REFERENCE =
-        "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (p.6-2..6-4, 8-1..8-3)"
-
     fun initialVixion(nowEpochMillis: Long) = MotorcycleEntity(
-        name = VIXION_NAME,
+        name = "Vixion Merah (3C1)",
         brand = "Yamaha",
-        model = VIXION_MODEL,
+        model = "3C1 V-IXION 150",
+        modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
         year = 2010,
         variant = "3C1",
         isVariantConfirmed = true,
@@ -69,43 +300,27 @@ object M8SeedCatalog {
         rearTireBrand = "Pirelli Diablo Rosso Sport",
         rearTireSize = "130/70-17",
         createdAtEpochMillis = nowEpochMillis,
-        updatedAtEpochMillis = nowEpochMillis
+        updatedAtEpochMillis = nowEpochMillis,
+        personalOilTargetKm = requireNotNull(MotorcycleModelCatalog.models
+            .first { it.id == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
+            .defaultPersonalOilTargetKm)
     )
 
-    fun manufacturerRules(motorcycleId: Long): List<MaintenanceRuleEntity> {
-        fun rule(
-            component: String,
-            activity: ActivityType,
-            type: IntervalType,
-            km: Int? = null,
-            days: Int? = null
-        ) = MaintenanceRuleEntity(
-            motorcycleId = motorcycleId,
-            componentName = component,
-            activityType = activity,
-            intervalType = type,
-            intervalKm = km,
-            intervalDays = days,
-            source = ScheduleSource.MANUFACTURER,
-            sourceReference = MANUAL_REFERENCE,
-            baselineOdometerKm = null,
-            baselineDateEpochMillis = null
-        )
-
-        return listOf(
-            rule("Engine Oil", ActivityType.REPLACEMENT, IntervalType.HYBRID, 3_000, 365),
-            rule("Oil Filter Element", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000),
-            rule("Spark Plug", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 6_000),
-            rule("Air Filter", ActivityType.REPLACEMENT, IntervalType.DISTANCE, 10_000),
-            rule("Drive Chain", ActivityType.INSPECTION, IntervalType.DISTANCE, 500),
-            rule("Valve Clearance", ActivityType.INSPECTION, IntervalType.DISTANCE, 10_000),
-            rule("Throttle Body & Injector", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365),
-            rule("Brake System", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365),
-            rule("Brake Fluid", ActivityType.REPLACEMENT, IntervalType.TIME, days = 730),
-            rule("Brake Hoses", ActivityType.REPLACEMENT, IntervalType.TIME, days = 1_460),
-            rule("Coolant", ActivityType.REPLACEMENT, IntervalType.TIME, days = 1_095),
-            rule("Steering & Swingarm Bearings", ActivityType.INSPECTION, IntervalType.DISTANCE, 24_000),
-            rule("Tires & Tire Pressure", ActivityType.INSPECTION, IntervalType.HYBRID, 3_000, 365)
-        )
-    }
+    fun manufacturerRules(motorcycleId: Long): List<MaintenanceRuleEntity> =
+        MotorcycleModelCatalog.templates
+            .filter { it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
+            .map { template ->
+                MaintenanceRuleEntity(
+                    motorcycleId = motorcycleId,
+                    componentName = template.componentName,
+                    activityType = template.activityType,
+                    intervalType = template.intervalType,
+                    intervalKm = template.intervalKm,
+                    intervalDays = template.intervalDays,
+                    source = template.source,
+                    sourceReference = template.sourceReference,
+                    baselineOdometerKm = null,
+                    baselineDateEpochMillis = null
+                )
+            }
 }

@@ -15,6 +15,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
@@ -60,7 +61,9 @@ class AppDatabaseTest {
         repository = LocalGarageRepository(
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
-            transactionRunner = RoomTransactionRunner(database)
+            transactionRunner = RoomTransactionRunner(database),
+            maintenanceDao = database.maintenanceDao(),
+            motorcycleModelDao = database.motorcycleModelDao()
         )
     }
 
@@ -281,6 +284,7 @@ class AppDatabaseTest {
         }
         val backupRepository = LocalBackupRepository(
             motorcycleDao = database.motorcycleDao(),
+            motorcycleTireDao = database.motorcycleTireDao(),
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
@@ -376,17 +380,23 @@ class AppDatabaseTest {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            motorcycleModelDao = database.motorcycleModelDao(),
             transactionRunner = RoomTransactionRunner(database)
         )
 
         initializer.initialize(nowEpochMillis = 1_000L)
         val seeded = database.motorcycleDao().getAll().single()
-        assertEquals(M8SeedCatalog.VIXION_MODEL, seeded.model)
+        assertEquals("3C1 V-IXION 150", seeded.model)
+        assertEquals("yamaha_vixion_3c1", seeded.modelId)
         assertEquals(100_000, seeded.currentOdometerKm)
-        assertEquals(9, database.oilProductDao().getAll().size)
+        assertEquals(12, database.oilProductDao().getAll().size)
+        assertEquals(9, database.oilProductDao().getCompatible("yamaha_vixion_3c1", OilCategory.ENGINE).size)
+        assertEquals(2, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.ENGINE).size)
+        assertEquals(1, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.FINAL_DRIVE).size)
+        assertEquals(10, database.motorcycleModelDao().getTemplates("honda_genio_110").size)
         assertEquals(13, database.maintenanceDao().getAllRules().size)
         assertTrue(database.maintenanceDao().getAllRules().all {
-            it.source == ScheduleSource.MANUFACTURER && it.sourceReference == M8SeedCatalog.MANUAL_REFERENCE
+            it.source == ScheduleSource.MANUFACTURER && it.sourceReference?.contains("3C1-F8199-B3") == true
         })
 
         initializer.initialize(nowEpochMillis = 2_000L)
@@ -403,7 +413,7 @@ class AppDatabaseTest {
                 updatedAtEpochMillis = 1_000L
             )
         )
-        initializer.resetVixionProfile(seeded.id, nowEpochMillis = 3_000L)
+        initializer.resetSeededModelProfile(seeded.id, nowEpochMillis = 3_000L)
 
         val bikes = database.motorcycleDao().getAll()
         assertEquals(2, bikes.size)
@@ -413,6 +423,32 @@ class AppDatabaseTest {
         assertEquals(13, database.maintenanceDao().getRulesForMotorcycle(seeded.id).size)
         assertTrue(database.maintenanceDao().getRecordsForMotorcycle(seeded.id).isEmpty())
         assertTrue(database.maintenanceDao().getExpensesForMotorcycle(seeded.id).isEmpty())
+    }
+
+    @Test
+    fun addingKnownModelUsesItsPersonalTargetAndTemplates() = runTest {
+        M8DataInitializer(
+            motorcycleDao = database.motorcycleDao(),
+            odometerDao = database.odometerDao(),
+            maintenanceDao = database.maintenanceDao(),
+            oilProductDao = database.oilProductDao(),
+            motorcycleModelDao = database.motorcycleModelDao(),
+            transactionRunner = RoomTransactionRunner(database)
+        ).initialize(nowEpochMillis = 1_000L)
+
+        val motorcycleId = repository.addMotorcycle(
+            NewMotorcycleInput(
+                name = "Genio",
+                brand = "Honda",
+                model = "Genio",
+                modelId = "honda_genio_110",
+                initialOdometerKm = 0
+            ),
+            recordedAtEpochMillis = 2_000L
+        )
+
+        assertEquals(3_000, database.motorcycleDao().getById(motorcycleId)!!.personalOilTargetKm)
+        assertEquals(9, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
     }
 
     @Test
@@ -500,6 +536,128 @@ class AppDatabaseTest {
                 assertEquals("Legacy record", cursor.getString(3))
                 assertTrue(cursor.isNull(4))
                 assertFalse(cursor.moveToNext())
+            }
+        }
+    }
+
+    @Test
+    fun roomV3MigrationAddsModelAndPlateFieldsAndPreservesLegacyTireData() {
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "m12-v3-migration-test"
+        helper.createDatabase(dbName, 3).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, year, variant, isVariantConfirmed,
+                    currentOdometerKm, hasUnknownServiceHistory, registrationNumber,
+                    registrationExpiryDate, frontTireBrand, frontTireSize,
+                    frontTireProductionYear, rearTireBrand, rearTireSize,
+                    rearTireProductionYear, selectedOilProductId, personalOilTargetKm,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (
+                    1, 'Vixion merah', 'Yamaha', 'Vixion', 2010, '3C1', 1,
+                    100000, 0, 'B 3515 TDL', '2027-08-02',
+                    'Pirelli Diablo Rosso Sport', '90/80-17', 2025,
+                    'Pirelli Diablo Rosso Sport', '130/70-17', 2024,
+                    'oil-castrol-power1', 2000, 100, 200
+                )
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO oil_products (
+                    id, brand, productName, sae, baseOil, api, jaso, packaging,
+                    imageResourceName, wetClutchCompatible, oilMaxKm
+                ) VALUES (
+                    'legacy-oil', 'Castrol', 'POWER1', '10W-40', 'Semi-Synthetic',
+                    'SN', 'MA2', '1L', '', 1, NULL
+                )
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO maintenance_records (
+                    id, motorcycleId, ruleId, componentName, activityType,
+                    performedAtEpochMillis, odometerKm, inspectionOutcome, notes, oilProductId
+                ) VALUES (
+                    7, 1, NULL, 'Engine Oil', 'REPLACEMENT', 150, 99000,
+                    NULL, 'Keep history', 'oil-castrol-power1'
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            4,
+            true,
+            AppDatabase.MIGRATION_3_4
+        ).use { migrated ->
+            migrated.query(
+                """
+                SELECT modelId, plateExpiryDate, registrationExpiryDate,
+                    frontTireBrand, frontTireSize, frontTireProductionYear
+                FROM motorcycles WHERE id = 1
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+                assertTrue(cursor.isNull(1))
+                assertEquals("2027-08-02", cursor.getString(2))
+                assertEquals("Pirelli Diablo Rosso Sport", cursor.getString(3))
+                assertEquals("90/80-17", cursor.getString(4))
+                assertEquals(2025, cursor.getInt(5))
+            }
+
+            migrated.query(
+                """
+                SELECT position, brand, model, tireSize, dotWeek, dotYear,
+                    installedAtOdometerKm, installedAtEpochMillis
+                FROM motorcycle_tires ORDER BY position
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("FRONT", cursor.getString(0))
+                assertEquals("Pirelli Diablo Rosso Sport", cursor.getString(1))
+                assertTrue(cursor.isNull(2))
+                assertEquals("90/80-17", cursor.getString(3))
+                assertTrue(cursor.isNull(4))
+                assertEquals(2025, cursor.getInt(5))
+                assertTrue(cursor.isNull(6))
+                assertTrue(cursor.isNull(7))
+
+                assertTrue(cursor.moveToNext())
+                assertEquals("REAR", cursor.getString(0))
+                assertEquals("Pirelli Diablo Rosso Sport", cursor.getString(1))
+                assertEquals("130/70-17", cursor.getString(3))
+                assertTrue(cursor.isNull(4))
+                assertEquals(2024, cursor.getInt(5))
+                assertTrue(cursor.isNull(6))
+                assertTrue(cursor.isNull(7))
+                assertFalse(cursor.moveToNext())
+            }
+            migrated.query("SELECT category FROM oil_products WHERE id = 'legacy-oil'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("ENGINE", cursor.getString(0))
+            }
+            migrated.query(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'motorcycle_model_oil_compatibility'"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1, cursor.getInt(0))
+            }
+
+            migrated.query(
+                "SELECT componentName, notes, oilProductId FROM maintenance_records WHERE id = 7"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Engine Oil", cursor.getString(0))
+                assertEquals("Keep history", cursor.getString(1))
+                assertEquals("oil-castrol-power1", cursor.getString(2))
             }
         }
     }

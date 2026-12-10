@@ -228,6 +228,9 @@
     <string name="backup_err_invalid_rule">Terdapat aturan jadwal tidak valid atau sumber Manufacturer tanpa referensi resmi.</string>
     <string name="backup_err_invalid_reminder_interval">Interval pengingat odometer tidak valid.</string>
     <string name="backup_err_invalid_registration_date">Tanggal habis berlaku STNK tidak valid.</string>
+    <string name="backup_err_invalid_plate_date">Tanggal habis berlaku plat tidak valid.</string>
+    <string name="backup_err_invalid_tire_data">Data DOT atau pemasangan ban tidak valid.</string>
+    <string name="backup_err_duplicate_tire_position">Terdapat lebih dari satu ban untuk posisi yang sama.</string>
     <string name="section_my_motorcycle">Motor saya</string>
     <string name="label_registration">Nopol: %1$s</string>
     <string name="label_registration_expires">STNK berlaku sampai: %1$s</string>

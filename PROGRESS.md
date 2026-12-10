@@ -11,11 +11,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (M10 dan M11 telah diverifikasi dan di-merge; belum push).
-- **Branch kerja terakhir:** `milestone/11-correctness`, telah di-merge ke `main`.
-- **Checkpoint Terverifikasi Terakhir:** M11 (`milestone-11-verified`, tag lokal).
-- **Urutan Disepakati:** M7 (**DONE**, MVP Core lengkap) → M8 (**DONE**, Personalization & Catalog Pack) → M9 (**DONE**, UX Refresh berdasarkan mockup terkunci) → M10-A (**DONE**, pencatatan oli per servis) → M11 (**DONE**, unit, build, dan instrumentation lulus).
-- **Milestone Berikutnya:** M12 — mulai dengan dokumen desain multi-model, bukan kode.
-- **Catatan Sesi Terakhir (2026-12-09):**
+- **Branch kerja terakhir:** `milestone/12-design`; M12 telah diverifikasi di Galaxy S23.
+- **Checkpoint Terverifikasi Terakhir:** M12 (connected tests lulus 25/25 di S23); tag menunggu merge.
+- **Urutan Disepakati:** M7–M12 (**DONE**; M12 menunggu merge lokal).
+- **Catatan Sesi Terakhir (2026-12-10):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
     - Ditambahkan plugin `org.jetbrains.kotlin.plugin.serialization` (`2.4.0`) + `org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0`, method bulk/clear pada `MotorcycleDao`, `OdometerDao`, dan `MaintenanceDao` untuk operasi backup/restore transaksional.
@@ -69,6 +68,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
 | **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **DONE** | `milestone/09-ux-refresh` → `main` → `milestone-9-verified` | Gerbang penuh M9 lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
 | **M10-A** | Pencatatan oli per penggantian, riwayat servis, ekspor CSV; Room/Backup v3 | **DONE** | `milestone/10-polish` | Gerbang penuh lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**17/17 di S23**); migrasi v2→v3 dan pemilih oli teruji |
+| **M11** | Correctness: inspeksi, status oli, UI Components/More, STNK, aset | **DONE** | `milestone/11-correctness` → `main` | Gerbang penuh lulus: unit, build, connected tests (**20/20 di S23**) |
+| **M12** | Multi-model, katalog oli per kategori, ban per posisi, plat & STNK | **DONE** | `milestone/12-design` | Unit tests lulus; `connectedDebugAndroidTest` **25/25 di S23** setelah satu retry untuk assertion viewport; `installDebug` lulus |
 
 ---
 
@@ -105,6 +106,27 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - M10 telah diverifikasi sebelumnya: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` **17/17** di Galaxy S23. Run integrasi terbaru untuk M11 juga meliputi alur M10 dan lulus 20/20.
 - `installDebug` berhasil pada Galaxy S23 setelah instrumentation; APK: `app/build/outputs/apk/debug/app-debug.apk` (21,619,956 byte).
 - **Belum diverifikasi:** review visual manual menyeluruh seluruh layar. Tidak ada emulator yang digunakan. Tidak ada perubahan skema Room atau format backup pada M11.
+
+---
+
+## M12 — Model dan Masa Berlaku Plat (2026-12-10)
+
+| Tahap | Hasil | Commit |
+|---|---|---|
+| Tahap 0 | Dokumen desain M12 diperbarui: interval dan target oli per model, template Genio, tekanan ban bertingkat beban, dan status ban Genio dugaan FT 293. | `7b83745` |
+| M12-A | Room v4, migrasi 3→4, tabel model/template/compatibility/tekanan ban, `modelId`, tanggal plat, dan DOT/odometer ban per posisi; migrasi instrumentation tersedia. | `a740276` |
+| M12-B | Backup JSON v4, validator/serializer/CSV dan kompatibilitas fixture v1–v3. | `4dc5f56` |
+| M12-C | Katalog oli ENGINE/FINAL_DRIVE, kompatibilitas dan status verifikasi per model, seed model/template idempotent, target/interval oli per model. | `5e49809` |
+| M12-D | Form model, pilihan oli per model/kategori di Profil dan servis, label STNK, input plat `MM.YY` yang disimpan sebagai akhir bulan ISO, peringatan dashboard, tombol Update plat, dan notifikasi terpisah STNK/plat. | `c9ab60c` |
+| Test follow-up | Memperbarui assertion UI untuk label dropdown baru, menunggu persistensi asinkron, dan scroll ke field plat sebelum assertion. | `aeea587`, `1b88c4f` |
+| Perbaikan oli Genio | Template Engine Oil memakai batas pabrikan jarak 4.000 km saja; sumbu waktu umum tetap berasal dari tipe oli pada evaluator. | `6fb0ddb` |
+
+**Verifikasi M12**
+- `testDebugUnitTest` lulus setelah koreksi template Genio. `compileDebugAndroidTestKotlin` lulus setelah tes UI diperbarui.
+- Galaxy S23 terdeteksi sebagai `SM-S911B - 17` (`RRCW304F2YW`). Connected run pertama mendapat **24/25**; satu tes gagal karena field plat berada di bawah viewport. Setelah assertion tes diperbaiki dengan `performScrollTo()`, satu retry yang diizinkan lulus **25/25**. Tidak ada masalah ADB/DDMLib.
+- Seluruh 9 tes `AppDatabaseTest` lulus, termasuk migrasi Room v3→v4. `installDebug` berhasil di Galaxy S23 setelah instrumentation.
+- APK: `app/build/outputs/apk/debug/app-debug.apk`.
+- **Belum diverifikasi:** review visual manual semua layar dan pemeriksaan notifikasi secara langsung pada perangkat.
 
 ---
 
@@ -269,5 +291,5 @@ Salin dan kirim prompt ini saat melanjutkan di sesi atau akun/AI baru:
 Anda adalah mitra Product Analyst, Technical Architect, dan Android Development Consultant untuk proyek Motorcycle Maintenance Tracker milik saya.
 
 Baca HANDOVER.md dan PROGRESS.md di root repo, lalu periksa status Git (`git status`, `git branch -a`, `git log --oneline -n 6`, `git tag -l`).
-Lanjutkan dalam Bahasa Indonesia. M0–M9 dan follow-up dashboard Vixion sudah selesai; jangan mengulang implementasi atau memindahkan tag M9. Periksa catatan sesi terakhir dan minta arahan sebelum memulai milestone baru yang belum ditentukan.
+Lanjutkan dalam Bahasa Indonesia. M12 telah diverifikasi di Galaxy S23 pada `milestone/12-design`; connected tests lulus 25/25 setelah satu retry untuk assertion viewport. Periksa catatan merge/tag terbaru di PROGRESS.md sebelum memulai milestone berikutnya.
 ```

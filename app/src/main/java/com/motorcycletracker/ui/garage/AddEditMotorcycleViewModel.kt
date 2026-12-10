@@ -2,11 +2,15 @@ package com.motorcycletracker.ui.garage
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
+import com.motorcycletracker.domain.notification.PlateExpiryDateFormatter
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +38,7 @@ data class AddEditMotorcycleUiState(
     val notes: String = "",
     val registrationNumber: String = "",
     val registrationExpiryDate: String = "",
+    val plateExpiryText: String = "",
     val annualTaxText: String = "",
     val frontTireBrand: String = "",
     val frontTireSize: String = "",
@@ -43,6 +48,8 @@ data class AddEditMotorcycleUiState(
     val rearTireProductionYear: String = "",
     val selectedOilProductId: String? = null,
     val personalOilTargetText: String = "2000",
+    val selectedModelId: String? = null,
+    val motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
     val selectedPreset: MotorcycleTemplatePreset = MotorcycleTemplatePreset.GENERIC_COMMUTER,
     val nameError: AddEditFieldError? = null,
     val brandError: AddEditFieldError? = null,
@@ -50,12 +57,14 @@ data class AddEditMotorcycleUiState(
     val yearError: AddEditFieldError? = null,
     val odometerError: AddEditFieldError? = null,
     val metadataError: AddEditFieldError? = null,
+    val plateExpiryError: Boolean = false,
     val isSaving: Boolean = false
 )
 
 class AddEditMotorcycleViewModel(
     private val motorcycleId: Long?,
-    private val garageRepository: GarageRepository
+    private val garageRepository: GarageRepository,
+    private val motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList())
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -67,6 +76,11 @@ class AddEditMotorcycleViewModel(
     val uiState: StateFlow<AddEditMotorcycleUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            motorcycleModelsFlow.collect { models ->
+                _uiState.update { it.copy(motorcycleModels = models) }
+            }
+        }
         if (motorcycleId != null) {
             viewModelScope.launch {
                 val existing = garageRepository.getMotorcycle(motorcycleId)
@@ -84,6 +98,8 @@ class AddEditMotorcycleViewModel(
                             notes = existing.notes.orEmpty(),
                             registrationNumber = existing.registrationNumber.orEmpty(),
                             registrationExpiryDate = existing.registrationExpiryDate.orEmpty(),
+                            plateExpiryText = PlateExpiryDateFormatter
+                                .toMonthYear(existing.plateExpiryDate).orEmpty(),
                             annualTaxText = existing.annualTaxIdr?.toString().orEmpty(),
                             frontTireBrand = existing.frontTireBrand.orEmpty(),
                             frontTireSize = existing.frontTireSize.orEmpty(),
@@ -92,6 +108,7 @@ class AddEditMotorcycleViewModel(
                             rearTireSize = existing.rearTireSize.orEmpty(),
                             rearTireProductionYear = existing.rearTireProductionYear?.toString().orEmpty(),
                             selectedOilProductId = existing.selectedOilProductId,
+                            selectedModelId = existing.modelId,
                             personalOilTargetText = existing.personalOilTargetKm.toString()
                         )
                     }
@@ -103,8 +120,20 @@ class AddEditMotorcycleViewModel(
     }
 
     fun onNameChange(value: String) = _uiState.update { it.copy(name = value, nameError = null) }
-    fun onBrandChange(value: String) = _uiState.update { it.copy(brand = value, brandError = null) }
-    fun onModelChange(value: String) = _uiState.update { it.copy(model = value, modelError = null) }
+    fun onBrandChange(value: String) = _uiState.update {
+        it.copy(
+            brand = value,
+            brandError = null,
+            selectedModelId = if (it.isEditMode) it.selectedModelId else null
+        )
+    }
+    fun onModelChange(value: String) = _uiState.update {
+        it.copy(
+            model = value,
+            modelError = null,
+            selectedModelId = if (it.isEditMode) it.selectedModelId else null
+        )
+    }
     fun onYearChange(value: String) = _uiState.update { it.copy(yearText = value, yearError = null) }
     fun onVariantChange(value: String) = _uiState.update { it.copy(variant = value) }
     fun onVariantConfirmedChange(value: Boolean) = _uiState.update { it.copy(isVariantConfirmed = value) }
@@ -115,6 +144,8 @@ class AddEditMotorcycleViewModel(
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
     fun onRegistrationNumberChange(value: String) = _uiState.update { it.copy(registrationNumber = value) }
     fun onRegistrationExpiryChange(value: String) = _uiState.update { it.copy(registrationExpiryDate = value) }
+    fun onPlateExpiryChange(value: String) =
+        _uiState.update { it.copy(plateExpiryText = value, plateExpiryError = false) }
     fun onAnnualTaxChange(value: String) = _uiState.update { it.copy(annualTaxText = value) }
     fun onFrontTireBrandChange(value: String) = _uiState.update { it.copy(frontTireBrand = value) }
     fun onFrontTireSizeChange(value: String) = _uiState.update { it.copy(frontTireSize = value) }
@@ -125,6 +156,34 @@ class AddEditMotorcycleViewModel(
     fun onPersonalOilTargetChange(value: String) = _uiState.update { it.copy(personalOilTargetText = value) }
     fun onPresetSelected(preset: MotorcycleTemplatePreset) =
         _uiState.update { it.copy(selectedPreset = preset) }
+    fun onModelSelected(modelId: String?) = _uiState.update { current ->
+        val selected = current.motorcycleModels.firstOrNull { it.id == modelId }
+        if (selected == null) {
+            if (current.selectedModelId == null) {
+                current.copy(selectedModelId = null)
+            } else {
+                current.copy(
+                    selectedModelId = null,
+                    brand = "",
+                    model = "",
+                    variant = "",
+                    isVariantConfirmed = false,
+                    personalOilTargetText = "2000"
+                )
+            }
+        } else {
+            current.copy(
+                selectedModelId = selected.id,
+                brand = selected.manufacturer,
+                model = selected.modelName,
+                variant = selected.modelCode.orEmpty(),
+                isVariantConfirmed = true,
+                personalOilTargetText = selected.defaultPersonalOilTargetKm
+                    ?.toString()
+                    ?: current.personalOilTargetText
+            )
+        }
+    }
 
     fun save(onSaved: (Long) -> Unit) {
         val current = _uiState.value
@@ -162,6 +221,10 @@ class AddEditMotorcycleViewModel(
         val personalOilTarget = current.personalOilTargetText.trim().toIntOrNull()
         val registrationDateError = current.registrationExpiryDate.isNotBlank() &&
             !RegistrationExpiryEvaluator.isValidIsoDate(current.registrationExpiryDate.trim())
+        val plateExpiryDate = current.plateExpiryText.trim()
+            .takeIf(String::isNotEmpty)
+            ?.let(PlateExpiryDateFormatter::toIsoDate)
+        val plateDateError = current.plateExpiryText.isNotBlank() && plateExpiryDate == null
         val metadataErr = if (
             (current.annualTaxText.isNotBlank() && (annualTax == null || annualTax < 0L)) ||
             (current.frontTireProductionYear.isNotBlank() && frontYear?.let { it !in 1900..2100 } != false) ||
@@ -170,7 +233,7 @@ class AddEditMotorcycleViewModel(
         ) AddEditFieldError.INVALID_METADATA else null
 
         if (nameErr != null || brandErr != null || modelErr != null || yearErr != null ||
-            odoErr != null || metadataErr != null
+            odoErr != null || metadataErr != null || plateDateError
         ) {
             _uiState.update {
                 it.copy(
@@ -179,13 +242,14 @@ class AddEditMotorcycleViewModel(
                     modelError = modelErr,
                     yearError = yearErr,
                     odometerError = odoErr,
-                    metadataError = metadataErr
+                    metadataError = metadataErr,
+                    plateExpiryError = plateDateError
                 )
             }
             return
         }
 
-        _uiState.update { it.copy(isSaving = true) }
+        _uiState.update { it.copy(isSaving = true, plateExpiryError = false) }
         viewModelScope.launch {
             if (motorcycleId == null) {
                 val createdId = garageRepository.addMotorcycleWithPreset(
@@ -201,6 +265,7 @@ class AddEditMotorcycleViewModel(
                         notes = current.notes,
                         registrationNumber = current.registrationNumber,
                         registrationExpiryDate = current.registrationExpiryDate,
+                        plateExpiryDate = plateExpiryDate,
                         annualTaxIdr = annualTax,
                         frontTireBrand = current.frontTireBrand,
                         frontTireSize = current.frontTireSize,
@@ -209,6 +274,7 @@ class AddEditMotorcycleViewModel(
                         rearTireSize = current.rearTireSize,
                         rearTireProductionYear = rearYear,
                         selectedOilProductId = current.selectedOilProductId,
+                        modelId = current.selectedModelId,
                         personalOilTargetKm = personalOilTarget!!
                     ),
                     preset = current.selectedPreset
@@ -229,6 +295,7 @@ class AddEditMotorcycleViewModel(
                         notes = current.notes,
                         registrationNumber = current.registrationNumber,
                         registrationExpiryDate = current.registrationExpiryDate,
+                        plateExpiryDate = plateExpiryDate,
                         annualTaxIdr = annualTax,
                         frontTireBrand = current.frontTireBrand,
                         frontTireSize = current.frontTireSize,

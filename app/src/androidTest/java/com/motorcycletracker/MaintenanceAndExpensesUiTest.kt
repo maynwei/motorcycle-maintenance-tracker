@@ -164,7 +164,7 @@ class MaintenanceAndExpensesUiTest {
         val selectedOilName = "${selectedOil.brand} ${selectedOil.productName}"
         composeTestRule.onNodeWithTag("btn_select_oil_product").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_select_oil_product").performClick()
-        composeTestRule.onNodeWithText(selectedOilName).performClick()
+        composeTestRule.onNodeWithText(selectedOilName, substring = true).performClick()
         composeTestRule.onNodeWithText(
             context.getString(
                 R.string.label_oil_product_spec,

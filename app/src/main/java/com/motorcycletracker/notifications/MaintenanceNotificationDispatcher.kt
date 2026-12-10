@@ -74,10 +74,13 @@ class AndroidNotificationPoster(
         }
 
         if (report.registrationAlerts.isNotEmpty()) {
-            val content = formatRegistrationSummary(report.registrationAlerts)
+            val content = formatExpirySummary(
+                alerts = report.registrationAlerts,
+                lineResource = R.string.notif_stnk_expiry_line
+            )
             val notification = NotificationCompat.Builder(context, CHANNEL_REGISTRATION_EXPIRY)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(context.getString(R.string.notif_registration_expiry_title))
+                .setContentTitle(context.getString(R.string.notif_stnk_expiry_title))
                 .setContentText(content)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(content))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -85,6 +88,24 @@ class AndroidNotificationPoster(
                 .setContentIntent(launchAppIntent())
                 .build()
             manager.notify(NOTIFICATION_ID_REGISTRATION, notification)
+            postedCount++
+        }
+
+        if (report.plateAlerts.isNotEmpty()) {
+            val content = formatExpirySummary(
+                alerts = report.plateAlerts,
+                lineResource = R.string.notif_plate_expiry_line
+            )
+            val notification = NotificationCompat.Builder(context, CHANNEL_REGISTRATION_EXPIRY)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(context.getString(R.string.notif_plate_expiry_title))
+                .setContentText(content)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(launchAppIntent())
+                .build()
+            manager.notify(NOTIFICATION_ID_PLATE, notification)
             postedCount++
         }
 
@@ -154,10 +175,13 @@ class AndroidNotificationPoster(
             )
         }
 
-    private fun formatRegistrationSummary(alerts: List<RegistrationExpiryAlert>): String =
+    private fun formatExpirySummary(
+        alerts: List<RegistrationExpiryAlert>,
+        lineResource: Int
+    ): String =
         alerts.take(3).joinToString(separator = "\n") { alert ->
             context.getString(
-                R.string.notif_registration_expiry_line,
+                lineResource,
                 alert.motorcycleName,
                 alert.expiryDate,
                 alert.daysUntilExpiry.toInt()
@@ -171,6 +195,7 @@ class AndroidNotificationPoster(
         private const val NOTIFICATION_ID_MAINTENANCE = 1001
         private const val NOTIFICATION_ID_ODOMETER = 1002
         private const val NOTIFICATION_ID_REGISTRATION = 1003
+        private const val NOTIFICATION_ID_PLATE = 1004
 
         fun canPostNotifications(context: Context): Boolean {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {

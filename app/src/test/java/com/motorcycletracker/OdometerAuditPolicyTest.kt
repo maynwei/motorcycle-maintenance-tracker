@@ -104,6 +104,32 @@ class OdometerAuditPolicyTest {
     }
 
     @Test
+    fun updatePlateExpiryPreservesStnkDateAndRejectsInvalidDates() = runTest {
+        val repository = createRepository()
+        val bikeId = repository.addMotorcycle(
+            NewMotorcycleInput(
+                name = "Plate expiry test",
+                brand = "Honda",
+                model = "Genio",
+                initialOdometerKm = 0
+            ),
+            recordedAtEpochMillis = 1_000L
+        )
+        val originalStnkDate = repository.getMotorcycle(bikeId)!!.registrationExpiryDate
+
+        assertTrue(repository.updatePlateExpiry(bikeId, "2027-06-30", updatedAtEpochMillis = 2_000L))
+        val updated = repository.getMotorcycle(bikeId)!!
+        assertEquals("2027-06-30", updated.plateExpiryDate)
+        assertEquals(originalStnkDate, updated.registrationExpiryDate)
+        assertFalse(repository.updatePlateExpiry(999L, "2027-06-30"))
+        assertTrue(
+            runCatching {
+                repository.updatePlateExpiry(bikeId, "2027-02-29")
+            }.exceptionOrNull() is IllegalArgumentException
+        )
+    }
+
+    @Test
     fun recordOdometerReading_acceptsSameOrHigherReading() = runTest {
         val repository = createRepository()
         val bikeId = repository.addMotorcycle(

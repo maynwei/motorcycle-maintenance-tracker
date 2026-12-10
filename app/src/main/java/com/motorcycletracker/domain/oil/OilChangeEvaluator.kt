@@ -17,20 +17,15 @@ data class OilChangeGenericLimit(
 data class OilChangeEvaluation(
     val status: OilChangeStatus,
     val kilometersSinceChange: Int?,
-    val effectiveMaximumKm: Int
+    val effectiveMaximumKm: Int?
 )
 
 object OilChangeEvaluator {
-    const val DEFAULT_PERSONAL_TARGET_KM = 2_000
-    const val VIXION_MANUFACTURER_INTERVAL_KM = 3_000
     const val SEMI_SYNTHETIC_MAXIMUM_KM = 5_000
     const val SEMI_SYNTHETIC_MAXIMUM_DAYS = 120
     const val FULL_SYNTHETIC_MAXIMUM_KM = 10_000
     const val FULL_SYNTHETIC_MAXIMUM_DAYS = 180
     private const val MILLIS_PER_DAY = 86_400_000L
-
-    fun isVixionModel(model: String): Boolean =
-        model.filter(Char::isLetterOrDigit).contains("vixion", ignoreCase = true)
 
     fun genericLimitFor(baseOil: String?): OilChangeGenericLimit? = when {
         baseOil == null -> null
@@ -52,8 +47,8 @@ object OilChangeEvaluator {
     fun evaluate(
         currentOdometerKm: Int,
         lastChangeOdometerKm: Int?,
-        personalTargetKm: Int = DEFAULT_PERSONAL_TARGET_KM,
-        manufacturerIntervalKm: Int = VIXION_MANUFACTURER_INTERVAL_KM,
+        personalTargetKm: Int,
+        manufacturerIntervalKm: Int?,
         productMaximumKm: Int? = null,
         baseOil: String? = null,
         baselineDateEpochMillis: Long? = null,
@@ -62,7 +57,7 @@ object OilChangeEvaluator {
     ): OilChangeEvaluation {
         require(currentOdometerKm >= 0)
         require(personalTargetKm > 0)
-        require(manufacturerIntervalKm > 0)
+        require(manufacturerIntervalKm == null || manufacturerIntervalKm > 0)
         require(productMaximumKm == null || productMaximumKm > 0)
         require(dueSoonDaysThreshold >= 0)
 
@@ -74,9 +69,14 @@ object OilChangeEvaluator {
         }
         val distanceStatus = distanceSinceChange?.let { distance ->
             when {
-                distance > maximumKm -> OilChangeStatus.OVERDUE
-                distance > manufacturerIntervalKm -> OilChangeStatus.NEED_ATTENTION
-                distance >= minOf(personalTargetKm, manufacturerIntervalKm, maximumKm) ->
+                maximumKm != null && distance > maximumKm -> OilChangeStatus.OVERDUE
+                manufacturerIntervalKm != null && distance > manufacturerIntervalKm ->
+                    OilChangeStatus.NEED_ATTENTION
+                distance >= minOf(
+                    personalTargetKm,
+                    manufacturerIntervalKm ?: Int.MAX_VALUE,
+                    maximumKm ?: Int.MAX_VALUE
+                ) ->
                     OilChangeStatus.NEED_CHANGE
                 else -> OilChangeStatus.GOOD
             }

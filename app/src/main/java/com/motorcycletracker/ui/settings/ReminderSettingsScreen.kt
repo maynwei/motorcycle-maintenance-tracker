@@ -186,7 +186,9 @@ fun ReminderSettingsScreen(
                             text = stringResource(
                                 R.string.reminder_check_result_summary,
                                 result.report.maintenanceAlerts.size,
-                                result.report.odometerAlerts.size
+                                result.report.odometerAlerts.size,
+                                result.report.registrationAlerts.size +
+                                    result.report.plateAlerts.size
                             ),
                             style = MaterialTheme.typography.bodyMedium
                         )

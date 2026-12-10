@@ -2,8 +2,10 @@ package com.motorcycletracker.ui.garage
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.MaintenanceRepository
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
@@ -11,12 +13,14 @@ import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluation
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ScheduleSource
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class MotorcycleDashboardItem(
     val motorcycle: MotorcycleEntity,
@@ -36,19 +40,22 @@ data class GarageDashboardUiState(
 )
 
 class GarageDashboardViewModel(
-    garageRepository: GarageRepository,
+    private val garageRepository: GarageRepository,
     maintenanceRepository: MaintenanceRepository,
     private val clockMillis: () -> Long = { System.currentTimeMillis() },
-    oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList())
+    oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
+    motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList())
 ) : ViewModel() {
 
     val uiState: StateFlow<GarageDashboardUiState> = combine(
         garageRepository.observeMotorcycles(),
         maintenanceRepository.observeAllActiveRules(),
         maintenanceRepository.observeAllExpenses(),
-        oilProductsFlow
-    ) { bikes, activeRules, allExpenses, oilProducts ->
+        oilProductsFlow,
+        motorcycleModelsFlow
+    ) { bikes, activeRules, allExpenses, oilProducts, models ->
         val now = clockMillis()
+        val modelsById = models.associateBy { it.id }
         val rulesByBike = activeRules.groupBy { it.motorcycleId }
         val expensesByBike = allExpenses.groupBy { it.motorcycleId }
         val items = bikes.map { bike ->
@@ -83,8 +90,10 @@ class GarageDashboardViewModel(
                     currentOdometerKm = bike.currentOdometerKm,
                     lastChangeOdometerKm = oilRule?.baselineOdometerKm,
                     personalTargetKm = bike.personalOilTargetKm,
-                    manufacturerIntervalKm = oilRule?.intervalKm
-                        ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM,
+                    manufacturerIntervalKm = bike.modelId
+                        ?.let(modelsById::get)
+                        ?.manufacturerEngineOilIntervalKm
+                        ?: oilRule?.takeIf { it.source == ScheduleSource.MANUFACTURER }?.intervalKm,
                     productMaximumKm = selectedOil?.oilMaxKm,
                     baseOil = selectedOil?.baseOil,
                     baselineDateEpochMillis = oilRule?.baselineDateEpochMillis,
@@ -98,6 +107,7 @@ class GarageDashboardViewModel(
                     ).status
                 } ?: ScheduleStatus.UNKNOWN_BASELINE
             )
+
         }
         GarageDashboardUiState(isLoading = false, items = items)
     }.stateIn(
@@ -105,4 +115,10 @@ class GarageDashboardViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = GarageDashboardUiState()
     )
+
+    fun updatePlateExpiry(motorcycleId: Long, isoDate: String) {
+        viewModelScope.launch {
+            garageRepository.updatePlateExpiry(motorcycleId, isoDate)
+        }
+    }
 }
