@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
@@ -11,6 +12,9 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
+import com.motorcycletracker.data.repository.TireRepository
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +29,7 @@ data class ProfileUiState(
     val oilProducts: List<OilProductEntity> = emptyList(),
     val motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
+    val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
     val isLoading: Boolean = true,
     val showResetConfirmation: Boolean = false,
     val message: String? = null
@@ -34,28 +39,42 @@ class ProfileViewModel(
     private val garageRepository: GarageRepository,
     private val oilProductDao: OilProductDao,
     private val motorcycleModelDao: MotorcycleModelDao,
+    private val tireRepository: TireRepository,
     private val resetProfile: suspend (Long) -> Unit
 ) : ViewModel() {
     private val actions = MutableStateFlow(ProfileUiState())
 
-    val uiState: StateFlow<ProfileUiState> = combine(
+    private val profileData = combine(
         garageRepository.observeMotorcycles(),
         oilProductDao.observeAll(),
         motorcycleModelDao.observeAll(),
         motorcycleModelDao.observeAllOilCompatibility(),
-        actions
-    ) { motorcycles, oils, models, compatibility, current ->
+        tireRepository.observeAllTires()
+    ) { motorcycles, oils, models, compatibility, tires ->
+        ProfileDataSnapshot(motorcycles, oils, models, compatibility, tires)
+    }
+
+    val uiState: StateFlow<ProfileUiState> = combine(profileData, actions) { data, current ->
         current.copy(
-            motorcycles = motorcycles,
-            oilProducts = oils,
-            motorcycleModels = models,
-            oilCompatibility = compatibility,
+            motorcycles = data.motorcycles,
+            oilProducts = data.oils,
+            motorcycleModels = data.models,
+            oilCompatibility = data.oilCompatibility,
+            motorcycleTires = data.tires,
             isLoading = false
         )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         ProfileUiState()
+    )
+
+    private data class ProfileDataSnapshot(
+        val motorcycles: List<MotorcycleEntity>,
+        val oils: List<OilProductEntity>,
+        val models: List<MotorcycleModelEntity>,
+        val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
+        val tires: List<MotorcycleTireEntity>
     )
 
     fun requestReset() = actions.update { it.copy(showResetConfirmation = true) }
@@ -81,6 +100,24 @@ class ProfileViewModel(
     fun updatePlateExpiry(motorcycleId: Long, isoDate: String) {
         viewModelScope.launch {
             garageRepository.updatePlateExpiry(motorcycleId, isoDate)
+        }
+    }
+
+    fun updateTireDotCode(motorcycleId: Long, position: TirePosition, dotCode: TireDotCode?) {
+        viewModelScope.launch {
+            val updated = tireRepository.updateDotCode(
+                motorcycleId,
+                position,
+                dotCode,
+                System.currentTimeMillis()
+            )
+            actions.update { current ->
+                when {
+                    !updated -> current.copy(message = "profile_update_failed")
+                    current.message == "profile_update_failed" -> current.copy(message = null)
+                    else -> current
+                }
+            }
         }
     }
 

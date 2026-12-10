@@ -162,6 +162,60 @@ class TireRepositoryTest {
         assertEquals(30_000, maintenanceDao.getRuleById(rule.id)!!.baselineOdometerKm)
         assertNotNull(maintenanceDao.getRuleById(rule.id)!!.baselineDateEpochMillis)
     }
+
+    @Test
+    fun updatingDotCodePreservesLegacyTireFieldsAndCanClearTheCode() = runTest {
+        val bike = MotorcycleEntity(
+            id = 3L,
+            name = "Vixion",
+            brand = "Yamaha",
+            model = "V-IXION",
+            frontTireBrand = "Pirelli",
+            frontTireSize = "90/80-17",
+            frontTireProductionYear = 2022,
+            rearTireBrand = "Pirelli",
+            rearTireSize = "130/70-17",
+            rearTireProductionYear = 2021,
+            currentOdometerKm = 0,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        val motorcycleDao = TestMotorcycleDao(bike)
+        val tireDao = TestMotorcycleTireDao()
+        val repository = LocalTireRepository(
+            motorcycleDao,
+            tireDao,
+            TestMaintenanceDao(emptyList()),
+            DirectTransactionRunner
+        )
+
+        assertTrue(
+            repository.updateDotCode(
+                bike.id,
+                TirePosition.FRONT,
+                TireDotCode(17, 2022),
+                updatedAtEpochMillis = 10L
+            )
+        )
+        val front = tireDao.getForMotorcycle(bike.id).single()
+        assertEquals("Pirelli", front.brand)
+        assertEquals("90/80-17", front.tireSize)
+        assertEquals(17, front.dotWeek)
+        assertEquals(2022, front.dotYear)
+        assertEquals("Pirelli", motorcycleDao.getById(bike.id)!!.rearTireBrand)
+        assertEquals(2021, motorcycleDao.getById(bike.id)!!.rearTireProductionYear)
+
+        repository.updateDotCode(
+            bike.id,
+            TirePosition.FRONT,
+            dotCode = null,
+            updatedAtEpochMillis = 20L
+        )
+        val cleared = tireDao.getForMotorcycle(bike.id).single()
+        assertEquals(null, cleared.dotWeek)
+        assertEquals(null, cleared.dotYear)
+        assertEquals(null, motorcycleDao.getById(bike.id)!!.frontTireProductionYear)
+    }
 }
 
 private object DirectTransactionRunner : TransactionRunner {
@@ -205,6 +259,7 @@ private class TestMotorcycleTireDao(initial: List<MotorcycleTireEntity> = emptyL
         tires.map { list -> list.filter { it.motorcycleId == motorcycleId } }
     override suspend fun getForMotorcycle(motorcycleId: Long): List<MotorcycleTireEntity> =
         tires.value.filter { it.motorcycleId == motorcycleId }
+    override fun observeAll(): Flow<List<MotorcycleTireEntity>> = tires
     override suspend fun getAll(): List<MotorcycleTireEntity> = tires.value
     override suspend fun insertAll(tires: List<MotorcycleTireEntity>) {
         this.tires.value = this.tires.value.filterNot { old ->

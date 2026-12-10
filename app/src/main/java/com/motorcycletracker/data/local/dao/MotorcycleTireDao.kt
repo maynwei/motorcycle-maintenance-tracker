@@ -16,6 +16,9 @@ interface MotorcycleTireDao {
     suspend fun getForMotorcycle(motorcycleId: Long): List<MotorcycleTireEntity>
 
     @Query("SELECT * FROM motorcycle_tires ORDER BY motorcycleId ASC, position ASC")
+    fun observeAll(): Flow<List<MotorcycleTireEntity>>
+
+    @Query("SELECT * FROM motorcycle_tires ORDER BY motorcycleId ASC, position ASC")
     suspend fun getAll(): List<MotorcycleTireEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

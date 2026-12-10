@@ -30,6 +30,7 @@ sealed interface TireRecordOutcome {
 
 interface TireRepository {
     fun observeTires(motorcycleId: Long): Flow<List<MotorcycleTireEntity>>
+    fun observeAllTires(): Flow<List<MotorcycleTireEntity>>
     suspend fun recordTireChange(
         motorcycleId: Long,
         installations: List<TireInstallationInput>,
@@ -59,6 +60,9 @@ class LocalTireRepository(
 ) : TireRepository {
     override fun observeTires(motorcycleId: Long): Flow<List<MotorcycleTireEntity>> =
         motorcycleTireDao.observeForMotorcycle(motorcycleId)
+
+    override fun observeAllTires(): Flow<List<MotorcycleTireEntity>> =
+        motorcycleTireDao.observeAll()
 
     override suspend fun recordTireChange(
         motorcycleId: Long,

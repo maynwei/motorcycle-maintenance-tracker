@@ -264,6 +264,7 @@ fun AppNavGraph(container: AppContainer) {
                         garageRepository = container.garageRepository,
                         oilProductDao = container.database.oilProductDao(),
                         motorcycleModelDao = container.database.motorcycleModelDao(),
+                        tireRepository = container.tireRepository,
                         resetProfile = { id -> container.resetSeededModelProfile(id) }
                     )
                 }

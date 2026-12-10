@@ -410,6 +410,7 @@ class MaintenanceNotificationEvaluatorTest {
 private class FakeReadMotorcycleTireDao : MotorcycleTireDao {
     override fun observeForMotorcycle(motorcycleId: Long): Flow<List<MotorcycleTireEntity>> =
         MutableStateFlow(emptyList())
+    override fun observeAll(): Flow<List<MotorcycleTireEntity>> = MutableStateFlow(emptyList())
     override suspend fun getForMotorcycle(motorcycleId: Long): List<MotorcycleTireEntity> = emptyList()
     override suspend fun getAll(): List<MotorcycleTireEntity> = emptyList()
     override suspend fun insertAll(tires: List<MotorcycleTireEntity>) {}
