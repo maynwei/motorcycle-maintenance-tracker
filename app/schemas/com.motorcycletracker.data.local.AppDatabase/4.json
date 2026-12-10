@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "fcb3b8cfe41c34e9e0bce54a92198b3b",
+    "identityHash": "674fec9941c3a6550d51b5c397eb4bce",
     "entities": [
       {
         "tableName": "motorcycles",
@@ -546,7 +546,7 @@
       },
       {
         "tableName": "oil_products",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `brand` TEXT NOT NULL, `productName` TEXT NOT NULL, `sae` TEXT NOT NULL, `baseOil` TEXT NOT NULL, `api` TEXT NOT NULL, `jaso` TEXT NOT NULL, `packaging` TEXT NOT NULL, `imageResourceName` TEXT NOT NULL, `wetClutchCompatible` INTEGER NOT NULL, `oilMaxKm` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `brand` TEXT NOT NULL, `productName` TEXT NOT NULL, `sae` TEXT NOT NULL, `baseOil` TEXT NOT NULL, `api` TEXT NOT NULL, `jaso` TEXT NOT NULL, `packaging` TEXT NOT NULL, `imageResourceName` TEXT NOT NULL, `wetClutchCompatible` INTEGER NOT NULL, `oilMaxKm` INTEGER, `category` TEXT NOT NULL DEFAULT 'ENGINE', PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -612,6 +612,13 @@
             "fieldPath": "oilMaxKm",
             "columnName": "oilMaxKm",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'ENGINE'"
           }
         ],
         "primaryKey": {
@@ -623,7 +630,7 @@
       },
       {
         "tableName": "motorcycle_models",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `manufacturer` TEXT NOT NULL, `modelName` TEXT NOT NULL, `modelCode` TEXT, `vehicleType` TEXT NOT NULL, `manufacturerEngineOilIntervalKm` INTEGER, `manufacturerEngineOilIntervalDays` INTEGER, `defaultPersonalOilTargetKm` INTEGER, `engineOilChangeCapacityMl` INTEGER, `engineOilCapacityAfterDisassemblyMl` INTEGER, `engineOilSae` TEXT, `engineOilJaso` TEXT, `engineOilApiMinimum` TEXT, `finalDriveOilChangeIntervalKm` INTEGER, `finalDriveOilChangeIntervalDays` INTEGER, `finalDriveOilChangeCapacityMl` INTEGER, `frontTireSize` TEXT, `rearTireSize` TEXT, `specificationReference` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `manufacturer` TEXT NOT NULL, `modelName` TEXT NOT NULL, `modelCode` TEXT, `vehicleType` TEXT NOT NULL, `manufacturerEngineOilIntervalKm` INTEGER, `manufacturerEngineOilIntervalDays` INTEGER, `defaultPersonalOilTargetKm` INTEGER, `engineOilChangeCapacityMl` INTEGER, `engineOilCapacityWithFilterChangeMl` INTEGER, `engineOilCapacityAfterDisassemblyMl` INTEGER, `engineOilSae` TEXT, `engineOilJaso` TEXT, `engineOilApiMinimum` TEXT, `finalDriveOilChangeIntervalKm` INTEGER, `finalDriveOilChangeIntervalDays` INTEGER, `finalDriveOilChangeCapacityMl` INTEGER, `frontTireSize` TEXT, `rearTireSize` TEXT, `specificationReference` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -672,6 +679,11 @@
           {
             "fieldPath": "engineOilChangeCapacityMl",
             "columnName": "engineOilChangeCapacityMl",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineOilCapacityWithFilterChangeMl",
+            "columnName": "engineOilCapacityWithFilterChangeMl",
             "affinity": "INTEGER"
           },
           {
@@ -1002,11 +1014,98 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "motorcycle_model_oil_compatibility",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`modelId` TEXT NOT NULL, `oilProductId` TEXT NOT NULL, `category` TEXT NOT NULL, `isVerified` INTEGER NOT NULL, `verificationNote` TEXT, PRIMARY KEY(`modelId`, `oilProductId`, `category`), FOREIGN KEY(`modelId`) REFERENCES `motorcycle_models`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`oilProductId`) REFERENCES `oil_products`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "modelId",
+            "columnName": "modelId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "oilProductId",
+            "columnName": "oilProductId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isVerified",
+            "columnName": "isVerified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verificationNote",
+            "columnName": "verificationNote",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "modelId",
+            "oilProductId",
+            "category"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_motorcycle_model_oil_compatibility_oilProductId",
+            "unique": false,
+            "columnNames": [
+              "oilProductId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_motorcycle_model_oil_compatibility_oilProductId` ON `${TABLE_NAME}` (`oilProductId`)"
+          },
+          {
+            "name": "index_motorcycle_model_oil_compatibility_modelId",
+            "unique": false,
+            "columnNames": [
+              "modelId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_motorcycle_model_oil_compatibility_modelId` ON `${TABLE_NAME}` (`modelId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycle_models",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "modelId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "oil_products",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "oilProductId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fcb3b8cfe41c34e9e0bce54a92198b3b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '674fec9941c3a6550d51b5c397eb4bce')"
     ]
   }
 }

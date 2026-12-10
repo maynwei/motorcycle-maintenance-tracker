@@ -7,7 +7,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
-import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -92,7 +92,6 @@ class ProfileViewModel(
         }
     }
 
-    fun isSeededVixion(motorcycle: MotorcycleEntity): Boolean =
-        motorcycle.brand.equals("Yamaha", ignoreCase = true) &&
-            motorcycle.model.equals(M8SeedCatalog.VIXION_MODEL, ignoreCase = true)
+    fun isSeededModelProfile(motorcycle: MotorcycleEntity): Boolean =
+        motorcycle.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1
 }

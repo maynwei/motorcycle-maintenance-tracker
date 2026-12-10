@@ -23,6 +23,8 @@ import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -760,9 +763,23 @@ private class InMemoryBackupStore {
         private val state = MutableStateFlow<List<OilProductEntity>>(emptyList())
         override fun observeAll(): Flow<List<OilProductEntity>> = state
         override suspend fun getAll(): List<OilProductEntity> = state.value
+        override fun observeCompatible(
+            modelId: String,
+            category: OilCategory
+        ): Flow<List<OilProductEntity>> = flowOf(emptyList())
+        override suspend fun getCompatible(
+            modelId: String,
+            category: OilCategory
+        ): List<OilProductEntity> = emptyList()
         override suspend fun insertAll(products: List<OilProductEntity>) {
             state.value = (state.value + products).distinctBy { it.id }
         }
+        override suspend fun insertCatalogProducts(products: List<OilProductEntity>) {
+            state.value = (state.value + products).distinctBy { it.id }
+        }
+        override suspend fun insertCompatibility(
+            compatibility: List<MotorcycleModelOilCompatibilityEntity>
+        ) {}
     }
 
     val repository = LocalBackupRepository(

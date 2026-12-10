@@ -15,6 +15,7 @@ data class MotorcycleModelEntity(
     val manufacturerEngineOilIntervalDays: Int?,
     val defaultPersonalOilTargetKm: Int?,
     val engineOilChangeCapacityMl: Int?,
+    val engineOilCapacityWithFilterChangeMl: Int?,
     val engineOilCapacityAfterDisassemblyMl: Int?,
     val engineOilSae: String?,
     val engineOilJaso: String?,

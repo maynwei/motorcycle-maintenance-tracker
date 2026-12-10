@@ -56,7 +56,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val resetBike = state.motorcycles.firstOrNull(viewModel::isSeededVixion)
+    val resetBike = state.motorcycles.firstOrNull(viewModel::isSeededModelProfile)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

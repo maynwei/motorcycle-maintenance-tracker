@@ -42,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
-import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.ui.theme.StatusAttentionContainer
@@ -176,8 +176,7 @@ private fun GarageMotorcycleCard(
     onClick: () -> Unit
 ) {
     val bike = item.motorcycle
-    val isSeededVixion =
-        bike.brand == "Yamaha" && bike.model == M8SeedCatalog.VIXION_MODEL
+    val isSeededVixion = bike.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1
 
     Card(
         onClick = onClick,

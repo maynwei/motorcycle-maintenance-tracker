@@ -2,6 +2,8 @@ package com.motorcycletracker.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
+import com.motorcycletracker.data.model.OilCategory
 
 @Entity(tableName = "oil_products")
 data class OilProductEntity(
@@ -16,5 +18,7 @@ data class OilProductEntity(
     val packaging: String,
     val imageResourceName: String,
     val wetClutchCompatible: Boolean,
-    val oilMaxKm: Int?
+    val oilMaxKm: Int?,
+    @ColumnInfo(defaultValue = "'ENGINE'")
+    val category: OilCategory = OilCategory.ENGINE
 )

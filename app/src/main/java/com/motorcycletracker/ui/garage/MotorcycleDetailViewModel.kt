@@ -6,12 +6,14 @@ import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.data.repository.GarageRepository
@@ -115,6 +117,7 @@ data class MotorcycleDetailUiState(
     val motorcycle: MotorcycleEntity? = null,
     val selectedTab: DetailTab = DetailTab.SCHEDULES,
     val schedules: List<EvaluatedScheduleItem> = emptyList(),
+    val motorcycleModel: MotorcycleModelEntity? = null,
     val records: List<MaintenanceRecordWithExpense> = emptyList(),
     val oilProducts: List<OilProductEntity> = emptyList(),
     val expenses: List<ExpenseEntity> = emptyList(),
@@ -150,7 +153,8 @@ class MotorcycleDetailViewModel(
     private val maintenanceRepository: MaintenanceRepository,
     private val clockMillis: () -> Long = { System.currentTimeMillis() },
     initialTab: DetailTab = DetailTab.SCHEDULES,
-    oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList())
+    oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
+    motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList())
 ) : ViewModel() {
 
     private val dialogBundle = MutableStateFlow(DetailDialogBundle(selectedTab = initialTab))
@@ -174,15 +178,22 @@ class MotorcycleDetailViewModel(
     val uiState: StateFlow<MotorcycleDetailUiState> = combine(
         dataFlow,
         oilProductsFlow,
+        motorcycleModelsFlow,
         dialogBundle
-    ) { snapshot, oilProducts, bundle ->
+    ) { snapshot, oilProducts, motorcycleModels, bundle ->
         val now = clockMillis()
         val bike = snapshot.bike
+        val model = bike?.modelId?.let { modelId ->
+            motorcycleModels.firstOrNull { it.id == modelId }
+        }
         val evaluated = if (bike == null) {
             emptyList()
         } else {
             snapshot.rules.filter {
-                it.isActive && !it.componentName.equals("Oil Filter Cleaning", ignoreCase = true)
+                it.isActive && !(
+                    bike.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 &&
+                        it.componentName.equals("Oil Filter Cleaning", ignoreCase = true)
+                    )
             }.map { rule ->
                 EvaluatedScheduleItem(
                     rule = rule,
@@ -213,6 +224,7 @@ class MotorcycleDetailViewModel(
             motorcycle = bike,
             selectedTab = bundle.selectedTab,
             schedules = evaluated,
+            motorcycleModel = model,
             records = recordsWithExpenses,
             oilProducts = oilProducts,
             expenses = snapshot.expenses,

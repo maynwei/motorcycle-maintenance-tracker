@@ -1,7 +1,10 @@
 package com.motorcycletracker
 
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.OilProductCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,12 +14,16 @@ import org.junit.Test
 
 class M8SeedCatalogTest {
     @Test
-    fun catalogHasNineWetClutchProductsAndOfficialVixionRules() {
-        assertEquals(9, OilProductCatalog.products.size)
-        assertTrue(OilProductCatalog.products.all { it.wetClutchCompatible && it.jaso != "MB" })
+    fun catalogSeparatesEngineAndFinalDriveProductsAndModelTemplates() {
+        assertEquals(12, OilProductCatalog.products.size)
+        assertEquals(9, OilProductCatalog.products.count { it.wetClutchCompatible })
+        assertEquals(2, OilProductCatalog.products.count { it.category == OilCategory.ENGINE && !it.wetClutchCompatible })
+        assertEquals(1, OilProductCatalog.products.count { it.category == OilCategory.FINAL_DRIVE })
         assertTrue(OilProductCatalog.products.all { it.oilMaxKm == null })
 
         val bike = M8SeedCatalog.initialVixion(1_000L)
+        assertEquals(MotorcycleModelIds.YAMAHA_VIXION_3C1, bike.modelId)
+        assertEquals(2_000, bike.personalOilTargetKm)
         assertEquals("B 3515 TDL", bike.registrationNumber)
         assertEquals("2027-08-02", bike.registrationExpiryDate)
         assertEquals("130/70-17", bike.rearTireSize)
@@ -24,9 +31,21 @@ class M8SeedCatalogTest {
         val rules = M8SeedCatalog.manufacturerRules(1L)
         assertTrue(rules.isNotEmpty())
         assertTrue(rules.all { it.source == ScheduleSource.MANUFACTURER })
-        assertTrue(rules.all { it.sourceReference == M8SeedCatalog.MANUAL_REFERENCE })
+        assertTrue(rules.all { it.sourceReference?.contains("3C1-F8199-B3") == true })
         assertTrue(rules.all { it.baselineOdometerKm == null && it.baselineDateEpochMillis == null })
         assertNotNull(rules.firstOrNull { it.componentName == "Engine Oil" })
         assertFalse(rules.any { it.componentName == "Oil Filter Cleaning" })
+        assertEquals(
+            4_000,
+            MotorcycleModelCatalog.models.single { it.id == MotorcycleModelIds.HONDA_GENIO_110 }
+                .manufacturerEngineOilIntervalKm
+        )
+        assertTrue(
+            MotorcycleModelCatalog.templates.any {
+                it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                    it.componentKey == "roller_weight" &&
+                    it.intervalKm == null
+            }
+        )
     }
 }

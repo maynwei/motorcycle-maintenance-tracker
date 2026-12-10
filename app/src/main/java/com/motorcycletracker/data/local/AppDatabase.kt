@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
@@ -18,6 +19,7 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
@@ -34,7 +36,8 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
         MotorcycleModelEntity::class,
         MaintenanceComponentTemplateEntity::class,
         MotorcycleTireEntity::class,
-        MotorcycleModelTirePressureEntity::class
+        MotorcycleModelTirePressureEntity::class,
+        MotorcycleModelOilCompatibilityEntity::class
     ],
     version = 4,
     exportSchema = true
@@ -42,6 +45,7 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun motorcycleDao(): MotorcycleDao
+    abstract fun motorcycleModelDao(): MotorcycleModelDao
     abstract fun motorcycleTireDao(): MotorcycleTireDao
     abstract fun odometerDao(): OdometerDao
     abstract fun maintenanceDao(): MaintenanceDao
@@ -113,6 +117,7 @@ abstract class AppDatabase : RoomDatabase() {
                         manufacturerEngineOilIntervalDays INTEGER,
                         defaultPersonalOilTargetKm INTEGER,
                         engineOilChangeCapacityMl INTEGER,
+                        engineOilCapacityWithFilterChangeMl INTEGER,
                         engineOilCapacityAfterDisassemblyMl INTEGER,
                         engineOilSae TEXT,
                         engineOilJaso TEXT,
@@ -198,6 +203,37 @@ abstract class AppDatabase : RoomDatabase() {
                     """
                     CREATE UNIQUE INDEX IF NOT EXISTS index_motorcycle_tires_motorcycleId_position
                     ON motorcycle_tires(motorcycleId, position)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "ALTER TABLE oil_products ADD COLUMN category TEXT NOT NULL DEFAULT 'ENGINE'"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS motorcycle_model_oil_compatibility (
+                        modelId TEXT NOT NULL,
+                        oilProductId TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        isVerified INTEGER NOT NULL,
+                        verificationNote TEXT,
+                        PRIMARY KEY(modelId, oilProductId, category),
+                        FOREIGN KEY(modelId) REFERENCES motorcycle_models(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(oilProductId) REFERENCES oil_products(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS index_motorcycle_model_oil_compatibility_oilProductId
+                    ON motorcycle_model_oil_compatibility(oilProductId)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS index_motorcycle_model_oil_compatibility_modelId
+                    ON motorcycle_model_oil_compatibility(modelId)
                     """.trimIndent()
                 )
                 db.execSQL("ALTER TABLE motorcycles ADD COLUMN modelId TEXT")

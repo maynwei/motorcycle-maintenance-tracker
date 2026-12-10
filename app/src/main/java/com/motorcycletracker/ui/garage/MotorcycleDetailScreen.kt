@@ -77,7 +77,7 @@ import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
-import com.motorcycletracker.data.seed.OilProductCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
@@ -127,7 +127,7 @@ fun MotorcycleDetailScreen(
                         ) {
                             if (
                                 motorcycle.brand.equals("Yamaha", ignoreCase = true) &&
-                                OilChangeEvaluator.isVixionModel(motorcycle.model)
+                                motorcycle.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1
                             ) {
                                 Image(
                                     painter = painterResource(R.drawable.bike_vixion_b3515tdl),
@@ -263,7 +263,15 @@ fun MotorcycleDetailScreen(
             when (uiState.selectedTab) {
                 DetailTab.SCHEDULES -> {
                     val oilStatus = engineOilItem?.let {
-                        evaluateEngineOil(bike, it).status
+                        evaluateEngineOil(
+                            bike = bike,
+                            item = it,
+                            oilProducts = uiState.oilProducts,
+                            manufacturerIntervalKm = manufacturerOilIntervalKm(
+                                uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
+                                it
+                            )
+                        ).status
                     } ?: OilChangeStatus.UNKNOWN_BASELINE
                     val filterStatus = oilFilterItem?.let {
                         OilFilterStatusEvaluator.evaluate(
@@ -311,6 +319,11 @@ fun MotorcycleDetailScreen(
                                     item = item,
                                     bike = bike,
                                     isEngineOil = true,
+                                    oilProducts = uiState.oilProducts,
+                                    manufacturerIntervalKm = manufacturerOilIntervalKm(
+                                        uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
+                                        item
+                                    ),
                                     expanded = expandedComponentId == item.rule.id,
                                     modifier = if (hasBothMainItems) {
                                         Modifier.weight(1f).fillMaxHeight()
@@ -329,6 +342,11 @@ fun MotorcycleDetailScreen(
                                     item = item,
                                     bike = bike,
                                     isEngineOil = false,
+                                    oilProducts = uiState.oilProducts,
+                                    manufacturerIntervalKm = manufacturerOilIntervalKm(
+                                        uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
+                                        item
+                                    ),
                                     expanded = expandedComponentId == item.rule.id,
                                     modifier = if (hasBothMainItems) {
                                         Modifier.weight(1f).fillMaxHeight()
@@ -350,6 +368,11 @@ fun MotorcycleDetailScreen(
                                 item = scheduleItem,
                                 bike = bike,
                                 isEngineOil = isEngineOil,
+                                oilProducts = uiState.oilProducts,
+                                manufacturerIntervalKm = manufacturerOilIntervalKm(
+                                    uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
+                                    scheduleItem
+                                ),
                                 onLogRule = viewModel::openReplacementDialog
                             )
                         }
@@ -727,18 +750,20 @@ private fun MainMaintenanceCard(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
     isEngineOil: Boolean,
+    oilProducts: List<OilProductEntity>,
+    manufacturerIntervalKm: Int?,
     expanded: Boolean,
     modifier: Modifier,
     onToggle: () -> Unit,
     onLogRule: () -> Unit
 ) {
     val selectedOil = if (isEngineOil) {
-        OilProductCatalog.products.firstOrNull { it.id == bike.selectedOilProductId }
+        oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
     } else {
         null
     }
     val oilEvaluation = if (isEngineOil) {
-        evaluateEngineOil(bike, item)
+        evaluateEngineOil(bike, item, oilProducts, manufacturerIntervalKm)
     } else {
         null
     }
@@ -885,10 +910,12 @@ private fun MainMaintenanceDetailsPanel(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
     isEngineOil: Boolean,
+    oilProducts: List<OilProductEntity>,
+    manufacturerIntervalKm: Int?,
     onLogRule: (MaintenanceRuleEntity) -> Unit
 ) {
     val selectedOil = if (isEngineOil) {
-        OilProductCatalog.products.firstOrNull { it.id == bike.selectedOilProductId }
+        oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
     } else {
         null
     }
@@ -920,7 +947,8 @@ private fun MainMaintenanceDetailsPanel(
                     OilChangeRecommendations(
                         bike = bike,
                         item = item,
-                        oil = it
+                        oil = it,
+                        manufacturerIntervalKm = manufacturerIntervalKm
                     )
                 } ?: Text(
                     stringResource(R.string.dashboard_oil_product_not_selected),
@@ -986,11 +1014,11 @@ private fun OilProductDetails(oil: OilProductEntity) {
 private fun OilChangeRecommendations(
     bike: MotorcycleEntity,
     item: EvaluatedScheduleItem,
-    oil: OilProductEntity
+    oil: OilProductEntity,
+    manufacturerIntervalKm: Int?
 ) {
+    if (manufacturerIntervalKm == null) return
     val genericLimit = OilChangeEvaluator.genericLimitFor(oil.baseOil)
-    val manufacturerIntervalKm = item.rule.intervalKm
-        ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
     val limitSource = if (oil.oilMaxKm != null) {
         stringResource(R.string.source_brand)
     } else {
@@ -1064,22 +1092,28 @@ private fun isOilFilter(rule: MaintenanceRuleEntity): Boolean =
 
 private fun evaluateEngineOil(
     bike: MotorcycleEntity,
-    item: EvaluatedScheduleItem
-) = OilProductCatalog.products.firstOrNull { it.id == bike.selectedOilProductId }.let { oil ->
+    item: EvaluatedScheduleItem,
+    oilProducts: List<OilProductEntity>,
+    manufacturerIntervalKm: Int?
+) = oilProducts.firstOrNull { it.id == bike.selectedOilProductId }.let { oil ->
     OilChangeEvaluator.evaluate(
         currentOdometerKm = bike.currentOdometerKm,
         lastChangeOdometerKm = item.rule.baselineOdometerKm,
         personalTargetKm = bike.personalOilTargetKm,
-        manufacturerIntervalKm = if (OilChangeEvaluator.isVixionModel(bike.model)) {
-            OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
-        } else {
-            item.rule.intervalKm ?: OilChangeEvaluator.VIXION_MANUFACTURER_INTERVAL_KM
-        },
+        manufacturerIntervalKm = manufacturerIntervalKm,
         productMaximumKm = oil?.oilMaxKm,
         baseOil = oil?.baseOil,
         baselineDateEpochMillis = item.rule.baselineDateEpochMillis
     )
 }
+
+private fun manufacturerOilIntervalKm(
+    modelIntervalKm: Int?,
+    item: EvaluatedScheduleItem
+): Int? = modelIntervalKm
+    ?: item.rule.intervalKm?.takeIf {
+        item.rule.source == com.motorcycletracker.data.model.ScheduleSource.MANUFACTURER
+    }
 
 private fun oilChangeStatusColor(status: OilChangeStatus): Color = when (status) {
     OilChangeStatus.GOOD -> StatusOkContent

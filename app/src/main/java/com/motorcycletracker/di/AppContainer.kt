@@ -36,6 +36,7 @@ class AppContainer(context: Context) {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            motorcycleModelDao = database.motorcycleModelDao(),
             transactionRunner = transactionRunner
         )
     }
@@ -45,7 +46,8 @@ class AppContainer(context: Context) {
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
             transactionRunner = transactionRunner,
-            maintenanceDao = database.maintenanceDao()
+            maintenanceDao = database.maintenanceDao(),
+            motorcycleModelDao = database.motorcycleModelDao()
         )
     }
 
@@ -99,7 +101,7 @@ class AppContainer(context: Context) {
         m8DataInitializer.initialize(nowEpochMillis)
     }
 
-    suspend fun resetVixionProfile(motorcycleId: Long, nowEpochMillis: Long = System.currentTimeMillis()) {
-        m8DataInitializer.resetVixionProfile(motorcycleId, nowEpochMillis)
+    suspend fun resetSeededModelProfile(motorcycleId: Long, nowEpochMillis: Long = System.currentTimeMillis()) {
+        m8DataInitializer.resetSeededModelProfile(motorcycleId, nowEpochMillis)
     }
 }

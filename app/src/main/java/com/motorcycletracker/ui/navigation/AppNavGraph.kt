@@ -71,7 +71,8 @@ fun AppNavGraph(container: AppContainer) {
                     GarageDashboardViewModel(
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
-                        oilProductsFlow = container.database.oilProductDao().observeAll()
+                        oilProductsFlow = container.database.oilProductDao().observeAll(),
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
                     )
                 }
             )
@@ -96,7 +97,8 @@ fun AppNavGraph(container: AppContainer) {
                     GarageDashboardViewModel(
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
-                        oilProductsFlow = container.database.oilProductDao().observeAll()
+                        oilProductsFlow = container.database.oilProductDao().observeAll(),
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
                     )
                 }
             )
@@ -119,7 +121,8 @@ fun AppNavGraph(container: AppContainer) {
                     GarageDashboardViewModel(
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
-                        oilProductsFlow = container.database.oilProductDao().observeAll()
+                        oilProductsFlow = container.database.oilProductDao().observeAll(),
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
                     )
                 }
             )
@@ -203,7 +206,8 @@ fun AppNavGraph(container: AppContainer) {
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
                         initialTab = initialTab,
-                        oilProductsFlow = container.database.oilProductDao().observeAll()
+                        oilProductsFlow = container.database.oilProductDao().observeAll(),
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
                     )
                 }
             )
@@ -252,7 +256,7 @@ fun AppNavGraph(container: AppContainer) {
                     ProfileViewModel(
                         garageRepository = container.garageRepository,
                         oilProductDao = container.database.oilProductDao(),
-                        resetProfile = { id -> container.resetVixionProfile(id) }
+                        resetProfile = { id -> container.resetSeededModelProfile(id) }
                     )
                 }
             )
