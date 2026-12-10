@@ -304,6 +304,7 @@
     <string name="section_tire_pressure">Tekanan ban</string>
     <string name="section_tires">Ban</string>
     <string name="section_tire_catalog">Katalog ban</string>
+    <string name="label_component_specification">Spesifikasi</string>
     <string name="source_owner_data">Data pemilik</string>
     <string name="source_owner_manual_genio">Manual pemilik · hlm. 105</string>
     <string name="label_tire_owner_recorded">Ukuran tercatat dari pemilik</string>

@@ -72,6 +72,7 @@ import com.motorcycletracker.ui.theme.StatusOverdueContent
 import com.motorcycletracker.ui.theme.StatusOverdueContainer
 import com.motorcycletracker.ui.theme.StatusUnknownContent
 import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
@@ -84,6 +85,7 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
@@ -517,6 +519,7 @@ fun MotorcycleDetailScreen(
                             row.firstOrNull { it.rule.id == expandedComponentId }?.let { item ->
                                 ScheduleRuleCard(
                                     item = item,
+                                    specification = componentTemplate(item.rule, bike.modelId),
                                     onLogRule = { rule ->
                                         when {
                                             rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) ->
@@ -1029,7 +1032,11 @@ private fun MainMaintenanceDetailsPanel(
                 )
             }
 
-            ScheduleRuleCard(item = item, onLogRule = onLogRule)
+            ScheduleRuleCard(
+                item = item,
+                specification = componentTemplate(item.rule, bike.modelId),
+                onLogRule = onLogRule
+            )
         }
     }
 }
@@ -1429,6 +1436,7 @@ private fun EmptySectionHint(text: String) {
 @Composable
 private fun ScheduleRuleCard(
     item: EvaluatedScheduleItem,
+    specification: MaintenanceComponentTemplateEntity?,
     onLogRule: (MaintenanceRuleEntity) -> Unit
 ) {
     val rule = item.rule
@@ -1498,6 +1506,26 @@ private fun ScheduleRuleCard(
                 }
             }
 
+            specification?.specificationText?.takeIf { it.isNotBlank() }?.let { text ->
+                Column(
+                    modifier = Modifier.testTag("component_specification"),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.label_component_specification),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Text(text, style = MaterialTheme.typography.bodySmall)
+                    specification.sourceReference?.let { reference ->
+                        Text(
+                            stringResource(R.string.label_source, reference),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1532,6 +1560,7 @@ private fun ScheduleRuleCard(
                             )
                         }
                     }
+
                 }
 
                 TextButton(
@@ -1552,6 +1581,17 @@ private fun ScheduleRuleCard(
         }
     }
 }
+
+private fun componentTemplate(
+    rule: MaintenanceRuleEntity,
+    modelId: String?
+): MaintenanceComponentTemplateEntity? =
+    MotorcycleModelCatalog.templates.firstOrNull { template ->
+        template.modelId == modelId &&
+            template.componentName == rule.componentName &&
+            template.source == rule.source &&
+            template.sourceReference == rule.sourceReference
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

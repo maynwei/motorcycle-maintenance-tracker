@@ -325,6 +325,7 @@
     <string name="section_tire_pressure">Tire pressure</string>
     <string name="section_tires">Tires</string>
     <string name="section_tire_catalog">Tire catalog</string>
+    <string name="label_component_specification">Specification</string>
     <string name="source_owner_data">Owner data</string>
     <string name="source_owner_manual_genio">Owner manual · p. 105</string>
     <string name="label_tire_owner_recorded">Owner-recorded fitment</string>

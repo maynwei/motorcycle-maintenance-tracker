@@ -18,6 +18,60 @@ import org.junit.Test
 
 class M8SeedCatalogTest {
     @Test
+    fun templatesExposeOnlyDocumentedSpecificationsWithManualReferences() {
+        val templates = MotorcycleModelCatalog.templates
+        val vixionEngineOil = templates.single {
+            it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 &&
+                it.componentKey == "engine_oil"
+        }
+        assertEquals(
+            "0.95 L without oil filter element change; 1.00 L with element change; SAE 20W-40 or 20W-50; API SF, SG, or SJ.",
+            vixionEngineOil.specificationText
+        )
+        val vixionSparkPlug = templates.single {
+            it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 &&
+                it.componentKey == "spark_plug"
+        }
+        assertEquals(
+            "NGK CR8E / DENSO U24ESR-N; spark plug gap 0.7-0.8 mm.",
+            vixionSparkPlug.specificationText
+        )
+        assertTrue(vixionSparkPlug.sourceReference!!.contains("8-1..8-3"))
+
+        val genioEngineOil = templates.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                it.componentKey == "engine_oil"
+        }
+        val genioEngineOilSpec = genioEngineOil.specificationText.orEmpty()
+        assertTrue(genioEngineOilSpec.contains("0.65 L"))
+        assertTrue(genioEngineOilSpec.contains("0.8 L"))
+        assertTrue(genioEngineOilSpec.contains("JASO T 903 MB"))
+        val genioFinalDrive = templates.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                it.componentKey == "final_drive_oil"
+        }
+        val genioFinalDriveSpec = genioFinalDrive.specificationText.orEmpty()
+        assertTrue(genioFinalDriveSpec.contains("0.07 L"))
+        assertTrue(genioFinalDriveSpec.contains("0.09 L"))
+        assertTrue(genioFinalDriveSpec.contains("8,000 km or 2 years"))
+        assertTrue(genioFinalDrive.sourceReference!!.contains("pp. 49-50, 105"))
+
+        val genioSparkPlug = templates.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                it.componentKey == "spark_plug"
+        }
+        assertEquals(
+            "NGK MR9C-9N; spark plug gap 0.8-0.9 mm.",
+            genioSparkPlug.specificationText
+        )
+        val roller = templates.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                it.componentKey == "roller_weight"
+        }
+        assertNull(roller.specificationText)
+    }
+
+    @Test
     fun catalogSeparatesEngineAndFinalDriveProductsAndModelTemplates() {
         assertEquals(12, OilProductCatalog.products.size)
         assertEquals(9, OilProductCatalog.products.count { it.wetClutchCompatible })

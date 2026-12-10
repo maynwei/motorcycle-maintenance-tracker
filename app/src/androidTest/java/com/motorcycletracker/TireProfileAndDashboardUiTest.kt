@@ -2,6 +2,7 @@ package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,10 +21,12 @@ import kotlinx.coroutines.withContext
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 class TireProfileAndDashboardUiTest {
     private var seededBikeId: Long = 0L
+    private var sparkPlugRuleId: Long = 0L
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
@@ -37,6 +40,10 @@ class TireProfileAndDashboardUiTest {
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
                 seededBikeId = app.container.database.motorcycleDao().getAll().single().id
+                sparkPlugRuleId = app.container.database.maintenanceDao()
+                    .getRulesForMotorcycle(seededBikeId)
+                    .single { it.componentName == "Spark Plug" }
+                    .id
             }
         }
     }
@@ -170,6 +177,29 @@ class TireProfileAndDashboardUiTest {
             .performClick()
         composeTestRule.onNodeWithText(context.getString(R.string.dialog_log_tire_change))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun componentPanelShowsSpecificationAndManualSource() {
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("component_$sparkPlugRuleId"))
+        composeTestRule.onNodeWithTag("component_$sparkPlugRuleId").performClick()
+
+        composeTestRule.onNodeWithTag("component_specification").assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            "NGK CR8E / DENSO U24ESR-N; spark plug gap 0.7-0.8 mm."
+        ).assertIsDisplayed()
+        assertEquals(
+            2,
+            composeTestRule.onAllNodesWithText(
+                composeTestRule.activity.getString(
+                    R.string.label_source,
+                    "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-2..6-4, 8-1..8-3)"
+                )
+            ).fetchSemanticsNodes().size
+        )
     }
 
     private fun app(): MotorcycleTrackerApp =
