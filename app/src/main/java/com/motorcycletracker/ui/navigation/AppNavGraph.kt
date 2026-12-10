@@ -211,7 +211,10 @@ fun AppNavGraph(container: AppContainer) {
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
                         motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
                         oilCompatibilityFlow = container.database.motorcycleModelDao()
-                            .observeAllOilCompatibility()
+                            .observeAllOilCompatibility(),
+                        tireRepository = container.tireRepository,
+                        tirePressureSpecificationsFlow = container.database.motorcycleModelDao()
+                            .observeAllTirePressures()
                     )
                 }
             )

@@ -78,6 +78,8 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
+import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.domain.schedule.DueTrigger
@@ -405,7 +407,7 @@ fun MotorcycleDetailScreen(
                         }
                     }
                     item {
-                        TirePressureCard()
+                        TirePressureCard(onLogPressure = viewModel::openTirePressureDialog)
                     }
                     item {
                         Card(
@@ -477,10 +479,14 @@ fun MotorcycleDetailScreen(
                                 ScheduleRuleCard(
                                     item = item,
                                     onLogRule = { rule ->
-                                        if (rule.activityType == ActivityType.REPLACEMENT) {
-                                            viewModel.openReplacementDialog(rule)
-                                        } else {
-                                            viewModel.openInspectionDialog(rule)
+                                        when {
+                                            rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) ->
+                                                viewModel.openTireChangeDialog()
+                                            rule.componentName.equals(TIRE_PRESSURE_COMPONENT_NAME, ignoreCase = true) ->
+                                                viewModel.openTirePressureDialog()
+                                            rule.activityType == ActivityType.REPLACEMENT ->
+                                                viewModel.openReplacementDialog(rule)
+                                            else -> viewModel.openInspectionDialog(rule)
                                         }
                                     }
                                 )
@@ -603,6 +609,28 @@ fun MotorcycleDetailScreen(
             onNotesChange = viewModel::onMaintenanceNotesChange,
             onDismiss = viewModel::dismissMaintenanceDialog,
             onConfirm = viewModel::submitMaintenanceDialog
+        )
+    }
+
+    if (uiState.tireChangeDialog.isOpen && bike != null) {
+        LogTireChangeDialog(
+            state = uiState.tireChangeDialog,
+            catalog = com.motorcycletracker.data.seed.TireCatalog.forModel(bike.modelId),
+            onPositionChange = viewModel::onTirePositionSelectionChange,
+            onCatalogSelectionChange = viewModel::onTireCatalogSelectionChange,
+            onManualInputChange = viewModel::onTireManualInputChange,
+            onDotInputChange = viewModel::onTireDotInputChange,
+            onDismiss = viewModel::dismissTireChangeDialog,
+            onConfirm = viewModel::submitTireChangeDialog
+        )
+    }
+
+    if (uiState.tirePressureDialog.isOpen && bike != null) {
+        LogTirePressureDialog(
+            state = uiState.tirePressureDialog,
+            onPressureChange = viewModel::onTirePressureChange,
+            onDismiss = viewModel::dismissTirePressureDialog,
+            onConfirm = viewModel::submitTirePressureDialog
         )
     }
 
@@ -1047,7 +1075,7 @@ private fun OilChangeRecommendations(
 }
 
 @Composable
-private fun TirePressureCard() {
+private fun TirePressureCard(onLogPressure: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -1076,6 +1104,12 @@ private fun TirePressureCard() {
                     stringResource(R.string.dashboard_tire_pressure),
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+            TextButton(
+                onClick = onLogPressure,
+                modifier = Modifier.testTag("btn_log_tire_pressure")
+            ) {
+                Text(stringResource(R.string.action_log_tire_pressure))
             }
         }
     }

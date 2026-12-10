@@ -8,6 +8,8 @@ import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
@@ -15,7 +17,9 @@ import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.data.repository.GarageRepository
@@ -24,6 +28,10 @@ import com.motorcycletracker.data.repository.OdometerRejectionReason
 import com.motorcycletracker.data.repository.OdometerUpdateOutcome
 import com.motorcycletracker.data.repository.RecordExpenseOutcome
 import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
+import com.motorcycletracker.data.repository.TireInstallationInput
+import com.motorcycletracker.data.repository.TireRecordOutcome
+import com.motorcycletracker.data.repository.TireRepository
+import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import kotlinx.coroutines.flow.Flow
@@ -108,6 +116,50 @@ data class RuleDialogState(
     val errors: Set<RuleValidationError> = emptySet()
 )
 
+enum class TireChangePositionSelection(val positions: List<TirePosition>) {
+    FRONT(listOf(TirePosition.FRONT)),
+    REAR(listOf(TirePosition.REAR)),
+    BOTH(listOf(TirePosition.FRONT, TirePosition.REAR))
+}
+
+enum class TireManualField {
+    BRAND,
+    MODEL,
+    SIZE
+}
+
+data class TireChangeDialogState(
+    val isOpen: Boolean = false,
+    val positionSelection: TireChangePositionSelection = TireChangePositionSelection.BOTH,
+    val catalogProductId: String? = null,
+    val frontBrandInput: String = "",
+    val frontModelInput: String = "",
+    val frontSizeInput: String = "",
+    val frontDotInput: String = "",
+    val rearBrandInput: String = "",
+    val rearModelInput: String = "",
+    val rearSizeInput: String = "",
+    val rearDotInput: String = "",
+    val odometerKm: Int = 0,
+    val frontBrandError: Boolean = false,
+    val frontModelError: Boolean = false,
+    val frontDotError: Boolean = false,
+    val rearBrandError: Boolean = false,
+    val rearModelError: Boolean = false,
+    val rearDotError: Boolean = false,
+    val submissionError: Boolean = false
+)
+
+data class TirePressureDialogState(
+    val isOpen: Boolean = false,
+    val frontPressureInput: String = "",
+    val rearPressureInput: String = "",
+    val odometerKm: Int = 0,
+    val frontPressureError: Boolean = false,
+    val rearPressureError: Boolean = false,
+    val submissionError: Boolean = false
+)
+
 data class MaintenanceRecordWithExpense(
     val record: MaintenanceRecordEntity,
     val linkedExpenseIdr: Long?,
@@ -123,11 +175,15 @@ data class MotorcycleDetailUiState(
     val records: List<MaintenanceRecordWithExpense> = emptyList(),
     val oilProducts: List<OilProductEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
+    val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
+    val tirePressureSpecifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
     val expenses: List<ExpenseEntity> = emptyList(),
     val totalExpensesIdr: Long = 0L,
     val odometerHistory: List<OdometerEntryEntity> = emptyList(),
     val odometerDialog: OdometerDialogState = OdometerDialogState(),
     val maintenanceDialog: MaintenanceDialogState = MaintenanceDialogState(),
+    val tireChangeDialog: TireChangeDialogState = TireChangeDialogState(),
+    val tirePressureDialog: TirePressureDialogState = TirePressureDialogState(),
     val expenseDialog: ExpenseDialogState = ExpenseDialogState(),
     val ruleDialog: RuleDialogState = RuleDialogState(),
     val showDeleteConfirmation: Boolean = false
@@ -138,13 +194,26 @@ private data class DetailDataSnapshot(
     val rules: List<MaintenanceRuleEntity>,
     val records: List<MaintenanceRecordEntity>,
     val expenses: List<ExpenseEntity>,
-    val odometerHistory: List<OdometerEntryEntity>
+    val odometerHistory: List<OdometerEntryEntity>,
+    val tireSnapshot: DetailTireSnapshot
+)
+
+private data class DetailTireSnapshot(
+    val tires: List<MotorcycleTireEntity>,
+    val pressureSpecifications: List<MotorcycleModelTirePressureEntity>
+)
+
+private data class DetailAuxSnapshot(
+    val odometerHistory: List<OdometerEntryEntity>,
+    val tireSnapshot: DetailTireSnapshot
 )
 
 private data class DetailDialogBundle(
     val selectedTab: DetailTab = DetailTab.SCHEDULES,
     val odometerDialog: OdometerDialogState = OdometerDialogState(),
     val maintenanceDialog: MaintenanceDialogState = MaintenanceDialogState(),
+    val tireChangeDialog: TireChangeDialogState = TireChangeDialogState(),
+    val tirePressureDialog: TirePressureDialogState = TirePressureDialogState(),
     val expenseDialog: ExpenseDialogState = ExpenseDialogState(),
     val ruleDialog: RuleDialogState = RuleDialogState(),
     val showDeleteConfirmation: Boolean = false
@@ -158,24 +227,41 @@ class MotorcycleDetailViewModel(
     initialTab: DetailTab = DetailTab.SCHEDULES,
     oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
     motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList()),
-    oilCompatibilityFlow: Flow<List<MotorcycleModelOilCompatibilityEntity>> = flowOf(emptyList())
+    oilCompatibilityFlow: Flow<List<MotorcycleModelOilCompatibilityEntity>> = flowOf(emptyList()),
+    private val tireRepository: TireRepository? = null,
+    tirePressureSpecificationsFlow: Flow<List<MotorcycleModelTirePressureEntity>> = flowOf(emptyList())
 ) : ViewModel() {
 
     private val dialogBundle = MutableStateFlow(DetailDialogBundle(selectedTab = initialTab))
+
+    private val tireDataFlow = combine(
+        tireRepository?.observeTires(motorcycleId) ?: flowOf(emptyList()),
+        tirePressureSpecificationsFlow
+    ) { tires, pressureSpecifications ->
+        DetailTireSnapshot(tires, pressureSpecifications)
+    }
+
+    private val auxDataFlow = combine(
+        garageRepository.observeOdometerHistory(motorcycleId),
+        tireDataFlow
+    ) { history, tireSnapshot ->
+        DetailAuxSnapshot(history, tireSnapshot)
+    }
 
     private val dataFlow = combine(
         garageRepository.observeMotorcycle(motorcycleId),
         maintenanceRepository.observeRules(motorcycleId),
         maintenanceRepository.observeRecords(motorcycleId),
         maintenanceRepository.observeExpenses(motorcycleId),
-        garageRepository.observeOdometerHistory(motorcycleId)
-    ) { bike, rules, records, expenses, history ->
+        auxDataFlow
+    ) { bike, rules, records, expenses, aux ->
         DetailDataSnapshot(
             bike = bike,
             rules = rules,
             records = records,
             expenses = expenses,
-            odometerHistory = history
+            odometerHistory = aux.odometerHistory,
+            tireSnapshot = aux.tireSnapshot
         )
     }
 
@@ -233,11 +319,16 @@ class MotorcycleDetailViewModel(
             records = recordsWithExpenses,
             oilProducts = oilProducts,
             oilCompatibility = oilCompatibility,
+            motorcycleTires = snapshot.tireSnapshot.tires,
+            tirePressureSpecifications = snapshot.tireSnapshot.pressureSpecifications
+                .filter { it.modelId == bike?.modelId },
             expenses = snapshot.expenses,
             totalExpensesIdr = snapshot.expenses.sumOf { it.amountIdr },
             odometerHistory = snapshot.odometerHistory,
             odometerDialog = bundle.odometerDialog,
             maintenanceDialog = bundle.maintenanceDialog,
+            tireChangeDialog = bundle.tireChangeDialog,
+            tirePressureDialog = bundle.tirePressureDialog,
             expenseDialog = bundle.expenseDialog,
             ruleDialog = bundle.ruleDialog,
             showDeleteConfirmation = bundle.showDeleteConfirmation
@@ -428,6 +519,214 @@ class MotorcycleDetailViewModel(
                     inspectionOutcome = InspectionOutcome.GOOD
                 )
             )
+        }
+    }
+
+    fun openTireChangeDialog() {
+        val bike = uiState.value.motorcycle ?: return
+        val initialCatalog = TireCatalog.forModel(bike.modelId)
+            .firstOrNull { it.confidence == com.motorcycletracker.data.seed.TireCatalogConfidence.OWNER_RECORDED }
+        dialogBundle.update {
+            it.copy(
+                tireChangeDialog = TireChangeDialogState(
+                    isOpen = true,
+                    catalogProductId = initialCatalog?.id,
+                    odometerKm = bike.currentOdometerKm
+                )
+            )
+        }
+    }
+
+    fun dismissTireChangeDialog() {
+        dialogBundle.update { it.copy(tireChangeDialog = TireChangeDialogState()) }
+    }
+
+    fun onTirePositionSelectionChange(value: TireChangePositionSelection) {
+        dialogBundle.update {
+            it.copy(tireChangeDialog = it.tireChangeDialog.copy(positionSelection = value))
+        }
+    }
+
+    fun onTireCatalogSelectionChange(value: String?) {
+        dialogBundle.update {
+            it.copy(tireChangeDialog = it.tireChangeDialog.copy(catalogProductId = value))
+        }
+    }
+
+    fun onTireManualInputChange(position: TirePosition, field: TireManualField, value: String) {
+        dialogBundle.update {
+            val current = it.tireChangeDialog
+            val updated = when (position) {
+                TirePosition.FRONT -> when (field) {
+                    TireManualField.BRAND -> current.copy(frontBrandInput = value, frontBrandError = false)
+                    TireManualField.MODEL -> current.copy(frontModelInput = value, frontModelError = false)
+                    TireManualField.SIZE -> current.copy(frontSizeInput = value)
+                }
+                TirePosition.REAR -> when (field) {
+                    TireManualField.BRAND -> current.copy(rearBrandInput = value, rearBrandError = false)
+                    TireManualField.MODEL -> current.copy(rearModelInput = value, rearModelError = false)
+                    TireManualField.SIZE -> current.copy(rearSizeInput = value)
+                }
+            }
+            it.copy(tireChangeDialog = updated.copy(submissionError = false))
+        }
+    }
+
+    fun onTireDotInputChange(position: TirePosition, value: String) {
+        dialogBundle.update {
+            val current = it.tireChangeDialog
+            it.copy(
+                tireChangeDialog = when (position) {
+                    TirePosition.FRONT -> current.copy(frontDotInput = value, frontDotError = false)
+                    TirePosition.REAR -> current.copy(rearDotInput = value, rearDotError = false)
+                }.copy(submissionError = false)
+            )
+        }
+    }
+
+    fun submitTireChangeDialog() {
+        val state = dialogBundle.value.tireChangeDialog
+        val bike = uiState.value.motorcycle ?: return
+        val product = TireCatalog.forModel(bike.modelId)
+            .firstOrNull { it.id == state.catalogProductId }
+        val installations = mutableListOf<TireInstallationInput>()
+        var frontBrandError = false
+        var frontModelError = false
+        var frontDotError = false
+        var rearBrandError = false
+        var rearModelError = false
+        var rearDotError = false
+
+        state.positionSelection.positions.forEach { position ->
+            val isFront = position == TirePosition.FRONT
+            val brand = product?.brand ?: if (isFront) state.frontBrandInput else state.rearBrandInput
+            val model = product?.model ?: if (isFront) state.frontModelInput else state.rearModelInput
+            val size = product?.let {
+                if (isFront) it.frontTireSize else it.rearTireSize
+            } ?: (if (isFront) state.frontSizeInput else state.rearSizeInput).trim().ifEmpty { null }
+            val dotInput = if (isFront) state.frontDotInput else state.rearDotInput
+            val dotCode = TireDotCodeParser.parse(dotInput)
+            if (isFront) {
+                frontBrandError = brand.isBlank()
+                frontModelError = model.isBlank()
+                frontDotError = dotCode == null
+            } else {
+                rearBrandError = brand.isBlank()
+                rearModelError = model.isBlank()
+                rearDotError = dotCode == null
+            }
+            if (!brand.isBlank() && !model.isBlank() && dotCode != null) {
+                installations += TireInstallationInput(
+                    position = position,
+                    brand = brand,
+                    model = model,
+                    tireSize = size,
+                    dotCode = dotCode
+                )
+            }
+        }
+        if (frontBrandError || frontModelError || frontDotError ||
+            rearBrandError || rearModelError || rearDotError
+        ) {
+            dialogBundle.update {
+                it.copy(
+                    tireChangeDialog = state.copy(
+                        frontBrandError = frontBrandError,
+                        frontModelError = frontModelError,
+                        frontDotError = frontDotError,
+                        rearBrandError = rearBrandError,
+                        rearModelError = rearModelError,
+                        rearDotError = rearDotError
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            when (
+                requireNotNull(tireRepository) { "TireRepository is required to log a tire change" }
+                    .recordTireChange(
+                        motorcycleId = motorcycleId,
+                        installations = installations,
+                        odometerKm = bike.currentOdometerKm,
+                        performedAtEpochMillis = clockMillis()
+                    )
+            ) {
+                is TireRecordOutcome.Recorded -> dismissTireChangeDialog()
+                TireRecordOutcome.MotorcycleNotFound ->
+                    dialogBundle.update {
+                        it.copy(tireChangeDialog = it.tireChangeDialog.copy(submissionError = true))
+                    }
+            }
+        }
+    }
+
+    fun openTirePressureDialog() {
+        val currentKm = uiState.value.motorcycle?.currentOdometerKm ?: return
+        dialogBundle.update {
+            it.copy(
+                tirePressureDialog = TirePressureDialogState(
+                    isOpen = true,
+                    odometerKm = currentKm
+                )
+            )
+        }
+    }
+
+    fun dismissTirePressureDialog() {
+        dialogBundle.update { it.copy(tirePressureDialog = TirePressureDialogState()) }
+    }
+
+    fun onTirePressureChange(front: Boolean, value: String) {
+        dialogBundle.update {
+            val current = it.tirePressureDialog
+            it.copy(
+                tirePressureDialog = if (front) {
+                    current.copy(frontPressureInput = value, frontPressureError = false)
+                } else {
+                    current.copy(rearPressureInput = value, rearPressureError = false)
+                }.copy(submissionError = false)
+            )
+        }
+    }
+
+    fun submitTirePressureDialog() {
+        val state = dialogBundle.value.tirePressureDialog
+        val bike = uiState.value.motorcycle ?: return
+        val front = state.frontPressureInput.trim().toDoubleOrNull()
+        val rear = state.rearPressureInput.trim().toDoubleOrNull()
+        val frontError = front == null || front !in 1.0..100.0
+        val rearError = rear == null || rear !in 1.0..100.0
+        if (frontError || rearError) {
+            dialogBundle.update {
+                it.copy(
+                    tirePressureDialog = state.copy(
+                        frontPressureError = frontError,
+                        rearPressureError = rearError
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            when (
+                requireNotNull(tireRepository) { "TireRepository is required to log tire pressure" }
+                    .recordTirePressure(
+                        motorcycleId = motorcycleId,
+                        frontPressurePsi = requireNotNull(front),
+                        rearPressurePsi = requireNotNull(rear),
+                        odometerKm = bike.currentOdometerKm,
+                        performedAtEpochMillis = clockMillis()
+                    )
+            ) {
+                is TireRecordOutcome.Recorded -> dismissTirePressureDialog()
+                TireRecordOutcome.MotorcycleNotFound ->
+                    dialogBundle.update {
+                        it.copy(tirePressureDialog = it.tirePressureDialog.copy(submissionError = true))
+                    }
+            }
         }
     }
 
