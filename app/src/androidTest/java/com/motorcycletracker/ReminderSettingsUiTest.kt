@@ -80,7 +80,7 @@ class ReminderSettingsUiTest {
             composeTestRule.onAllNodesWithTag("card_reminder_check_result").fetchSemanticsNodes().isNotEmpty()
         }
 
-        val expectedSummary = context.getString(R.string.reminder_check_result_summary, 1, 0)
+        val expectedSummary = context.getString(R.string.reminder_check_result_summary, 1, 0, 0)
         composeTestRule.onNodeWithText(expectedSummary).assertIsDisplayed()
     }
 }

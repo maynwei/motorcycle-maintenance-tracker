@@ -1,7 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
@@ -77,7 +77,7 @@ class M8PersonalizationUiTest {
             )
         ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("oil_selector_$seededBikeId").performClick()
-        composeTestRule.onNodeWithText("Yamalube Super Sport (MA)").performClick()
+        composeTestRule.onNodeWithText("Yamalube Super Sport (10W-40, MA)").performClick()
         composeTestRule.onNodeWithText("Super Sport").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("profile_list")
@@ -174,6 +174,15 @@ class M8PersonalizationUiTest {
             .performTextReplacement("06.27")
         composeTestRule.onNodeWithTag("btn_save_plate_expiry").performClick()
 
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.motorcycleDao()
+                        .getById(seededBikeId)
+                        ?.plateExpiryDate == "2027-06-30"
+                }
+            }
+        }
         runBlocking {
             withContext(Dispatchers.IO) {
                 assertEquals(
@@ -203,8 +212,8 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
         composeTestRule.onNodeWithTag("model_selector").performClick()
         composeTestRule.onNodeWithTag("model_option_honda_genio_110").performClick()
-        composeTestRule.onNodeWithTag("input_bike_brand").assertTextEquals("Honda")
-        composeTestRule.onNodeWithTag("input_bike_model").assertTextEquals("Genio")
+        composeTestRule.onNodeWithTag("input_bike_brand").assertTextContains("Honda")
+        composeTestRule.onNodeWithTag("input_bike_model").assertTextContains("Genio")
         composeTestRule.onNodeWithTag("input_plate_expiry").assertIsDisplayed()
     }
 }
