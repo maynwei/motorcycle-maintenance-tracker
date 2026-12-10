@@ -27,17 +27,38 @@ Tambahkan katalog model dengan primary key string stabil serta field terstruktur
   kapasitas setelah pembongkaran, interval pabrikan dan sumber;
 - spesifikasi final-drive/transmission oil: kategori, volume rutin/servis, interval km
   dan/atau waktu, sumber;
-- ukuran ban OEM depan/belakang, tekanan masing-masing posisi untuk solo/berboncengan,
+- ukuran ban OEM depan/belakang, tabel tekanan menurut posisi dan rentang beban,
   tipe ban dan sumber;
 - aturan penting lain yang dibutuhkan template, beserta `sourceReference` dan halaman
   manual untuk setiap angka.
+
+Interval penggantian engine oil pabrikan adalah data pada profil model, bukan konstanta
+global: Vixion `3C1` = **3.000 km**, Genio = **4.000 km**. `personalOilTargetKm` juga
+menjadi nilai awal per model/motor, bisa disunting pengguna, dan tetap berlabel
+`Personal`, bukan rekomendasi pabrikan. Pertahankan aturan status M11-G tanpa perubahan:
+`d < personal` = Good; personal sampai `min(manufacturer, oilLimit)` = Need Change;
+di atas manufacturer sampai oilLimit = Need Attention; dan `d > oilLimit` = Overdue.
+Hanya sumber angka manufacturer/personal yang berubah dari konstanta menjadi profil
+model dan preferensi per motor. Batas waktu dan batas produk tetap berasal dari sumber
+masing-masing di M11-G.
 
 Contoh profil yang perlu dimasukkan setelah verifikasi:
 
 | `modelId` | Profil dan data tervalidasi |
 |---|---|
-| `yamaha_vixion_3c1` | Vixion `3C1`; spesifikasi dari manual Vixion yang sudah dicatat di `M8_SEED_CATALOG_AND_MANUAL.md`. Tetapkan kelas oli mesin MA/MA2 hanya berdasarkan spesifikasi manual tersebut. |
-| `honda_genio_110` | Genio matic; gunakan angka/manual dan sumber pada [GENIO_DATA.md](./GENIO_DATA.md). Manual yang tersedia belum memastikan tahun/varian unit, jadi profil harus menandai cakupan varian dan meminta konfirmasi sebelum disajikan sebagai spesifikasi pasti. |
+| `yamaha_vixion_3c1` | Vixion `3C1`; interval oli pabrikan 3.000 km dan personal target awal 2.000 km. Spesifikasi lain dari manual Vixion di `M8_SEED_CATALOG_AND_MANUAL.md`; kelas oli mesin MA/MA2 hanya berdasarkan manual tersebut. |
+| `honda_genio_110` | Genio matic; interval oli pabrikan 4.000 km dan sumber teknis pada [GENIO_DATA.md](./GENIO_DATA.md). Personal target awal 3.000 km adalah default personal yang dapat diubah, bukan nilai pabrikan. Manual yang tersedia belum memastikan tahun/varian unit, jadi profil harus menandai cakupan varian dan meminta konfirmasi sebelum disajikan sebagai spesifikasi pasti. Ban bawaan pabrik: merek Federal; model dugaan FT 293, belum dikonfirmasi. |
+
+### Tekanan ban menurut beban
+
+Simpan tekanan sebagai baris spesifikasi dengan model, posisi ban, rentang beban,
+tekanan dan sumber. Jangan menyimpan hanya satu nilai depan/belakang per model.
+
+| Model | Rentang/kondisi beban | Depan | Belakang | Sumber/catatan |
+|---|---|---:|---:|---|
+| Vixion `3C1` | 0–90 kg | 25 psi | 29 psi | Manual Vixion `3C1-F8199-B3`, data yang dirangkum di `M8_SEED_CATALOG_AND_MANUAL.md` |
+| Vixion `3C1` | 90–110 kg | 29 psi | 33 psi | Manual Vixion `3C1-F8199-B3`, data yang dirangkum di `M8_SEED_CATALOG_AND_MANUAL.md` |
+| Genio | Solo dan berboncengan | 29 psi | 33 psi | Buku Pedoman Pemilik Genio, hlm. 105; sama untuk kedua kondisi |
 
 Nama model tidak cukup untuk menyatakan kecocokan produk. Bila motor custom atau
 variannya belum diketahui, `modelId` tetap null dan UI menjelaskan bahwa spesifikasi
@@ -53,16 +74,19 @@ template master atau motor lain.
 
 | Vixion `3C1` | Honda Genio |
 |---|---|
-| Engine Oil | Engine Oil |
-| Oil Filter Element (jika sesuai manual) | Final Drive / Transmission Oil |
-| Spark Plug, Drive Chain, dan komponen lain dari template/manual Vixion | Drive Belt / V-belt |
-| Komponen lain hanya setelah interval dan sumber dikonfirmasi | Roller Weight |
-|  | Air Filter, Spark Plug, serta komponen lain dari jadwal Genio |
+| Engine Oil (manufacturer 3.000 km; personal target per motor) | Engine Oil (manufacturer 4.000 km; personal target per motor) |
+| Oil Filter Element: inspeksi/pembersihan dan penggantian sesuai manual | Saringan kasa oli: bersihkan tiap 12.000 km |
+| Spark Plug, Drive Chain, klep, dan komponen lain dari template/manual Vixion | Final Drive / Transmission Oil: 8.000 km atau 2 tahun, yang lebih dahulu |
+| Komponen lain hanya setelah interval dan sumber dikonfirmasi | Minyak rem: ganti tiap 2 tahun |
+|  | Drive Belt / V-belt |
+|  | Air Filter dan Spark Plug sesuai interval manual |
+|  | Roller Weight: interval belum ditetapkan |
 
-Jangan masukkan `Oil Filter Cleaning` sebagai komponen aktif bila tidak ada dasar
-manual atau keputusan produk yang relevan. Untuk Genio, interval roller belum
-ditemukan pada manual yang tersedia; tampilkan sebagai belum ditetapkan, bukan interval
-tebakan.
+Khusus template Vixion, jangan tambahkan `Oil Filter Cleaning` sebagai komponen
+terpisah; operasi saringan oli dicatat sebagai inspeksi/pembersihan dan penggantian
+sesuai manual. Larangan ini tidak berlaku untuk template Genio. Untuk Genio, interval
+roller belum ditemukan pada manual yang tersedia; tampilkan sebagai belum ditetapkan,
+bukan interval tebakan.
 
 ## Katalog oli dan kompatibilitas
 
