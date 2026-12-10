@@ -86,10 +86,16 @@ object TireScheduleEvaluator {
         val weekOneMonday = LocalDate.of(dotYear, 1, 4)
             .with(WeekFields.ISO.dayOfWeek(), 1)
         val date = weekOneMonday.plusWeeks((dotWeek - 1).toLong())
-        val isSameIsoWeek = date.get(WeekFields.ISO.weekBasedYear()) == dotYear &&
-            date.get(WeekFields.ISO.weekOfWeekBasedYear()) == dotWeek &&
-            date.dayOfWeek == DayOfWeek.MONDAY
-        return date.takeIf { isSameIsoWeek }
+        return if (dotWeek == 53 && date.get(WeekFields.ISO.weekBasedYear()) != dotYear) {
+            LocalDate.of(dotYear, 12, 31)
+                .with(WeekFields.ISO.dayOfWeek(), DayOfWeek.MONDAY.value.toLong())
+        } else {
+            date.takeIf {
+                it.get(WeekFields.ISO.weekBasedYear()) == dotYear &&
+                    it.get(WeekFields.ISO.weekOfWeekBasedYear()) == dotWeek &&
+                    it.dayOfWeek == DayOfWeek.MONDAY
+            }
+        }
     }
 
     private fun evaluateDistance(
