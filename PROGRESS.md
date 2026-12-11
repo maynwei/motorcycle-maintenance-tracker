@@ -3,9 +3,9 @@
 ## Posisi Terkini
 
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
-- Branch dokumentasi: `docs/reorganize`, dibuat dari `main`.
-- Baseline `main` sebelum reorganisasi: `5b601d9` (`merge: M16 verified`).
-- Milestone terakhir: M16; tag lokal `milestone-16-verified`.
+- Branch aktif: `milestone/17-catalog-polish`, dibuat dari `main`.
+- `main` saat M17 dimulai: `b8dd272` (`merge: reorganize docs`); tag lokal `docs-reorganized`.
+- M16 terverifikasi (`milestone-16-verified`); M17 sedang dikerjakan.
 - Status produk: M1–M16 selesai; backlog berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
 - Versi data: Room v4 dan Backup JSON v4; kompatibilitas mundur sesuai riwayat implementasi.
 - Verifikasi terakhir: `connectedDebugAndroidTest` **36/36** pada Pixel8_API36; tidak memakai Galaxy S23.
