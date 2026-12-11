@@ -27,7 +27,7 @@
     <string name="summary_overdue">%1$d overdue</string>
     <string name="summary_due_soon">%1$d due soon</string>
     <string name="summary_unknown_baseline">%1$d unknown baseline</string>
-    <string name="summary_ok">%1$d OK</string>
+    <string name="summary_ok">%1$d Good</string>
 
     <string name="title_add_motorcycle">Add Motorcycle</string>
     <string name="title_edit_motorcycle">Edit Motorcycle</string>
@@ -102,7 +102,7 @@
     <string name="source_custom">Custom</string>
     <string name="status_overdue">Overdue</string>
     <string name="status_due_soon">Due Soon</string>
-    <string name="status_ok">OK</string>
+    <string name="status_ok">Good</string>
     <string name="status_unknown_baseline">Unknown Baseline</string>
 
     <string name="outcome_good">Good</string>
@@ -277,7 +277,7 @@
     <string name="oil_status_need_change">Need change</string>
     <string name="oil_status_need_attention">Need attention</string>
     <string name="oil_status_overdue">Overdue</string>
-    <string name="oil_status_unknown">Unknown service baseline</string>
+    <string name="oil_status_unknown">Unknown Baseline</string>
     <string name="oil_status_distance">%1$,d km since last change (target %2$,d km, limit %3$,d km)</string>
     <string name="oil_filter_status_distance">%1$,d km since last change (personal target %2$,d km, maximum %3$,d km)</string>
     <string name="dashboard_distance_since_change">%1$,d km since change</string>

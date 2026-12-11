@@ -27,7 +27,7 @@
     <string name="summary_overdue">%1$d terlambat</string>
     <string name="summary_due_soon">%1$d segera jatuh tempo</string>
     <string name="summary_unknown_baseline">%1$d baseline belum ada</string>
-    <string name="summary_ok">%1$d aman</string>
+    <string name="summary_ok">%1$d Baik</string>
 
     <string name="title_add_motorcycle">Tambah Motor</string>
     <string name="title_edit_motorcycle">Ubah Data Motor</string>
@@ -99,8 +99,8 @@
     <string name="source_custom">Custom</string>
     <string name="status_overdue">Terlambat</string>
     <string name="status_due_soon">Segera Jatuh Tempo</string>
-    <string name="status_ok">Aman</string>
-    <string name="status_unknown_baseline">Baseline Belum Ada</string>
+    <string name="status_ok">Baik</string>
+    <string name="status_unknown_baseline">Baseline Tidak Diketahui</string>
 
     <string name="outcome_good">Good</string>
     <string name="outcome_needs_attention">Needs Attention</string>
@@ -256,7 +256,7 @@
     <string name="oil_status_need_change">Perlu ganti</string>
     <string name="oil_status_need_attention">Perlu perhatian</string>
     <string name="oil_status_overdue">Terlambat</string>
-    <string name="oil_status_unknown">Riwayat servis belum diketahui</string>
+    <string name="oil_status_unknown">Baseline Tidak Diketahui</string>
     <string name="oil_status_distance">%1$,d km sejak ganti terakhir (target %2$,d km, batas %3$,d km)</string>
     <string name="oil_filter_status_distance">%1$,d km sejak ganti terakhir (target pribadi %2$,d km, maksimum %3$,d km)</string>
     <string name="dashboard_distance_since_change">%1$,d km sejak ganti</string>
@@ -342,8 +342,8 @@
     <string name="action_log_tire_change">Catat penggantian ban</string>
     <string name="dashboard_tire_distance_source">Jarak: Custom · 10.000 km sejak pemasangan</string>
     <string name="dashboard_tire_age_source">Usia: Generic · 5 tahun dari DOT</string>
-    <string name="dashboard_tire_installation_unknown">Odometer pemasangan: Baseline Belum Ada</string>
-    <string name="dashboard_tire_dot_unknown">Tanggal DOT: Baseline Belum Ada</string>
+    <string name="dashboard_tire_installation_unknown">Odometer pemasangan: Baseline Tidak Diketahui</string>
+    <string name="dashboard_tire_dot_unknown">Tanggal DOT: Baseline Tidak Diketahui</string>
     <string name="dashboard_tire_distance_remaining">Sisa jarak: %1$,d km</string>
     <string name="dashboard_tire_age_remaining">Sisa usia DOT: %1$d hari</string>
     <string name="dashboard_tire_dot">DOT: %1$s</string>

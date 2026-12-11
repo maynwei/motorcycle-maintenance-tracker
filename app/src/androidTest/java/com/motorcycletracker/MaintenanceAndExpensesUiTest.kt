@@ -200,7 +200,7 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("text_total_expenses_idr").assertIsDisplayed()
         composeTestRule.onNodeWithText("Chain Lube").assertIsDisplayed()
 
-        // Verify Schedules tab now shows Engine Oil next due 42,500 km (OK)
+        // Verify Schedules tab now shows Engine Oil next due 42,500 km (Good)
         selectDetailSection(DetailTab.SCHEDULES)
         composeTestRule.onNodeWithTag("main_component_more_engine_oil").performClick()
         val nextDueLabel = context.getString(R.string.rule_next_due_km, 42_500)
