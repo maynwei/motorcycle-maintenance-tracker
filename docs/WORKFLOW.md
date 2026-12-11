@@ -39,6 +39,29 @@ Jangan menulis nomor plat, nomor SIM, nomor rangka, atau data pribadi lain ke do
 - Jangan memperluas lingkup. Jika kebutuhan bertentangan dengan keputusan produk atau memerlukan perubahan skema/backup yang belum direncanakan, hentikan bagian itu dan laporkan dampak serta pilihan yang perlu diputuskan.
 - Jangan mengklaim selesai sebelum perubahan persisten dan verifikasi yang relevan lulus. Jangan push tanpa permintaan eksplisit.
 
+## Environment & Perintah Verifikasi
+
+Environment referensi: Mac Apple Silicon, Android Studio `/Applications/Android Studio.app`, JBR `/Applications/Android Studio.app/Contents/jbr/Contents/Home`, Android SDK `/Users/yanwei/Library/Android/sdk`. Perangkat fisik Galaxy S23 dan emulator Android telah dipakai pada milestone sebelumnya; periksa perangkat yang benar-benar tersedia sebelum tes.
+
+Stack build yang tercatat: Gradle Wrapper 9.6.0, AGP 9.5.2, built-in Kotlin 2.4.0, KSP 2.3.15, Room 2.8.5, WorkManager 2.12.0, Compose BOM 2026.02.01, `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`.
+
+Jalankan dari root repository:
+
+```bash
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew testDebugUnitTest
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew connectedDebugAndroidTest
+```
+
+Pastikan instrumentation diarahkan ke perangkat/emulator yang disetujui untuk milestone; jangan mengasumsikan target lama masih tersedia.
+
+## Protokol Git
+
+- Mulai pekerjaan baru dari `main` dengan branch yang sesuai scope.
+- Jangan merge sebelum semua pemeriksaan wajib untuk milestone lulus.
+- Jika perlu berhenti sebelum selesai, simpan progres dalam commit `WIP: ...` dan catat sisa pekerjaan; jangan merge pekerjaan setengah jadi.
+- Setelah catatan milestone dan status backlog diperbarui, merge `--no-ff` ke `main` dan buat tag lokal sesuai nomor milestone. Jangan push tanpa permintaan eksplisit.
+
 ## Template Prompt untuk Sesi Berikutnya
 
 ```text
