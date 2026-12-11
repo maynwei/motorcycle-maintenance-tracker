@@ -134,19 +134,34 @@ fun MotorcycleDetailScreen(
     val engineOilItem = uiState.schedules.firstOrNull { isEngineOil(it.rule) }
     val secondaryComponentTemplate = bike?.modelId
         ?.let(MotorcycleModelCatalog::garageSecondaryComponentTemplate)
-    val secondaryComponentItem = secondaryComponentTemplate?.let { template ->
+    val templateSecondaryItem = secondaryComponentTemplate?.let { template ->
         uiState.schedules.firstOrNull {
             it.rule.componentName.equals(template.componentName, ignoreCase = true) &&
                 it.rule.activityType == template.activityType
         }
     }
-    val secondaryComponentName = secondaryComponentTemplate?.let { template ->
-        localizedComponentName(template.componentKey, template.componentName)
+    val legacySecondaryItem = if (bike?.modelId == null) {
+        uiState.schedules.firstOrNull {
+            it.rule.componentName.equals("Oil Filter", ignoreCase = true) &&
+                it.rule.activityType == ActivityType.REPLACEMENT
+        }
+    } else {
+        null
+    }
+    val secondaryComponentItem = templateSecondaryItem ?: legacySecondaryItem
+    val secondaryComponentKey = secondaryComponentTemplate?.componentKey
+        ?: if (legacySecondaryItem != null) "oil_filter" else null
+    val secondaryComponentName = when {
+        secondaryComponentTemplate != null ->
+            localizedComponentName(secondaryComponentTemplate.componentKey, secondaryComponentTemplate.componentName)
+        legacySecondaryItem != null ->
+            localizedComponentName("oil_filter", legacySecondaryItem.rule.componentName)
+        else -> null
     }
     val secondaryComponentStatus = secondaryComponentItem?.let { item ->
-        if (secondaryComponentTemplate.componentKey == "oil_filter_element") {
+        if (secondaryComponentKey == "oil_filter_element" || secondaryComponentKey == "oil_filter") {
             OilFilterStatusEvaluator.evaluate(
-                bike.currentOdometerKm,
+                bike?.currentOdometerKm ?: 0,
                 item.rule.baselineOdometerKm,
                 item.rule.intervalKm
             )
@@ -429,7 +444,7 @@ fun MotorcycleDetailScreen(
                                     item = item,
                                     bike = bike,
                                     isEngineOil = false,
-                                    componentKey = secondaryComponentTemplate.componentKey,
+                                    componentKey = secondaryComponentKey,
                                     oilProducts = uiState.oilProducts,
                                     manufacturerIntervalKm = manufacturerOilIntervalKm(
                                         uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
@@ -867,7 +882,7 @@ private fun MainMaintenanceCard(
         OilChangeStatus.NEED_ATTENTION -> ScheduleStatus.DUE_SOON
         OilChangeStatus.OVERDUE -> ScheduleStatus.OVERDUE
         OilChangeStatus.UNKNOWN_BASELINE -> item.evaluation.status
-        null -> if (componentKey == "oil_filter_element") {
+        null -> if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
             OilFilterStatusEvaluator.evaluate(
                 bike.currentOdometerKm,
                 item.rule.baselineOdometerKm,
@@ -982,7 +997,8 @@ private fun MainMaintenanceCard(
                         stringResource(
                             when {
                                 isEngineOil -> R.string.action_log_engine_oil
-                                componentKey == "oil_filter_element" -> R.string.action_log_oil_filter
+                                componentKey == "oil_filter_element" || componentKey == "oil_filter" ->
+                                    R.string.action_log_oil_filter
                                 else -> R.string.action_log_replacement
                             }
                         ),
@@ -1017,6 +1033,14 @@ private fun MainMaintenanceDetailsPanel(
     onLogRule: (MaintenanceRuleEntity) -> Unit
 ) {
     val componentKey = componentTemplate(item.rule, bike.modelId)?.componentKey
+        ?: if (
+            bike.modelId == null &&
+            item.rule.componentName.equals("Oil Filter", ignoreCase = true)
+        ) {
+            "oil_filter"
+        } else {
+            null
+        }
     val selectedOil = if (isEngineOil) {
         oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
     } else {
@@ -1058,7 +1082,7 @@ private fun MainMaintenanceDetailsPanel(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            } else if (componentKey == "oil_filter_element") {
+            } else if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
                 Text(
                     stringResource(R.string.dashboard_filter_intervals),
                     style = MaterialTheme.typography.bodySmall
@@ -1310,7 +1334,7 @@ private fun isEngineOil(rule: MaintenanceRuleEntity): Boolean =
 
 private fun componentTestTagSuffix(componentKey: String?): String =
     when (componentKey) {
-        "oil_filter_element" -> "oil_filter"
+        "oil_filter_element", "oil_filter" -> "oil_filter"
         null -> "component"
         else -> componentKey
     }

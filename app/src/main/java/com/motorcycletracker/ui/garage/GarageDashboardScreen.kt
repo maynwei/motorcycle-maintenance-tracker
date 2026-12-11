@@ -331,7 +331,6 @@ private fun GarageStatusBadgeSurface(
     modifier: Modifier = Modifier
 ) {
     androidx.compose.material3.Surface(
-        modifier = modifier,
         color = containerColor,
         contentColor = contentColor,
         shape = CircleShape
@@ -339,7 +338,9 @@ private fun GarageStatusBadgeSurface(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .then(modifier)
         )
     }
 }

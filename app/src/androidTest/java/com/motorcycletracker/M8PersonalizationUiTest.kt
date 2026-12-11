@@ -124,6 +124,7 @@ class M8PersonalizationUiTest {
 
         composeTestRule.onNodeWithTag("bike_card_$genioId").performScrollTo()
         composeTestRule.onNodeWithTag("garage_secondary_status_$genioId")
+            .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(
             context.getString(

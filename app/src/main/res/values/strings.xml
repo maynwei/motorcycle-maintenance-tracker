@@ -305,6 +305,7 @@
     <string name="garage_engine_oil_status">Engine Oil · %1$s</string>
     <string name="garage_component_status">%1$s · %2$s</string>
     <string name="component_oil_filter_element">Oil Filter Element</string>
+    <string name="component_oil_filter">Oil Filter</string>
     <string name="component_final_drive_oil">Final Drive Oil</string>
     <string name="garage_status_not_available">Not available</string>
     <string name="garage_genio_title">Genio</string>

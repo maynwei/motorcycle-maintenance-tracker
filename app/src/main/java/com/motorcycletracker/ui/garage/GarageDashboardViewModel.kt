@@ -135,11 +135,19 @@ fun evaluateDashboardSecondaryComponent(
     nowEpochMillis: Long
 ): DashboardSecondaryComponent? {
     val template = modelId?.let(MotorcycleModelCatalog::garageSecondaryComponentTemplate)
-        ?: return null
-    val rule = rules.firstOrNull {
-        it.isActive &&
-            it.componentName.equals(template.componentName, ignoreCase = true) &&
-            it.activityType == template.activityType
+    if (modelId != null && template == null) return null
+    val rule = if (template != null) {
+        rules.firstOrNull {
+            it.isActive &&
+                it.componentName.equals(template.componentName, ignoreCase = true) &&
+                it.activityType == template.activityType
+        }
+    } else {
+        rules.firstOrNull {
+            it.isActive &&
+                it.componentName.equals("Oil Filter", ignoreCase = true) &&
+                it.activityType == ActivityType.REPLACEMENT
+        }
     } ?: return null
     val status = ScheduleCalculator.evaluate(
         rule = rule,
@@ -147,8 +155,8 @@ fun evaluateDashboardSecondaryComponent(
         currentEpochMillis = nowEpochMillis
     ).status
     return DashboardSecondaryComponent(
-        componentKey = template.componentKey,
-        componentName = template.componentName,
+        componentKey = template?.componentKey ?: "oil_filter",
+        componentName = template?.componentName ?: rule.componentName,
         status = status
     )
 }
