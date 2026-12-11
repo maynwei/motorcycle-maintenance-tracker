@@ -306,9 +306,12 @@
     <string name="garage_oil_filter_status">Oil Filter · %1$s</string>
     <string name="garage_status_not_available">Not available</string>
     <string name="garage_genio_title">Genio</string>
-    <string name="garage_genio_not_ready">Profile and seed data are not available yet</string>
     <string name="garage_registration_unavailable">Registration not recorded</string>
     <string name="desc_vixion_photo">Vixion motorcycle photo</string>
+    <string name="desc_genio_photo">Honda Genio motorcycle illustration</string>
+    <string name="hint_tire_dot_format">Enter four digits for week and year, for example 3525.</string>
+    <string name="label_genio_tire_fitment_suspected">Federal FT 293 fitment is suspected, not confirmed. Verify fitment before use.</string>
+    <string name="field_engine_oil">Engine oil</string>
     <string name="title_log_history">Log History</string>
     <string name="history_choose_motorcycle">Choose a motorcycle to view its service history.</string>
     <string name="title_more">More</string>

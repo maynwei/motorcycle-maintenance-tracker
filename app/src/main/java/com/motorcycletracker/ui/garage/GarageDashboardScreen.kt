@@ -164,9 +164,6 @@ fun GarageDashboardScreen(
                             onUpdatePlate = { plateUpdateTarget = item.motorcycle }
                         )
                     }
-                    item(key = "genio_placeholder") {
-                        GenioPlaceholderCard()
-                    }
                     if (uiState.items.isEmpty()) {
                         item(key = "empty_garage_hint") {
                             Text(
@@ -201,7 +198,6 @@ private fun GarageMotorcycleCard(
     onUpdatePlate: () -> Unit
 ) {
     val bike = item.motorcycle
-    val isSeededVixion = bike.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1
     val plateExpiry = RegistrationExpiryEvaluator.evaluate(
         bike.plateExpiryDate,
         LocalDate.now(ZoneId.of("Asia/Jakarta"))
@@ -220,8 +216,8 @@ private fun GarageMotorcycleCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (isSeededVixion) {
-                Image(
+            when (bike.modelId) {
+                MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
                     painter = painterResource(R.drawable.bike_vixion_b3515tdl),
                     contentDescription = stringResource(R.string.desc_vixion_photo),
                     contentScale = ContentScale.Crop,
@@ -229,8 +225,15 @@ private fun GarageMotorcycleCard(
                         .size(76.dp)
                         .clip(RoundedCornerShape(9.dp))
                 )
-            } else {
-                Icon(
+                MotorcycleModelIds.HONDA_GENIO_110 -> Image(
+                    painter = painterResource(R.drawable.bike_genio_platunknown),
+                    contentDescription = stringResource(R.string.desc_genio_photo),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                )
+                else -> Icon(
                     imageVector = Icons.Default.TwoWheeler,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
@@ -281,47 +284,6 @@ private fun GarageMotorcycleCard(
                         onUpdate = onUpdatePlate
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GenioPlaceholderCard() {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("garage_genio_placeholder")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.TwoWheeler,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(9.dp))
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(
-                    text = stringResource(R.string.garage_genio_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = stringResource(R.string.garage_genio_not_ready),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                GarageStatusBadge(
-                    label = stringResource(R.string.garage_status_not_available),
-                    status = ScheduleStatus.UNKNOWN_BASELINE
-                )
             }
         }
     }

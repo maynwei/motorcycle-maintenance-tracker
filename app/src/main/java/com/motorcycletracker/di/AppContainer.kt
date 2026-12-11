@@ -38,7 +38,9 @@ class AppContainer(context: Context) {
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
             motorcycleModelDao = database.motorcycleModelDao(),
-            transactionRunner = transactionRunner
+            transactionRunner = transactionRunner,
+            garageRepository = garageRepository,
+            genioSeedMarker = reminderPreferencesImpl
         )
     }
 
@@ -48,7 +50,8 @@ class AppContainer(context: Context) {
             odometerDao = database.odometerDao(),
             transactionRunner = transactionRunner,
             maintenanceDao = database.maintenanceDao(),
-            motorcycleModelDao = database.motorcycleModelDao()
+            motorcycleModelDao = database.motorcycleModelDao(),
+            motorcycleTireDao = database.motorcycleTireDao()
         )
     }
 
@@ -70,9 +73,12 @@ class AppContainer(context: Context) {
         )
     }
 
-    val reminderPreferences: ReminderSettingsSource by lazy {
+    private val reminderPreferencesImpl: ReminderPreferences by lazy {
         ReminderPreferences(appContext)
     }
+
+    val reminderPreferences: ReminderSettingsSource
+        get() = reminderPreferencesImpl
 
     val notificationPoster: NotificationPoster by lazy {
         AndroidNotificationPoster(appContext)

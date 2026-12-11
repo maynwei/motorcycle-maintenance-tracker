@@ -21,6 +21,7 @@ import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
+import com.motorcycletracker.data.preferences.GenioSeedMarker
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
@@ -31,6 +32,7 @@ import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.RoomTransactionRunner
 import com.motorcycletracker.data.seed.M8DataInitializer
 import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,9 +67,23 @@ class AppDatabaseTest {
             odometerDao = database.odometerDao(),
             transactionRunner = RoomTransactionRunner(database),
             maintenanceDao = database.maintenanceDao(),
-            motorcycleModelDao = database.motorcycleModelDao()
+            motorcycleModelDao = database.motorcycleModelDao(),
+            motorcycleTireDao = database.motorcycleTireDao()
         )
     }
+
+    private fun createM8DataInitializer(
+        marker: GenioSeedMarker = TestGenioSeedMarker()
+    ) = M8DataInitializer(
+        motorcycleDao = database.motorcycleDao(),
+        odometerDao = database.odometerDao(),
+        maintenanceDao = database.maintenanceDao(),
+        oilProductDao = database.oilProductDao(),
+        motorcycleModelDao = database.motorcycleModelDao(),
+        transactionRunner = RoomTransactionRunner(database),
+        garageRepository = repository,
+        genioSeedMarker = marker
+    )
 
     @After
     fun tearDown() {
@@ -377,27 +393,40 @@ class AppDatabaseTest {
 
     @Test
     fun m8InitializerSeedsCatalogOnceAndResetPreservesOtherMotorcycles() = runTest {
-        val initializer = M8DataInitializer(
-            motorcycleDao = database.motorcycleDao(),
-            odometerDao = database.odometerDao(),
-            maintenanceDao = database.maintenanceDao(),
-            oilProductDao = database.oilProductDao(),
-            motorcycleModelDao = database.motorcycleModelDao(),
-            transactionRunner = RoomTransactionRunner(database)
-        )
+        val initializer = createM8DataInitializer()
 
         initializer.initialize(nowEpochMillis = 1_000L)
-        val seeded = database.motorcycleDao().getAll().single()
+        val motorcycles = database.motorcycleDao().getAll()
+        assertEquals(2, motorcycles.size)
+        val seeded = motorcycles.single { it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
         assertEquals("3C1 V-IXION 150", seeded.model)
         assertEquals("yamaha_vixion_3c1", seeded.modelId)
         assertEquals(100_000, seeded.currentOdometerKm)
+        val genio = motorcycles.single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        assertEquals(0, genio.currentOdometerKm)
+        assertTrue(genio.hasUnknownServiceHistory)
+        assertTrue(genio.notes!!.contains("Odometer belum diisi"))
+        assertEquals("castrol_power1_matic_10w30", genio.selectedOilProductId)
+        assertEquals("2027-06-30", genio.plateExpiryDate)
+        assertEquals("2027-06-13", genio.registrationExpiryDate)
+        assertEquals(12, database.maintenanceDao().getRulesForMotorcycle(genio.id).size)
+        assertTrue(database.maintenanceDao().getRulesForMotorcycle(genio.id).all {
+            it.baselineOdometerKm == null && it.baselineDateEpochMillis == null
+        })
+        assertEquals(0, database.odometerDao().getForMotorcycle(genio.id).single().readingKm)
+        val genioTires = database.motorcycleTireDao().getForMotorcycle(genio.id)
+        assertEquals(2, genioTires.size)
+        assertTrue(genioTires.all {
+            it.installedAtOdometerKm == null && it.installedAtEpochMillis == null
+        })
         assertEquals(12, database.oilProductDao().getAll().size)
         assertEquals(9, database.oilProductDao().getCompatible("yamaha_vixion_3c1", OilCategory.ENGINE).size)
         assertEquals(2, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.ENGINE).size)
         assertEquals(1, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.FINAL_DRIVE).size)
         assertEquals(12, database.motorcycleModelDao().getTemplates("honda_genio_110").size)
-        val seededRules = database.maintenanceDao().getAllRules()
+        val seededRules = database.maintenanceDao().getRulesForMotorcycle(seeded.id)
         assertEquals(14, seededRules.size)
+        assertEquals(26, database.maintenanceDao().getAllRules().size)
         val tireComponents = setOf(TIRES_COMPONENT_NAME, TIRE_PRESSURE_COMPONENT_NAME)
         assertTrue(seededRules.filterNot { it.componentName in tireComponents }.all {
             it.source == ScheduleSource.MANUFACTURER && it.sourceReference?.contains("3C1-F8199-B3") == true
@@ -407,24 +436,13 @@ class AppDatabaseTest {
         })
 
         initializer.initialize(nowEpochMillis = 2_000L)
-        assertEquals(1, database.motorcycleDao().getAll().size)
-        assertEquals(14, database.maintenanceDao().getAllRules().size)
-
-        val genioId = database.motorcycleDao().insert(
-            MotorcycleEntity(
-                name = "Genio",
-                brand = "Honda",
-                model = "Genio",
-                currentOdometerKm = 2_000,
-                createdAtEpochMillis = 1_000L,
-                updatedAtEpochMillis = 1_000L
-            )
-        )
+        assertEquals(2, database.motorcycleDao().getAll().size)
+        assertEquals(26, database.maintenanceDao().getAllRules().size)
         initializer.resetSeededModelProfile(seeded.id, nowEpochMillis = 3_000L)
 
         val bikes = database.motorcycleDao().getAll()
         assertEquals(2, bikes.size)
-        assertEquals(2_000, database.motorcycleDao().getById(genioId)!!.currentOdometerKm)
+        assertEquals(0, database.motorcycleDao().getById(genio.id)!!.currentOdometerKm)
         assertEquals(100_000, database.motorcycleDao().getById(seeded.id)!!.currentOdometerKm)
         assertEquals(1, database.odometerDao().getForMotorcycle(seeded.id).size)
         assertEquals(14, database.maintenanceDao().getRulesForMotorcycle(seeded.id).size)
@@ -433,15 +451,31 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun genioSeedDoesNotOverwriteExistingDataOrReseedAfterDeletion() = runTest {
+        val marker = TestGenioSeedMarker()
+        val initializer = createM8DataInitializer(marker)
+        initializer.initialize(nowEpochMillis = 1_000L)
+
+        val genio = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        database.motorcycleDao().update(genio.copy(name = "Owner edited Genio"))
+        initializer.initialize(nowEpochMillis = 2_000L)
+        assertEquals("Owner edited Genio", database.motorcycleDao().getById(genio.id)!!.name)
+        assertEquals(
+            1,
+            database.motorcycleDao().getAll().count { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        )
+
+        database.motorcycleDao().deleteById(genio.id)
+        initializer.initialize(nowEpochMillis = 3_000L)
+        assertTrue(database.motorcycleDao().getAll().none {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110
+        })
+    }
+
+    @Test
     fun addingKnownModelUsesItsPersonalTargetAndTemplates() = runTest {
-        M8DataInitializer(
-            motorcycleDao = database.motorcycleDao(),
-            odometerDao = database.odometerDao(),
-            maintenanceDao = database.maintenanceDao(),
-            oilProductDao = database.oilProductDao(),
-            motorcycleModelDao = database.motorcycleModelDao(),
-            transactionRunner = RoomTransactionRunner(database)
-        ).initialize(nowEpochMillis = 1_000L)
+        createM8DataInitializer().initialize(nowEpochMillis = 1_000L)
 
         val motorcycleId = repository.addMotorcycle(
             NewMotorcycleInput(
@@ -455,7 +489,17 @@ class AppDatabaseTest {
         )
 
         assertEquals(3_000, database.motorcycleDao().getById(motorcycleId)!!.personalOilTargetKm)
-        assertEquals(11, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
+        assertEquals(12, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
+    }
+
+    private class TestGenioSeedMarker(
+        private var seeded: Boolean = false
+    ) : GenioSeedMarker {
+        override fun isGenioSeeded(): Boolean = seeded
+
+        override fun markGenioSeeded() {
+            seeded = true
+        }
     }
 
     @Test

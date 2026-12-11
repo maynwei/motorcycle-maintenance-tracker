@@ -26,10 +26,15 @@ interface ReminderSettingsSource {
     fun setOdometerReminderIntervalDays(days: Int)
 }
 
+interface GenioSeedMarker {
+    fun isGenioSeeded(): Boolean
+    fun markGenioSeeded()
+}
+
 /**
  * Persists local reminder preferences in SharedPreferences while exposing a reactive StateFlow.
  */
-class ReminderPreferences(context: Context) : ReminderSettingsSource {
+class ReminderPreferences(context: Context) : ReminderSettingsSource, GenioSeedMarker {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _settingsFlow = MutableStateFlow(readFromPrefs())
     override val settingsFlow: StateFlow<ReminderSettings> = _settingsFlow.asStateFlow()
@@ -52,6 +57,12 @@ class ReminderPreferences(context: Context) : ReminderSettingsSource {
         _settingsFlow.value = readFromPrefs()
     }
 
+    override fun isGenioSeeded(): Boolean = prefs.getBoolean(KEY_GENIO_SEEDED, false)
+
+    override fun markGenioSeeded() {
+        prefs.edit().putBoolean(KEY_GENIO_SEEDED, true).apply()
+    }
+
     private fun readFromPrefs(): ReminderSettings = ReminderSettings(
         maintenanceRemindersEnabled = prefs.getBoolean(KEY_MAINTENANCE_ENABLED, true),
         odometerRemindersEnabled = prefs.getBoolean(KEY_ODOMETER_ENABLED, true),
@@ -66,5 +77,6 @@ class ReminderPreferences(context: Context) : ReminderSettingsSource {
         const val KEY_MAINTENANCE_ENABLED = "maintenance_enabled"
         const val KEY_ODOMETER_ENABLED = "odometer_enabled"
         const val KEY_ODOMETER_INTERVAL_DAYS = "odometer_interval_days"
+        const val KEY_GENIO_SEEDED = "genio_seeded"
     }
 }

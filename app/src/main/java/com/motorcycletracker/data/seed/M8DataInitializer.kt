@@ -10,9 +10,12 @@ import com.motorcycletracker.data.model.LEGACY_TIRES_AND_TIRE_PRESSURE_COMPONENT
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.preferences.GenioSeedMarker
+import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.seed.MotorcycleModelIds.HONDA_GENIO_110
 import com.motorcycletracker.data.seed.MotorcycleModelIds.YAMAHA_VIXION_3C1
 import com.motorcycletracker.data.repository.TransactionRunner
+import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 
 class M8DataInitializer(
     private val motorcycleDao: MotorcycleDao,
@@ -20,7 +23,9 @@ class M8DataInitializer(
     private val maintenanceDao: MaintenanceDao,
     private val oilProductDao: com.motorcycletracker.data.local.dao.OilProductDao,
     private val motorcycleModelDao: MotorcycleModelDao,
-    private val transactionRunner: TransactionRunner
+    private val transactionRunner: TransactionRunner,
+    private val garageRepository: GarageRepository,
+    private val genioSeedMarker: GenioSeedMarker
 ) {
     suspend fun initialize(nowEpochMillis: Long = System.currentTimeMillis()) {
         transactionRunner.runInTransaction {
@@ -69,7 +74,21 @@ class M8DataInitializer(
                     }
                 }
             }
+
         }
+
+        GenioOneTimeSeeder(genioSeedMarker).seedIfNeeded(
+            genioAlreadyExists = {
+                motorcycleDao.getAll().any { it.modelId == HONDA_GENIO_110 }
+            },
+            seedGenio = {
+                garageRepository.addMotorcycleWithPreset(
+                    input = M8SeedCatalog.initialGenioInput(),
+                    preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+                    recordedAtEpochMillis = nowEpochMillis
+                )
+            }
+        )
     }
 
     private suspend fun ensureSplitTireRules(motorcycleId: Long, modelId: String) {

@@ -10,10 +10,10 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (M10–M14 telah diverifikasi dan di-merge; belum push).
-- **Branch kerja terakhir:** `milestone/14-specs`, telah di-merge ke `main`.
-- **Checkpoint Terverifikasi Terakhir:** M14 (`milestone-14-verified`, tag lokal).
-- **Urutan Disepakati:** M7–M14 (**DONE**; M14 lulus verifikasi di Galaxy S23).
+- **Branch Stabil:** `main` (M10–M14 telah diverifikasi dan di-merge; M15 kini lulus gerbang verifikasi di branch kerja).
+- **Branch kerja saat ini:** `milestone/15-genio`, siap di-merge setelah commit progress ini.
+- **Checkpoint Terverifikasi Terakhir:** M14 (`milestone-14-verified`, tag lokal); semua tes M15 lulus.
+- **Urutan Disepakati:** M7–M14 (**DONE**); M15 terverifikasi, merge/tag lokal sedang difinalisasi.
 - **Catatan Sesi Terakhir (2026-12-11):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -72,6 +72,28 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M12** | Multi-model, katalog oli per kategori, ban per posisi, plat & STNK | **DONE** | `milestone/12-design` → `main`, `milestone-12-verified` | Unit tests lulus; `connectedDebugAndroidTest` **25/25 di S23** setelah satu retry untuk assertion viewport; `installDebug` lulus |
 | **M13** | Ban per posisi, katalog ban, pencatatan ganti/tekanan, status dashboard | **DONE** | `milestone/13-tires` → `main`, `milestone-13-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**29/29 di S23** setelah satu retry), `installDebug` dan peluncuran aplikasi lulus |
 | **M14** | Koreksi dashboard/masukan DOT, katalog ban Profil, spesifikasi komponen, tekanan Vixion | **DONE** | `milestone/14-specs` → `main`, `milestone-14-verified` | `testDebugUnitTest` lulus tiap tahap; `assembleDebug`; `connectedDebugAndroidTest` **32/32 di S23** setelah satu retry; `installDebug` lulus |
+| **M15** | Pencocokan spesifikasi, onboarding Honda Genio, seed profil Genio satu kali, klarifikasi odometer Vixion | **VERIFIED** | `milestone/15-genio` → `main` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` **34/34 di Pixel8_API36**; tanpa Galaxy S23 |
+
+---
+
+## M15 — Onboarding Honda Genio
+
+| Tahap | Hasil | Commit |
+|---|---|---|
+| Tahap 1 | Pencocokan template komponen memakai model, nama komponen, dan jenis aktivitas; tes busi Vixion membuktikan spesifikasi tidak bergantung pada format referensi. | `78eca38` |
+| Tahap 2 | Onboarding Genio, penyalinan template dengan baseline kosong, data ban per posisi tanpa baseline pemasangan, katalog ban dugaan, pilihan oli mesin, dan foto berdasarkan model. | `3e68629` |
+| Tahap 3 | HANDOVER menjelaskan speedometer Vixion pengganti dan baseline 0 km yang disengaja pemilik. | `2f91b2a` |
+| Revisi Tahap 1 | Menghapus `performScrollTo()` dari aksi tombol koreksi odometer pada dialog yang tidak memiliki parent scroll. | `f2938dc` |
+| Revisi Tahap 2 | Menanam profil Genio owner-approved sekali melalui repository onboarding M15; penanda persisten `genio_seeded`; tes unit idempotensi dan integrasi database. Tidak ada perubahan skema/backup. | `7f927bd` |
+
+**Verifikasi M15**
+- `testDebugUnitTest` lulus setelah Tahap 1 dan Tahap 2; `compileDebugAndroidTestKotlin` lulus. `assembleDebug` lulus.
+- `connectedDebugAndroidTest` lulus **34/34** pada `Pixel8_API36` (`emulator-5554`); `adb devices -l` hanya menampilkan emulator. Galaxy S23 tidak digunakan.
+- Kegagalan sebelumnya pada tombol koreksi diselesaikan dengan menghapus `performScrollTo()` dari dialog yang tidak scrollable. Tidak ada kegagalan ADB/DDMLib pada run akhir.
+- Seed Genio memakai factory dari `M8SeedCatalog` dan `GarageRepository.addMotorcycleWithPreset`, dengan odometer 0, riwayat servis tidak diketahui, baseline aturan dan odometer pemasangan ban kosong. Tes memastikan tidak ada duplikasi, penimpaan, atau penanaman ulang setelah penghapusan.
+- **Belum diverifikasi:** review visual manual menyeluruh pada perangkat. Tidak ada perubahan skema Room atau format backup; schema tetap v4.
+- **Batasan persistensi:** schema v4 tidak menyediakan pilihan oli final drive per motor; seed hanya menyimpan oli mesin terpilih.
+- Progress ini siap di-merge `--no-ff` dan ditandai `milestone-15-verified`; branch belum di-push.
 
 ---
 
