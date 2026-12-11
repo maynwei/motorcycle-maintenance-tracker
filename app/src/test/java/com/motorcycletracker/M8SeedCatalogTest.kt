@@ -151,4 +151,32 @@ class M8SeedCatalogTest {
         assertTrue(vixionHigherLoadPressure.sourceReference.contains("6-16"))
         assertTrue(vixionHigherLoadPressure.sourceReference.contains("8-2"))
     }
+
+    @Test
+    fun initialGenioInputUsesOwnerApprovedProfileWithUnknownBaselines() {
+        val input = M8SeedCatalog.initialGenioInput()
+
+        assertEquals("Genio Hitam Coklat (C1M02N41L1)", input.name)
+        assertEquals("Honda", input.brand)
+        assertEquals("Genio", input.model)
+        assertEquals(MotorcycleModelIds.HONDA_GENIO_110, input.modelId)
+        assertEquals("C1M02N41L1 AT", input.variant)
+        assertEquals(2022, input.year)
+        assertEquals(0, input.initialOdometerKm)
+        assertTrue(input.hasUnknownServiceHistory)
+        assertTrue(input.notes!!.contains("Odometer belum diisi"))
+        assertEquals("B 5124 TKV", input.registrationNumber)
+        assertEquals("2027-06-30", input.plateExpiryDate)
+        assertEquals("2027-06-13", input.registrationExpiryDate)
+        assertEquals(263_000L, input.annualTaxIdr)
+        assertEquals("Federal", input.frontTireBrand)
+        assertEquals("100/90-12 59J", input.frontTireSize)
+        assertEquals(17, input.frontTireDotCode?.week)
+        assertEquals(2022, input.frontTireDotCode?.year)
+        assertEquals("Federal", input.rearTireBrand)
+        assertEquals("110/90-12 64J", input.rearTireSize)
+        assertEquals(16, input.rearTireDotCode?.week)
+        assertEquals(2022, input.rearTireDotCode?.year)
+        assertEquals("castrol_power1_matic_10w30", input.selectedOilProductId)
+    }
 }

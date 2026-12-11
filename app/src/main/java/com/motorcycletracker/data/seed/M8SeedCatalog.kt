@@ -8,11 +8,13 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEn
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.domain.tire.TireDotCode
 
 object OilProductCatalog {
     val products = listOf(
@@ -445,6 +447,35 @@ object MotorcycleModelCatalog {
 }
 
 object M8SeedCatalog {
+    fun initialGenioInput(): NewMotorcycleInput {
+        val model = MotorcycleModelCatalog.models.single {
+            it.id == MotorcycleModelIds.HONDA_GENIO_110
+        }
+        return NewMotorcycleInput(
+            name = "Genio Hitam Coklat (C1M02N41L1)",
+            brand = model.manufacturer,
+            model = model.modelName,
+            year = 2022,
+            variant = "C1M02N41L1 AT",
+            isVariantConfirmed = true,
+            initialOdometerKm = 0,
+            hasUnknownServiceHistory = true,
+            notes = "110 cc; warna hitam coklat; tahun registrasi 2025 (catatan); Odometer belum diisi.",
+            registrationNumber = "B 5124 TKV",
+            registrationExpiryDate = "2027-06-13",
+            plateExpiryDate = "2027-06-30",
+            annualTaxIdr = 263_000L,
+            frontTireBrand = "Federal",
+            frontTireSize = model.frontTireSize,
+            frontTireDotCode = TireDotCode(week = 17, year = 2022),
+            rearTireBrand = "Federal",
+            rearTireSize = model.rearTireSize,
+            rearTireDotCode = TireDotCode(week = 16, year = 2022),
+            selectedOilProductId = "castrol_power1_matic_10w30",
+            modelId = model.id
+        )
+    }
+
     fun initialVixion(nowEpochMillis: Long) = MotorcycleEntity(
         name = "Vixion Merah (3C1)",
         brand = "Yamaha",

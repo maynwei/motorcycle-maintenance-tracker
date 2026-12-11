@@ -39,7 +39,9 @@ class M8PersonalizationUiTest {
             withContext(Dispatchers.IO) {
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
-                seededBikeId = app.container.database.motorcycleDao().getAll().single().id
+                seededBikeId = app.container.database.motorcycleDao().getAll()
+                    .single { it.modelId == "yamaha_vixion_3c1" }
+                    .id
             }
         }
     }
@@ -262,7 +264,7 @@ class M8PersonalizationUiTest {
         val genio = runBlocking {
             withContext(Dispatchers.IO) {
                 app.container.database.motorcycleDao().getAll()
-                    .single { it.modelId == "honda_genio_110" }
+                    .single { it.name == "Genio Test" }
             }
         }
         runBlocking {

@@ -38,7 +38,9 @@ class TireProfileAndDashboardUiTest {
             withContext(Dispatchers.IO) {
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
-                seededBikeId = app.container.database.motorcycleDao().getAll().single().id
+                seededBikeId = app.container.database.motorcycleDao().getAll()
+                    .single { it.modelId == "yamaha_vixion_3c1" }
+                    .id
                 sparkPlugRuleId = app.container.database.maintenanceDao()
                     .getRulesForMotorcycle(seededBikeId)
                     .single { it.componentName == "Spark Plug" }
