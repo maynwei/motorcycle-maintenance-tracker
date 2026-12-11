@@ -81,7 +81,6 @@ class GarageFlowUiTest {
 
         composeTestRule
             .onNodeWithTag("btn_switch_to_correction")
-            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
 
