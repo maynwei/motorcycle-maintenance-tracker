@@ -91,7 +91,8 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - `connectedDebugAndroidTest` dijalankan dua kali di `Pixel8_API36` (`emulator-5554`) saja. Run pertama **29/33**; setelah koreksi, run retry **32/33**. ADB/DDMLib tidak bermasalah.
 - Satu kegagalan retry adalah `GarageFlowUiTest.addBikeWithVixionPreset_blocksDecreaseThenRecordsAuditedCorrection`: `performImeAction()` gagal karena field memakai `ImeAction.Default`. Sumber tes telah diubah ke `Espresso.closeSoftKeyboard()` dan berhasil dikompilasi, tetapi tidak dijalankan ulang karena batas retry tercapai.
 - `AppDatabaseTest`, `AppLaunchTest`, dan seluruh `M8PersonalizationUiTest` lulus pada retry; termasuk alur tambah Genio.
-- **Belum selesai:** verifikasi connected penuh, `installDebug`, dan review visual. Tidak dilakukan merge atau pembuatan tag M15.
+- `installDebug` berhasil di `Pixel8_API36` (`emulator-5554`); APK: `app/build/outputs/apk/debug/app-debug.apk`.
+- **Belum selesai:** verifikasi connected penuh dan review visual. Tidak dilakukan merge atau pembuatan tag M15.
 - **Batasan persistensi:** schema v4 tidak menyediakan pilihan oli final drive per motor; onboarding saat ini menyimpan pilihan oli mesin saja. Jangan mengklaim oli gardan terpilih telah tersimpan.
 - **Langkah berikutnya:** jalankan connected test secara manual setelah menyetujui run tambahan; bila lulus, perbarui status verifikasi lalu install. Merge `--no-ff` dan tag `milestone-15-verified` hanya setelah semua tes lulus.
 
