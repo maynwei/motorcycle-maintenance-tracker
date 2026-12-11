@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -257,9 +258,17 @@ class M8PersonalizationUiTest {
             .performScrollTo()
             .performClick()
 
-        composeTestRule.onNodeWithContentDescription(
-            context.getString(R.string.desc_genio_photo)
-        ).assertIsDisplayed()
+        val genioPhotoDescription = context.getString(R.string.desc_genio_photo)
+        composeTestRule.waitUntil(timeoutMillis = 8_000L) {
+            composeTestRule.onAllNodesWithContentDescription(genioPhotoDescription)
+                .fetchSemanticsNodes().size == 1
+        }
+        assertEquals(
+            1,
+            composeTestRule.onAllNodesWithContentDescription(genioPhotoDescription)
+                .fetchSemanticsNodes().size
+        )
+        composeTestRule.onNodeWithContentDescription(genioPhotoDescription).assertIsDisplayed()
 
         val genio = runBlocking {
             withContext(Dispatchers.IO) {
