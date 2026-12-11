@@ -5,6 +5,7 @@ import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.LEGACY_TIRES_AND_TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
@@ -82,6 +83,7 @@ class M8DataInitializer(
 
         }
 
+        migrateSeededGenioPersonalOilTarget(nowEpochMillis)
         seedGenioIfNeeded(nowEpochMillis)
     }
 
@@ -108,6 +110,24 @@ class M8DataInitializer(
             preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
             recordedAtEpochMillis = nowEpochMillis
         )
+    }
+
+    private suspend fun migrateSeededGenioPersonalOilTarget(nowEpochMillis: Long) {
+        if (genioSeedMarker.isGenioSeeded()) return
+
+        val targetKm = MotorcycleModelCatalog.models
+            .single { it.id == HONDA_GENIO_110 }
+            .defaultPersonalOilTargetKm ?: return
+        motorcycleDao.getAll()
+            .filter(::shouldUpdateGenioPersonalOilTarget)
+            .forEach { motorcycle ->
+                motorcycleDao.update(
+                    motorcycle.copy(
+                        personalOilTargetKm = targetKm,
+                        updatedAtEpochMillis = nowEpochMillis
+                    )
+                )
+            }
     }
 
     private suspend fun ensureSplitTireRules(motorcycleId: Long, modelId: String) {
@@ -172,4 +192,11 @@ class M8DataInitializer(
             )
         }
     }
+
 }
+
+fun shouldUpdateGenioPersonalOilTarget(motorcycle: MotorcycleEntity): Boolean =
+    motorcycle.modelId == HONDA_GENIO_110 &&
+        motorcycle.name == M8SeedCatalog.GENIO_SEED_NAME &&
+        motorcycle.selectedOilProductId == "castrol_power1_matic_10w30" &&
+        motorcycle.personalOilTargetKm == 3_000

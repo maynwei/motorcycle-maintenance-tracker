@@ -144,7 +144,7 @@ object MotorcycleModelCatalog {
             vehicleType = "SCOOTER",
             manufacturerEngineOilIntervalKm = 4_000,
             manufacturerEngineOilIntervalDays = 120,
-            defaultPersonalOilTargetKm = 3_000,
+            defaultPersonalOilTargetKm = 2_000,
             engineOilChangeCapacityMl = 650,
             engineOilCapacityWithFilterChangeMl = null,
             engineOilCapacityAfterDisassemblyMl = 800,
@@ -447,12 +447,14 @@ object MotorcycleModelCatalog {
 }
 
 object M8SeedCatalog {
+    const val GENIO_SEED_NAME = "Genio Hitam Coklat (C1M02N41L1)"
+
     fun initialGenioInput(): NewMotorcycleInput {
         val model = MotorcycleModelCatalog.models.single {
             it.id == MotorcycleModelIds.HONDA_GENIO_110
         }
         return NewMotorcycleInput(
-            name = "Genio Hitam Coklat (C1M02N41L1)",
+            name = GENIO_SEED_NAME,
             brand = model.manufacturer,
             model = model.modelName,
             year = 2022,

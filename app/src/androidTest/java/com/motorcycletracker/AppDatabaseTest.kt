@@ -486,6 +486,28 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun genioPersonalOilTargetMigrationOnlyChangesSeedDefaultOnce() = runTest {
+        val marker = TestGenioSeedMarker()
+        val initializer = createM8DataInitializer(marker)
+        initializer.initialize(nowEpochMillis = 1_000L)
+
+        var genio = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        assertEquals(2_000, genio.personalOilTargetKm)
+
+        database.motorcycleDao().update(genio.copy(personalOilTargetKm = 3_000))
+        marker.resetGenioSeeded()
+        initializer.initialize(nowEpochMillis = 2_000L)
+
+        genio = database.motorcycleDao().getById(genio.id)!!
+        assertEquals(2_000, genio.personalOilTargetKm)
+
+        database.motorcycleDao().update(genio.copy(personalOilTargetKm = 3_000))
+        initializer.initialize(nowEpochMillis = 3_000L)
+        assertEquals(3_000, database.motorcycleDao().getById(genio.id)!!.personalOilTargetKm)
+    }
+
+    @Test
     fun addingKnownModelUsesItsPersonalTargetAndTemplates() = runTest {
         createM8DataInitializer().initialize(nowEpochMillis = 1_000L)
 
@@ -500,7 +522,7 @@ class AppDatabaseTest {
             recordedAtEpochMillis = 2_000L
         )
 
-        assertEquals(3_000, database.motorcycleDao().getById(motorcycleId)!!.personalOilTargetKm)
+        assertEquals(2_000, database.motorcycleDao().getById(motorcycleId)!!.personalOilTargetKm)
         assertEquals(12, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
     }
 
