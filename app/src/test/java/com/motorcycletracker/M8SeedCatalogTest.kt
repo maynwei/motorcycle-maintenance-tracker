@@ -168,12 +168,17 @@ class M8SeedCatalogTest {
         assertTrue(genioEngineOil.intervalDays == null)
         assertEquals(ScheduleSource.MANUFACTURER, genioEngineOil.source)
         assertTrue(genioEngineOil.sourceReference?.contains("Honda Genio Owner Manual") == true)
-        assertTrue(
-            MotorcycleModelCatalog.templates.any {
-                it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
-                    it.componentKey == "roller_weight" &&
-                    it.intervalKm == null
-            }
+        val rollerTemplate = MotorcycleModelCatalog.templates.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                it.componentKey == "roller_weight"
+        }
+        assertEquals(IntervalType.HYBRID, rollerTemplate.intervalType)
+        assertEquals(25_000, rollerTemplate.intervalKm)
+        assertEquals(730, rollerTemplate.intervalDays)
+        assertEquals(ScheduleSource.CUSTOM, rollerTemplate.source)
+        assertEquals(
+            "Owner decision; manual interval not found",
+            rollerTemplate.sourceReference
         )
         listOf(
             MotorcycleModelIds.YAMAHA_VIXION_3C1,
@@ -183,7 +188,10 @@ class M8SeedCatalogTest {
                 it.modelId == modelId && it.componentName == TIRES_COMPONENT_NAME
             }
             assertEquals(IntervalType.HYBRID, tireTemplate.intervalType)
-            assertEquals(10_000, tireTemplate.intervalKm)
+            assertEquals(
+                if (modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1) 10_000 else 20_000,
+                tireTemplate.intervalKm
+            )
             assertEquals(1_825, tireTemplate.intervalDays)
             assertEquals(ScheduleSource.CUSTOM, tireTemplate.source)
             assertTrue(tireTemplate.sourceReference!!.contains("5 years"))
