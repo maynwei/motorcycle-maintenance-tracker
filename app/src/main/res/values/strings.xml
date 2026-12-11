@@ -303,7 +303,9 @@
     <string name="tab_log_history">Log History</string>
     <string name="tab_more">More</string>
     <string name="garage_engine_oil_status">Engine Oil · %1$s</string>
-    <string name="garage_oil_filter_status">Oil Filter · %1$s</string>
+    <string name="garage_component_status">%1$s · %2$s</string>
+    <string name="component_oil_filter_element">Oil Filter Element</string>
+    <string name="component_final_drive_oil">Final Drive Oil</string>
     <string name="garage_status_not_available">Not available</string>
     <string name="garage_genio_title">Genio</string>
     <string name="garage_registration_unavailable">Registration not recorded</string>
@@ -320,7 +322,6 @@
     <string name="more_expenses">Expenses</string>
     <string name="more_motorcycle_profile">Motorcycle profile</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
-    <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
     <string name="dashboard_filter_intervals">Personal reminder: about 4,000 km / every 2 oil changes. The schedule interval and source are shown in the card below.</string>
     <string name="section_components">Components</string>
     <string name="section_vehicle_details">Vehicle details</string>

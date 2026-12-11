@@ -267,13 +267,17 @@ private fun GarageMotorcycleCard(
                     ),
                     status = item.oilChange.status
                 )
-                GarageStatusBadge(
-                    label = stringResource(
-                        R.string.garage_oil_filter_status,
-                        scheduleStatusLabel(item.oilFilterStatus)
-                    ),
-                    status = item.oilFilterStatus
-                )
+                item.secondaryComponent?.let { component ->
+                    GarageStatusBadge(
+                        label = stringResource(
+                            R.string.garage_component_status,
+                            localizedComponentName(component.componentKey, component.componentName),
+                            scheduleStatusLabel(component.status)
+                        ),
+                        status = component.status,
+                        modifier = Modifier.testTag("garage_secondary_status_${bike.id}")
+                    )
+                }
                 if (plateExpiry.status != RegistrationExpiryStatus.HIDDEN) {
                     DocumentExpiryStrip(
                         evaluation = plateExpiry,
@@ -307,7 +311,8 @@ private fun GarageStatusBadge(
 @Composable
 private fun GarageStatusBadge(
     label: String,
-    status: ScheduleStatus
+    status: ScheduleStatus,
+    modifier: Modifier = Modifier
 ) {
     val colors = when (status) {
         ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
@@ -315,16 +320,18 @@ private fun GarageStatusBadge(
         ScheduleStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
         ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
     }
-    GarageStatusBadgeSurface(label, colors.first, colors.second)
+    GarageStatusBadgeSurface(label, colors.first, colors.second, modifier)
 }
 
 @Composable
 private fun GarageStatusBadgeSurface(
     label: String,
     containerColor: Color,
-    contentColor: Color
+    contentColor: Color,
+    modifier: Modifier = Modifier
 ) {
     androidx.compose.material3.Surface(
+        modifier = modifier,
         color = containerColor,
         contentColor = contentColor,
         shape = CircleShape

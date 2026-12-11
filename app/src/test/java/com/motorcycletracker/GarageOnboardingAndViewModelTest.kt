@@ -16,7 +16,10 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
@@ -29,6 +32,7 @@ import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.ui.garage.AddEditFieldError
 import com.motorcycletracker.ui.garage.AddEditMotorcycleViewModel
+import com.motorcycletracker.ui.garage.evaluateDashboardSecondaryComponent
 import com.motorcycletracker.ui.garage.MotorcycleDetailViewModel
 import com.motorcycletracker.ui.garage.OdometerDialogError
 import com.motorcycletracker.ui.garage.OdometerDialogMode
@@ -49,6 +53,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -131,6 +136,52 @@ class GarageOnboardingAndViewModelTest {
         assertEquals(41_200, updated.currentOdometerKm)
         assertTrue(updated.isVariantConfirmed)
         assertFalse(updated.hasUnknownServiceHistory)
+    }
+
+    @Test
+    fun dashboardSecondaryComponentUsesModelTemplateAndRequiresMatchingRule() {
+        fun ruleFor(modelId: String): MaintenanceRuleEntity {
+            val template = MotorcycleModelCatalog.garageSecondaryComponentTemplate(modelId)!!
+            return MaintenanceRuleEntity(
+                motorcycleId = 1L,
+                componentName = template.componentName,
+                activityType = template.activityType,
+                intervalType = template.intervalType,
+                intervalKm = template.intervalKm,
+                intervalDays = template.intervalDays,
+                source = template.source,
+                sourceReference = template.sourceReference
+            )
+        }
+
+        val vixion = evaluateDashboardSecondaryComponent(
+            modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            rules = listOf(ruleFor(MotorcycleModelIds.YAMAHA_VIXION_3C1)),
+            currentOdometerKm = 100_000,
+            nowEpochMillis = 1_000L
+        )
+        assertEquals("oil_filter_element", vixion?.componentKey)
+        assertEquals("Oil Filter Element", vixion?.componentName)
+        assertEquals(ScheduleStatus.UNKNOWN_BASELINE, vixion?.status)
+
+        val genio = evaluateDashboardSecondaryComponent(
+            modelId = MotorcycleModelIds.HONDA_GENIO_110,
+            rules = listOf(ruleFor(MotorcycleModelIds.HONDA_GENIO_110)),
+            currentOdometerKm = 0,
+            nowEpochMillis = 1_000L
+        )
+        assertEquals("final_drive_oil", genio?.componentKey)
+        assertEquals("Final Drive Oil", genio?.componentName)
+        assertEquals(ScheduleStatus.UNKNOWN_BASELINE, genio?.status)
+
+        assertNull(
+            evaluateDashboardSecondaryComponent(
+                modelId = MotorcycleModelIds.HONDA_GENIO_110,
+                rules = emptyList(),
+                currentOdometerKm = 0,
+                nowEpochMillis = 1_000L
+            )
+        )
     }
 
     @Test

@@ -357,6 +357,18 @@ object MotorcycleModelCatalog {
         pressure("genio_all_loads", MotorcycleModelIds.HONDA_GENIO_110, null, null, true, 200, 225, "$GENIO_REFERENCE, p.105")
     )
 
+    private val garageSecondaryComponentKeys = mapOf(
+        MotorcycleModelIds.YAMAHA_VIXION_3C1 to "oil_filter_element",
+        MotorcycleModelIds.HONDA_GENIO_110 to "final_drive_oil"
+    )
+
+    fun garageSecondaryComponentTemplate(modelId: String): MaintenanceComponentTemplateEntity? {
+        val componentKey = garageSecondaryComponentKeys[modelId] ?: return null
+        return templates.firstOrNull {
+            it.modelId == modelId && it.componentKey == componentKey
+        }
+    }
+
     val oilCompatibility = buildList {
         OilProductCatalog.products
             .filter { it.category == OilCategory.ENGINE && it.wetClutchCompatible }

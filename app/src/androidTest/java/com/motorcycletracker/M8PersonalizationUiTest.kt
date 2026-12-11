@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -61,7 +63,8 @@ class M8PersonalizationUiTest {
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText(
             context.getString(
-                R.string.garage_oil_filter_status,
+                R.string.garage_component_status,
+                context.getString(R.string.component_oil_filter_element),
                 context.getString(R.string.status_unknown_baseline)
             )
         ).assertIsDisplayed()
@@ -99,6 +102,47 @@ class M8PersonalizationUiTest {
             .performScrollToNode(hasTestTag("msg_reset_vixion_success"))
         composeTestRule.onNodeWithTag("msg_reset_vixion_success")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun garageAndGenioDashboardUseModelSpecificSecondaryComponent() {
+        val context = composeTestRule.activity
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val genioId = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleDao().getAll()
+                    .firstOrNull { it.modelId == "honda_genio_110" }
+                    ?.id
+                    ?: app.container.garageRepository.addMotorcycleWithPreset(
+                        input = M8SeedCatalog.initialGenioInput().copy(name = "Genio UI Test"),
+                        preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+                        recordedAtEpochMillis = System.currentTimeMillis()
+                    )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$genioId").performScrollTo()
+        composeTestRule.onNodeWithTag("garage_secondary_status_$genioId")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(
+                R.string.garage_component_status,
+                context.getString(R.string.component_final_drive_oil),
+                context.getString(R.string.status_unknown_baseline)
+            )
+        ).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("bike_card_$genioId").performClick()
+        composeTestRule.onNodeWithTag("main_component_card_final_drive_oil")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.component_final_drive_oil)
+        ).assertIsDisplayed()
+        assertTrue(
+            composeTestRule.onAllNodesWithText("Oil Filter", substring = true)
+                .fetchSemanticsNodes().isEmpty()
+        )
     }
 
     @Test
