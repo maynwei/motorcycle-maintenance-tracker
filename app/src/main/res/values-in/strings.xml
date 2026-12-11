@@ -351,6 +351,8 @@
     <string name="dashboard_tire_pressure_interval">Interval pemeriksaan Custom: setiap %1$,d km</string>
     <string name="dashboard_tire_pressure_last_check">Pemeriksaan terakhir: %1$,d km</string>
     <string name="dashboard_tire_pressure_remaining">Sisa jarak: %1$,d km</string>
+    <string name="dashboard_tire_pressure_last_check_unknown">Pemeriksaan terakhir: belum diketahui</string>
+    <string name="dashboard_tire_pressure_remaining_unknown">Jarak tersisa: belum diketahui</string>
     <string name="dashboard_tire_pressure_specification_title">Spesifikasi tekanan dari pabrikan</string>
     <string name="dashboard_tire_pressure_no_specs">Spesifikasi tekanan untuk model ini belum tercatat.</string>
     <string name="dashboard_tire_pressure_solo_and_passenger">Tekanan sama untuk sendiri maupun berboncengan</string>

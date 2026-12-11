@@ -372,6 +372,8 @@
     <string name="dashboard_tire_pressure_interval">Custom check interval: every %1$,d km</string>
     <string name="dashboard_tire_pressure_last_check">Last check: %1$,d km</string>
     <string name="dashboard_tire_pressure_remaining">Distance remaining: %1$,d km</string>
+    <string name="dashboard_tire_pressure_last_check_unknown">Last check: unknown</string>
+    <string name="dashboard_tire_pressure_remaining_unknown">Distance remaining: unknown</string>
     <string name="dashboard_tire_pressure_specification_title">Manufacturer pressure specifications</string>
     <string name="dashboard_tire_pressure_no_specs">No pressure specifications are recorded for this model.</string>
     <string name="dashboard_tire_pressure_solo_and_passenger">Same pressure for solo and passenger use</string>

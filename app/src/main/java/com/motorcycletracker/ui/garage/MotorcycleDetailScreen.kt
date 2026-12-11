@@ -1185,7 +1185,20 @@ private fun TirePressureDashboardCard(
                 Text(stringResource(R.string.section_tire_pressure), style = MaterialTheme.typography.titleMedium)
                 ScheduleStatusBadge(status = item?.evaluation?.status ?: ScheduleStatus.UNKNOWN_BASELINE)
             }
-            item?.rule?.let { rule ->
+            val scheduleItem = item
+            val rule = scheduleItem?.rule
+            if (scheduleItem == null || rule == null) {
+                Text(
+                    stringResource(R.string.dashboard_tire_pressure_last_check_unknown),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("dashboard_tire_pressure_last_check_unknown")
+                )
+                Text(
+                    stringResource(R.string.dashboard_tire_pressure_remaining_unknown),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("dashboard_tire_pressure_remaining_unknown")
+                )
+            } else {
                 ScheduleSourceBadge(source = rule.source)
                 rule.intervalKm?.let {
                     Text(stringResource(R.string.dashboard_tire_pressure_interval, it))
@@ -1193,16 +1206,18 @@ private fun TirePressureDashboardCard(
                 rule.baselineOdometerKm?.let {
                     Text(stringResource(R.string.dashboard_tire_pressure_last_check, it))
                 } ?: Text(
-                    stringResource(R.string.rule_unknown_baseline_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    stringResource(R.string.dashboard_tire_pressure_last_check_unknown),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("dashboard_tire_pressure_last_check_unknown")
                 )
-                item.evaluation.remainingKm?.let {
+                scheduleItem.evaluation.remainingKm?.let {
                     Text(stringResource(R.string.dashboard_tire_pressure_remaining, it))
-                }
-            } ?: Text(
-                stringResource(R.string.rule_unknown_baseline_hint),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                } ?: Text(
+                    stringResource(R.string.dashboard_tire_pressure_remaining_unknown),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("dashboard_tire_pressure_remaining_unknown")
+                )
+            }
             TextButton(
                 onClick = onLogPressure,
                 modifier = Modifier.testTag("btn_log_tire_pressure")
