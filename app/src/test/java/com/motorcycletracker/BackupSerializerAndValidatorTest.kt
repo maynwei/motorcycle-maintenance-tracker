@@ -789,6 +789,11 @@ private class InMemoryBackupStore {
         override suspend fun insertCatalogProducts(products: List<OilProductEntity>) {
             state.value = (state.value + products).distinctBy { it.id }
         }
+        override suspend fun updateImageResourceName(productId: String, imageResourceName: String) {
+            state.value = state.value.map {
+                if (it.id == productId) it.copy(imageResourceName = imageResourceName) else it
+            }
+        }
         override suspend fun insertCompatibility(
             compatibility: List<MotorcycleModelOilCompatibilityEntity>
         ) {}

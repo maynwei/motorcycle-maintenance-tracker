@@ -9,6 +9,7 @@ import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.OilProductCatalog
+import com.motorcycletracker.data.seed.TireCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -17,6 +18,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class M8SeedCatalogTest {
+    @Test
+    fun catalogUsesOwnerProvidedOilAndFederalTireImages() {
+        assertEquals(
+            "oil_castrol_power1_matic_10w30",
+            OilProductCatalog.products.single { it.id == "castrol_power1_matic_10w30" }
+                .imageResourceName
+        )
+        assertEquals(
+            "oil_ahm_mpx2_10w30",
+            OilProductCatalog.products.single { it.id == "ahm_mpx2_10w30" }
+                .imageResourceName
+        )
+        assertEquals(
+            "oil_castrol_scooter_gear_oil",
+            OilProductCatalog.products.single { it.id == "castrol_scooter_gear_oil" }
+                .imageResourceName
+        )
+        val federal = TireCatalog.products.single { it.id == "federal_ft_293_genio" }
+        assertEquals("tire_federal_ft293", federal.imageResourceName)
+        assertEquals(
+            com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
+            federal.confidence
+        )
+    }
+
     @Test
     fun templatesExposeOnlyDocumentedSpecificationsWithManualReferences() {
         val templates = MotorcycleModelCatalog.templates

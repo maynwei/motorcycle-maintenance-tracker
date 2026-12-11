@@ -420,6 +420,11 @@ class AppDatabaseTest {
             it.installedAtOdometerKm == null && it.installedAtEpochMillis == null
         })
         assertEquals(12, database.oilProductDao().getAll().size)
+        assertEquals(
+            "oil_castrol_power1_matic_10w30",
+            database.oilProductDao().getAll()
+                .single { it.id == "castrol_power1_matic_10w30" }.imageResourceName
+        )
         assertEquals(9, database.oilProductDao().getCompatible("yamaha_vixion_3c1", OilCategory.ENGINE).size)
         assertEquals(2, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.ENGINE).size)
         assertEquals(1, database.oilProductDao().getCompatible("honda_genio_110", OilCategory.FINAL_DRIVE).size)
@@ -435,7 +440,14 @@ class AppDatabaseTest {
             it.source == ScheduleSource.CUSTOM
         })
 
+        database.oilProductDao()
+            .updateImageResourceName("castrol_power1_matic_10w30", "")
         initializer.initialize(nowEpochMillis = 2_000L)
+        assertEquals(
+            "oil_castrol_power1_matic_10w30",
+            database.oilProductDao().getAll()
+                .single { it.id == "castrol_power1_matic_10w30" }.imageResourceName
+        )
         assertEquals(2, database.motorcycleDao().getAll().size)
         assertEquals(26, database.maintenanceDao().getAllRules().size)
         initializer.resetSeededModelProfile(seeded.id, nowEpochMillis = 3_000L)

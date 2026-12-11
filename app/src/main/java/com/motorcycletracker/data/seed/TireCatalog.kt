@@ -41,7 +41,7 @@ object TireCatalog {
             model = "FT 293",
             frontTireSize = "100/90-12 59J",
             rearTireSize = "110/90-12 64J",
-            imageResourceName = "tire_generic_illustration",
+            imageResourceName = "tire_federal_ft293",
             descriptionResourceName = "tire_catalog_federal_description",
             fitmentNoteResourceName = "tire_catalog_federal_fitment",
             sourceReference = "GENIO_DATA.md, Buku Pedoman Pemilik, p. 105",

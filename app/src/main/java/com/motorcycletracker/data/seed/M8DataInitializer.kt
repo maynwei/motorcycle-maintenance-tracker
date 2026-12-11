@@ -31,6 +31,11 @@ class M8DataInitializer(
         transactionRunner.runInTransaction {
             motorcycleModelDao.insertModels(MotorcycleModelCatalog.models)
             oilProductDao.insertCatalogProducts(OilProductCatalog.products)
+            OilProductCatalog.products
+                .filter { it.imageResourceName.isNotBlank() }
+                .forEach { product ->
+                    oilProductDao.updateImageResourceName(product.id, product.imageResourceName)
+                }
             motorcycleModelDao.insertTemplates(MotorcycleModelCatalog.templates)
             motorcycleModelDao.insertTirePressures(MotorcycleModelCatalog.tirePressures)
             motorcycleModelDao.insertOilCompatibility(MotorcycleModelCatalog.oilCompatibility)

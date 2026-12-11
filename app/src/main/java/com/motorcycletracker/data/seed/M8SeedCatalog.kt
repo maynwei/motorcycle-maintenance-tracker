@@ -36,7 +36,7 @@ object OilProductCatalog {
             api = "Not verified",
             jaso = "MB (verify product label)",
             packaging = "0.8 L",
-            imageResourceName = "",
+            imageResourceName = "oil_castrol_power1_matic_10w30",
             category = OilCategory.ENGINE,
             wetClutchCompatible = false
         ),
@@ -49,7 +49,7 @@ object OilProductCatalog {
             api = "Not verified",
             jaso = "MB (verify product label)",
             packaging = "0.65 L",
-            imageResourceName = "",
+            imageResourceName = "oil_ahm_mpx2_10w30",
             category = OilCategory.ENGINE,
             wetClutchCompatible = false
         ),
@@ -62,7 +62,7 @@ object OilProductCatalog {
             api = "Not verified",
             jaso = "Not applicable",
             packaging = "0.12 L",
-            imageResourceName = "",
+            imageResourceName = "oil_castrol_scooter_gear_oil",
             category = OilCategory.FINAL_DRIVE,
             wetClutchCompatible = false
         )

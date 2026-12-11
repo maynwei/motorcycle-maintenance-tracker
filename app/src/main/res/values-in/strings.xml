@@ -360,7 +360,7 @@
     <string name="tire_catalog_pirelli_description">Entri Pirelli Diablo Rosso Sport berdasarkan catatan pemilik.</string>
     <string name="tire_catalog_pirelli_fitment">Ukuran berasal dari pemasangan yang tercatat saat ini, bukan rekomendasi OEM.</string>
     <string name="tire_catalog_federal_description">Manual Genio mencantumkan Federal Tire FT 293 sebagai salah satu opsi ban.</string>
-    <string name="tire_catalog_federal_fitment">Model yang terpasang belum dikonfirmasi; gambar hanya ilustrasi generik, bukan foto produk FT 293 terverifikasi.</string>
+    <string name="tire_catalog_federal_fitment">Model ban yang terpasang belum dikonfirmasi; FT 293 masih merupakan dugaan.</string>
     <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
     <string name="action_collapse">Tutup</string>
 </resources>
