@@ -11,9 +11,9 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
 - **Branch Stabil:** `main` (M10–M14 telah diverifikasi dan di-merge; belum push).
-- **Branch kerja terakhir:** `milestone/14-specs`, telah di-merge ke `main`.
-- **Checkpoint Terverifikasi Terakhir:** M14 (`milestone-14-verified`, tag lokal).
-- **Urutan Disepakati:** M7–M14 (**DONE**; M14 lulus verifikasi di Galaxy S23).
+- **Branch kerja saat ini:** `milestone/15-genio`, belum di-merge.
+- **Checkpoint Terverifikasi Terakhir:** M14 (`milestone-14-verified`, tag lokal); M15 belum terverifikasi penuh.
+- **Urutan Disepakati:** M7–M14 (**DONE**); M15 dalam verifikasi, belum boleh di-merge.
 - **Catatan Sesi Terakhir (2026-12-11):**
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
@@ -72,6 +72,28 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M12** | Multi-model, katalog oli per kategori, ban per posisi, plat & STNK | **DONE** | `milestone/12-design` → `main`, `milestone-12-verified` | Unit tests lulus; `connectedDebugAndroidTest` **25/25 di S23** setelah satu retry untuk assertion viewport; `installDebug` lulus |
 | **M13** | Ban per posisi, katalog ban, pencatatan ganti/tekanan, status dashboard | **DONE** | `milestone/13-tires` → `main`, `milestone-13-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**29/29 di S23** setelah satu retry), `installDebug` dan peluncuran aplikasi lulus |
 | **M14** | Koreksi dashboard/masukan DOT, katalog ban Profil, spesifikasi komponen, tekanan Vixion | **DONE** | `milestone/14-specs` → `main`, `milestone-14-verified` | `testDebugUnitTest` lulus tiap tahap; `assembleDebug`; `connectedDebugAndroidTest` **32/32 di S23** setelah satu retry; `installDebug` lulus |
+| **M15** | Pencocokan spesifikasi, onboarding Honda Genio, klarifikasi odometer Vixion | **IN PROGRESS — instrumentation belum lulus** | `milestone/15-genio` | Unit dan `assembleDebug` lulus; retry connected di `Pixel8_API36` **32/33**, satu tes gagal pada aksi IME tes; tidak merge/tag |
+
+---
+
+## M15 — Onboarding Honda Genio
+
+| Tahap | Hasil | Commit |
+|---|---|---|
+| Tahap 1 | Pencocokan template komponen memakai model, nama komponen, dan jenis aktivitas; tes busi Vixion membuktikan spesifikasi tidak bergantung pada format referensi. | `78eca38` |
+| Tahap 2 | Onboarding Genio, penyalinan template dengan baseline kosong, data ban per posisi tanpa baseline pemasangan, katalog ban dugaan, pilihan oli mesin, dan foto berdasarkan model. | `3e68629` |
+| Tahap 3 | HANDOVER menjelaskan speedometer Vixion pengganti dan baseline 0 km yang disengaja pemilik. | `2f91b2a` |
+| Perbaikan tes pasca-run | Ekspektasi template Genio diperbarui menjadi 12; tes UI diperkuat untuk viewport, keyboard, dan pembaruan status STNK. Perbaikan aksi keyboard terakhir hanya dikompilasi, belum diuji ulang secara connected. | Belum di-commit |
+
+**Verifikasi M15**
+- `testDebugUnitTest` lulus setelah tiap tahap; unit test terakhir berstatus `UP-TO-DATE`. `compileDebugAndroidTestKotlin` lulus setelah perubahan tes terakhir.
+- `assembleDebug` lulus sebelum instrumentation.
+- `connectedDebugAndroidTest` dijalankan dua kali di `Pixel8_API36` (`emulator-5554`) saja. Run pertama **29/33**; setelah koreksi, run retry **32/33**. ADB/DDMLib tidak bermasalah.
+- Satu kegagalan retry adalah `GarageFlowUiTest.addBikeWithVixionPreset_blocksDecreaseThenRecordsAuditedCorrection`: `performImeAction()` gagal karena field memakai `ImeAction.Default`. Sumber tes telah diubah ke `Espresso.closeSoftKeyboard()` dan berhasil dikompilasi, tetapi tidak dijalankan ulang karena batas retry tercapai.
+- `AppDatabaseTest`, `AppLaunchTest`, dan seluruh `M8PersonalizationUiTest` lulus pada retry; termasuk alur tambah Genio.
+- **Belum selesai:** verifikasi connected penuh, `installDebug`, dan review visual. Tidak dilakukan merge atau pembuatan tag M15.
+- **Batasan persistensi:** schema v4 tidak menyediakan pilihan oli final drive per motor; onboarding saat ini menyimpan pilihan oli mesin saja. Jangan mengklaim oli gardan terpilih telah tersimpan.
+- **Langkah berikutnya:** jalankan connected test secara manual setelah menyetujui run tambahan; bila lulus, perbarui status verifikasi lalu install. Merge `--no-ff` dan tag `milestone-15-verified` hanya setelah semua tes lulus.
 
 ---
 
