@@ -8,13 +8,22 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- Mac yang dipakai adalah Apple Silicon (`arm64`).
-- Git (`2.50.1`) sudah terpasang dan repo terhubung ke GitHub (`https://github.com/maynwei/motorcycle-maintenance-tracker.git`).
-- Android Studio `2026.2` (`AI-262.10968.63.2622.17032966`) beserta JBR `OpenJDK 25.0.4.1` sudah terpasang dan terverifikasi.
-- Android SDK (`/Users/yanwei/Library/Android/sdk`) sudah lengkap (`platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools` `adb` `37.0.3-16887417`, `emulator`, `Medium_Phone_API_37.0` `arm64-v8a`).
-- Perangkat uji fisik terverifikasi: **Samsung Galaxy S23** (`SM_S911B`, Android 17 / API 37, `arm64-v8a`, serial `RRCW304F2YW`).
-- **Milestone 0–9** sudah selesai dan terverifikasi (`milestone-1-verified` .. `milestone-9-verified`): MVP inti M0–M7, personalisasi/katalog M8, dan UX refresh M9. Follow-up Dashboard Vixion kemudian mengikuti preview terbaru: header foto motor, status/odometer ringkas, kartu Engine Oil dan Oil Filter berdampingan, dan Components sebagai halaman terpisah; fitur servis lama tetap tersedia melalui menu. Follow-up lulus `testDebugUnitTest`, `assembleDebug`, dan seluruh `connectedDebugAndroidTest` pada Galaxy S23. Tag `milestone-9-verified` tetap menunjuk pada penyelesaian M9 awal. Rincian perubahan, hasil tes, dan status Git ada di [PROGRESS.md](PROGRESS.md).
-- Lihat [PROGRESS.md](PROGRESS.md) untuk status milestone, stack build aktual, perintah verifikasi, dan titik lanjut sesi berikutnya.
+- **M1–M16 selesai.** Kode M16 di-merge ke `main` pada `5b601d9` dan ditandai `milestone-16-verified`.
+- Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
+- Room schema v4 dan Backup JSON v4; backup versi lama tetap didukung sesuai aturan migrasi.
+- Verifikasi terakhir M16: `connectedDebugAndroidTest` lulus **36/36** pada emulator Pixel8_API36.
+- Peta ringkas milestone, hash, tag, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
+- Environment, versi toolchain, dan perintah verifikasi ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
+
+## Peta Dokumen
+
+| Dokumen | Sumber kebenaran |
+|---|---|
+| [HANDOVER.md](HANDOVER.md) | Tujuan produk, keputusan produk terkunci, aturan bisnis, dan detail motor. |
+| [docs/BACKLOG.md](docs/BACKLOG.md) | Satu-satunya daftar pekerjaan dan blueprint milestone berikutnya. |
+| [PROGRESS.md](PROGRESS.md) | Posisi terkini dan satu entri ringkas per milestone. |
+| [docs/archive/](docs/archive/) | Blueprint serta catatan lama yang sudah selesai. |
+| Dokumen referensi seperti [GENIO_DATA.md](docs/GENIO_DATA.md), [MULTI_MODEL_DESIGN.md](docs/MULTI_MODEL_DESIGN.md), dan [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md) | Data dan desain; bukan sumber status pekerjaan. |
 
 ## Keputusan Produk yang Sudah Dipastikan
 
@@ -104,28 +113,4 @@ Ditunda ke luar MVP:
 - Android dapat menunda pekerjaan WorkManager. Notifikasi tidak boleh dijanjikan tepat pada satu menit tertentu.
 - Status Engine Oil memakai empat tingkat dan menggabungkan jarak serta waktu: hijau (`Good`) sebelum target personal 2.000 km, kuning (`Need Change`) mulai target sampai interval pabrikan 3.000 km untuk Vixion, oranye (`Need Attention`) setelah interval pabrikan sampai batas oli, lalu merah (`Overdue`) setelah batas oli terlewati. Batas oli harus berasal dari informasi merek yang terverifikasi atau nilai generik sesuai jenis oli; `oilMaxKm` placeholder bukan rekomendasi merek. Garis merah generik saat ini adalah semi-sintetik 5.000 km/120 hari dan full-sintetik 10.000 km/180 hari. Tampilkan sumber interval pabrikan, target personal, dan batas merek/generik secara terpisah.
 
-## Status Environment
-
-Environment Android Studio, SDK, emulator, dan Samsung Galaxy S23 sudah disiapkan serta dipakai untuk verifikasi milestone sebelumnya. Untuk M9, gunakan environment dan perintah verifikasi di [PROGRESS.md](PROGRESS.md); periksa koneksi perangkat lagi sebelum instrumentation test.
-
-## Instruksi untuk AI yang Melanjutkan
-
-- Lanjutkan dalam Bahasa Indonesia.
-- Jangan mengulang pertanyaan yang sudah dijawab di dokumen ini.
-- Lanjutkan dari milestone terkini di `PROGRESS.md`; jangan mengulang setup yang sudah selesai.
-- Jangan menganggap jadwal motor sebagai resmi tanpa sumber.
-- Hindari pertanyaan teknis kecil kepada user. Berikan rekomendasi yang sudah dipilih, lalu jelaskan risiko singkat jika ada.
-- Gunakan milestone kecil dan testable.
-- Sebutkan file yang akan dibuat atau diubah sebelum melakukan implementasi.
-- Verifikasi hasil dengan perintah/build/test yang sempit sebelum melanjutkan milestone berikutnya.
-- Jangan expand scope MVP.
-
-## Prompt untuk AI / Sesi Berikutnya
-
-```text
-Anda adalah mitra Product Analyst, Technical Architect, dan Android Development Consultant untuk proyek Motorcycle Maintenance Tracker milik saya.
-
-Baca HANDOVER.md dan PROGRESS.md di root repo, periksa status Git, dan lanjutkan dalam Bahasa Indonesia.
-
-M0–M9 serta follow-up penyelarasan dashboard Vixion sudah selesai dan terverifikasi. Jangan mengulang M9 atau memindahkan tag yang ada. Belum ada milestone lanjutan yang disepakati; periksa status Git dan catatan terakhir, lalu tunggu arahan sebelum memulai scope baru.
-```
+Untuk melanjutkan pekerjaan, ikuti [docs/WORKFLOW.md](docs/WORKFLOW.md) dan blueprint berikutnya di [docs/BACKLOG.md](docs/BACKLOG.md).
