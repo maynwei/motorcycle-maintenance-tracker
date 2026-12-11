@@ -22,6 +22,9 @@ import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.repository.RoomTransactionRunner
+import com.motorcycletracker.data.seed.M8DataInitializer
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
+import com.motorcycletracker.data.preferences.GenioSeedMarker
 import com.motorcycletracker.ui.backup.BackupAndExportScreen
 import com.motorcycletracker.ui.backup.BackupAndExportViewModel
 import com.motorcycletracker.ui.theme.MotorcycleMaintenanceTrackerTheme
@@ -45,6 +48,7 @@ class BackupAndExportUiTest {
     private lateinit var backupRepository: LocalBackupRepository
     private lateinit var garageRepository: LocalGarageRepository
     private lateinit var maintenanceRepository: LocalMaintenanceRepository
+    private lateinit var genioSeeded: TestGenioSeedMarker
 
     @Before
     fun setUp() {
@@ -52,11 +56,18 @@ class BackupAndExportUiTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
+        runBlocking {
+            database.motorcycleModelDao().insertModels(MotorcycleModelCatalog.models)
+            database.motorcycleModelDao().insertTemplates(MotorcycleModelCatalog.templates)
+        }
         val txRunner = RoomTransactionRunner(database)
         garageRepository = LocalGarageRepository(
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
-            transactionRunner = txRunner
+            transactionRunner = txRunner,
+            maintenanceDao = database.maintenanceDao(),
+            motorcycleModelDao = database.motorcycleModelDao(),
+            motorcycleTireDao = database.motorcycleTireDao()
         )
         maintenanceRepository = LocalMaintenanceRepository(
             motorcycleDao = database.motorcycleDao(),
@@ -64,6 +75,7 @@ class BackupAndExportUiTest {
             transactionRunner = txRunner
         )
         val settingsState = MutableStateFlow(ReminderSettings())
+        genioSeeded = TestGenioSeedMarker()
         val settingsSource = object : ReminderSettingsSource {
             override val settingsFlow: StateFlow<ReminderSettings> = settingsState.asStateFlow()
             override fun currentSettings(): ReminderSettings = settingsState.value
@@ -84,7 +96,19 @@ class BackupAndExportUiTest {
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
             transactionRunner = txRunner,
-            reminderSettingsSource = settingsSource
+            reminderSettingsSource = settingsSource,
+            onAfterRestore = {
+                M8DataInitializer(
+                    motorcycleDao = database.motorcycleDao(),
+                    odometerDao = database.odometerDao(),
+                    maintenanceDao = database.maintenanceDao(),
+                    oilProductDao = database.oilProductDao(),
+                    motorcycleModelDao = database.motorcycleModelDao(),
+                    transactionRunner = txRunner,
+                    garageRepository = garageRepository,
+                    genioSeedMarker = genioSeeded
+                ).seedGenioAfterRestore()
+            }
         )
     }
 
@@ -203,8 +227,9 @@ class BackupAndExportUiTest {
 
         runBlocking {
             val bikes = database.motorcycleDao().getAll()
-            assertEquals(1, bikes.size)
-            assertEquals("Vixion Lama", bikes.single().name)
+            assertEquals(2, bikes.size)
+            assertEquals("Vixion Lama", bikes.single { it.modelId == "yamaha_vixion_3c1" }.name)
+            assertEquals(1, bikes.count { it.modelId == "honda_genio_110" })
             assertFalse(bikes.any { it.name == "Motor Sementara" })
         }
 
@@ -216,5 +241,19 @@ class BackupAndExportUiTest {
         assertTrue(capturedCsv.contains("MAINTENANCE,Vixion Lama"))
         assertTrue(capturedCsv.contains(",95000,"))
         assertFalse(capturedCsv.contains("Motor Sementara"))
+    }
+
+    private class TestGenioSeedMarker : GenioSeedMarker {
+        private var seeded = false
+
+        override fun isGenioSeeded(): Boolean = seeded
+
+        override fun markGenioSeeded() {
+            seeded = true
+        }
+
+        override fun resetGenioSeeded() {
+            seeded = false
+        }
     }
 }

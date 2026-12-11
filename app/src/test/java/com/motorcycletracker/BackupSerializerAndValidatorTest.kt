@@ -194,9 +194,12 @@ class BackupSerializerAndValidatorTest {
             )
         )
         targetStore.reminderSettingsSource.setOdometerReminderIntervalDays(30)
+        var afterRestoreCalls = 0
+        targetStore.afterRestoreAction = { afterRestoreCalls++ }
 
         val outcome = targetStore.repository.restoreFromSnapshot(valid.snapshot)
         assertTrue(outcome is RestoreOutcome.Restored)
+        assertEquals(1, afterRestoreCalls)
 
         val restoredBikes = targetStore.motorcycleDao.getAll()
         assertEquals(1, restoredBikes.size)
@@ -625,6 +628,7 @@ class BackupSerializerAndValidatorTest {
 
 private class InMemoryBackupStore {
     var restoredSettingsCallbackValue: ReminderSettings? = null
+    var afterRestoreAction: suspend () -> Unit = {}
 
     val motorcycleDao = object : MotorcycleDao {
         private val state = MutableStateFlow<List<MotorcycleEntity>>(emptyList())
@@ -800,6 +804,7 @@ private class InMemoryBackupStore {
             override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
         },
         reminderSettingsSource = reminderSettingsSource,
-        onReminderSettingsRestored = { restoredSettingsCallbackValue = it }
+        onReminderSettingsRestored = { restoredSettingsCallbackValue = it },
+        onAfterRestore = { afterRestoreAction() }
     )
 }

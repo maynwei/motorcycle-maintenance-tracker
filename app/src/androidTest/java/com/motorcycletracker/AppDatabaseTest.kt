@@ -500,6 +500,10 @@ class AppDatabaseTest {
         override fun markGenioSeeded() {
             seeded = true
         }
+
+        override fun resetGenioSeeded() {
+            seeded = false
+        }
     }
 
     @Test

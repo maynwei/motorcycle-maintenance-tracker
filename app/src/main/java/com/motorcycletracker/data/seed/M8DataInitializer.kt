@@ -77,17 +77,31 @@ class M8DataInitializer(
 
         }
 
+        seedGenioIfNeeded(nowEpochMillis)
+    }
+
+    suspend fun seedGenioAfterRestore(nowEpochMillis: Long = System.currentTimeMillis()) {
+        GenioOneTimeSeeder(genioSeedMarker).seedAfterRestore(
+            genioAlreadyExists = { hasGenio() },
+            seedGenio = { insertSeededGenio(nowEpochMillis) }
+        )
+    }
+
+    private suspend fun seedGenioIfNeeded(nowEpochMillis: Long) {
         GenioOneTimeSeeder(genioSeedMarker).seedIfNeeded(
-            genioAlreadyExists = {
-                motorcycleDao.getAll().any { it.modelId == HONDA_GENIO_110 }
-            },
-            seedGenio = {
-                garageRepository.addMotorcycleWithPreset(
-                    input = M8SeedCatalog.initialGenioInput(),
-                    preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
-                    recordedAtEpochMillis = nowEpochMillis
-                )
-            }
+            genioAlreadyExists = { hasGenio() },
+            seedGenio = { insertSeededGenio(nowEpochMillis) }
+        )
+    }
+
+    private suspend fun hasGenio(): Boolean =
+        motorcycleDao.getAll().any { it.modelId == HONDA_GENIO_110 }
+
+    private suspend fun insertSeededGenio(nowEpochMillis: Long) {
+        garageRepository.addMotorcycleWithPreset(
+            input = M8SeedCatalog.initialGenioInput(),
+            preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+            recordedAtEpochMillis = nowEpochMillis
         )
     }
 
