@@ -27,7 +27,7 @@ class TireCatalogTest {
         assertEquals("110/90-12 64J", federal.rearTireSize)
         assertEquals(TireCatalogConfidence.SUSPECTED_UNCONFIRMED, federal.confidence)
         assertTrue(federal.sourceReference.contains("p. 105"))
-        assertTrue(federal.imageResourceName.contains("illustration"))
+        assertEquals("tire_federal_ft293", federal.imageResourceName)
         assertTrue(TireCatalog.forModel(null).isEmpty())
         assertFalse(TireCatalog.products.any { it.model == "FT 293" && it.confidence == TireCatalogConfidence.OWNER_RECORDED })
     }

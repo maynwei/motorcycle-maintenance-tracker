@@ -89,6 +89,10 @@ class TireProfileAndDashboardUiTest {
                 .fetchSemanticsNodes().isEmpty()
         )
         composeTestRule.onNodeWithTag("dashboard_tire_pressure_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_tire_pressure_last_check_unknown")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_tire_pressure_remaining_unknown")
+            .assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_tire_pressure_more").performScrollTo().performClick()
 
         composeTestRule.onNodeWithTag("tire_pressure_spec_vixion_0_90")

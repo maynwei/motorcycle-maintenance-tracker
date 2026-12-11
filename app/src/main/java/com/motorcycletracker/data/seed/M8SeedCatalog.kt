@@ -36,7 +36,7 @@ object OilProductCatalog {
             api = "Not verified",
             jaso = "MB (verify product label)",
             packaging = "0.8 L",
-            imageResourceName = "",
+            imageResourceName = "oil_castrol_power1_matic_10w30",
             category = OilCategory.ENGINE,
             wetClutchCompatible = false
         ),
@@ -49,7 +49,7 @@ object OilProductCatalog {
             api = "Not verified",
             jaso = "MB (verify product label)",
             packaging = "0.65 L",
-            imageResourceName = "",
+            imageResourceName = "oil_ahm_mpx2_10w30",
             category = OilCategory.ENGINE,
             wetClutchCompatible = false
         ),
@@ -62,7 +62,7 @@ object OilProductCatalog {
             api = "Not verified",
             jaso = "Not applicable",
             packaging = "0.12 L",
-            imageResourceName = "",
+            imageResourceName = "oil_castrol_scooter_gear_oil",
             category = OilCategory.FINAL_DRIVE,
             wetClutchCompatible = false
         )
@@ -144,7 +144,7 @@ object MotorcycleModelCatalog {
             vehicleType = "SCOOTER",
             manufacturerEngineOilIntervalKm = 4_000,
             manufacturerEngineOilIntervalDays = 120,
-            defaultPersonalOilTargetKm = 3_000,
+            defaultPersonalOilTargetKm = 2_000,
             engineOilChangeCapacityMl = 650,
             engineOilCapacityWithFilterChangeMl = null,
             engineOilCapacityAfterDisassemblyMl = 800,
@@ -357,6 +357,18 @@ object MotorcycleModelCatalog {
         pressure("genio_all_loads", MotorcycleModelIds.HONDA_GENIO_110, null, null, true, 200, 225, "$GENIO_REFERENCE, p.105")
     )
 
+    private val garageSecondaryComponentKeys = mapOf(
+        MotorcycleModelIds.YAMAHA_VIXION_3C1 to "oil_filter_element",
+        MotorcycleModelIds.HONDA_GENIO_110 to "final_drive_oil"
+    )
+
+    fun garageSecondaryComponentTemplate(modelId: String): MaintenanceComponentTemplateEntity? {
+        val componentKey = garageSecondaryComponentKeys[modelId] ?: return null
+        return templates.firstOrNull {
+            it.modelId == modelId && it.componentKey == componentKey
+        }
+    }
+
     val oilCompatibility = buildList {
         OilProductCatalog.products
             .filter { it.category == OilCategory.ENGINE && it.wetClutchCompatible }
@@ -447,12 +459,14 @@ object MotorcycleModelCatalog {
 }
 
 object M8SeedCatalog {
+    const val GENIO_SEED_NAME = "Genio Hitam Coklat (C1M02N41L1)"
+
     fun initialGenioInput(): NewMotorcycleInput {
         val model = MotorcycleModelCatalog.models.single {
             it.id == MotorcycleModelIds.HONDA_GENIO_110
         }
         return NewMotorcycleInput(
-            name = "Genio Hitam Coklat (C1M02N41L1)",
+            name = GENIO_SEED_NAME,
             brand = model.manufacturer,
             model = model.modelName,
             year = 2022,

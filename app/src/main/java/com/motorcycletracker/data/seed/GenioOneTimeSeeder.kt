@@ -18,4 +18,12 @@ class GenioOneTimeSeeder(
         seedGenio()
         marker.markGenioSeeded()
     }
+
+    suspend fun seedAfterRestore(
+        genioAlreadyExists: suspend () -> Boolean,
+        seedGenio: suspend () -> Unit
+    ) {
+        marker.resetGenioSeeded()
+        seedIfNeeded(genioAlreadyExists, seedGenio)
+    }
 }

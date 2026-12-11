@@ -49,6 +49,9 @@ interface OilProductDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCatalogProducts(products: List<OilProductEntity>)
 
+    @Query("UPDATE oil_products SET imageResourceName = :imageResourceName WHERE id = :productId")
+    suspend fun updateImageResourceName(productId: String, imageResourceName: String)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCompatibility(compatibility: List<MotorcycleModelOilCompatibilityEntity>)
 }

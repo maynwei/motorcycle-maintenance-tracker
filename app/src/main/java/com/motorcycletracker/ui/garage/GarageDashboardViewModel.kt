@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.repository.GarageRepository
@@ -14,6 +15,7 @@ import com.motorcycletracker.domain.oil.OilChangeEvaluation
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
@@ -31,7 +33,13 @@ data class MotorcycleDashboardItem(
     val totalRules: Int,
     val totalExpensesIdr: Long,
     val oilChange: OilChangeEvaluation,
-    val oilFilterStatus: ScheduleStatus
+    val secondaryComponent: DashboardSecondaryComponent?
+)
+
+data class DashboardSecondaryComponent(
+    val componentKey: String,
+    val componentName: String,
+    val status: ScheduleStatus
 )
 
 data class GarageDashboardUiState(
@@ -72,11 +80,12 @@ class GarageDashboardViewModel(
                 it.componentName.equals("Engine Oil", ignoreCase = true) &&
                     it.activityType == ActivityType.REPLACEMENT
             }
-            val oilFilterRule = bikeRules.firstOrNull {
-                (it.componentName.equals("Oil Filter Element", ignoreCase = true) ||
-                    it.componentName.equals("Oil Filter", ignoreCase = true)) &&
-                    it.activityType == ActivityType.REPLACEMENT
-            }
+            val secondaryComponent = evaluateDashboardSecondaryComponent(
+                modelId = bike.modelId,
+                rules = bikeRules,
+                currentOdometerKm = bike.currentOdometerKm,
+                nowEpochMillis = now
+            )
             val selectedOil = oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
             MotorcycleDashboardItem(
                 motorcycle = bike,
@@ -99,16 +108,11 @@ class GarageDashboardViewModel(
                     baselineDateEpochMillis = oilRule?.baselineDateEpochMillis,
                     nowEpochMillis = now
                 ),
-                oilFilterStatus = oilFilterRule?.let { rule ->
-                    ScheduleCalculator.evaluate(
-                        rule = rule,
-                        currentOdometerKm = bike.currentOdometerKm,
-                        currentEpochMillis = now
-                    ).status
-                } ?: ScheduleStatus.UNKNOWN_BASELINE
+                secondaryComponent = secondaryComponent
             )
 
         }
+
         GarageDashboardUiState(isLoading = false, items = items)
     }.stateIn(
         scope = viewModelScope,
@@ -121,4 +125,38 @@ class GarageDashboardViewModel(
             garageRepository.updatePlateExpiry(motorcycleId, isoDate)
         }
     }
+
+}
+
+fun evaluateDashboardSecondaryComponent(
+    modelId: String?,
+    rules: List<MaintenanceRuleEntity>,
+    currentOdometerKm: Int,
+    nowEpochMillis: Long
+): DashboardSecondaryComponent? {
+    val template = modelId?.let(MotorcycleModelCatalog::garageSecondaryComponentTemplate)
+    if (modelId != null && template == null) return null
+    val rule = if (template != null) {
+        rules.firstOrNull {
+            it.isActive &&
+                it.componentName.equals(template.componentName, ignoreCase = true) &&
+                it.activityType == template.activityType
+        }
+    } else {
+        rules.firstOrNull {
+            it.isActive &&
+                it.componentName.equals("Oil Filter", ignoreCase = true) &&
+                it.activityType == ActivityType.REPLACEMENT
+        }
+    } ?: return null
+    val status = ScheduleCalculator.evaluate(
+        rule = rule,
+        currentOdometerKm = currentOdometerKm,
+        currentEpochMillis = nowEpochMillis
+    ).status
+    return DashboardSecondaryComponent(
+        componentKey = template?.componentKey ?: "oil_filter",
+        componentName = template?.componentName ?: rule.componentName,
+        status = status
+    )
 }

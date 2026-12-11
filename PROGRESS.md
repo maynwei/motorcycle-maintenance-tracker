@@ -10,11 +10,14 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 ## Posisi Terkini
 
 - **Repository:** `https://github.com/maynwei/motorcycle-maintenance-tracker.git`
-- **Branch Stabil:** `main` (M10–M15 terverifikasi dan di-merge; belum push).
-- **Branch kerja terakhir:** `milestone/15-genio`, telah di-merge ke `main`.
-- **Checkpoint Terverifikasi Terakhir:** M15 (`milestone-15-verified`, tag lokal).
-- **Urutan Disepakati:** M7–M15 (**DONE**); M15 lulus gerbang verifikasi di Pixel8_API36.
+- **Branch Stabil:** `main` (M10–M16 terverifikasi dan di-merge; belum push).
+- **Branch kerja terakhir:** `milestone/16-polish`, telah di-merge ke `main`.
+- **Checkpoint Terverifikasi Terakhir:** M16 (`milestone-16-verified`, tag lokal).
+- **Urutan Disepakati:** M7–M16 (**DONE**); M16 lulus gerbang verifikasi di Pixel8_API36.
 - **Catatan Sesi Terakhir (2026-12-11):**
+  - **M16 selesai di `milestone/16-polish`:** restore backup tanpa Genio memicu seeding Genio tanpa menggandakan Genio yang dipulihkan; aset gambar oli dan Federal FT 293 dipakai di katalog; target personal oli Genio `2.000 km`; teks status Tire Pressure diringkas; chip komponen kedua mengambil komponen sesuai model, dengan fallback aturan Oil Filter lama hanya untuk motor tanpa `modelId`.
+  - **Verifikasi akhir M16:** tes kelas `M8PersonalizationUiTest` lulus setelah finder tag badge memakai unmerged semantics tree; `connectedDebugAndroidTest` penuh lulus **36/36** pada Pixel8_API36 (`emulator-5554`), satu-satunya perangkat terhubung. Galaxy S23 tidak digunakan. Tidak ada perubahan skema Room atau format backup.
+  - Perbaikan tes M16 dikomit sebagai `e16844a`; M16 di-merge tanpa fast-forward ke `main` dan tag lokal `milestone-16-verified` dibuat setelah verifikasi. Branch belum di-push.
   - **M0–M6 selesai (`milestone-1-verified` .. `milestone-6-verified`).**
   - **M7 selesai (`milestone-7-verified`):**
     - Ditambahkan plugin `org.jetbrains.kotlin.plugin.serialization` (`2.4.0`) + `org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0`, method bulk/clear pada `MotorcycleDao`, `OdometerDao`, dan `MaintenanceDao` untuk operasi backup/restore transaksional.
@@ -73,6 +76,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M13** | Ban per posisi, katalog ban, pencatatan ganti/tekanan, status dashboard | **DONE** | `milestone/13-tires` → `main`, `milestone-13-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**29/29 di S23** setelah satu retry), `installDebug` dan peluncuran aplikasi lulus |
 | **M14** | Koreksi dashboard/masukan DOT, katalog ban Profil, spesifikasi komponen, tekanan Vixion | **DONE** | `milestone/14-specs` → `main`, `milestone-14-verified` | `testDebugUnitTest` lulus tiap tahap; `assembleDebug`; `connectedDebugAndroidTest` **32/32 di S23** setelah satu retry; `installDebug` lulus |
 | **M15** | Pencocokan spesifikasi, onboarding Honda Genio, seed profil Genio satu kali, klarifikasi odometer Vixion | **DONE** | `milestone/15-genio` → `main`, `milestone-15-verified` | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` **34/34 di Pixel8_API36**; tanpa Galaxy S23 |
+| **M16** | Pemulihan seed Genio, katalog gambar, target oli Genio 2.000 km, teks Tire Pressure, chip komponen sekunder per model | **DONE** | `milestone/16-polish` → `main`, `milestone-16-verified` | `M8PersonalizationUiTest` lulus; `connectedDebugAndroidTest` **36/36 di Pixel8_API36**; tanpa Galaxy S23 |
 
 ---
 
@@ -94,6 +98,22 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 - **Belum diverifikasi:** review visual manual menyeluruh pada perangkat. Tidak ada perubahan skema Room atau format backup; schema tetap v4.
 - **Batasan persistensi:** schema v4 tidak menyediakan pilihan oli final drive per motor; seed hanya menyimpan oli mesin terpilih.
 - M15 di-merge tanpa fast-forward ke `main` pada commit `a380ddb`; tag lokal `milestone-15-verified` menunjuk commit merge tersebut. Branch belum di-push.
+
+---
+
+## M16 — Polish dan Komponen Sekunder per Model (2026-12-11)
+
+| Pekerjaan | Hasil | Commit |
+|---|---|---|
+| Restore & seed Genio | Setelah restore, Genio ditanam bila tidak ada di backup; seed tidak menggandakan motor yang dipulihkan dan tidak menanam ulang setelah penghapusan manual. | `5cb7bf6` |
+| Katalog & target oli | Gambar katalog oli dan ban Federal Genio dipetakan; target personal oli Genio menjadi `2.000 km`; teks status Tire Pressure tidak mengulang pesan unknown baseline. | `1cb4d12`, `66fc350`, `5f7c7f7` |
+| Chip komponen sekunder | Garasi/dashboard mengambil komponen kedua dari template model: Vixion menampilkan Oil Filter Element dan Genio Final Drive Oil. Untuk motor legacy tanpa `modelId`, fallback Oil Filter hanya berlaku bila aturan tersebut tersedia. | `6b92836`, `ccaeded` |
+| Perbaikan tes UI | Finder badge Genio memakai `useUnmergedTree = true`; assertion Vixion dan Genio tetap membuktikan nama komponen masing-masing. | `e16844a` |
+
+**Verifikasi M16**
+- `M8PersonalizationUiTest` lulus pada Pixel8_API36 setelah koreksi finder semantics.
+- Run penuh `connectedDebugAndroidTest` lulus **36/36** pada `Pixel8_API36` (`emulator-5554`); tidak ada perangkat lain yang terhubung dan Galaxy S23 tidak digunakan.
+- Tidak ada perubahan skema Room atau format backup. Branch lokal di-merge tanpa fast-forward ke `main`; tag lokal `milestone-16-verified` dibuat setelah gerbang lulus. Branch belum di-push.
 
 ---
 

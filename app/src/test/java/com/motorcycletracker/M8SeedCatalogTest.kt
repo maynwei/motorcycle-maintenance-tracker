@@ -5,10 +5,13 @@ import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.seed.shouldUpdateGenioPersonalOilTarget
 import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.OilProductCatalog
+import com.motorcycletracker.data.seed.TireCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -17,6 +20,59 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class M8SeedCatalogTest {
+    @Test
+    fun catalogUsesOwnerProvidedOilAndFederalTireImages() {
+        assertEquals(
+            "oil_castrol_power1_matic_10w30",
+            OilProductCatalog.products.single { it.id == "castrol_power1_matic_10w30" }
+                .imageResourceName
+        )
+        assertEquals(
+            "oil_ahm_mpx2_10w30",
+            OilProductCatalog.products.single { it.id == "ahm_mpx2_10w30" }
+                .imageResourceName
+        )
+        assertEquals(
+            "oil_castrol_scooter_gear_oil",
+            OilProductCatalog.products.single { it.id == "castrol_scooter_gear_oil" }
+                .imageResourceName
+        )
+        val federal = TireCatalog.products.single { it.id == "federal_ft_293_genio" }
+        assertEquals("tire_federal_ft293", federal.imageResourceName)
+        assertEquals(
+            com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
+            federal.confidence
+        )
+    }
+
+    @Test
+    fun genioOilTargetDefaultsTo2000AndOnlySeedDefaultCanBeMigrated() {
+        val genioModel = MotorcycleModelCatalog.models
+            .single { it.id == MotorcycleModelIds.HONDA_GENIO_110 }
+        assertEquals(2_000, genioModel.defaultPersonalOilTargetKm)
+
+        val seededGenio = MotorcycleEntity(
+            id = 1L,
+            name = M8SeedCatalog.GENIO_SEED_NAME,
+            brand = "Honda",
+            model = "Genio",
+            modelId = MotorcycleModelIds.HONDA_GENIO_110,
+            currentOdometerKm = 0,
+            selectedOilProductId = "castrol_power1_matic_10w30",
+            personalOilTargetKm = 3_000,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        assertTrue(shouldUpdateGenioPersonalOilTarget(seededGenio))
+        assertFalse(shouldUpdateGenioPersonalOilTarget(seededGenio.copy(personalOilTargetKm = 2_500)))
+        assertFalse(shouldUpdateGenioPersonalOilTarget(seededGenio.copy(name = "Genio edited")))
+        assertFalse(
+            shouldUpdateGenioPersonalOilTarget(
+                seededGenio.copy(modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            )
+        )
+    }
+
     @Test
     fun templatesExposeOnlyDocumentedSpecificationsWithManualReferences() {
         val templates = MotorcycleModelCatalog.templates

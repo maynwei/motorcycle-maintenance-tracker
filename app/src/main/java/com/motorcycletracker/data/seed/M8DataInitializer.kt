@@ -5,6 +5,7 @@ import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.LEGACY_TIRES_AND_TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
@@ -31,6 +32,11 @@ class M8DataInitializer(
         transactionRunner.runInTransaction {
             motorcycleModelDao.insertModels(MotorcycleModelCatalog.models)
             oilProductDao.insertCatalogProducts(OilProductCatalog.products)
+            OilProductCatalog.products
+                .filter { it.imageResourceName.isNotBlank() }
+                .forEach { product ->
+                    oilProductDao.updateImageResourceName(product.id, product.imageResourceName)
+                }
             motorcycleModelDao.insertTemplates(MotorcycleModelCatalog.templates)
             motorcycleModelDao.insertTirePressures(MotorcycleModelCatalog.tirePressures)
             motorcycleModelDao.insertOilCompatibility(MotorcycleModelCatalog.oilCompatibility)
@@ -77,18 +83,51 @@ class M8DataInitializer(
 
         }
 
+        migrateSeededGenioPersonalOilTarget(nowEpochMillis)
+        seedGenioIfNeeded(nowEpochMillis)
+    }
+
+    suspend fun seedGenioAfterRestore(nowEpochMillis: Long = System.currentTimeMillis()) {
+        GenioOneTimeSeeder(genioSeedMarker).seedAfterRestore(
+            genioAlreadyExists = { hasGenio() },
+            seedGenio = { insertSeededGenio(nowEpochMillis) }
+        )
+    }
+
+    private suspend fun seedGenioIfNeeded(nowEpochMillis: Long) {
         GenioOneTimeSeeder(genioSeedMarker).seedIfNeeded(
-            genioAlreadyExists = {
-                motorcycleDao.getAll().any { it.modelId == HONDA_GENIO_110 }
-            },
-            seedGenio = {
-                garageRepository.addMotorcycleWithPreset(
-                    input = M8SeedCatalog.initialGenioInput(),
-                    preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
-                    recordedAtEpochMillis = nowEpochMillis
+            genioAlreadyExists = { hasGenio() },
+            seedGenio = { insertSeededGenio(nowEpochMillis) }
+        )
+    }
+
+    private suspend fun hasGenio(): Boolean =
+        motorcycleDao.getAll().any { it.modelId == HONDA_GENIO_110 }
+
+    private suspend fun insertSeededGenio(nowEpochMillis: Long) {
+        garageRepository.addMotorcycleWithPreset(
+            input = M8SeedCatalog.initialGenioInput(),
+            preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+            recordedAtEpochMillis = nowEpochMillis
+        )
+    }
+
+    private suspend fun migrateSeededGenioPersonalOilTarget(nowEpochMillis: Long) {
+        if (genioSeedMarker.isGenioSeeded()) return
+
+        val targetKm = MotorcycleModelCatalog.models
+            .single { it.id == HONDA_GENIO_110 }
+            .defaultPersonalOilTargetKm ?: return
+        motorcycleDao.getAll()
+            .filter(::shouldUpdateGenioPersonalOilTarget)
+            .forEach { motorcycle ->
+                motorcycleDao.update(
+                    motorcycle.copy(
+                        personalOilTargetKm = targetKm,
+                        updatedAtEpochMillis = nowEpochMillis
+                    )
                 )
             }
-        )
     }
 
     private suspend fun ensureSplitTireRules(motorcycleId: Long, modelId: String) {
@@ -153,4 +192,11 @@ class M8DataInitializer(
             )
         }
     }
+
 }
+
+fun shouldUpdateGenioPersonalOilTarget(motorcycle: MotorcycleEntity): Boolean =
+    motorcycle.modelId == HONDA_GENIO_110 &&
+        motorcycle.name == M8SeedCatalog.GENIO_SEED_NAME &&
+        motorcycle.selectedOilProductId == "castrol_power1_matic_10w30" &&
+        motorcycle.personalOilTargetKm == 3_000

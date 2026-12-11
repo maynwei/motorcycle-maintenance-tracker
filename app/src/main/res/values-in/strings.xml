@@ -282,7 +282,10 @@
     <string name="tab_log_history">Log History</string>
     <string name="tab_more">Lainnya</string>
     <string name="garage_engine_oil_status">Oli Mesin · %1$s</string>
-    <string name="garage_oil_filter_status">Oil Filter · %1$s</string>
+    <string name="garage_component_status">%1$s · %2$s</string>
+    <string name="component_oil_filter_element">Elemen Filter Oli</string>
+    <string name="component_oil_filter">Filter Oli</string>
+    <string name="component_final_drive_oil">Oli Gardan</string>
     <string name="garage_status_not_available">Belum tersedia</string>
     <string name="garage_genio_title">Genio</string>
     <string name="garage_registration_unavailable">Nomor polisi belum dicatat</string>
@@ -299,7 +302,6 @@
     <string name="more_expenses">Biaya</string>
     <string name="more_motorcycle_profile">Profil motor</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
-    <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
     <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Interval dan sumber jadwal tercantum di kartu bawah.</string>
     <string name="section_components">Komponen</string>
     <string name="section_vehicle_details">Detail kendaraan</string>
@@ -351,6 +353,8 @@
     <string name="dashboard_tire_pressure_interval">Interval pemeriksaan Custom: setiap %1$,d km</string>
     <string name="dashboard_tire_pressure_last_check">Pemeriksaan terakhir: %1$,d km</string>
     <string name="dashboard_tire_pressure_remaining">Sisa jarak: %1$,d km</string>
+    <string name="dashboard_tire_pressure_last_check_unknown">Pemeriksaan terakhir: belum diketahui</string>
+    <string name="dashboard_tire_pressure_remaining_unknown">Jarak tersisa: belum diketahui</string>
     <string name="dashboard_tire_pressure_specification_title">Spesifikasi tekanan dari pabrikan</string>
     <string name="dashboard_tire_pressure_no_specs">Spesifikasi tekanan untuk model ini belum tercatat.</string>
     <string name="dashboard_tire_pressure_solo_and_passenger">Tekanan sama untuk sendiri maupun berboncengan</string>
@@ -360,7 +364,7 @@
     <string name="tire_catalog_pirelli_description">Entri Pirelli Diablo Rosso Sport berdasarkan catatan pemilik.</string>
     <string name="tire_catalog_pirelli_fitment">Ukuran berasal dari pemasangan yang tercatat saat ini, bukan rekomendasi OEM.</string>
     <string name="tire_catalog_federal_description">Manual Genio mencantumkan Federal Tire FT 293 sebagai salah satu opsi ban.</string>
-    <string name="tire_catalog_federal_fitment">Model yang terpasang belum dikonfirmasi; gambar hanya ilustrasi generik, bukan foto produk FT 293 terverifikasi.</string>
+    <string name="tire_catalog_federal_fitment">Model ban yang terpasang belum dikonfirmasi; FT 293 masih merupakan dugaan.</string>
     <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
     <string name="action_collapse">Tutup</string>
 </resources>

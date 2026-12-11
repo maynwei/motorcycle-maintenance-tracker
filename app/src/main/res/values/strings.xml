@@ -303,7 +303,10 @@
     <string name="tab_log_history">Log History</string>
     <string name="tab_more">More</string>
     <string name="garage_engine_oil_status">Engine Oil · %1$s</string>
-    <string name="garage_oil_filter_status">Oil Filter · %1$s</string>
+    <string name="garage_component_status">%1$s · %2$s</string>
+    <string name="component_oil_filter_element">Oil Filter Element</string>
+    <string name="component_oil_filter">Oil Filter</string>
+    <string name="component_final_drive_oil">Final Drive Oil</string>
     <string name="garage_status_not_available">Not available</string>
     <string name="garage_genio_title">Genio</string>
     <string name="garage_registration_unavailable">Registration not recorded</string>
@@ -320,7 +323,6 @@
     <string name="more_expenses">Expenses</string>
     <string name="more_motorcycle_profile">Motorcycle profile</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
-    <string name="dashboard_oil_filter_status">Oil Filter · %1$s</string>
     <string name="dashboard_filter_intervals">Personal reminder: about 4,000 km / every 2 oil changes. The schedule interval and source are shown in the card below.</string>
     <string name="section_components">Components</string>
     <string name="section_vehicle_details">Vehicle details</string>
@@ -372,6 +374,8 @@
     <string name="dashboard_tire_pressure_interval">Custom check interval: every %1$,d km</string>
     <string name="dashboard_tire_pressure_last_check">Last check: %1$,d km</string>
     <string name="dashboard_tire_pressure_remaining">Distance remaining: %1$,d km</string>
+    <string name="dashboard_tire_pressure_last_check_unknown">Last check: unknown</string>
+    <string name="dashboard_tire_pressure_remaining_unknown">Distance remaining: unknown</string>
     <string name="dashboard_tire_pressure_specification_title">Manufacturer pressure specifications</string>
     <string name="dashboard_tire_pressure_no_specs">No pressure specifications are recorded for this model.</string>
     <string name="dashboard_tire_pressure_solo_and_passenger">Same pressure for solo and passenger use</string>
@@ -381,7 +385,7 @@
     <string name="tire_catalog_pirelli_description">Owner-recorded Pirelli Diablo Rosso Sport entry.</string>
     <string name="tire_catalog_pirelli_fitment">Sizes are from the currently recorded fitment, not an OEM recommendation.</string>
     <string name="tire_catalog_federal_description">Genio manual lists Federal Tire FT 293 as a tire option.</string>
-    <string name="tire_catalog_federal_fitment">Exact installed model is unconfirmed; image is a generic illustration, not a verified FT 293 product photo.</string>
+    <string name="tire_catalog_federal_fitment">Exact installed tire model is unconfirmed; FT 293 remains a suspected match.</string>
     <string name="action_back_to_dashboard">Back to motorcycle dashboard</string>
     <string name="action_collapse">Less</string>
 </resources>

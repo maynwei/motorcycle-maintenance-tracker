@@ -29,6 +29,7 @@ interface ReminderSettingsSource {
 interface GenioSeedMarker {
     fun isGenioSeeded(): Boolean
     fun markGenioSeeded()
+    fun resetGenioSeeded()
 }
 
 /**
@@ -63,6 +64,10 @@ class ReminderPreferences(context: Context) : ReminderSettingsSource, GenioSeedM
         prefs.edit().putBoolean(KEY_GENIO_SEEDED, true).apply()
     }
 
+    override fun resetGenioSeeded() {
+        prefs.edit().remove(KEY_GENIO_SEEDED).apply()
+    }
+
     private fun readFromPrefs(): ReminderSettings = ReminderSettings(
         maintenanceRemindersEnabled = prefs.getBoolean(KEY_MAINTENANCE_ENABLED, true),
         odometerRemindersEnabled = prefs.getBoolean(KEY_ODOMETER_ENABLED, true),
@@ -77,6 +82,6 @@ class ReminderPreferences(context: Context) : ReminderSettingsSource, GenioSeedM
         const val KEY_MAINTENANCE_ENABLED = "maintenance_enabled"
         const val KEY_ODOMETER_ENABLED = "odometer_enabled"
         const val KEY_ODOMETER_INTERVAL_DAYS = "odometer_interval_days"
-        const val KEY_GENIO_SEEDED = "genio_seeded"
+        const val KEY_GENIO_SEEDED = "genio_seeded_v2"
     }
 }

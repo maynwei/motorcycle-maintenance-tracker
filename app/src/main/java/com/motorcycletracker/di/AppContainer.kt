@@ -110,7 +110,8 @@ class AppContainer(context: Context) {
             reminderSettingsSource = reminderPreferences,
             onReminderSettingsRestored = { restoredSettings ->
                 reminderScheduler.syncPeriodicSchedule(restoredSettings)
-            }
+            },
+            onAfterRestore = { m8DataInitializer.seedGenioAfterRestore() }
         )
     }
 

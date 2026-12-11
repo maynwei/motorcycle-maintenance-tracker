@@ -35,7 +35,8 @@ class LocalBackupRepository(
     private val oilProductDao: OilProductDao,
     private val transactionRunner: TransactionRunner,
     private val reminderSettingsSource: ReminderSettingsSource,
-    private val onReminderSettingsRestored: (ReminderSettings) -> Unit = {}
+    private val onReminderSettingsRestored: (ReminderSettings) -> Unit = {},
+    private val onAfterRestore: suspend () -> Unit = {}
 ) : BackupRepository {
 
     override suspend fun exportBackupJson(nowEpochMillis: Long): String {
@@ -94,6 +95,7 @@ class LocalBackupRepository(
             snapshot.reminderSettings.odometerReminderIntervalDays
         )
         onReminderSettingsRestored(reminderSettingsSource.currentSettings())
+        onAfterRestore()
 
         return RestoreOutcome.Restored(summary)
     }
