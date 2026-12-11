@@ -1583,15 +1583,14 @@ private fun ScheduleRuleCard(
     }
 }
 
-private fun componentTemplate(
+internal fun componentTemplate(
     rule: MaintenanceRuleEntity,
     modelId: String?
 ): MaintenanceComponentTemplateEntity? =
     MotorcycleModelCatalog.templates.firstOrNull { template ->
         template.modelId == modelId &&
             template.componentName == rule.componentName &&
-            template.source == rule.source &&
-            template.sourceReference == rule.sourceReference
+            template.activityType == rule.activityType
     }
 
 @OptIn(ExperimentalLayoutApi::class)
