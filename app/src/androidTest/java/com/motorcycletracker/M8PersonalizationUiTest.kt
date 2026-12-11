@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -140,9 +141,13 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("registration_expiry_input")
             .performTextReplacement(expiredDate.toString())
         composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
-        composeTestRule.onNodeWithText(
-            context.getString(R.string.registration_expiry_overdue, 2)
-        ).assertIsDisplayed()
+        val overdueText = context.getString(R.string.registration_expiry_overdue, 2)
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText(overdueText).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(overdueText)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test

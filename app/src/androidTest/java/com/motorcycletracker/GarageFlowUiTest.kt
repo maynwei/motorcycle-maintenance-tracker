@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Before
 import org.junit.Rule
@@ -75,10 +76,12 @@ class GarageFlowUiTest {
         // Attempt normal decreasing odometer reading (must be blocked).
         composeTestRule.onNodeWithTag("btn_update_odometer").performClick()
         composeTestRule.onNodeWithTag("input_dialog_odometer").performTextReplacement("39500")
+        Espresso.closeSoftKeyboard()
         composeTestRule.onNodeWithTag("btn_confirm_odometer").performClick()
 
         composeTestRule
             .onNodeWithTag("btn_switch_to_correction")
+            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
 

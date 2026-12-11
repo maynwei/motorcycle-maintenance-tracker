@@ -455,7 +455,7 @@ class AppDatabaseTest {
         )
 
         assertEquals(3_000, database.motorcycleDao().getById(motorcycleId)!!.personalOilTargetKm)
-        assertEquals(11, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
+        assertEquals(12, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
     }
 
     @Test
