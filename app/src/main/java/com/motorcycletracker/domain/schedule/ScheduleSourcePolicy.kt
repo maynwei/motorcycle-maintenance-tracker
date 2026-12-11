@@ -32,8 +32,13 @@ object ScheduleSourcePolicy {
             errors += RuleValidationError.MISSING_MANUFACTURER_REFERENCE
         }
 
-        val needsDistance = rule.intervalType == IntervalType.DISTANCE || rule.intervalType == IntervalType.HYBRID
-        val needsTime = rule.intervalType == IntervalType.TIME || rule.intervalType == IntervalType.HYBRID
+        val hasNoScheduleInterval = rule.intervalKm == null && rule.intervalDays == null
+        val unscheduledGenericTemplate =
+            rule.source == ScheduleSource.GENERIC && hasNoScheduleInterval
+        val needsDistance = !unscheduledGenericTemplate &&
+            (rule.intervalType == IntervalType.DISTANCE || rule.intervalType == IntervalType.HYBRID)
+        val needsTime = !unscheduledGenericTemplate &&
+            (rule.intervalType == IntervalType.TIME || rule.intervalType == IntervalType.HYBRID)
 
         if (needsDistance && (rule.intervalKm == null || rule.intervalKm <= 0)) {
             errors += RuleValidationError.INVALID_DISTANCE_INTERVAL

@@ -581,10 +581,16 @@ fun LogTireChangeDialog(
                         placeholder = { Text("3525") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = if (isFront) state.frontDotError else state.rearDotError,
-                        supportingText = if (if (isFront) state.frontDotError else state.rearDotError) {
-                            { Text(stringResource(R.string.error_invalid_tire_dot)) }
-                        } else {
-                            null
+                        supportingText = {
+                            Text(
+                                stringResource(
+                                    if (if (isFront) state.frontDotError else state.rearDotError) {
+                                        R.string.error_invalid_tire_dot
+                                    } else {
+                                        R.string.hint_tire_dot_format
+                                    }
+                                )
+                            )
                         },
                         singleLine = true,
                         modifier = Modifier

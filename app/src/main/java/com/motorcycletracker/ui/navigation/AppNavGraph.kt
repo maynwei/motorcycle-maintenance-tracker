@@ -155,7 +155,10 @@ fun AppNavGraph(container: AppContainer) {
                     AddEditMotorcycleViewModel(
                         motorcycleId = null,
                         garageRepository = container.garageRepository,
-                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        oilProductsFlow = container.database.oilProductDao().observeAll(),
+                        oilCompatibilityFlow = container.database.motorcycleModelDao()
+                            .observeAllOilCompatibility()
                     )
                 }
             )
@@ -180,7 +183,10 @@ fun AppNavGraph(container: AppContainer) {
                     AddEditMotorcycleViewModel(
                         motorcycleId = motorcycleId,
                         garageRepository = container.garageRepository,
-                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        oilProductsFlow = container.database.oilProductDao().observeAll(),
+                        oilCompatibilityFlow = container.database.motorcycleModelDao()
+                            .observeAllOilCompatibility()
                     )
                 }
             )

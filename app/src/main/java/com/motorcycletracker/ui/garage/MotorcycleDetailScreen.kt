@@ -159,11 +159,8 @@ fun MotorcycleDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.testTag("detail_bike_header")
                         ) {
-                            if (
-                                motorcycle.brand.equals("Yamaha", ignoreCase = true) &&
-                                motorcycle.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1
-                            ) {
-                                Image(
+                            when (motorcycle.modelId) {
+                                MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
                                     painter = painterResource(R.drawable.bike_vixion_b3515tdl),
                                     contentDescription = stringResource(R.string.desc_vixion_photo),
                                     contentScale = ContentScale.Crop,
@@ -171,8 +168,15 @@ fun MotorcycleDetailScreen(
                                         .size(48.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                 )
-                            } else {
-                                Icon(
+                                MotorcycleModelIds.HONDA_GENIO_110 -> Image(
+                                    painter = painterResource(R.drawable.bike_genio_platunknown),
+                                    contentDescription = stringResource(R.string.desc_genio_photo),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                                else -> Icon(
                                     imageVector = Icons.Default.TwoWheeler,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,

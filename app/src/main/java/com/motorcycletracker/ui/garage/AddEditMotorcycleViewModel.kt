@@ -2,12 +2,16 @@ package com.motorcycletracker.ui.garage
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
+import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.domain.notification.PlateExpiryDateFormatter
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
+import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -41,12 +45,18 @@ data class AddEditMotorcycleUiState(
     val plateExpiryText: String = "",
     val annualTaxText: String = "",
     val frontTireBrand: String = "",
+    val frontTireModel: String = "",
     val frontTireSize: String = "",
     val frontTireProductionYear: String = "",
+    val frontTireDotText: String = "",
     val rearTireBrand: String = "",
+    val rearTireModel: String = "",
     val rearTireSize: String = "",
     val rearTireProductionYear: String = "",
+    val rearTireDotText: String = "",
     val selectedOilProductId: String? = null,
+    val oilProducts: List<OilProductEntity> = emptyList(),
+    val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val personalOilTargetText: String = "2000",
     val selectedModelId: String? = null,
     val motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
@@ -58,13 +68,18 @@ data class AddEditMotorcycleUiState(
     val odometerError: AddEditFieldError? = null,
     val metadataError: AddEditFieldError? = null,
     val plateExpiryError: Boolean = false,
+    val frontTireDotError: Boolean = false,
+    val rearTireDotError: Boolean = false,
     val isSaving: Boolean = false
 )
 
 class AddEditMotorcycleViewModel(
     private val motorcycleId: Long?,
     private val garageRepository: GarageRepository,
-    private val motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList())
+    private val motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList()),
+    private val oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
+    private val oilCompatibilityFlow: Flow<List<MotorcycleModelOilCompatibilityEntity>> =
+        flowOf(emptyList())
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -79,6 +94,16 @@ class AddEditMotorcycleViewModel(
         viewModelScope.launch {
             motorcycleModelsFlow.collect { models ->
                 _uiState.update { it.copy(motorcycleModels = models) }
+            }
+        }
+        viewModelScope.launch {
+            oilProductsFlow.collect { products ->
+                _uiState.update { it.copy(oilProducts = products) }
+            }
+        }
+        viewModelScope.launch {
+            oilCompatibilityFlow.collect { compatibility ->
+                _uiState.update { it.copy(oilCompatibility = compatibility) }
             }
         }
         if (motorcycleId != null) {
@@ -148,12 +173,20 @@ class AddEditMotorcycleViewModel(
         _uiState.update { it.copy(plateExpiryText = value, plateExpiryError = false) }
     fun onAnnualTaxChange(value: String) = _uiState.update { it.copy(annualTaxText = value) }
     fun onFrontTireBrandChange(value: String) = _uiState.update { it.copy(frontTireBrand = value) }
+    fun onFrontTireModelChange(value: String) = _uiState.update { it.copy(frontTireModel = value) }
     fun onFrontTireSizeChange(value: String) = _uiState.update { it.copy(frontTireSize = value) }
     fun onFrontTireYearChange(value: String) = _uiState.update { it.copy(frontTireProductionYear = value) }
+    fun onFrontTireDotChange(value: String) =
+        _uiState.update { it.copy(frontTireDotText = value, frontTireDotError = false) }
     fun onRearTireBrandChange(value: String) = _uiState.update { it.copy(rearTireBrand = value) }
+    fun onRearTireModelChange(value: String) = _uiState.update { it.copy(rearTireModel = value) }
     fun onRearTireSizeChange(value: String) = _uiState.update { it.copy(rearTireSize = value) }
     fun onRearTireYearChange(value: String) = _uiState.update { it.copy(rearTireProductionYear = value) }
+    fun onRearTireDotChange(value: String) =
+        _uiState.update { it.copy(rearTireDotText = value, rearTireDotError = false) }
     fun onPersonalOilTargetChange(value: String) = _uiState.update { it.copy(personalOilTargetText = value) }
+    fun onSelectedOilProductChange(value: String?) =
+        _uiState.update { it.copy(selectedOilProductId = value) }
     fun onPresetSelected(preset: MotorcycleTemplatePreset) =
         _uiState.update { it.copy(selectedPreset = preset) }
     fun onModelSelected(modelId: String?) = _uiState.update { current ->
@@ -168,16 +201,39 @@ class AddEditMotorcycleViewModel(
                     model = "",
                     variant = "",
                     isVariantConfirmed = false,
+                    frontTireBrand = "",
+                    frontTireModel = "",
+                    frontTireSize = "",
+                    frontTireProductionYear = "",
+                    frontTireDotText = "",
+                    rearTireBrand = "",
+                    rearTireModel = "",
+                    rearTireSize = "",
+                    rearTireProductionYear = "",
+                    rearTireDotText = "",
+                    selectedOilProductId = null,
                     personalOilTargetText = "2000"
                 )
             }
         } else {
+            val tireProduct = TireCatalog.forModel(selected.id).firstOrNull()
             current.copy(
                 selectedModelId = selected.id,
                 brand = selected.manufacturer,
                 model = selected.modelName,
                 variant = selected.modelCode.orEmpty(),
-                isVariantConfirmed = true,
+                isVariantConfirmed = selected.modelCode != null,
+                frontTireBrand = tireProduct?.brand.orEmpty(),
+                frontTireModel = tireProduct?.model.orEmpty(),
+                frontTireSize = selected.frontTireSize.orEmpty(),
+                frontTireProductionYear = "",
+                frontTireDotText = "",
+                rearTireBrand = tireProduct?.brand.orEmpty(),
+                rearTireModel = tireProduct?.model.orEmpty(),
+                rearTireSize = selected.rearTireSize.orEmpty(),
+                rearTireProductionYear = "",
+                rearTireDotText = "",
+                selectedOilProductId = null,
                 personalOilTargetText = selected.defaultPersonalOilTargetKm
                     ?.toString()
                     ?: current.personalOilTargetText
@@ -218,6 +274,12 @@ class AddEditMotorcycleViewModel(
         val annualTax = current.annualTaxText.trim().takeIf { it.isNotEmpty() }?.toLongOrNull()
         val frontYear = current.frontTireProductionYear.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
         val rearYear = current.rearTireProductionYear.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+        val frontDotCode = current.frontTireDotText.trim().takeIf { it.isNotEmpty() }
+            ?.let(TireDotCodeParser::parse)
+        val rearDotCode = current.rearTireDotText.trim().takeIf { it.isNotEmpty() }
+            ?.let(TireDotCodeParser::parse)
+        val frontDotError = current.frontTireDotText.isNotBlank() && frontDotCode == null
+        val rearDotError = current.rearTireDotText.isNotBlank() && rearDotCode == null
         val personalOilTarget = current.personalOilTargetText.trim().toIntOrNull()
         val registrationDateError = current.registrationExpiryDate.isNotBlank() &&
             !RegistrationExpiryEvaluator.isValidIsoDate(current.registrationExpiryDate.trim())
@@ -233,7 +295,8 @@ class AddEditMotorcycleViewModel(
         ) AddEditFieldError.INVALID_METADATA else null
 
         if (nameErr != null || brandErr != null || modelErr != null || yearErr != null ||
-            odoErr != null || metadataErr != null || plateDateError
+            odoErr != null || metadataErr != null || plateDateError ||
+            frontDotError || rearDotError
         ) {
             _uiState.update {
                 it.copy(
@@ -243,13 +306,22 @@ class AddEditMotorcycleViewModel(
                     yearError = yearErr,
                     odometerError = odoErr,
                     metadataError = metadataErr,
-                    plateExpiryError = plateDateError
+                    plateExpiryError = plateDateError,
+                    frontTireDotError = frontDotError,
+                    rearTireDotError = rearDotError
                 )
             }
             return
         }
 
-        _uiState.update { it.copy(isSaving = true, plateExpiryError = false) }
+        _uiState.update {
+            it.copy(
+                isSaving = true,
+                plateExpiryError = false,
+                frontTireDotError = false,
+                rearTireDotError = false
+            )
+        }
         viewModelScope.launch {
             if (motorcycleId == null) {
                 val createdId = garageRepository.addMotorcycleWithPreset(
@@ -268,11 +340,15 @@ class AddEditMotorcycleViewModel(
                         plateExpiryDate = plateExpiryDate,
                         annualTaxIdr = annualTax,
                         frontTireBrand = current.frontTireBrand,
+                        frontTireModel = current.frontTireModel,
                         frontTireSize = current.frontTireSize,
-                        frontTireProductionYear = frontYear,
+                        frontTireProductionYear = frontDotCode?.year ?: frontYear,
+                        frontTireDotCode = frontDotCode,
                         rearTireBrand = current.rearTireBrand,
+                        rearTireModel = current.rearTireModel,
                         rearTireSize = current.rearTireSize,
-                        rearTireProductionYear = rearYear,
+                        rearTireProductionYear = rearDotCode?.year ?: rearYear,
+                        rearTireDotCode = rearDotCode,
                         selectedOilProductId = current.selectedOilProductId,
                         modelId = current.selectedModelId,
                         personalOilTargetKm = personalOilTarget!!

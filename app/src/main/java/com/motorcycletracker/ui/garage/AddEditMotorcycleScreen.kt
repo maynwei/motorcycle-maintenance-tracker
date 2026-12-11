@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -264,11 +266,24 @@ fun AddEditMotorcycleScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                value = uiState.frontTireModel,
+                onValueChange = viewModel::onFrontTireModelChange,
+                label = { Text(stringResource(R.string.field_tire_model)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
                 value = uiState.frontTireSize,
                 onValueChange = viewModel::onFrontTireSizeChange,
                 label = { Text(stringResource(R.string.field_tire_size)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
+            )
+            TireDotInputField(
+                value = uiState.frontTireDotText,
+                isError = uiState.frontTireDotError,
+                testTag = "input_front_tire_dot",
+                onValueChange = viewModel::onFrontTireDotChange
             )
             OutlinedTextField(
                 value = uiState.frontTireProductionYear,
@@ -291,11 +306,24 @@ fun AddEditMotorcycleScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                value = uiState.rearTireModel,
+                onValueChange = viewModel::onRearTireModelChange,
+                label = { Text(stringResource(R.string.field_tire_model)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
                 value = uiState.rearTireSize,
                 onValueChange = viewModel::onRearTireSizeChange,
                 label = { Text(stringResource(R.string.field_tire_size)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
+            )
+            TireDotInputField(
+                value = uiState.rearTireDotText,
+                isError = uiState.rearTireDotError,
+                testTag = "input_rear_tire_dot",
+                onValueChange = viewModel::onRearTireDotChange
             )
             OutlinedTextField(
                 value = uiState.rearTireProductionYear,
@@ -306,6 +334,30 @@ fun AddEditMotorcycleScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (uiState.selectedModelId != null) {
+                val compatibleEngineOils = uiState.oilProducts.filter { product ->
+                    product.category == OilCategory.ENGINE &&
+                        uiState.oilCompatibility.any {
+                            it.modelId == uiState.selectedModelId &&
+                                it.oilProductId == product.id &&
+                                it.category == OilCategory.ENGINE
+                        }
+                }
+                OilProductSelector(
+                    label = stringResource(R.string.field_engine_oil),
+                    selectedProductId = uiState.selectedOilProductId,
+                    products = compatibleEngineOils,
+                    testTag = "input_engine_oil",
+                    onSelect = viewModel::onSelectedOilProductChange
+                )
+                if (uiState.selectedModelId == "honda_genio_110") {
+                    Text(
+                        text = stringResource(R.string.label_genio_tire_fitment_suspected),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             OutlinedTextField(
                 value = uiState.personalOilTargetText,
                 onValueChange = viewModel::onPersonalOilTargetChange,
@@ -346,6 +398,79 @@ fun AddEditMotorcycleScreen(
                     .testTag("btn_save_motorcycle")
             ) {
                 Text(stringResource(R.string.action_save))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TireDotInputField(
+    value: String,
+    isError: Boolean,
+    testTag: String,
+    onValueChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(R.string.field_tire_dot_code)) },
+        placeholder = { Text("3525") },
+        supportingText = {
+            Text(
+                stringResource(
+                    if (isError) R.string.error_invalid_tire_dot
+                    else R.string.hint_tire_dot_format
+                )
+            )
+        },
+        isError = isError,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag)
+    )
+}
+
+@Composable
+private fun OilProductSelector(
+    label: String,
+    selectedProductId: String?,
+    products: List<OilProductEntity>,
+    testTag: String,
+    onSelect: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedProduct = products.firstOrNull { it.id == selectedProductId }
+    Column {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                enabled = products.isNotEmpty(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(testTag)
+            ) {
+                Text(
+                    selectedProduct?.let {
+                        "${it.brand} ${it.productName} (${it.sae})"
+                    } ?: stringResource(R.string.label_select_oil_product)
+                )
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                products.forEach { product ->
+                    DropdownMenuItem(
+                        text = { Text("${product.brand} ${product.productName} (${product.sae})") },
+                        onClick = {
+                            onSelect(product.id)
+                            expanded = false
+                        }
+                    )
+                }
             }
         }
     }

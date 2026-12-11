@@ -48,7 +48,8 @@ class AppContainer(context: Context) {
             odometerDao = database.odometerDao(),
             transactionRunner = transactionRunner,
             maintenanceDao = database.maintenanceDao(),
-            motorcycleModelDao = database.motorcycleModelDao()
+            motorcycleModelDao = database.motorcycleModelDao(),
+            motorcycleTireDao = database.motorcycleTireDao()
         )
     }
 

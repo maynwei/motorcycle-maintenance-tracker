@@ -75,6 +75,31 @@ class ScheduleSourcePolicyTest {
     }
 
     @Test
+    fun genericTemplate_withoutDefinedInterval_isAcceptedAsUnscheduled() {
+        assertEquals(
+            RuleValidationResult.Valid,
+            ScheduleSourcePolicy.validate(
+                baseRule(
+                    intervalType = IntervalType.DISTANCE,
+                    intervalKm = null,
+                    intervalDays = null
+                )
+            )
+        )
+        assertTrue(
+            ScheduleSourcePolicy.validate(
+                baseRule(
+                    intervalType = IntervalType.DISTANCE,
+                    intervalKm = null,
+                    intervalDays = null,
+                    source = ScheduleSource.MANUFACTURER,
+                    sourceReference = "Owner Manual"
+                )
+            ) is RuleValidationResult.Invalid
+        )
+    }
+
+    @Test
     fun intervalAndNameConstraints_areValidatedPerIntervalType() {
         val badDistance = ScheduleSourcePolicy.validate(
             baseRule(intervalType = IntervalType.DISTANCE, intervalKm = 0, intervalDays = null)

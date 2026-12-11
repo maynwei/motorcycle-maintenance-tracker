@@ -5,10 +5,14 @@ import com.motorcycletracker.data.local.AppDatabase
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
+import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.schedule.RuleValidationResult
 import com.motorcycletracker.domain.schedule.ScheduleSourcePolicy
 import com.motorcycletracker.domain.template.MaintenanceTemplateCatalog
@@ -47,11 +51,15 @@ data class NewMotorcycleInput(
     val plateExpiryDate: String? = null,
     val annualTaxIdr: Long? = null,
     val frontTireBrand: String? = null,
+    val frontTireModel: String? = null,
     val frontTireSize: String? = null,
     val frontTireProductionYear: Int? = null,
+    val frontTireDotCode: TireDotCode? = null,
     val rearTireBrand: String? = null,
+    val rearTireModel: String? = null,
     val rearTireSize: String? = null,
     val rearTireProductionYear: Int? = null,
+    val rearTireDotCode: TireDotCode? = null,
     val selectedOilProductId: String? = null,
     val modelId: String? = null,
     val personalOilTargetKm: Int? = null
@@ -141,7 +149,8 @@ class LocalGarageRepository(
     private val odometerDao: OdometerDao,
     private val transactionRunner: TransactionRunner,
     private val maintenanceDao: MaintenanceDao? = null,
-    private val motorcycleModelDao: MotorcycleModelDao? = null
+    private val motorcycleModelDao: MotorcycleModelDao? = null,
+    private val motorcycleTireDao: MotorcycleTireDao? = null
 ) : GarageRepository {
 
     override fun observeMotorcycles(): Flow<List<MotorcycleEntity>> =
@@ -227,13 +236,52 @@ class LocalGarageRepository(
                     isCorrection = false
                 )
             )
+            val initialTires = listOfNotNull(
+                if (
+                    input.frontTireBrand.isNullOrBlank() &&
+                    input.frontTireModel.isNullOrBlank() &&
+                    input.frontTireSize.isNullOrBlank() &&
+                    input.frontTireDotCode == null
+                ) null else MotorcycleTireEntity(
+                    motorcycleId = motorcycleId,
+                    position = TirePosition.FRONT,
+                    brand = input.frontTireBrand?.trim()?.ifEmpty { null },
+                    model = input.frontTireModel?.trim()?.ifEmpty { null },
+                    tireSize = input.frontTireSize?.trim()?.ifEmpty { null },
+                    dotWeek = input.frontTireDotCode?.week,
+                    dotYear = input.frontTireDotCode?.year ?: input.frontTireProductionYear,
+                    installedAtOdometerKm = null,
+                    installedAtEpochMillis = null
+                ),
+                if (
+                    input.rearTireBrand.isNullOrBlank() &&
+                    input.rearTireModel.isNullOrBlank() &&
+                    input.rearTireSize.isNullOrBlank() &&
+                    input.rearTireDotCode == null
+                ) null else MotorcycleTireEntity(
+                    motorcycleId = motorcycleId,
+                    position = TirePosition.REAR,
+                    brand = input.rearTireBrand?.trim()?.ifEmpty { null },
+                    model = input.rearTireModel?.trim()?.ifEmpty { null },
+                    tireSize = input.rearTireSize?.trim()?.ifEmpty { null },
+                    dotWeek = input.rearTireDotCode?.week,
+                    dotYear = input.rearTireDotCode?.year ?: input.rearTireProductionYear,
+                    installedAtOdometerKm = null,
+                    installedAtEpochMillis = null
+                )
+            )
+
+            if (initialTires.isNotEmpty()) {
+                requireNotNull(motorcycleTireDao) {
+                    "MotorcycleTireDao is required when adding tire profile data"
+                }.insertAll(initialTires)
+            }
 
             if (input.modelId != null) {
                 val templates = requireNotNull(motorcycleModelDao) {
                     "MotorcycleModelDao is required when applying model templates"
-                }.getTemplates(input.modelId).filter {
-                    it.intervalKm != null || it.intervalDays != null
-                }
+                }.getTemplates(input.modelId)
+
                 templates.map { template ->
                     MaintenanceRuleEntity(
                         motorcycleId = motorcycleId,

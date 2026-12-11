@@ -2,19 +2,31 @@ package com.motorcycletracker
 
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.MotorcycleModelDao
+import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.repository.TransactionRunner
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.data.seed.OilProductCatalog
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
+import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.ui.garage.AddEditFieldError
 import com.motorcycletracker.ui.garage.AddEditMotorcycleViewModel
 import com.motorcycletracker.ui.garage.MotorcycleDetailViewModel
@@ -27,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -64,7 +77,9 @@ class GarageOnboardingAndViewModelTest {
             motorcycleDao = store.motorcycleDao,
             odometerDao = store.odometerDao,
             transactionRunner = tx,
-            maintenanceDao = store.maintenanceDao
+            maintenanceDao = store.maintenanceDao,
+            motorcycleModelDao = store.motorcycleModelDao,
+            motorcycleTireDao = store.motorcycleTireDao
         )
         val maintenanceRepo = LocalMaintenanceRepository(
             motorcycleDao = store.motorcycleDao,
@@ -148,6 +163,53 @@ class GarageOnboardingAndViewModelTest {
     }
 
     @Test
+    fun addMotorcycleFromGenioModel_createsUnknownBaselineRulesAndTireProfiles() = runTest {
+        val (garageRepo, maintenanceRepo, store) = createRepos()
+        val vm = AddEditMotorcycleViewModel(
+            motorcycleId = null,
+            garageRepository = garageRepo,
+            motorcycleModelsFlow = flowOf(MotorcycleModelCatalog.models),
+            oilProductsFlow = flowOf(OilProductCatalog.products),
+            oilCompatibilityFlow = flowOf(MotorcycleModelCatalog.oilCompatibility)
+        )
+        advanceUntilIdle()
+
+        vm.onModelSelected(MotorcycleModelIds.HONDA_GENIO_110)
+        assertEquals("Honda", vm.uiState.value.brand)
+        assertEquals("Genio", vm.uiState.value.model)
+        assertEquals("100/90-12 59J", vm.uiState.value.frontTireSize)
+        assertEquals("110/90-12 64J", vm.uiState.value.rearTireSize)
+        assertFalse(vm.uiState.value.isVariantConfirmed)
+
+        vm.onNameChange("Genio Harian")
+        vm.onInitialOdometerChange("14000")
+        vm.onFrontTireDotChange("1722")
+        vm.onRearTireDotChange("1622")
+        vm.onSelectedOilProductChange("ahm_mpx2_10w30")
+        var savedId: Long? = null
+        vm.save { savedId = it }
+        advanceUntilIdle()
+
+        assertTrue(savedId != null)
+        val bikeId = savedId!!
+        val bike = garageRepo.getMotorcycle(bikeId)!!
+        assertEquals(MotorcycleModelIds.HONDA_GENIO_110, bike.modelId)
+        assertEquals("ahm_mpx2_10w30", bike.selectedOilProductId)
+        assertEquals(2_022, bike.frontTireProductionYear)
+        assertEquals(2_022, bike.rearTireProductionYear)
+        val rules = maintenanceRepo.observeRules(bikeId).first()
+        assertEquals(12, rules.size)
+        assertTrue(rules.all { it.baselineOdometerKm == null && it.baselineDateEpochMillis == null })
+
+        val tires = store.motorcycleTireDao.getForMotorcycle(bikeId).associateBy { it.position }
+        assertEquals(17, tires[TirePosition.FRONT]?.dotWeek)
+        assertEquals(16, tires[TirePosition.REAR]?.dotWeek)
+        assertEquals(2_022, tires[TirePosition.FRONT]?.dotYear)
+        assertEquals(null, tires[TirePosition.FRONT]?.installedAtOdometerKm)
+        assertEquals(null, tires[TirePosition.REAR]?.installedAtEpochMillis)
+    }
+
+    @Test
     fun detailViewModel_blocksNormalDecreaseThenCommitsAuditedCorrection() = runTest {
         val (garageRepo, maintenanceRepo, _) = createRepos()
         val bikeId = garageRepo.addMotorcycleWithPreset(
@@ -209,6 +271,7 @@ private class TestGarageStore {
 
     private val bikes = MutableStateFlow<List<MotorcycleEntity>>(emptyList())
     private val entries = MutableStateFlow<List<OdometerEntryEntity>>(emptyList())
+    private val tires = MutableStateFlow<List<MotorcycleTireEntity>>(emptyList())
     private val rules = MutableStateFlow<List<MaintenanceRuleEntity>>(emptyList())
     private val records = MutableStateFlow<List<MaintenanceRecordEntity>>(emptyList())
     private val expenses = MutableStateFlow<List<ExpenseEntity>>(emptyList())
@@ -268,6 +331,52 @@ private class TestGarageStore {
             entries.value = emptyList()
         }
         override suspend fun deleteForMotorcycle(motorcycleId: Long) {}
+    }
+
+    val motorcycleModelDao = object : MotorcycleModelDao {
+        override fun observeAll(): Flow<List<MotorcycleModelEntity>> =
+            flowOf(MotorcycleModelCatalog.models)
+        override suspend fun getAll(): List<MotorcycleModelEntity> = MotorcycleModelCatalog.models
+        override suspend fun getById(modelId: String): MotorcycleModelEntity? =
+            MotorcycleModelCatalog.models.firstOrNull { it.id == modelId }
+        override fun observeById(modelId: String): Flow<MotorcycleModelEntity?> =
+            flowOf(MotorcycleModelCatalog.models.firstOrNull { it.id == modelId })
+        override fun observeAllOilCompatibility(): Flow<List<MotorcycleModelOilCompatibilityEntity>> =
+            flowOf(MotorcycleModelCatalog.oilCompatibility)
+        override fun observeOilCompatibility(
+            modelId: String
+        ): Flow<List<MotorcycleModelOilCompatibilityEntity>> =
+            flowOf(MotorcycleModelCatalog.oilCompatibility.filter { it.modelId == modelId })
+        override fun observeAllTirePressures(): Flow<List<MotorcycleModelTirePressureEntity>> =
+            flowOf(MotorcycleModelCatalog.tirePressures)
+        override suspend fun getTemplates(modelId: String): List<MaintenanceComponentTemplateEntity> =
+            MotorcycleModelCatalog.templates.filter { it.modelId == modelId }
+        override suspend fun insertModels(models: List<MotorcycleModelEntity>) = Unit
+        override suspend fun insertTemplates(templates: List<MaintenanceComponentTemplateEntity>) = Unit
+        override suspend fun insertTirePressures(pressures: List<MotorcycleModelTirePressureEntity>) = Unit
+        override suspend fun insertOilCompatibility(
+            compatibility: List<MotorcycleModelOilCompatibilityEntity>
+        ) = Unit
+    }
+
+    val motorcycleTireDao = object : MotorcycleTireDao {
+        override fun observeForMotorcycle(motorcycleId: Long): Flow<List<MotorcycleTireEntity>> =
+            tires.map { all -> all.filter { it.motorcycleId == motorcycleId } }
+        override suspend fun getForMotorcycle(motorcycleId: Long): List<MotorcycleTireEntity> =
+            tires.value.filter { it.motorcycleId == motorcycleId }
+        override fun observeAll(): Flow<List<MotorcycleTireEntity>> = tires
+        override suspend fun getAll(): List<MotorcycleTireEntity> = tires.value
+        override suspend fun insertAll(tires: List<MotorcycleTireEntity>) {
+            this@TestGarageStore.tires.value = this@TestGarageStore.tires.value
+                .filterNot { existing ->
+                    tires.any {
+                        it.motorcycleId == existing.motorcycleId && it.position == existing.position
+                    }
+                } + tires
+        }
+        override suspend fun deleteAll() {
+            tires.value = emptyList()
+        }
     }
 
     val maintenanceDao = object : MaintenanceDao {

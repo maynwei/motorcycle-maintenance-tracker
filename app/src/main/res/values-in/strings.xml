@@ -285,9 +285,12 @@
     <string name="garage_oil_filter_status">Oil Filter · %1$s</string>
     <string name="garage_status_not_available">Belum tersedia</string>
     <string name="garage_genio_title">Genio</string>
-    <string name="garage_genio_not_ready">Profil dan data seed belum tersedia</string>
     <string name="garage_registration_unavailable">Nomor polisi belum dicatat</string>
     <string name="desc_vixion_photo">Foto motor Vixion</string>
+    <string name="desc_genio_photo">Ilustrasi motor Honda Genio</string>
+    <string name="hint_tire_dot_format">Masukkan empat digit minggu dan tahun, contoh 3525.</string>
+    <string name="label_genio_tire_fitment_suspected">Kecocokan Federal FT 293 masih dugaan, belum dikonfirmasi. Pastikan ukuran cocok sebelum digunakan.</string>
+    <string name="field_engine_oil">Oli mesin</string>
     <string name="title_log_history">Log History</string>
     <string name="history_choose_motorcycle">Pilih motor untuk melihat riwayat servisnya.</string>
     <string name="title_more">Lainnya</string>

@@ -5,7 +5,9 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +21,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -58,10 +61,10 @@ class M8PersonalizationUiTest {
                 context.getString(R.string.status_unknown_baseline)
             )
         ).assertIsDisplayed()
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.garage_genio_title))
-            .performScrollTo()
-            .assertIsDisplayed()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("garage_genio_placeholder")
+                .fetchSemanticsNodes().isEmpty()
+        )
 
         composeTestRule.onNodeWithTag("tab_more").performClick()
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
@@ -219,5 +222,65 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("input_plate_expiry")
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun addGenioModel_createsProfileAndOpensItsDashboard() {
+        val context = composeTestRule.activity
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+
+        composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
+        composeTestRule.onNodeWithTag("model_selector").performClick()
+        composeTestRule.onNodeWithTag("model_option_honda_genio_110").performClick()
+        composeTestRule.onNodeWithTag("input_bike_name").performTextReplacement("Genio Test")
+        composeTestRule.onNodeWithTag("input_initial_odometer")
+            .performTextReplacement("14000")
+        composeTestRule.onNodeWithTag("input_front_tire_dot")
+            .performScrollTo()
+            .performTextReplacement("1722")
+        composeTestRule.onNodeWithTag("input_rear_tire_dot")
+            .performScrollTo()
+            .performTextReplacement("1622")
+        composeTestRule.onNodeWithTag("input_engine_oil")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText("AHM MPX2 Matic (10W-30)").performClick()
+        composeTestRule.onNodeWithTag("btn_save_motorcycle")
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule.onNodeWithContentDescription(
+            context.getString(R.string.desc_genio_photo)
+        ).assertIsDisplayed()
+
+        val genio = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleDao().getAll()
+                    .single { it.modelId == "honda_genio_110" }
+            }
+        }
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val rules = app.container.database.maintenanceDao()
+                    .getRulesForMotorcycle(genio.id)
+                assertEquals(12, rules.size)
+                assertEquals(
+                    12,
+                    rules.count {
+                        it.baselineOdometerKm == null && it.baselineDateEpochMillis == null
+                    }
+                )
+                val tires = app.container.database.motorcycleTireDao()
+                    .getForMotorcycle(genio.id)
+                    .associateBy { it.position }
+                assertEquals(17, tires[com.motorcycletracker.data.model.TirePosition.FRONT]?.dotWeek)
+                assertEquals(16, tires[com.motorcycletracker.data.model.TirePosition.REAR]?.dotWeek)
+                assertEquals(null, tires[com.motorcycletracker.data.model.TirePosition.FRONT]?.installedAtOdometerKm)
+                assertEquals("ahm_mpx2_10w30", genio.selectedOilProductId)
+                assertEquals("100/90-12 59J", genio.frontTireSize)
+                assertEquals("110/90-12 64J", genio.rearTireSize)
+            }
+        }
     }
 }
