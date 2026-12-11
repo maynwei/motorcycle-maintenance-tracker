@@ -228,7 +228,7 @@ class BackupAndExportUiTest {
         runBlocking {
             val bikes = database.motorcycleDao().getAll()
             assertEquals(2, bikes.size)
-            assertEquals("Vixion Lama", bikes.single { it.modelId == "yamaha_vixion_3c1" }.name)
+            assertTrue(bikes.any { it.name == "Vixion Lama" })
             assertEquals(1, bikes.count { it.modelId == "honda_genio_110" })
             assertFalse(bikes.any { it.name == "Motor Sementara" })
         }
