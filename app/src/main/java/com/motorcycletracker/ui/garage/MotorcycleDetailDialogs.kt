@@ -42,9 +42,11 @@ import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.seed.TireCatalogProduct
+import com.motorcycletracker.domain.oil.OilCompatibilityEvaluator
 import com.motorcycletracker.domain.schedule.RuleValidationError
 
 @Composable
@@ -149,6 +151,7 @@ fun LogMaintenanceDialog(
     state: MaintenanceDialogState,
     oilProducts: List<OilProductEntity>,
     modelId: String?,
+    motorcycleModel: MotorcycleModelEntity?,
     oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
     onComponentChange: (String) -> Unit,
     onOdometerChange: (String) -> Unit,
@@ -301,7 +304,7 @@ fun LogMaintenanceDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (!oil.wetClutchCompatible) {
+                        if (OilCompatibilityEvaluator.isWetClutchMismatch(motorcycleModel, oil)) {
                             Text(
                                 text = stringResource(R.string.warning_oil_wet_clutch_incompatible),
                                 style = MaterialTheme.typography.bodySmall,
@@ -312,7 +315,7 @@ fun LogMaintenanceDialog(
                             Text(
                                 text = stringResource(R.string.label_oil_compatibility_unverified),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

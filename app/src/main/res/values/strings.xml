@@ -153,7 +153,7 @@
     <string name="label_select_oil_product">Select oil product</string>
     <string name="option_oil_unspecified">Oil not specified</string>
     <string name="label_oil_product_spec">SAE %1$s · JASO %2$s</string>
-    <string name="warning_oil_wet_clutch_incompatible">Warning: this oil is not marked compatible with a wet clutch.</string>
+    <string name="warning_oil_wet_clutch_incompatible">JASO MB is incompatible with this wet-clutch engine.</string>
     <string name="history_oil_product">Oil: %1$s</string>
     <string name="field_optional_expense_idr">Cost in IDR (optional)</string>
     <string name="label_inspection_outcome">Inspection outcome</string>
@@ -259,7 +259,7 @@
     <string name="label_model_templates_applied">Maintenance templates will follow this model.</string>
     <string name="label_oil_category_engine">Engine oil</string>
     <string name="label_oil_category_final_drive">Final-drive oil</string>
-    <string name="label_oil_compatibility_unverified">Compatibility is not verified; check the product label.</string>
+    <string name="label_oil_compatibility_unverified">Owner choice; check the product label.</string>
     <string name="label_unverified_short">unverified</string>
     <string name="label_no_compatible_oils">No engine oils are listed for this model yet.</string>
     <string name="field_final_drive_product">Final-drive oil product</string>

@@ -43,6 +43,11 @@ class M8SeedCatalogTest {
             com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
             federal.confidence
         )
+        val genioGearOilCompatibility = MotorcycleModelCatalog.oilCompatibility.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
+                it.oilProductId == "castrol_scooter_gear_oil"
+        }
+        assertEquals(OilCategory.FINAL_DRIVE, genioGearOilCompatibility.category)
     }
 
     @Test
