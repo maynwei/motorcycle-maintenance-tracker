@@ -132,7 +132,10 @@ object MaintenanceNotificationEvaluator {
                             remainingDays = scheduleEvaluation.remainingDays
                         )
                     }
-                    if (eval.status == ScheduleStatus.OVERDUE || eval.status == ScheduleStatus.DUE_SOON) {
+                    if (eval.status == ScheduleStatus.OVERDUE ||
+                        eval.status == ScheduleStatus.NEED_ATTENTION ||
+                        eval.status == ScheduleStatus.DUE_SOON
+                    ) {
                         eval
                     } else {
                         null

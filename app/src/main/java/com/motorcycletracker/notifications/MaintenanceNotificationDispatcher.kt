@@ -31,19 +31,43 @@ interface NotificationPoster {
 class AndroidNotificationPoster(
     private val context: Context
 ) : NotificationPoster {
+    private val maintenanceStatusPrefs = context.applicationContext
+        .getSharedPreferences(MAINTENANCE_STATUS_PREFS, Context.MODE_PRIVATE)
 
     override fun postReport(report: ReminderEvaluationReport): Int {
         ensureChannels()
+        val activeMaintenanceStatuses = report.maintenanceAlerts.associate {
+            it.ruleId to it.status.name
+        }
+        val editor = maintenanceStatusPrefs.edit()
+        maintenanceStatusPrefs.all.keys
+            .filter { it.startsWith(MAINTENANCE_STATUS_PREFIX) }
+            .forEach { key ->
+                val ruleId = key.removePrefix(MAINTENANCE_STATUS_PREFIX).toLongOrNull()
+                if (ruleId == null || activeMaintenanceStatuses[ruleId] == null) {
+                    editor.remove(key)
+                }
+            }
+        val maintenanceAlertsToPost = report.maintenanceAlerts.filter { alert ->
+            val key = "$MAINTENANCE_STATUS_PREFIX${alert.ruleId}"
+            val changed = maintenanceStatusPrefs.getString(key, null) != alert.status.name
+            if (changed) {
+                editor.putString(key, alert.status.name)
+            }
+            changed
+        }
+        editor.apply()
+
         if (!canPostNotifications(context)) return 0
 
         val manager = NotificationManagerCompat.from(context)
         var postedCount = 0
 
-        if (report.maintenanceAlerts.isNotEmpty()) {
-            val content = formatMaintenanceSummary(report.maintenanceAlerts)
+        if (maintenanceAlertsToPost.isNotEmpty()) {
+            val content = formatMaintenanceSummary(maintenanceAlertsToPost)
             val title = context.getString(
                 R.string.notif_maintenance_summary_title,
-                report.maintenanceAlerts.size
+                maintenanceAlertsToPost.size
             )
             val notification = NotificationCompat.Builder(context, CHANNEL_MAINTENANCE_DUE)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -171,7 +195,12 @@ class AndroidNotificationPoster(
     private fun formatMaintenanceSummary(alerts: List<MaintenanceDueAlert>): String =
         alerts.take(4).joinToString(separator = "\n") { alert ->
             val statusLabel = context.getString(
-                if (alert.status == ScheduleStatus.OVERDUE) R.string.status_overdue else R.string.status_due_soon
+                when (alert.status) {
+                    ScheduleStatus.OVERDUE -> R.string.status_overdue
+                    ScheduleStatus.NEED_ATTENTION -> R.string.oil_status_need_attention
+                    ScheduleStatus.DUE_SOON -> R.string.status_due_soon
+                    else -> R.string.status_due_soon
+                }
             )
             val triggerLabel = when (alert.dueTrigger) {
                 DueTrigger.DISTANCE -> context.getString(R.string.due_trigger_distance)
@@ -216,6 +245,8 @@ class AndroidNotificationPoster(
         }
 
     companion object {
+        private const val MAINTENANCE_STATUS_PREFS = "maintenance_status_notifications"
+        private const val MAINTENANCE_STATUS_PREFIX = "rule_status_"
         const val CHANNEL_MAINTENANCE_DUE = "maintenance_due"
         const val CHANNEL_ODOMETER_REMINDER = "odometer_reminder"
         const val CHANNEL_REGISTRATION_EXPIRY = "registration_expiry"

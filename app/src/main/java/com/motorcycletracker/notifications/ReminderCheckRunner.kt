@@ -48,11 +48,7 @@ class ReminderCheckRunner(
             zoneId = zoneId
         )
 
-        val posted = if (report.hasAnyAlert) {
-            notificationPoster.postReport(report)
-        } else {
-            0
-        }
+        val posted = notificationPoster.postReport(report)
 
         return ReminderCheckResult(
             report = report,

@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit
 
 enum class ScheduleStatus {
     OVERDUE,
+    NEED_ATTENTION,
     DUE_SOON,
     OK,
     UNKNOWN_BASELINE
@@ -103,7 +104,16 @@ object ScheduleCalculator {
 
         val nextDueKm = baselineKm + intervalKm
         val remainingKm = nextDueKm - currentOdometerKm
+        val elapsedKm = (currentOdometerKm - baselineKm).coerceAtLeast(0)
+        val personalTarget = rule.personalTargetKm
+        val limit = rule.limitKm
         val status = when {
+            limit != null && elapsedKm > limit -> ScheduleStatus.OVERDUE
+            elapsedKm >= intervalKm ->
+                if (limit != null) ScheduleStatus.NEED_ATTENTION
+                else ScheduleStatus.OVERDUE
+            personalTarget != null && elapsedKm >= personalTarget -> ScheduleStatus.DUE_SOON
+            personalTarget != null && remainingKm <= dueSoonKmThreshold -> ScheduleStatus.DUE_SOON
             remainingKm <= 0 -> ScheduleStatus.OVERDUE
             remainingKm <= dueSoonKmThreshold -> ScheduleStatus.DUE_SOON
             else -> ScheduleStatus.OK
@@ -133,7 +143,15 @@ object ScheduleCalculator {
         val currentDate = Instant.ofEpochMilli(currentEpochMillis).atZone(zoneId).toLocalDate()
         val nextDueDate = baselineDate.plusDays(intervalDays.toLong())
         val remainingDays = ChronoUnit.DAYS.between(currentDate, nextDueDate)
+        val elapsedDays = ChronoUnit.DAYS.between(baselineDate, currentDate).coerceAtLeast(0L)
+        val personalTarget = rule.personalTargetDays
+        val limit = rule.limitDays
         val status = when {
+            limit != null && elapsedDays > limit.toLong() -> ScheduleStatus.OVERDUE
+            elapsedDays >= intervalDays.toLong() ->
+                if (limit != null) ScheduleStatus.NEED_ATTENTION
+                else ScheduleStatus.OVERDUE
+            personalTarget != null && elapsedDays >= personalTarget.toLong() -> ScheduleStatus.DUE_SOON
             remainingDays <= 0L -> ScheduleStatus.OVERDUE
             remainingDays <= dueSoonDaysThreshold.toLong() -> ScheduleStatus.DUE_SOON
             else -> ScheduleStatus.OK
@@ -158,7 +176,7 @@ object ScheduleCalculator {
             return ScheduleStatus.UNKNOWN_BASELINE to DueTrigger.NONE
         }
 
-        // Urgent statuses (OVERDUE / DUE_SOON) from a known dimension take precedence over missing info.
+        // Urgent statuses from a known dimension take precedence over missing info.
         if (distStatus == ScheduleStatus.OVERDUE || timeStatus == ScheduleStatus.OVERDUE) {
             val trigger = when {
                 distStatus == ScheduleStatus.OVERDUE && timeStatus == ScheduleStatus.OVERDUE -> DueTrigger.BOTH
@@ -166,6 +184,18 @@ object ScheduleCalculator {
                 else -> DueTrigger.TIME
             }
             return ScheduleStatus.OVERDUE to trigger
+        }
+
+        if (distStatus == ScheduleStatus.NEED_ATTENTION ||
+            timeStatus == ScheduleStatus.NEED_ATTENTION
+        ) {
+            val trigger = when {
+                distStatus == ScheduleStatus.NEED_ATTENTION &&
+                    timeStatus == ScheduleStatus.NEED_ATTENTION -> closerTrigger(distance.progressRatio, time.progressRatio)
+                distStatus == ScheduleStatus.NEED_ATTENTION -> DueTrigger.DISTANCE
+                else -> DueTrigger.TIME
+            }
+            return ScheduleStatus.NEED_ATTENTION to trigger
         }
 
         if (distStatus == ScheduleStatus.DUE_SOON || timeStatus == ScheduleStatus.DUE_SOON) {

@@ -179,4 +179,123 @@ class ScheduleCalculatorTest {
         assertEquals(ScheduleStatus.OVERDUE, overdueDistance.status)
         assertEquals(DueTrigger.DISTANCE, overdueDistance.dueTrigger)
     }
+
+    @Test
+    fun distanceTier_evaluatesTargetAttentionLimitAndLegacyFallback() {
+        val rule = MaintenanceRuleEntity(
+            id = 6L,
+            motorcycleId = 1L,
+            componentName = "Drive Chain",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.DISTANCE,
+            intervalKm = 1_000,
+            personalTargetKm = 200,
+            limitKm = 1_000,
+            source = ScheduleSource.CUSTOM,
+            baselineOdometerKm = 1_000
+        )
+
+        assertEquals(
+            ScheduleStatus.OK,
+            ScheduleCalculator.evaluate(rule, 1_199, epochAt(2026, 1, 1)).status
+        )
+        assertEquals(
+            ScheduleStatus.DUE_SOON,
+            ScheduleCalculator.evaluate(rule, 1_200, epochAt(2026, 1, 1)).status
+        )
+        assertEquals(
+            ScheduleStatus.NEED_ATTENTION,
+            ScheduleCalculator.evaluate(rule, 2_000, epochAt(2026, 1, 1)).status
+        )
+        assertEquals(
+            ScheduleStatus.OVERDUE,
+            ScheduleCalculator.evaluate(rule, 3_001, epochAt(2026, 1, 1)).status
+        )
+
+        val legacy = rule.copy(personalTargetKm = null, limitKm = null)
+        assertEquals(
+            ScheduleStatus.DUE_SOON,
+            ScheduleCalculator.evaluate(legacy, 1_500, epochAt(2026, 1, 1)).status
+        )
+        assertEquals(
+            ScheduleStatus.OVERDUE,
+            ScheduleCalculator.evaluate(legacy, 2_000, epochAt(2026, 1, 1)).status
+        )
+    }
+
+    @Test
+    fun timeTier_evaluatesTargetAttentionLimitAndUnknownBaseline() {
+        val baseline = epochAt(2026, 1, 1)
+        val rule = MaintenanceRuleEntity(
+            id = 7L,
+            motorcycleId = 1L,
+            componentName = "Brake Fluid",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.TIME,
+            intervalDays = 60,
+            personalTargetDays = 30,
+            limitDays = 90,
+            source = ScheduleSource.CUSTOM,
+            baselineDateEpochMillis = baseline
+        )
+
+        assertEquals(
+            ScheduleStatus.OK,
+            ScheduleCalculator.evaluate(rule, 12_000, epochAt(2026, 1, 30)).status
+        )
+        assertEquals(
+            ScheduleStatus.DUE_SOON,
+            ScheduleCalculator.evaluate(rule, 12_000, epochAt(2026, 1, 31)).status
+        )
+        assertEquals(
+            ScheduleStatus.NEED_ATTENTION,
+            ScheduleCalculator.evaluate(rule, 12_000, epochAt(2026, 3, 2)).status
+        )
+        assertEquals(
+            ScheduleStatus.OVERDUE,
+            ScheduleCalculator.evaluate(rule, 12_000, epochAt(2026, 4, 2)).status
+        )
+
+        val unknown = rule.copy(baselineDateEpochMillis = null)
+        assertEquals(
+            ScheduleStatus.UNKNOWN_BASELINE,
+            ScheduleCalculator.evaluate(unknown, 12_000, epochAt(2026, 4, 2)).status
+        )
+    }
+
+    @Test
+    fun hybridTier_usesMostUrgentKnownAxis() {
+        val rule = MaintenanceRuleEntity(
+            id = 8L,
+            motorcycleId = 1L,
+            componentName = "Hybrid Component",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.HYBRID,
+            intervalKm = 1_000,
+            intervalDays = 60,
+            personalTargetKm = 500,
+            personalTargetDays = 30,
+            limitKm = 2_000,
+            limitDays = 90,
+            source = ScheduleSource.CUSTOM,
+            baselineOdometerKm = 10_000,
+            baselineDateEpochMillis = epochAt(2026, 1, 1)
+        )
+
+        val distanceAttention = ScheduleCalculator.evaluate(
+            rule,
+            currentOdometerKm = 11_500,
+            currentEpochMillis = epochAt(2026, 1, 20)
+        )
+        assertEquals(ScheduleStatus.NEED_ATTENTION, distanceAttention.status)
+        assertEquals(DueTrigger.DISTANCE, distanceAttention.dueTrigger)
+
+        val timeOverdue = ScheduleCalculator.evaluate(
+            rule,
+            currentOdometerKm = 10_500,
+            currentEpochMillis = epochAt(2026, 4, 2)
+        )
+        assertEquals(ScheduleStatus.OVERDUE, timeOverdue.status)
+        assertEquals(DueTrigger.TIME, timeOverdue.dueTrigger)
+    }
 }

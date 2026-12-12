@@ -1436,6 +1436,7 @@ private fun oilChangeStatusColor(status: OilChangeStatus): Color = when (status)
 @Composable
 private fun statusColor(status: ScheduleStatus): Color = when (status) {
     ScheduleStatus.OK -> StatusOkContent
+    ScheduleStatus.NEED_ATTENTION -> StatusAttentionContent
     ScheduleStatus.DUE_SOON -> StatusDueContent
     ScheduleStatus.OVERDUE -> StatusOverdueContent
     ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContent
@@ -1443,6 +1444,7 @@ private fun statusColor(status: ScheduleStatus): Color = when (status) {
 
 private fun statusLabel(status: ScheduleStatus): Int = when (status) {
     ScheduleStatus.OK -> R.string.status_ok
+    ScheduleStatus.NEED_ATTENTION -> R.string.oil_status_need_attention
     ScheduleStatus.DUE_SOON -> R.string.status_due_soon
     ScheduleStatus.OVERDUE -> R.string.status_overdue
     ScheduleStatus.UNKNOWN_BASELINE -> R.string.status_unknown_baseline
