@@ -42,9 +42,11 @@ private object Routes {
     const val REMINDERS = "reminders"
     const val BACKUP_EXPORT = "backup_export"
     const val OIL_CATALOG = "oil_catalog"
+    const val OIL_CATALOG_FOR_MODEL = "oil_catalog/model/{modelId}"
     const val TIRE_INFORMATION = "tire_information"
 
     fun editMotorcycle(id: Long) = "edit_motorcycle/$id"
+    fun oilCatalogForModel(modelId: String) = "oil_catalog/model/$modelId"
     fun motorcycleDetail(
         id: Long,
         tab: DetailTab = DetailTab.SCHEDULES,
@@ -289,7 +291,13 @@ fun AppNavGraph(container: AppContainer) {
                 onNavigateBack = { navController.popBackStack() },
                 onEditMotorcycle = { id -> navController.navigate(Routes.editMotorcycle(id)) },
                 onAddMotorcycle = { navController.navigate(Routes.ADD_MOTORCYCLE) },
-                onOpenOilCatalog = { navController.navigate(Routes.OIL_CATALOG) },
+                onOpenOilCatalog = { modelId ->
+                    if (modelId == null) {
+                        navController.navigate(Routes.OIL_CATALOG)
+                    } else {
+                        navController.navigate(Routes.oilCatalogForModel(modelId))
+                    }
+                },
                 onLogTireChange = { id ->
                     navController.navigate(Routes.motorcycleDetail(id, logTireChange = true))
                 }
@@ -303,6 +311,20 @@ fun AppNavGraph(container: AppContainer) {
             OilCatalogScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Routes.OIL_CATALOG_FOR_MODEL,
+            arguments = listOf(navArgument("modelId") { type = NavType.StringType })
+        ) { entry ->
+            val viewModel: ProfileViewModel = viewModel(
+                factory = profileViewModelFactory(container)
+            )
+            OilCatalogScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                modelId = entry.arguments?.getString("modelId")
             )
         }
 

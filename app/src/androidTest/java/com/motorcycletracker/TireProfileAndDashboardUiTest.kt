@@ -177,6 +177,11 @@ class TireProfileAndDashboardUiTest {
             "10W-40",
             "MA/MA2"
         )
+        val twentyW40Group = context.getString(
+            R.string.label_oil_catalog_engine_group,
+            "20W-40",
+            "MA2"
+        )
         val genioOilGroup = context.getString(
             R.string.label_oil_catalog_engine_group_matic,
             "10W-30",
@@ -191,19 +196,27 @@ class TireProfileAndDashboardUiTest {
             .assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("oil_catalog_list")
-            .performScrollToNode(hasTestTag("oil_catalog_group_yamaha_vixion_3c1_engine_10w40"))
-        composeTestRule.onNodeWithTag("oil_catalog_group_yamaha_vixion_3c1_engine_10w40")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_engine_10w40"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_engine_10w40")
             .assertTextContains(vixionOilGroup)
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("oil_catalog_list")
-            .performScrollToNode(hasTestTag("oil_catalog_group_honda_genio_110_engine_10w30"))
-        composeTestRule.onNodeWithTag("oil_catalog_group_honda_genio_110_engine_10w30")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_engine_10w30"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_engine_10w30")
             .assertTextContains(genioOilGroup)
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("oil_catalog_list")
-            .performScrollToNode(hasTestTag("oil_catalog_group_honda_genio_110_final_drive"))
-        composeTestRule.onNodeWithTag("oil_catalog_group_honda_genio_110_final_drive")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_final_drive"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_final_drive")
             .assertTextContains(finalDriveGroup)
+            .assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("Yamaha V-IXION 150").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Honda Genio").assertCountEquals(0)
+
+        composeTestRule.onNodeWithTag("oil_catalog_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_engine_20w40"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_engine_20w40")
+            .assertTextContains(twentyW40Group)
             .assertIsDisplayed()
 
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))

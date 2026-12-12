@@ -261,6 +261,7 @@
     <string name="label_oil_base">%1$s • kemasan %2$s</string>
     <string name="label_oil_catalog_engine_group">Oli mesin %1$s (JASO %2$s)</string>
     <string name="label_oil_catalog_engine_group_matic">Oli mesin %1$s matic (JASO %2$s)</string>
+    <string name="label_no_compatible_oils">Belum ada oli yang tercatat untuk model ini.</string>
     <string name="section_oil_status">Status oli mesin</string>
     <string name="oil_status_good">Baik</string>
     <string name="oil_status_need_change">Perlu ganti</string>

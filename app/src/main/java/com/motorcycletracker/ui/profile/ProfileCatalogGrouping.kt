@@ -31,6 +31,26 @@ data class MotorcycleTireSizes(
 )
 
 object ProfileCatalogGrouping {
+    fun generalOilGroups(oils: List<OilProductEntity>): List<ProfileOilProductGroup> =
+        oils.groupBy { product ->
+            product.category to if (product.category == OilCategory.ENGINE) {
+                product.sae
+            } else {
+                null
+            }
+        }
+            .map { (key, products) ->
+                ProfileOilProductGroup(
+                    category = key.first,
+                    sae = key.second,
+                    products = products
+                )
+            }
+            .sortedWith(
+                compareBy<ProfileOilProductGroup> { it.category != OilCategory.ENGINE }
+                    .thenBy { it.sae.orEmpty() }
+            )
+
     fun oilGroups(
         modelIds: List<String?>,
         models: List<MotorcycleModelEntity>,

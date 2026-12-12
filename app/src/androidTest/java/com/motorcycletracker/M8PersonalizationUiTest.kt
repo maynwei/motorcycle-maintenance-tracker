@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasText
@@ -82,7 +83,7 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithText(
             context.getString(
                 R.string.label_rear_tire_size,
-                "130/70-17"
+                "130/70-17 62S"
             )
         ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("oil_selector_$seededBikeId").performClick()
@@ -97,6 +98,7 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("oil_catalog_list")
             .performScrollToNode(hasText("Castrol POWER1 Ultimate 4T"))
         composeTestRule.onNodeWithText("Castrol POWER1 Ultimate 4T").assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("Castrol POWER1 Matic").assertCountEquals(0)
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
 

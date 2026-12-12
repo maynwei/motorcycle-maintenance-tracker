@@ -41,15 +41,23 @@ import java.util.Locale
 fun OilCatalogScreen(
     viewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
+    modelId: String? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val groups = ProfileCatalogGrouping.oilGroups(
-        modelIds = state.motorcycles.map { it.modelId },
-        models = state.motorcycleModels,
-        compatibility = state.oilCompatibility,
-        oils = state.oilProducts
-    )
+    val selectedModel = modelId?.let { id ->
+        state.motorcycleModels.firstOrNull { it.id == id }
+    }
+    val groups = if (modelId == null) {
+        ProfileCatalogGrouping.generalOilGroups(state.oilProducts)
+    } else {
+        ProfileCatalogGrouping.oilGroups(
+            modelIds = listOf(modelId),
+            models = state.motorcycleModels,
+            compatibility = state.oilCompatibility,
+            oils = state.oilProducts
+        ).singleOrNull()?.groups.orEmpty()
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -83,39 +91,32 @@ fun OilCatalogScreen(
                     )
                 }
             }
-            groups.forEach { modelGroup ->
-                item(key = "oil_model_${modelGroup.model.id}") {
+            groups.forEach { group ->
+                val categoryTag = when (group.category) {
+                    OilCategory.ENGINE -> "engine"
+                    OilCategory.FINAL_DRIVE -> "final_drive"
+                }
+                val saeTag = group.sae
+                    ?.replace("-", "")
+                    ?.lowercase(Locale.ROOT)
+                    ?.let { "_$it" }
+                    .orEmpty()
+                val modelTag = modelId ?: "all"
+                item(key = "oil_group_${modelTag}_${group.category}_${group.sae}") {
                     Text(
-                        text = "${modelGroup.model.manufacturer} ${modelGroup.model.modelName}",
-                        style = MaterialTheme.typography.titleMedium
+                        text = oilGroupLabel(
+                            vehicleType = selectedModel?.vehicleType.orEmpty(),
+                            modelEngineOilJaso = selectedModel?.engineOilJaso,
+                            group = group
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.testTag(
+                            "oil_catalog_group_${modelTag}_${categoryTag}$saeTag"
+                        )
                     )
                 }
-                modelGroup.groups.forEach { group ->
-                    val categoryTag = when (group.category) {
-                        OilCategory.ENGINE -> "engine"
-                        OilCategory.FINAL_DRIVE -> "final_drive"
-                    }
-                    val saeTag = group.sae
-                        ?.replace("-", "")
-                        ?.lowercase(Locale.ROOT)
-                        ?.let { "_$it" }
-                        .orEmpty()
-                    item(key = "oil_group_${modelGroup.model.id}_${group.category}_${group.sae}") {
-                        Text(
-                            text = oilGroupLabel(
-                                vehicleType = modelGroup.model.vehicleType,
-                                modelEngineOilJaso = modelGroup.model.engineOilJaso,
-                                group = group
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.testTag(
-                                "oil_catalog_group_${modelGroup.model.id}_${categoryTag}$saeTag"
-                            )
-                        )
-                    }
-                    items(group.products, key = { "oil_${it.id}" }) { oil ->
-                        OilProductCard(oil)
-                    }
+                items(group.products, key = { "oil_${it.id}" }) { oil ->
+                    OilProductCard(oil)
                 }
             }
         }
@@ -171,9 +172,15 @@ private fun oilGroupLabel(
         val jaso = modelEngineOilJaso
             ?.removeSuffix(" compatible")
             ?.takeIf { it.isNotBlank() }
-            ?: group.products.map { it.jaso }.distinct().sorted().joinToString("/")
+            ?: group.products.map { it.jaso.substringBefore(" (") }
+                .distinct()
+                .sorted()
+                .joinToString("/")
         stringResource(
-            if (vehicleType.equals("SCOOTER", ignoreCase = true)) {
+            if (
+                vehicleType.equals("SCOOTER", ignoreCase = true) ||
+                jaso.split("/").any { it == "MB" }
+            ) {
                 R.string.label_oil_catalog_engine_group_matic
             } else {
                 R.string.label_oil_catalog_engine_group

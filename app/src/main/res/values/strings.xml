@@ -266,7 +266,7 @@
     <string name="label_oil_category_final_drive">Final-drive oil</string>
     <string name="label_oil_compatibility_unverified">Owner choice; check the product label.</string>
     <string name="label_unverified_short">unverified</string>
-    <string name="label_no_compatible_oils">No engine oils are listed for this model yet.</string>
+    <string name="label_no_compatible_oils">No oils are listed for this model yet.</string>
     <string name="field_final_drive_product">Final-drive oil product</string>
     <string name="label_annual_tax">Annual tax: %1$s</string>
     <string name="label_front_tire">Front tire: %1$s %2$s</string>
