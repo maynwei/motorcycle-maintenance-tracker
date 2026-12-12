@@ -1001,4 +1001,64 @@ class AppDatabaseTest {
             }
         }
     }
+
+    @Test
+    fun roomV4MigrationAddsFinalDriveSelectionAndLicensesWithoutChangingExistingData() {
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "m24-v4-migration-test"
+        helper.createDatabase(dbName, 4).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                    hasUnknownServiceHistory, selectedOilProductId, personalOilTargetKm,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (
+                    73, 'Legacy Genio', 'Honda', 'Genio', 1, 12000,
+                    0, 'old-engine-oil', 2000, 100, 200
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            5,
+            true,
+            AppDatabase.MIGRATION_4_5
+        ).use { migrated ->
+            migrated.query(
+                """
+                SELECT name, currentOdometerKm, selectedOilProductId,
+                    selectedFinalDriveOilProductId
+                FROM motorcycles WHERE id = 73
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Legacy Genio", cursor.getString(0))
+                assertEquals(12_000, cursor.getInt(1))
+                assertEquals("old-engine-oil", cursor.getString(2))
+                assertTrue(cursor.isNull(3))
+                assertFalse(cursor.moveToNext())
+            }
+
+            migrated.query("SELECT COUNT(*) FROM licenses").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+            migrated.query("PRAGMA table_info(licenses)").use { cursor ->
+                val columns = buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(1))
+                }
+                assertEquals(
+                    listOf("id", "holderName", "licenseType", "expiryDate", "notes", "createdAt", "updatedAt"),
+                    columns
+                )
+            }
+        }
+    }
 }
