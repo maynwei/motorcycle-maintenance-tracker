@@ -145,6 +145,33 @@ class AppDatabaseTest {
         )
     }
 
+    @Test
+    fun initializerDefaultsGenioFinalDriveOilIdempotentlyWithoutChangingOwnerSelection() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1_000L)
+
+        val genio = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        val vixion = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
+        assertEquals("castrol_scooter_gear_oil", genio.selectedFinalDriveOilProductId)
+        assertNull(vixion.selectedFinalDriveOilProductId)
+
+        database.motorcycleDao().update(genio.copy(selectedFinalDriveOilProductId = null))
+        initializer.seedGenioAfterRestore(nowEpochMillis = 2_000L)
+        val refreshed = database.motorcycleDao().getById(genio.id)!!
+        assertEquals("castrol_scooter_gear_oil", refreshed.selectedFinalDriveOilProductId)
+
+        database.motorcycleDao().update(
+            refreshed.copy(selectedFinalDriveOilProductId = "owner-selected-oil")
+        )
+        initializer.seedGenioAfterRestore(nowEpochMillis = 3_000L)
+        assertEquals(
+            "owner-selected-oil",
+            database.motorcycleDao().getById(genio.id)!!.selectedFinalDriveOilProductId
+        )
+    }
+
     @After
     fun tearDown() {
         database.close()

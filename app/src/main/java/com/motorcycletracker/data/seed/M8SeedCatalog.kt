@@ -498,6 +498,7 @@ object M8SeedCatalog {
             rearTireSize = model.rearTireSize,
             rearTireDotCode = TireDotCode(week = 16, year = 2022),
             selectedOilProductId = "castrol_power1_matic_10w30",
+            selectedFinalDriveOilProductId = "castrol_scooter_gear_oil",
             modelId = model.id
         )
     }

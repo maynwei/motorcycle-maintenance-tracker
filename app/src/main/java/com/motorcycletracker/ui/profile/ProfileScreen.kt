@@ -47,7 +47,9 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEn
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
+import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
 
@@ -128,6 +130,7 @@ fun ProfileScreen(
                     onOpenOilCatalog = { onOpenOilCatalog(bike.modelId) },
                     onEdit = { onEditMotorcycle(bike.id) },
                     onSelectOil = { viewModel.selectOil(bike, it) },
+                    onSelectFinalDriveOil = { viewModel.selectFinalDriveOil(bike, it) },
                     onUpdateRegistrationExpiry = {
                         viewModel.updateRegistrationExpiry(bike.id, it)
                     },
@@ -187,6 +190,7 @@ private fun MotorcycleProfileCard(
     onOpenOilCatalog: () -> Unit,
     onEdit: () -> Unit,
     onSelectOil: (String?) -> Unit,
+    onSelectFinalDriveOil: (String?) -> Unit,
     onUpdateRegistrationExpiry: (String) -> Unit,
     onUpdatePlateExpiry: (String) -> Unit,
     onUpdateTireDotCode: (TirePosition, TireDotCode?) -> Unit,
@@ -194,6 +198,10 @@ private fun MotorcycleProfileCard(
 ) {
     val selectedOil = oils.firstOrNull {
         it.id == motorcycle.selectedOilProductId && it.category == OilCategory.ENGINE
+    }
+    val selectedFinalDriveOil = oils.firstOrNull {
+        it.id == motorcycle.selectedFinalDriveOilProductId &&
+            it.category == OilCategory.FINAL_DRIVE
     }
     val selectedModel = motorcycleModels.firstOrNull { it.id == motorcycle.modelId }
     val modelOilCompatibility = oilCompatibility.filter {
@@ -205,7 +213,21 @@ private fun MotorcycleProfileCard(
         val compatibleIds = modelOilCompatibility.mapTo(mutableSetOf()) { it.oilProductId }
         oils.filter { it.category == OilCategory.ENGINE && it.id in compatibleIds }
     }
+    val hasFinalDriveOilComponent = MotorcycleModelCatalog.templates.any {
+        it.modelId == motorcycle.modelId &&
+            it.componentName.equals(FINAL_DRIVE_OIL_COMPONENT_NAME, ignoreCase = true)
+    }
+    val finalDriveCompatibility = oilCompatibility.filter {
+        it.modelId == motorcycle.modelId && it.category == OilCategory.FINAL_DRIVE
+    }
+    val availableFinalDriveOils = if (motorcycle.modelId == null) {
+        oils.filter { it.category == OilCategory.FINAL_DRIVE }
+    } else {
+        val compatibleIds = finalDriveCompatibility.mapTo(mutableSetOf()) { it.oilProductId }
+        oils.filter { it.category == OilCategory.FINAL_DRIVE && it.id in compatibleIds }
+    }
     var oilMenuExpanded by remember { mutableStateOf(false) }
+    var finalDriveOilMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
     var showPlateDialog by remember { mutableStateOf(false) }
     var editingTirePosition by remember { mutableStateOf<TirePosition?>(null) }
@@ -374,6 +396,54 @@ private fun MotorcycleProfileCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (hasFinalDriveOilComponent) {
+                Text(
+                    stringResource(R.string.label_oil_category_final_drive),
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Button(
+                    onClick = { finalDriveOilMenuExpanded = true },
+                    modifier = Modifier.testTag("final_drive_oil_selector_${motorcycle.id}")
+                ) {
+                    Text(
+                        selectedFinalDriveOil?.productName
+                            ?: stringResource(R.string.label_select_oil_product)
+                    )
+                }
+                DropdownMenu(
+                    expanded = finalDriveOilMenuExpanded,
+                    onDismissRequest = { finalDriveOilMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.label_no_selected_oil)) },
+                        onClick = {
+                            onSelectFinalDriveOil(null)
+                            finalDriveOilMenuExpanded = false
+                        }
+                    )
+                    availableFinalDriveOils.forEach { oil ->
+                        val compatibility = finalDriveCompatibility.firstOrNull {
+                            it.oilProductId == oil.id
+                        }
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    "${oil.brand} ${oil.productName}" +
+                                        if (compatibility?.isVerified == false) {
+                                            " • ${stringResource(R.string.label_unverified_short)}"
+                                        } else {
+                                            ""
+                                        }
+                                )
+                            },
+                            onClick = {
+                                onSelectFinalDriveOil(oil.id)
+                                finalDriveOilMenuExpanded = false
+                            }
+                        )
+                    }
+                }
             }
             TextButton(
                 onClick = onLogTireChange,

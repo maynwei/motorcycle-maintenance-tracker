@@ -14,6 +14,7 @@ import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
+import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
@@ -478,8 +479,7 @@ class MotorcycleDetailViewModel(
 
     fun openReplacementDialog(rule: MaintenanceRuleEntity? = null) {
         val currentKm = uiState.value.motorcycle?.currentOdometerKm?.toString().orEmpty()
-        val isEngineOil = rule == null || rule.componentName
-            .equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
+        val componentName = rule?.componentName ?: ENGINE_OIL_COMPONENT_NAME
         dialogBundle.update {
             it.copy(
                 maintenanceDialog = MaintenanceDialogState(
@@ -488,11 +488,7 @@ class MotorcycleDetailViewModel(
                     linkedRuleId = rule?.id,
                     componentNameInput = rule?.componentName.orEmpty(),
                     odometerKmInput = currentKm,
-                    oilProductId = if (isEngineOil) {
-                        uiState.value.motorcycle?.selectedOilProductId
-                    } else {
-                        null
-                    }
+                    oilProductId = selectedOilProductForComponent(componentName)
                 )
             )
         }
@@ -507,21 +503,15 @@ class MotorcycleDetailViewModel(
             }
         val currentKm = uiState.value.motorcycle?.currentOdometerKm?.toString().orEmpty()
         dialogBundle.update {
+            val componentName = matchingRule?.componentName ?: record.componentName
             it.copy(
                 maintenanceDialog = MaintenanceDialogState(
                     isOpen = true,
                     activityType = ActivityType.REPLACEMENT,
                     linkedRuleId = matchingRule?.id,
-                    componentNameInput = matchingRule?.componentName ?: record.componentName,
+                    componentNameInput = componentName,
                     odometerKmInput = currentKm,
-                    oilProductId = if (
-                        (matchingRule?.componentName ?: record.componentName)
-                            .equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
-                    ) {
-                        uiState.value.motorcycle?.selectedOilProductId
-                    } else {
-                        null
-                    }
+                    oilProductId = selectedOilProductForComponent(componentName)
                 )
             )
         }
@@ -771,16 +761,21 @@ class MotorcycleDetailViewModel(
                     maintenanceDialog = dialog.copy(
                         componentNameInput = value,
                         componentError = false,
-                        oilProductId = if (
-                            value.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true)
-                        ) {
-                            uiState.value.motorcycle?.selectedOilProductId
-                        } else {
-                            null
-                        }
+                        oilProductId = selectedOilProductForComponent(value)
                     )
                 )
             }
+        }
+    }
+
+    private fun selectedOilProductForComponent(componentName: String): String? {
+        val motorcycle = uiState.value.motorcycle ?: return null
+        return when {
+            componentName.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true) ->
+                motorcycle.selectedOilProductId
+            componentName.trim().equals(FINAL_DRIVE_OIL_COMPONENT_NAME, ignoreCase = true) ->
+                motorcycle.selectedFinalDriveOilProductId
+            else -> null
         }
     }
 

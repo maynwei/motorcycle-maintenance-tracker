@@ -61,6 +61,7 @@ data class NewMotorcycleInput(
     val rearTireProductionYear: Int? = null,
     val rearTireDotCode: TireDotCode? = null,
     val selectedOilProductId: String? = null,
+    val selectedFinalDriveOilProductId: String? = null,
     val modelId: String? = null,
     val personalOilTargetKm: Int? = null
 )
@@ -86,6 +87,7 @@ data class EditMotorcycleInput(
     val rearTireSize: String? = null,
     val rearTireProductionYear: Int? = null,
     val selectedOilProductId: String? = null,
+    val selectedFinalDriveOilProductId: String? = null,
     val personalOilTargetKm: Int = 2_000,
     val modelId: String? = null
 )
@@ -222,6 +224,7 @@ class LocalGarageRepository(
                     rearTireSize = input.rearTireSize?.trim()?.ifEmpty { null },
                     rearTireProductionYear = input.rearTireProductionYear,
                     selectedOilProductId = input.selectedOilProductId,
+                    selectedFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
                     modelId = input.modelId,
                     personalOilTargetKm = personalOilTargetKm,
                     createdAtEpochMillis = recordedAtEpochMillis,
@@ -354,6 +357,7 @@ class LocalGarageRepository(
                     rearTireSize = input.rearTireSize?.trim()?.ifEmpty { null },
                     rearTireProductionYear = input.rearTireProductionYear,
                     selectedOilProductId = input.selectedOilProductId,
+                    selectedFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
                     personalOilTargetKm = input.personalOilTargetKm,
                     modelId = input.modelId ?: existing.modelId,
                     updatedAtEpochMillis = updatedAtEpochMillis

@@ -8,6 +8,7 @@ import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
+import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
@@ -160,6 +161,38 @@ class MaintenanceRepositoryTest {
         assertEquals(
             selectedOilProductId,
             motorcycleDao.getById(bikeId)!!.selectedOilProductId
+        )
+    }
+
+    @Test
+    fun recordFinalDriveOilReplacement_updatesSelection_andNullPreservesIt() = runTest {
+        val (repo, bikeId, motorcycleDao) = createFixture()
+
+        val outcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            componentName = FINAL_DRIVE_OIL_COMPONENT_NAME,
+            odometerKm = 40_100,
+            performedAtEpochMillis = 20_000L,
+            oilProductId = "castrol_scooter_gear_oil"
+        )
+
+        assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
+        assertEquals(
+            "castrol_scooter_gear_oil",
+            motorcycleDao.getById(bikeId)!!.selectedFinalDriveOilProductId
+        )
+
+        val nullProductOutcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            componentName = FINAL_DRIVE_OIL_COMPONENT_NAME,
+            odometerKm = 40_200,
+            performedAtEpochMillis = 30_000L
+        )
+        assertTrue(nullProductOutcome is RecordMaintenanceOutcome.Recorded)
+        assertNull(repo.observeRecords(bikeId).first().last().oilProductId)
+        assertEquals(
+            "castrol_scooter_gear_oil",
+            motorcycleDao.getById(bikeId)!!.selectedFinalDriveOilProductId
         )
     }
 

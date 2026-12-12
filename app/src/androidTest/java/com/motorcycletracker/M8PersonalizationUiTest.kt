@@ -113,6 +113,45 @@ class M8PersonalizationUiTest {
     }
 
     @Test
+    fun profileFinalDriveOilSelectorAppearsOnlyForCompatibleModel() {
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val genioId = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.garageRepository.addMotorcycleWithPreset(
+                    input = M8SeedCatalog.initialGenioInput().copy(
+                        name = "Genio Profile Oil Test",
+                        selectedFinalDriveOilProductId = null
+                    ),
+                    preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+                    recordedAtEpochMillis = System.currentTimeMillis()
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("final_drive_oil_selector_$seededBikeId")
+                .fetchSemanticsNodes().isEmpty()
+        )
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("final_drive_oil_selector_$genioId"))
+        composeTestRule.onNodeWithTag("final_drive_oil_selector_$genioId")
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.onNodeWithText("Castrol Scooter Gear Oil", substring = true).performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.motorcycleDao().getById(genioId)
+                        ?.selectedFinalDriveOilProductId == "castrol_scooter_gear_oil"
+                }
+            }
+        }
+    }
+
+    @Test
     fun garageAndGenioDashboardUseModelSpecificSecondaryComponent() {
         val context = composeTestRule.activity
         val app = InstrumentationRegistry.getInstrumentation()

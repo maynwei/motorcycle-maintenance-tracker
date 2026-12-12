@@ -158,6 +158,51 @@ class ProfileViewModel(
                     rearTireSize = motorcycle.rearTireSize,
                     rearTireProductionYear = motorcycle.rearTireProductionYear,
                     selectedOilProductId = oilProductId,
+                    selectedFinalDriveOilProductId = motorcycle.selectedFinalDriveOilProductId,
+                    personalOilTargetKm = motorcycle.personalOilTargetKm
+                )
+            )
+        }
+    }
+
+    fun selectFinalDriveOil(motorcycle: MotorcycleEntity, oilProductId: String?) {
+        val validOilIds = if (motorcycle.modelId == null) {
+            uiState.value.oilProducts
+                .filter { it.category == OilCategory.FINAL_DRIVE }
+                .mapTo(mutableSetOf()) { it.id }
+        } else {
+            uiState.value.oilCompatibility
+                .filter {
+                    it.modelId == motorcycle.modelId && it.category == OilCategory.FINAL_DRIVE
+                }
+                .mapTo(mutableSetOf()) { it.oilProductId }
+        }
+        require(oilProductId == null || oilProductId in validOilIds) {
+            "Selected final-drive oil is not compatible with this motorcycle model"
+        }
+        viewModelScope.launch {
+            garageRepository.updateMotorcycleProfile(
+                EditMotorcycleInput(
+                    id = motorcycle.id,
+                    name = motorcycle.name,
+                    brand = motorcycle.brand,
+                    model = motorcycle.model,
+                    year = motorcycle.year,
+                    variant = motorcycle.variant,
+                    isVariantConfirmed = motorcycle.isVariantConfirmed,
+                    hasUnknownServiceHistory = motorcycle.hasUnknownServiceHistory,
+                    notes = motorcycle.notes,
+                    registrationNumber = motorcycle.registrationNumber,
+                    registrationExpiryDate = motorcycle.registrationExpiryDate,
+                    annualTaxIdr = motorcycle.annualTaxIdr,
+                    frontTireBrand = motorcycle.frontTireBrand,
+                    frontTireSize = motorcycle.frontTireSize,
+                    frontTireProductionYear = motorcycle.frontTireProductionYear,
+                    rearTireBrand = motorcycle.rearTireBrand,
+                    rearTireSize = motorcycle.rearTireSize,
+                    rearTireProductionYear = motorcycle.rearTireProductionYear,
+                    selectedOilProductId = motorcycle.selectedOilProductId,
+                    selectedFinalDriveOilProductId = oilProductId,
                     personalOilTargetKm = motorcycle.personalOilTargetKm
                 )
             )
