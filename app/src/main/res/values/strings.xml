@@ -77,6 +77,12 @@
     <string name="label_rear_tire_dot">Rear tire DOT: %1$s</string>
     <string name="action_update_tire_dot_front">Update front tire DOT</string>
     <string name="action_update_tire_dot_rear">Update rear tire DOT</string>
+    <string name="action_choose_tire">Choose tire</string>
+    <string name="action_choose_oil">Choose oil</string>
+    <string name="dialog_select_installed_tire">Correct installed %1$s tire</string>
+    <string name="action_other_tire_manual">Other (enter manually)</string>
+    <string name="dialog_manual_tire_correction">Correct recorded tire</string>
+    <string name="error_tire_correction_failed">Could not update the recorded tire details.</string>
     <string name="dialog_update_tire_dot_title">Update %1$s DOT</string>
     <string name="label_tire_legacy_year">Previously recorded production year: %1$d</string>
     <string name="hint_tire_dot">Enter manufacturing week/year, such as 3525. Leave blank to clear.</string>

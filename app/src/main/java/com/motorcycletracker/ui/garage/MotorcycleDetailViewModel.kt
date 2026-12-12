@@ -17,6 +17,7 @@ import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
@@ -25,6 +26,7 @@ import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.data.repository.GarageRepository
+import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.MaintenanceRepository
 import com.motorcycletracker.data.repository.OdometerRejectionReason
 import com.motorcycletracker.data.repository.OdometerUpdateOutcome
@@ -569,6 +571,109 @@ class MotorcycleDetailViewModel(
                     odometerKm = bike.currentOdometerKm
                 )
             )
+        }
+    }
+
+    fun correctInstalledTireFromCatalog(
+        position: TirePosition,
+        productId: String,
+        onComplete: (Boolean) -> Unit
+    ) {
+        val bike = uiState.value.motorcycle ?: return
+        val product = TireCatalog.forModel(bike.modelId)
+            .singleOrNull { it.id == productId }
+            ?: error("Tire product $productId is not available for model ${bike.modelId}")
+        val fitment = product.fitments.singleOrNull { it.position == position }
+            ?: error("Tire product $productId has no fitment for $position")
+        correctInstalledTire(
+            position = position,
+            brand = product.brand,
+            model = product.model,
+            tireSize = fitment.sizeWithRating,
+            onComplete = onComplete
+        )
+    }
+
+    fun correctInstalledTireManually(
+        position: TirePosition,
+        brand: String,
+        model: String,
+        tireSize: String?,
+        onComplete: (Boolean) -> Unit
+    ) {
+        correctInstalledTire(position, brand, model, tireSize, onComplete)
+    }
+
+    private fun correctInstalledTire(
+        position: TirePosition,
+        brand: String,
+        model: String,
+        tireSize: String?,
+        onComplete: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            val repository = requireNotNull(tireRepository) {
+                "TireRepository is required to correct installed tire details"
+            }
+            onComplete(
+                repository.correctInstalledTire(
+                    motorcycleId = motorcycleId,
+                    position = position,
+                    brand = brand,
+                    model = model,
+                    tireSize = tireSize,
+                    updatedAtEpochMillis = clockMillis()
+                )
+            )
+        }
+    }
+
+    fun selectFinalDriveOil(oilProductId: String?) {
+        val bike = uiState.value.motorcycle ?: return
+        val validOilIds = if (bike.modelId == null) {
+            uiState.value.oilProducts.filter { it.category == OilCategory.FINAL_DRIVE }
+                .mapTo(mutableSetOf()) { it.id }
+        } else {
+            uiState.value.oilCompatibility.filter {
+                it.modelId == bike.modelId && it.category == OilCategory.FINAL_DRIVE
+            }.mapTo(mutableSetOf()) { it.oilProductId }
+        }
+        require(oilProductId == null || oilProductId in validOilIds) {
+            "Selected final-drive oil is not compatible with this motorcycle model"
+        }
+        viewModelScope.launch {
+            check(
+                garageRepository.updateMotorcycleProfile(
+                    EditMotorcycleInput(
+                        id = bike.id,
+                        name = bike.name,
+                        brand = bike.brand,
+                        model = bike.model,
+                        year = bike.year,
+                        variant = bike.variant,
+                        isVariantConfirmed = bike.isVariantConfirmed,
+                        hasUnknownServiceHistory = bike.hasUnknownServiceHistory,
+                        notes = bike.notes,
+                        registrationNumber = bike.registrationNumber,
+                        registrationExpiryDate = bike.registrationExpiryDate,
+                        plateExpiryDate = bike.plateExpiryDate,
+                        annualTaxIdr = bike.annualTaxIdr,
+                        frontTireBrand = bike.frontTireBrand,
+                        frontTireSize = bike.frontTireSize,
+                        frontTireProductionYear = bike.frontTireProductionYear,
+                        rearTireBrand = bike.rearTireBrand,
+                        rearTireSize = bike.rearTireSize,
+                        rearTireProductionYear = bike.rearTireProductionYear,
+                        selectedOilProductId = bike.selectedOilProductId,
+                        selectedFinalDriveOilProductId = oilProductId,
+                        personalOilTargetKm = bike.personalOilTargetKm,
+                        modelId = bike.modelId
+                    ),
+                    updatedAtEpochMillis = clockMillis()
+                )
+            ) {
+                "Motorcycle ${bike.id} could not be updated with final-drive oil selection"
+            }
         }
     }
 

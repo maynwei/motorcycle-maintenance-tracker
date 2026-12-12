@@ -402,6 +402,140 @@ fun LogMaintenanceDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+fun TireProductPickerDialog(
+    position: TirePosition,
+    catalog: List<TireCatalogProduct>,
+    onSelectProduct: (String) -> Unit,
+    onManualEntry: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val positionLabel = stringResource(
+        if (position == TirePosition.FRONT) R.string.position_front else R.string.position_rear
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_select_installed_tire, positionLabel)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                catalog.forEach { product ->
+                    val fitment = product.fitments.singleOrNull { it.position == position }
+                    val drawableId = remember(product.imageResourceName) {
+                        context.resources.getIdentifier(
+                            product.imageResourceName,
+                            "drawable",
+                            context.packageName
+                        )
+                    }
+                    TextButton(
+                        onClick = { onSelectProduct(product.id) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("option_tire_correction_${product.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (drawableId != 0) {
+                                Image(
+                                    painter = painterResource(drawableId),
+                                    contentDescription = "${product.brand} ${product.model}",
+                                    modifier = Modifier.size(48.dp)
+                                )
+                            }
+                            Column {
+                                Text("${product.brand} ${product.model}")
+                                fitment?.let {
+                                    Text(
+                                        it.sizeWithRating,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = onManualEntry,
+                    modifier = Modifier.testTag("option_tire_correction_manual")
+                ) {
+                    Text(stringResource(R.string.action_other_tire_manual))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+fun ManualTireCorrectionDialog(
+    position: TirePosition,
+    initialBrand: String,
+    initialModel: String,
+    initialSize: String,
+    onSave: (brand: String, model: String, size: String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var brand by remember(position, initialBrand) { mutableStateOf(initialBrand) }
+    var model by remember(position, initialModel) { mutableStateOf(initialModel) }
+    var size by remember(position, initialSize) { mutableStateOf(initialSize) }
+    val canSave = brand.isNotBlank() && model.isNotBlank()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_manual_tire_correction)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = brand,
+                    onValueChange = { brand = it },
+                    label = { Text(stringResource(R.string.field_tire_brand_manual)) },
+                    singleLine = true,
+                    modifier = Modifier.testTag("input_tire_correction_brand")
+                )
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = { model = it },
+                    label = { Text(stringResource(R.string.field_tire_model)) },
+                    singleLine = true,
+                    modifier = Modifier.testTag("input_tire_correction_model")
+                )
+                OutlinedTextField(
+                    value = size,
+                    onValueChange = { size = it },
+                    label = { Text(stringResource(R.string.field_tire_size_optional)) },
+                    singleLine = true,
+                    modifier = Modifier.testTag("input_tire_correction_size")
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(brand.trim(), model.trim(), size.trim().ifEmpty { null }) },
+                enabled = canSave,
+                modifier = Modifier.testTag("btn_save_tire_correction")
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 fun LogTireChangeDialog(
     state: TireChangeDialogState,
     catalog: List<TireCatalogProduct>,
