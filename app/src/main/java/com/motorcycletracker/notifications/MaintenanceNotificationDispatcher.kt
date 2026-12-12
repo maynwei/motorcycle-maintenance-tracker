@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.motorcycletracker.MainActivity
 import com.motorcycletracker.R
 import com.motorcycletracker.domain.notification.MaintenanceDueAlert
+import com.motorcycletracker.domain.notification.LicenseExpiryAlert
 import com.motorcycletracker.domain.notification.OdometerStaleAlert
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
 import com.motorcycletracker.domain.notification.RegistrationExpiryAlert
@@ -109,6 +110,21 @@ class AndroidNotificationPoster(
             postedCount++
         }
 
+        if (report.licenseAlerts.isNotEmpty()) {
+            val content = formatLicenseExpirySummary(report.licenseAlerts)
+            val notification = NotificationCompat.Builder(context, CHANNEL_REGISTRATION_EXPIRY)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(context.getString(R.string.notif_license_expiry_title))
+                .setContentText(content)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(launchAppIntent())
+                .build()
+            manager.notify(NOTIFICATION_ID_LICENSE, notification)
+            postedCount++
+        }
+
         return postedCount
     }
 
@@ -188,6 +204,17 @@ class AndroidNotificationPoster(
             )
         }
 
+    private fun formatLicenseExpirySummary(alerts: List<LicenseExpiryAlert>): String =
+        alerts.take(3).joinToString(separator = "\n") { alert ->
+            context.getString(
+                R.string.notif_license_expiry_line,
+                alert.holderName,
+                alert.licenseType,
+                alert.expiryDate,
+                alert.daysUntilExpiry.toInt()
+            )
+        }
+
     companion object {
         const val CHANNEL_MAINTENANCE_DUE = "maintenance_due"
         const val CHANNEL_ODOMETER_REMINDER = "odometer_reminder"
@@ -196,6 +223,7 @@ class AndroidNotificationPoster(
         private const val NOTIFICATION_ID_ODOMETER = 1002
         private const val NOTIFICATION_ID_REGISTRATION = 1003
         private const val NOTIFICATION_ID_PLATE = 1004
+        private const val NOTIFICATION_ID_LICENSE = 1005
 
         fun canPostNotifications(context: Context): Boolean {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {

@@ -90,6 +90,7 @@ class AppContainer(context: Context) {
             maintenanceDao = database.maintenanceDao(),
             odometerDao = database.odometerDao(),
             motorcycleTireDao = database.motorcycleTireDao(),
+            licenseDao = database.licenseDao(),
             settingsSource = reminderPreferences,
             notificationPoster = notificationPoster
         )

@@ -1,6 +1,7 @@
 package com.motorcycletracker.domain.notification
 
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
@@ -45,15 +46,25 @@ data class RegistrationExpiryAlert(
     val documentType: ExpiryDocumentType = ExpiryDocumentType.STNK
 )
 
+data class LicenseExpiryAlert(
+    val licenseId: Long,
+    val holderName: String,
+    val licenseType: String,
+    val expiryDate: String,
+    val daysUntilExpiry: Long
+)
+
 data class ReminderEvaluationReport(
     val maintenanceAlerts: List<MaintenanceDueAlert>,
     val odometerAlerts: List<OdometerStaleAlert>,
     val registrationAlerts: List<RegistrationExpiryAlert> = emptyList(),
-    val plateAlerts: List<RegistrationExpiryAlert> = emptyList()
+    val plateAlerts: List<RegistrationExpiryAlert> = emptyList(),
+    val licenseAlerts: List<LicenseExpiryAlert> = emptyList()
 ) {
     val hasAnyAlert: Boolean
         get() = maintenanceAlerts.isNotEmpty() || odometerAlerts.isNotEmpty() ||
-            registrationAlerts.isNotEmpty() || plateAlerts.isNotEmpty()
+            registrationAlerts.isNotEmpty() || plateAlerts.isNotEmpty() ||
+            licenseAlerts.isNotEmpty()
 }
 
 /**
@@ -69,6 +80,7 @@ object MaintenanceNotificationEvaluator {
         settings: ReminderSettings,
         nowEpochMillis: Long,
         motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
+        licenses: List<LicenseEntity> = emptyList(),
         zoneId: ZoneId = ZoneId.of("Asia/Jakarta")
     ): ReminderEvaluationReport {
         val bikesById = motorcycles.associateBy { it.id }
@@ -188,12 +200,27 @@ object MaintenanceNotificationEvaluator {
             expiryDate = MotorcycleEntity::plateExpiryDate,
             documentType = ExpiryDocumentType.PLATE
         )
+        val licenseAlerts = licenses.mapNotNull { license ->
+            val evaluation = LicenseExpiryEvaluator.evaluate(license.expiryDate, today)
+            if (evaluation.status == LicenseExpiryStatus.DUE_SOON) {
+                LicenseExpiryAlert(
+                    licenseId = license.id,
+                    holderName = license.holderName,
+                    licenseType = license.licenseType,
+                    expiryDate = license.expiryDate,
+                    daysUntilExpiry = requireNotNull(evaluation.daysUntilExpiry)
+                )
+            } else {
+                null
+            }
+        }
 
         return ReminderEvaluationReport(
             maintenanceAlerts = maintenanceAlerts,
             odometerAlerts = odometerAlerts,
             registrationAlerts = registrationAlerts,
-            plateAlerts = plateAlerts
+            plateAlerts = plateAlerts,
+            licenseAlerts = licenseAlerts
         )
     }
 

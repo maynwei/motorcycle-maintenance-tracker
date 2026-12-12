@@ -188,7 +188,8 @@ fun ReminderSettingsScreen(
                                 result.report.maintenanceAlerts.size,
                                 result.report.odometerAlerts.size,
                                 result.report.registrationAlerts.size +
-                                    result.report.plateAlerts.size
+                                    result.report.plateAlerts.size +
+                                    result.report.licenseAlerts.size
                             ),
                             style = MaterialTheme.typography.bodyMedium
                         )
