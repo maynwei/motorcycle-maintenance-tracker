@@ -271,6 +271,7 @@
     <string name="label_annual_tax">Annual tax: %1$s</string>
     <string name="label_front_tire">Front tire: %1$s %2$s</string>
     <string name="label_rear_tire">Rear tire: %1$s %2$s</string>
+    <string name="label_select_engine_oil">Select engine oil</string>
     <string name="rear_tire_size_note">Owner note: maximum rear size recommended is 110/70-17.</string>
     <string name="section_oil_catalog">Oil catalog</string>
     <string name="label_no_selected_oil">No oil selected</string>
@@ -336,6 +337,7 @@
     <string name="section_tire_pressure">Tire pressure</string>
     <string name="section_tires">Tires</string>
     <string name="section_tire_catalog">Tire catalog</string>
+    <string name="title_tire_information">Tire information</string>
     <string name="label_component_specification">Specification</string>
     <string name="source_owner_data">Owner data</string>
     <string name="source_owner_manual_genio">Owner manual · p. 105</string>

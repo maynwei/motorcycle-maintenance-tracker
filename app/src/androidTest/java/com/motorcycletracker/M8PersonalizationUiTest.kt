@@ -90,9 +90,16 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithText("Yamalube Super Sport (10W-40, MA)").performClick()
         composeTestRule.onNodeWithText("Super Sport").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("profile_list")
+        composeTestRule.onNodeWithTag("btn_open_oil_catalog_$seededBikeId")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.section_oil_catalog))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("oil_catalog_list")
             .performScrollToNode(hasText("Castrol POWER1 Ultimate 4T"))
         composeTestRule.onNodeWithText("Castrol POWER1 Ultimate 4T").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
 
         composeTestRule.onNodeWithTag("profile_list")
             .performScrollToNode(hasTestTag("btn_reset_vixion_profile"))

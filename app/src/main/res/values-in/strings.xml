@@ -251,6 +251,7 @@
     <string name="label_annual_tax">Pajak tahunan: %1$s</string>
     <string name="label_front_tire">Ban depan: %1$s %2$s</string>
     <string name="label_rear_tire">Ban belakang: %1$s %2$s</string>
+    <string name="label_select_engine_oil">Pilih oli mesin</string>
     <string name="rear_tire_size_note">Catatan pemilik: ukuran maksimal ban belakang yang direkomendasikan 110/70-17.</string>
     <string name="section_oil_catalog">Katalog oli</string>
     <string name="label_no_selected_oil">Belum memilih oli</string>
@@ -316,6 +317,7 @@
     <string name="section_tire_pressure">Tekanan ban</string>
     <string name="section_tires">Ban</string>
     <string name="section_tire_catalog">Katalog ban</string>
+    <string name="title_tire_information">Informasi ban</string>
     <string name="label_component_specification">Spesifikasi</string>
     <string name="source_owner_data">Data pemilik</string>
     <string name="source_owner_manual_genio">Manual pemilik · hlm. 105</string>

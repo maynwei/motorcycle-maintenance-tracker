@@ -1,12 +1,10 @@
 package com.motorcycletracker.ui.profile
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,9 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -54,10 +50,6 @@ import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
-import com.motorcycletracker.data.seed.TireCatalog
-import com.motorcycletracker.data.seed.TireCatalogConfidence
-import com.motorcycletracker.data.seed.TireCatalogProduct
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,30 +58,18 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onEditMotorcycle: (Long) -> Unit,
     onAddMotorcycle: () -> Unit,
-    onOpenBackup: () -> Unit,
-    onOpenReminders: () -> Unit,
+    onOpenOilCatalog: () -> Unit,
     onLogTireChange: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val resetBike = state.motorcycles.firstOrNull(viewModel::isSeededModelProfile)
-    val availableModelIds = state.motorcycles.mapNotNull { it.modelId }.toSet()
-    val oilCatalogGroups = ProfileCatalogGrouping.oilGroups(
-        modelIds = state.motorcycles.map { it.modelId },
-        models = state.motorcycleModels,
-        compatibility = state.oilCompatibility,
-        oils = state.oilProducts
-    )
-    val tireCatalogGroups = ProfileCatalogGrouping.tireGroups(
-        products = TireCatalog.products,
-        availableModelIds = availableModelIds
-    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tab_profile)) },
+                title = { Text(stringResource(R.string.more_motorcycle_profile)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -110,21 +90,8 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = onAddMotorcycle, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.action_add_motorcycle))
-                    }
-                    OutlinedButton(onClick = onOpenBackup, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.title_backup_export))
-                    }
-                }
-            }
-            item {
-                OutlinedButton(onClick = onOpenReminders, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.title_reminder_settings))
+                Button(onClick = onAddMotorcycle, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.action_add_motorcycle))
                 }
             }
             item {
@@ -158,6 +125,7 @@ fun ProfileScreen(
                     motorcycleModels = state.motorcycleModels,
                     oilCompatibility = state.oilCompatibility,
                     tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
+                    onOpenOilCatalog = onOpenOilCatalog,
                     onEdit = { onEditMotorcycle(bike.id) },
                     onSelectOil = { viewModel.selectOil(bike, it) },
                     onUpdateRegistrationExpiry = {
@@ -181,74 +149,6 @@ fun ProfileScreen(
                             .testTag("btn_reset_vixion_profile")
                     ) {
                         Text(stringResource(R.string.action_reset_vixion_profile))
-                    }
-                }
-            }
-            if (oilCatalogGroups.isNotEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.section_oil_catalog),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-                oilCatalogGroups.forEach { modelGroup ->
-                    item(key = "oil_model_${modelGroup.model.id}") {
-                        Text(
-                            text = "${modelGroup.model.manufacturer} ${modelGroup.model.modelName}",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                    modelGroup.groups.forEach { group ->
-                        val categoryTag = when (group.category) {
-                            OilCategory.ENGINE -> "engine"
-                            OilCategory.FINAL_DRIVE -> "final_drive"
-                        }
-                        val saeTag = group.sae
-                            ?.replace("-", "")
-                            ?.lowercase(Locale.ROOT)
-                            ?.let { "_$it" }
-                            .orEmpty()
-                        item(key = "oil_group_${modelGroup.model.id}_${group.category}_${group.sae}") {
-                            Text(
-                                text = oilGroupLabel(
-                                    vehicleType = modelGroup.model.vehicleType,
-                                    modelEngineOilJaso = modelGroup.model.engineOilJaso,
-                                    group = group
-                                ),
-                                style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.testTag(
-                                    "oil_catalog_group_${modelGroup.model.id}_${categoryTag}$saeTag"
-                                )
-                            )
-                        }
-                        items(group.products, key = { "oil_${it.id}" }) { oil ->
-                            OilProductCard(oil)
-                        }
-                    }
-                }
-            }
-            if (tireCatalogGroups.isNotEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.section_tire_catalog),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-                tireCatalogGroups.forEach { group ->
-                    item(key = "tire_rim_${group.rimSizeInches}") {
-                        Text(
-                            text = stringResource(
-                                R.string.label_tire_catalog_rim_size,
-                                group.rimSizeInches
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.testTag(
-                                "tire_catalog_rim_${group.rimSizeInches}"
-                            )
-                        )
-                    }
-                    items(group.products, key = { "tire_${it.id}" }) { product ->
-                        TireCatalogCard(product)
                     }
                 }
             }
@@ -284,6 +184,7 @@ private fun MotorcycleProfileCard(
     motorcycleModels: List<MotorcycleModelEntity>,
     oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
     tires: List<MotorcycleTireEntity>,
+    onOpenOilCatalog: () -> Unit,
     onEdit: () -> Unit,
     onSelectOil: (String?) -> Unit,
     onUpdateRegistrationExpiry: (String) -> Unit,
@@ -404,7 +305,15 @@ private fun MotorcycleProfileCard(
                 onClick = { oilMenuExpanded = true },
                 modifier = Modifier.testTag("oil_selector_${motorcycle.id}")
             ) {
-                Text(selectedOil?.productName ?: stringResource(R.string.section_oil_catalog))
+                Text(selectedOil?.productName ?: stringResource(R.string.label_select_engine_oil))
+            }
+            OutlinedButton(
+                onClick = onOpenOilCatalog,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_open_oil_catalog_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.section_oil_catalog))
             }
             DropdownMenu(expanded = oilMenuExpanded, onDismissRequest = { oilMenuExpanded = false }) {
                 DropdownMenuItem(
@@ -569,144 +478,6 @@ private fun TireDotEditDialog(
             }
         }
     )
-}
-
-@Composable
-private fun OilProductCard(oil: OilProductEntity) {
-    val context = LocalContext.current
-    val drawableId = remember(oil.imageResourceName) {
-        context.resources.getIdentifier(oil.imageResourceName, "drawable", context.packageName)
-    }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (drawableId != 0) {
-                Image(
-                    painter = painterResource(drawableId),
-                    contentDescription = "${oil.brand} ${oil.productName}",
-                    modifier = Modifier.height(96.dp)
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${oil.brand} ${oil.productName}", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(
-                        if (oil.category == OilCategory.ENGINE) {
-                            R.string.label_oil_category_engine
-                        } else {
-                            R.string.label_oil_category_final_drive
-                        }
-                    ),
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(stringResource(R.string.label_oil_spec, oil.sae, oil.api, oil.jaso))
-                Text(stringResource(R.string.label_oil_base, oil.baseOil, oil.packaging))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TireCatalogCard(product: TireCatalogProduct) {
-    val context = LocalContext.current
-    val drawableId = remember(product.imageResourceName) {
-        context.resources.getIdentifier(product.imageResourceName, "drawable", context.packageName)
-    }
-    val confidenceText = stringResource(
-        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
-            R.string.label_tire_owner_recorded
-        } else {
-            R.string.label_tire_suspected
-        }
-    )
-    val sourceText = stringResource(
-        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
-            R.string.source_owner_data
-        } else {
-            R.string.source_owner_manual_genio
-        }
-    )
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("tire_catalog_${product.id}")
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (drawableId != 0) {
-                Image(
-                    painter = painterResource(drawableId),
-                    contentDescription = "${product.brand} ${product.model}",
-                    modifier = Modifier.height(96.dp)
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${product.brand} ${product.model}", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(R.string.label_tire_catalog_type, confidenceText),
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    stringResource(
-                        R.string.label_tire_catalog_size,
-                        product.frontTireSize ?: stringResource(R.string.label_unknown),
-                        product.rearTireSize ?: stringResource(R.string.label_unknown)
-                    ),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    stringResource(tireCatalogStringId(product.descriptionResourceName)),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    stringResource(tireCatalogStringId(product.fitmentNoteResourceName)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    stringResource(R.string.label_source, sourceText),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-    }
-}
-
-private fun tireCatalogStringId(resourceName: String): Int = when (resourceName) {
-    "tire_catalog_pirelli_description" -> R.string.tire_catalog_pirelli_description
-    "tire_catalog_pirelli_fitment" -> R.string.tire_catalog_pirelli_fitment
-    "tire_catalog_federal_description" -> R.string.tire_catalog_federal_description
-    "tire_catalog_federal_fitment" -> R.string.tire_catalog_federal_fitment
-    else -> R.string.label_unknown
-}
-
-@Composable
-private fun oilGroupLabel(
-    vehicleType: String,
-    modelEngineOilJaso: String?,
-    group: ProfileOilProductGroup
-): String = when (group.category) {
-    OilCategory.FINAL_DRIVE ->
-        stringResource(R.string.label_oil_category_final_drive)
-    OilCategory.ENGINE -> {
-        val jaso = modelEngineOilJaso
-            ?.removeSuffix(" compatible")
-            ?.takeIf { it.isNotBlank() }
-            ?: group.products.map { it.jaso }.distinct().sorted().joinToString("/")
-        stringResource(
-            if (vehicleType.equals("SCOOTER", ignoreCase = true)) {
-                R.string.label_oil_catalog_engine_group_matic
-            } else {
-                R.string.label_oil_catalog_engine_group
-            },
-            group.sae.orEmpty(),
-            jaso
-        )
-    }
 }
 
 private fun formatIdrProfile(amount: Long): String =
