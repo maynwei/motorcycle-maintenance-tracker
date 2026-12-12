@@ -8,12 +8,13 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M24 terverifikasi.** Gerbang M24 lulus pada emulator Pixel8_API36; ringkasan integrasi dan hash tahap ada di [PROGRESS.md](PROGRESS.md).
+- **M1–M25 terverifikasi.** Gerbang M25 lulus pada emulator Pixel8_API36; ringkasan integrasi dan hash tahap ada di [PROGRESS.md](PROGRESS.md).
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
-- Room schema v5 dan Backup JSON v5; backup JSON v1–v4 tetap didukung sesuai aturan migrasi.
+- Room schema v6 dan Backup JSON v6; backup JSON v1–v5 tetap didukung sesuai aturan migrasi.
 - Verifikasi M24: unit **125/125**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **51/51** pada emulator Pixel8_API36.
-- Aplikasi kini dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Data tersebut tersimpan lokal dan masuk ke Backup JSON v5; aplikasi tidak menyimpan nomor SIM atau foto.
+- Aplikasi kini dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Data tersebut tersimpan lokal dan masuk ke Backup JSON v6; aplikasi tidak menyimpan nomor SIM atau foto.
 - Peta ringkas milestone, hash, tag, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
+- Verifikasi M25: unit **133/133**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **55/55** pada emulator Pixel8_API36.
 - Environment, versi toolchain, dan perintah verifikasi ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Peta Dokumen
@@ -115,6 +116,7 @@ Ditunda ke luar MVP:
 - Pembacaan odometer menurun harus ditolak oleh default, tetapi koreksi sah harus tercatat sebagai audit history.
 - Android dapat menunda pekerjaan WorkManager. Notifikasi tidak boleh dijanjikan tepat pada satu menit tertentu.
 - Status Engine Oil memakai empat tingkat dan menggabungkan jarak serta waktu: hijau (`Good`) sebelum target personal 2.000 km, kuning (`Need Change`) mulai target sampai interval pabrikan 3.000 km untuk Vixion, oranye (`Need Attention`) setelah interval pabrikan sampai batas oli, lalu merah (`Overdue`) setelah batas oli terlewati. Batas oli harus berasal dari informasi merek yang terverifikasi atau nilai generik sesuai jenis oli; `oilMaxKm` placeholder bukan rekomendasi merek. Garis merah generik saat ini adalah semi-sintetik 5.000 km/120 hari dan full-sintetik 10.000 km/180 hari. Tampilkan sumber interval pabrikan, target personal, dan batas merek/generik secara terpisah.
+- Komponen selain oli mendukung tangga status opsional `Good` → `Due Soon` → `Need Attention` → `Overdue`, berdasarkan target pribadi, interval aturan, dan batas maksimum. Sumbu jarak dan waktu dievaluasi terpisah; status terpenting berlaku. Nilai tier kosong secara default agar komponen tanpa personalisasi mempertahankan perilaku lama; baseline tidak diketahui tetap `Unknown Baseline`. Logika status oli tidak berubah.
 - Status ban memakai `Tires.intervalKm` dan `Tires.intervalDays`; batas umur berasal dari DOT tertua. Klasifikasi kompon adalah keputusan pemilik, bukan data produsen: SOFT 10.000 km, MEDIUM 15.000 km, HARD 20.000 km. Jika kompon ban depan dan belakang berbeda, jadwal memakai interval yang lebih pendek; nilai pemilik yang bukan bawaan tidak ditimpa.
 - Klasifikasi katalog saat ini: Pirelli Diablo Rosso Sport = MEDIUM (klasifikasi pemilik); Federal FT 293 = HARD dan merupakan ban bawaan pabrik Genio yang dikonfirmasi pemilik serta tercantum di manual halaman 105. Rating kecepatan Vixion yang dicatat adalah S, maks. 180 km/jam; ukuran/rating posisi depan `90/80-17 46S` dan belakang `130/70-17 62S`. Federal FT 293 belum memiliki data produsen yang tersedia di katalog.
 - Penjelasan rating beban/kecepatan hanya ditampilkan jika produk, ukuran tercatat, dan posisi ban cocok persis dengan tabel fitment katalog. Sumber rating harus ditampilkan; jangan mengambil rating dari spesifikasi model atau mengubah data ban pemilik. Jika tidak cocok atau datanya tidak lengkap, jangan tampilkan penjelasan rating.

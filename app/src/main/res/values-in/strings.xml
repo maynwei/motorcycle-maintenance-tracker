@@ -113,6 +113,10 @@
     <string name="due_trigger_both">Pemicu: Jarak &amp; Waktu</string>
     <string name="rule_interval_km">Setiap %1$,d km</string>
     <string name="rule_interval_days">Setiap %1$d hari</string>
+    <string name="tier_personal_km">Target pribadi: %1$,d km · Custom</string>
+    <string name="tier_personal_days">Target pribadi: %1$d hari · Custom</string>
+    <string name="tier_limit_km">Batas maksimum: %1$,d km · %2$s</string>
+    <string name="tier_limit_days">Batas maksimum: %1$d hari · %2$s</string>
     <string name="rule_interval_hybrid">Setiap %1$,d km atau %2$d hari</string>
     <string name="rule_next_due_km">Jatuh tempo: %1$,d km</string>
     <string name="rule_next_due_date">Jatuh tempo: %1$s</string>
@@ -169,6 +173,8 @@
     <string name="category_other">Lainnya</string>
 
     <string name="dialog_add_rule_title">Tambah Aturan Jadwal</string>
+    <string name="dialog_rule_tier_title">Atur target pribadi dan batas maksimum</string>
+    <string name="action_edit_tier">Atur target dan batas</string>
     <string name="label_activity_type">Tipe aktivitas</string>
     <string name="label_interval_type">Tipe interval</string>
     <string name="interval_distance">Jarak</string>
@@ -176,6 +182,11 @@
     <string name="interval_hybrid">Hybrid</string>
     <string name="field_interval_km">Interval (km)</string>
     <string name="field_interval_days">Interval (hari)</string>
+    <string name="field_personal_target_km">Target pribadi (km)</string>
+    <string name="field_personal_target_days">Target pribadi (hari)</string>
+    <string name="field_tier_limit_km">Batas maksimum (km)</string>
+    <string name="field_tier_limit_days">Batas maksimum (hari)</string>
+    <string name="error_invalid_tier_limit_relation">Isi target &lt; interval &lt;= batas jika semua nilai terisi.</string>
     <string name="label_rule_source">Sumber jadwal</string>
     <string name="field_source_reference">Referensi sumber</string>
     <string name="error_invalid_interval">Masukkan angka positif (&gt; 0)</string>

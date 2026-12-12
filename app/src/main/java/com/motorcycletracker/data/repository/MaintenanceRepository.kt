@@ -11,6 +11,7 @@ import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
+import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.RuleValidationResult
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
@@ -34,6 +35,14 @@ sealed interface AddRuleOutcome {
         val validationErrors: Set<RuleValidationError> = emptySet(),
         val motorcycleNotFound: Boolean = false
     ) : AddRuleOutcome
+}
+
+sealed interface UpdateTierOutcome {
+    data object Updated : UpdateTierOutcome
+    data class Rejected(
+        val validationErrors: Set<RuleValidationError> = emptySet(),
+        val ruleNotFound: Boolean = false
+    ) : UpdateTierOutcome
 }
 
 sealed interface RecordMaintenanceOutcome {
@@ -70,6 +79,13 @@ interface MaintenanceRepository {
     ): Flow<List<EvaluatedScheduleItem>>
 
     suspend fun addRule(rule: MaintenanceRuleEntity): AddRuleOutcome
+    suspend fun updateRuleTier(
+        ruleId: Long,
+        personalTargetKm: Int?,
+        personalTargetDays: Int?,
+        limitKm: Int?,
+        limitDays: Int?
+    ): UpdateTierOutcome
     suspend fun deleteRule(ruleId: Long)
 
     suspend fun recordReplacement(
@@ -172,6 +188,37 @@ class LocalMaintenanceRepository(
             val ruleId = maintenanceDao.insertRule(cleaned)
             AddRuleOutcome.Added(ruleId)
         }
+    }
+
+    override suspend fun updateRuleTier(
+        ruleId: Long,
+        personalTargetKm: Int?,
+        personalTargetDays: Int?,
+        limitKm: Int?,
+        limitDays: Int?
+    ): UpdateTierOutcome = transactionRunner.runInTransaction {
+        val existing = maintenanceDao.getRuleById(ruleId)
+            ?: return@runInTransaction UpdateTierOutcome.Rejected(ruleNotFound = true)
+        val updated = existing.copy(
+            personalTargetKm = personalTargetKm,
+            personalTargetDays = personalTargetDays,
+            limitKm = limitKm,
+            limitDays = limitDays,
+            limitSource = if (limitKm != null || limitDays != null) {
+                ScheduleSource.CUSTOM
+            } else {
+                null
+            },
+            limitReference = null
+        )
+        val validation = ScheduleSourcePolicy.validate(updated)
+        if (validation is RuleValidationResult.Invalid) {
+            return@runInTransaction UpdateTierOutcome.Rejected(
+                validationErrors = validation.errors
+            )
+        }
+        maintenanceDao.updateRule(updated)
+        UpdateTierOutcome.Updated
     }
 
     override suspend fun deleteRule(ruleId: Long) {

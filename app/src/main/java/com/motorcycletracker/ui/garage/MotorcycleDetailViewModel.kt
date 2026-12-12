@@ -33,6 +33,7 @@ import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.TireInstallationInput
 import com.motorcycletracker.data.repository.TireRecordOutcome
 import com.motorcycletracker.data.repository.TireRepository
+import com.motorcycletracker.data.repository.UpdateTierOutcome
 import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import com.motorcycletracker.domain.tire.toScheduleEvaluation
@@ -117,8 +118,25 @@ data class RuleDialogState(
     val intervalType: IntervalType = IntervalType.HYBRID,
     val intervalKmInput: String = "",
     val intervalDaysInput: String = "",
+    val personalTargetKmInput: String = "",
+    val personalTargetDaysInput: String = "",
+    val limitKmInput: String = "",
+    val limitDaysInput: String = "",
     val source: ScheduleSource = ScheduleSource.CUSTOM,
     val sourceReferenceInput: String = "",
+    val errors: Set<RuleValidationError> = emptySet()
+)
+
+data class RuleTierDialogState(
+    val isOpen: Boolean = false,
+    val ruleId: Long? = null,
+    val componentName: String = "",
+    val intervalKm: Int? = null,
+    val intervalDays: Int? = null,
+    val personalTargetKmInput: String = "",
+    val personalTargetDaysInput: String = "",
+    val limitKmInput: String = "",
+    val limitDaysInput: String = "",
     val errors: Set<RuleValidationError> = emptySet()
 )
 
@@ -192,6 +210,7 @@ data class MotorcycleDetailUiState(
     val tirePressureDialog: TirePressureDialogState = TirePressureDialogState(),
     val expenseDialog: ExpenseDialogState = ExpenseDialogState(),
     val ruleDialog: RuleDialogState = RuleDialogState(),
+    val ruleTierDialog: RuleTierDialogState = RuleTierDialogState(),
     val showDeleteConfirmation: Boolean = false
 )
 
@@ -222,6 +241,7 @@ private data class DetailDialogBundle(
     val tirePressureDialog: TirePressureDialogState = TirePressureDialogState(),
     val expenseDialog: ExpenseDialogState = ExpenseDialogState(),
     val ruleDialog: RuleDialogState = RuleDialogState(),
+    val ruleTierDialog: RuleTierDialogState = RuleTierDialogState(),
     val showDeleteConfirmation: Boolean = false
 )
 
@@ -353,6 +373,7 @@ class MotorcycleDetailViewModel(
             tirePressureDialog = bundle.tirePressureDialog,
             expenseDialog = bundle.expenseDialog,
             ruleDialog = bundle.ruleDialog,
+            ruleTierDialog = bundle.ruleTierDialog,
             showDeleteConfirmation = bundle.showDeleteConfirmation
         )
     }.stateIn(
@@ -950,6 +971,94 @@ class MotorcycleDetailViewModel(
         dialogBundle.update { it.copy(ruleDialog = RuleDialogState()) }
     }
 
+    fun openRuleTierDialog(rule: MaintenanceRuleEntity) {
+        dialogBundle.update {
+            it.copy(ruleTierDialog = RuleTierDialogState(
+                isOpen = true,
+                ruleId = rule.id,
+                componentName = rule.componentName,
+                intervalKm = rule.intervalKm,
+                intervalDays = rule.intervalDays,
+                personalTargetKmInput = rule.personalTargetKm?.toString().orEmpty(),
+                personalTargetDaysInput = rule.personalTargetDays?.toString().orEmpty(),
+                limitKmInput = rule.limitKm?.toString().orEmpty(),
+                limitDaysInput = rule.limitDays?.toString().orEmpty()
+            ))
+        }
+    }
+
+    fun dismissRuleTierDialog() {
+        dialogBundle.update { it.copy(ruleTierDialog = RuleTierDialogState()) }
+    }
+
+    fun onRuleTierPersonalTargetKmChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleTierDialog = it.ruleTierDialog.copy(
+                personalTargetKmInput = value,
+                errors = it.ruleTierDialog.errors -
+                    RuleValidationError.INVALID_PERSONAL_TARGET -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
+    fun onRuleTierPersonalTargetDaysChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleTierDialog = it.ruleTierDialog.copy(
+                personalTargetDaysInput = value,
+                errors = it.ruleTierDialog.errors -
+                    RuleValidationError.INVALID_PERSONAL_TARGET -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
+    fun onRuleTierLimitKmChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleTierDialog = it.ruleTierDialog.copy(
+                limitKmInput = value,
+                errors = it.ruleTierDialog.errors -
+                    RuleValidationError.INVALID_TIER_LIMIT -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
+    fun onRuleTierLimitDaysChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleTierDialog = it.ruleTierDialog.copy(
+                limitDaysInput = value,
+                errors = it.ruleTierDialog.errors -
+                    RuleValidationError.INVALID_TIER_LIMIT -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
+    fun submitRuleTierDialog() {
+        val dlg = dialogBundle.value.ruleTierDialog
+        val ruleId = dlg.ruleId ?: return
+        val personalTargetKm = dlg.personalTargetKmInput.trim().toIntOrNull()?.takeIf { it > 0 }
+        val personalTargetDays = dlg.personalTargetDaysInput.trim().toIntOrNull()?.takeIf { it > 0 }
+        val limitKm = dlg.limitKmInput.trim().toIntOrNull()?.takeIf { it > 0 }
+        val limitDays = dlg.limitDaysInput.trim().toIntOrNull()?.takeIf { it > 0 }
+
+        viewModelScope.launch {
+            when (val outcome = maintenanceRepository.updateRuleTier(
+                ruleId = ruleId,
+                personalTargetKm = personalTargetKm,
+                personalTargetDays = personalTargetDays,
+                limitKm = limitKm,
+                limitDays = limitDays
+            )) {
+                is UpdateTierOutcome.Updated -> dismissRuleTierDialog()
+                is UpdateTierOutcome.Rejected -> dialogBundle.update {
+                    it.copy(ruleTierDialog = dlg.copy(errors = outcome.validationErrors))
+                }
+            }
+        }
+    }
+
     fun onRuleComponentChange(value: String) {
         dialogBundle.update {
             it.copy(
@@ -1002,6 +1111,50 @@ class MotorcycleDetailViewModel(
         }
     }
 
+    fun onRulePersonalTargetKmChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleDialog = it.ruleDialog.copy(
+                personalTargetKmInput = value,
+                errors = it.ruleDialog.errors -
+                    RuleValidationError.INVALID_PERSONAL_TARGET -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
+    fun onRulePersonalTargetDaysChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleDialog = it.ruleDialog.copy(
+                personalTargetDaysInput = value,
+                errors = it.ruleDialog.errors -
+                    RuleValidationError.INVALID_PERSONAL_TARGET -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
+    fun onRuleLimitKmChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleDialog = it.ruleDialog.copy(
+                limitKmInput = value,
+                errors = it.ruleDialog.errors -
+                    RuleValidationError.INVALID_TIER_LIMIT -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
+    fun onRuleLimitDaysChange(value: String) {
+        dialogBundle.update {
+            it.copy(ruleDialog = it.ruleDialog.copy(
+                limitDaysInput = value,
+                errors = it.ruleDialog.errors -
+                    RuleValidationError.INVALID_TIER_LIMIT -
+                    RuleValidationError.INVALID_TIER_LIMIT_RELATION
+            ))
+        }
+    }
+
     fun onRuleSourceChange(source: ScheduleSource) {
         dialogBundle.update {
             it.copy(
@@ -1028,6 +1181,10 @@ class MotorcycleDetailViewModel(
         val dlg = dialogBundle.value.ruleDialog
         val intervalKm = dlg.intervalKmInput.trim().toIntOrNull()
         val intervalDays = dlg.intervalDaysInput.trim().toIntOrNull()
+        val personalTargetKm = dlg.personalTargetKmInput.trim().toIntOrNull()?.takeIf { it > 0 }
+        val personalTargetDays = dlg.personalTargetDaysInput.trim().toIntOrNull()?.takeIf { it > 0 }
+        val limitKm = dlg.limitKmInput.trim().toIntOrNull()?.takeIf { it > 0 }
+        val limitDays = dlg.limitDaysInput.trim().toIntOrNull()?.takeIf { it > 0 }
 
         val rule = MaintenanceRuleEntity(
             motorcycleId = motorcycleId,
@@ -1036,6 +1193,12 @@ class MotorcycleDetailViewModel(
             intervalType = dlg.intervalType,
             intervalKm = intervalKm,
             intervalDays = intervalDays,
+            personalTargetKm = personalTargetKm,
+            personalTargetDays = personalTargetDays,
+            limitKm = limitKm,
+            limitDays = limitDays,
+            limitSource = if (limitKm != null || limitDays != null) ScheduleSource.CUSTOM else null,
+            limitReference = null,
             source = dlg.source,
             sourceReference = dlg.sourceReferenceInput.trim().ifEmpty { null },
             baselineOdometerKm = null,

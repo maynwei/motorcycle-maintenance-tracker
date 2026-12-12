@@ -316,6 +316,7 @@ private fun GarageStatusBadge(
 ) {
     val colors = when (status) {
         ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
+        ScheduleStatus.NEED_ATTENTION -> StatusAttentionContainer to StatusAttentionContent
         ScheduleStatus.DUE_SOON -> StatusDueContainer to StatusDueContent
         ScheduleStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
         ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
@@ -357,6 +358,7 @@ private fun oilStatusLabel(status: OilChangeStatus): String = when (status) {
 @Composable
 private fun scheduleStatusLabel(status: ScheduleStatus): String = when (status) {
     ScheduleStatus.OK -> stringResource(R.string.status_ok)
+    ScheduleStatus.NEED_ATTENTION -> stringResource(R.string.oil_status_need_attention)
     ScheduleStatus.DUE_SOON -> stringResource(R.string.status_due_soon)
     ScheduleStatus.OVERDUE -> stringResource(R.string.status_overdue)
     ScheduleStatus.UNKNOWN_BASELINE -> stringResource(R.string.status_unknown_baseline)

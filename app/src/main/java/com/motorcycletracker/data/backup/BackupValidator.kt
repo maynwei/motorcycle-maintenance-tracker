@@ -173,6 +173,24 @@ object BackupValidator {
             ) {
                 errors += BackupValidationError.NEGATIVE_VALUE
             }
+            if (listOfNotNull(
+                    rule.personalTargetKm,
+                    rule.personalTargetDays,
+                    rule.limitKm,
+                    rule.limitDays
+                ).any { it <= 0 }
+            ) {
+                errors += BackupValidationError.NEGATIVE_VALUE
+            }
+            if (rule.limitSource != null &&
+                rule.limitSource !in setOf(
+                    com.motorcycletracker.data.model.ScheduleSource.MANUFACTURER,
+                    com.motorcycletracker.data.model.ScheduleSource.GENERIC,
+                    com.motorcycletracker.data.model.ScheduleSource.CUSTOM
+                )
+            ) {
+                errors += BackupValidationError.INVALID_RULE_DEFINITION
+            }
         }
 
         snapshot.maintenanceRecords.forEach { record ->

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -441,7 +442,8 @@ fun MotorcycleDetailScreen(
                                         expandedComponentId =
                                             if (expandedComponentId == item.rule.id) null else item.rule.id
                                     },
-                                    onLogRule = { viewModel.openReplacementDialog(item.rule) }
+                                    onLogRule = { viewModel.openReplacementDialog(item.rule) },
+                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) }
                                 )
                             }
                             secondaryComponentItem?.let { item ->
@@ -465,7 +467,8 @@ fun MotorcycleDetailScreen(
                                         expandedComponentId =
                                             if (expandedComponentId == item.rule.id) null else item.rule.id
                                     },
-                                    onLogRule = { viewModel.openReplacementDialog(item.rule) }
+                                    onLogRule = { viewModel.openReplacementDialog(item.rule) },
+                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) }
                                 )
                             }
                         }
@@ -485,7 +488,8 @@ fun MotorcycleDetailScreen(
                                     uiState.motorcycleModel?.manufacturerEngineOilIntervalDays,
                                     scheduleItem
                                 ),
-                                onLogRule = viewModel::openReplacementDialog
+                                onLogRule = viewModel::openReplacementDialog,
+                                onEditTier = viewModel::openRuleTierDialog
                             )
                         }
                     }
@@ -576,7 +580,8 @@ fun MotorcycleDetailScreen(
                                                 viewModel.openReplacementDialog(rule)
                                             else -> viewModel.openInspectionDialog(rule)
                                         }
-                                    }
+                                    },
+                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) }
                                 )
                             }
                         }
@@ -746,10 +751,26 @@ fun MotorcycleDetailScreen(
             onIntervalTypeChange = viewModel::onRuleIntervalTypeChange,
             onIntervalKmChange = viewModel::onRuleIntervalKmChange,
             onIntervalDaysChange = viewModel::onRuleIntervalDaysChange,
+            onPersonalTargetKmChange = viewModel::onRulePersonalTargetKmChange,
+            onPersonalTargetDaysChange = viewModel::onRulePersonalTargetDaysChange,
+            onLimitKmChange = viewModel::onRuleLimitKmChange,
+            onLimitDaysChange = viewModel::onRuleLimitDaysChange,
             onSourceChange = viewModel::onRuleSourceChange,
             onSourceReferenceChange = viewModel::onRuleSourceReferenceChange,
             onDismiss = viewModel::dismissRuleDialog,
             onConfirm = viewModel::submitRuleDialog
+        )
+    }
+
+    if (uiState.ruleTierDialog.isOpen) {
+        RuleTierDialog(
+            state = uiState.ruleTierDialog,
+            onPersonalTargetKmChange = viewModel::onRuleTierPersonalTargetKmChange,
+            onPersonalTargetDaysChange = viewModel::onRuleTierPersonalTargetDaysChange,
+            onLimitKmChange = viewModel::onRuleTierLimitKmChange,
+            onLimitDaysChange = viewModel::onRuleTierLimitDaysChange,
+            onDismiss = viewModel::dismissRuleTierDialog,
+            onConfirm = viewModel::submitRuleTierDialog
         )
     }
 
@@ -877,7 +898,8 @@ private fun MainMaintenanceCard(
     expanded: Boolean,
     modifier: Modifier,
     onToggle: () -> Unit,
-    onLogRule: () -> Unit
+    onLogRule: () -> Unit,
+    onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val selectedOil = if (isEngineOil) {
         oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
@@ -959,7 +981,10 @@ private fun MainMaintenanceCard(
                 if (oilEvaluation != null) {
                     OilChangeStatusBadge(oilEvaluation.status)
                 } else {
-                    ScheduleStatusBadge(status = status)
+                    ScheduleStatusBadge(
+                        status = status,
+                        modifier = Modifier.testTag("component_status_$componentTagSuffix")
+                    )
                 }
                 if (isEngineOil) {
                     if (selectedOil == null) {
@@ -982,6 +1007,48 @@ private fun MainMaintenanceCard(
                         Text(
                             stringResource(R.string.rule_interval_km, interval),
                             style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    item.rule.intervalDays?.let { interval ->
+                        Text(
+                            stringResource(R.string.rule_interval_days, interval),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    item.rule.personalTargetKm?.let { target ->
+                        Text(
+                            stringResource(R.string.tier_personal_km, target),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_km_$componentTagSuffix")
+                        )
+                    }
+                    item.rule.personalTargetDays?.let { target ->
+                        Text(
+                            stringResource(R.string.tier_personal_days, target),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_days_$componentTagSuffix")
+                        )
+                    }
+                    item.rule.limitKm?.let { limit ->
+                        Text(
+                            stringResource(
+                                R.string.tier_limit_km,
+                                limit,
+                                limitSourceLabel(item.rule.limitSource)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_km_$componentTagSuffix")
+                        )
+                    }
+                    item.rule.limitDays?.let { limit ->
+                        Text(
+                            stringResource(
+                                R.string.tier_limit_days,
+                                limit,
+                                limitSourceLabel(item.rule.limitSource)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_days_$componentTagSuffix")
                         )
                     }
                 }
@@ -1051,7 +1118,8 @@ private fun MainMaintenanceDetailsPanel(
     oilProducts: List<OilProductEntity>,
     manufacturerIntervalKm: Int?,
     manufacturerIntervalDays: Int?,
-    onLogRule: (MaintenanceRuleEntity) -> Unit
+    onLogRule: (MaintenanceRuleEntity) -> Unit,
+    onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val componentKey = componentTemplate(item.rule, bike.modelId)?.componentKey
         ?: if (
@@ -1114,7 +1182,8 @@ private fun MainMaintenanceDetailsPanel(
             ScheduleRuleCard(
                 item = item,
                 specification = componentTemplate(item.rule, bike.modelId),
-                onLogRule = onLogRule
+                onLogRule = onLogRule,
+                onEditTier = onEditTier
             )
         }
     }
@@ -1436,6 +1505,7 @@ private fun oilChangeStatusColor(status: OilChangeStatus): Color = when (status)
 @Composable
 private fun statusColor(status: ScheduleStatus): Color = when (status) {
     ScheduleStatus.OK -> StatusOkContent
+    ScheduleStatus.NEED_ATTENTION -> StatusAttentionContent
     ScheduleStatus.DUE_SOON -> StatusDueContent
     ScheduleStatus.OVERDUE -> StatusOverdueContent
     ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContent
@@ -1443,9 +1513,18 @@ private fun statusColor(status: ScheduleStatus): Color = when (status) {
 
 private fun statusLabel(status: ScheduleStatus): Int = when (status) {
     ScheduleStatus.OK -> R.string.status_ok
+    ScheduleStatus.NEED_ATTENTION -> R.string.oil_status_need_attention
     ScheduleStatus.DUE_SOON -> R.string.status_due_soon
     ScheduleStatus.OVERDUE -> R.string.status_overdue
     ScheduleStatus.UNKNOWN_BASELINE -> R.string.status_unknown_baseline
+}
+
+@Composable
+private fun limitSourceLabel(source: ScheduleSource?): String = when (source) {
+    ScheduleSource.MANUFACTURER -> stringResource(R.string.source_manufacturer)
+    ScheduleSource.GENERIC -> stringResource(R.string.source_generic)
+    ScheduleSource.CUSTOM -> stringResource(R.string.source_custom)
+    null -> stringResource(R.string.source_custom)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1545,7 +1624,10 @@ private fun ComponentSummaryCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            ScheduleStatusBadge(status = item.evaluation.status)
+            ScheduleStatusBadge(
+                status = item.evaluation.status,
+                modifier = Modifier.testTag("component_status_${item.rule.id}")
+            )
             Text(
                 stringResource(
                     if (expanded) R.string.action_collapse else R.string.title_more
@@ -1572,7 +1654,8 @@ private fun EmptySectionHint(text: String) {
 private fun ScheduleRuleCard(
     item: EvaluatedScheduleItem,
     specification: MaintenanceComponentTemplateEntity?,
-    onLogRule: (MaintenanceRuleEntity) -> Unit
+    onLogRule: (MaintenanceRuleEntity) -> Unit,
+    onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val rule = item.rule
     val eval = item.evaluation
@@ -1605,7 +1688,10 @@ private fun ScheduleRuleCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                ScheduleStatusBadge(status = eval.status)
+                ScheduleStatusBadge(
+                    status = eval.status,
+                    modifier = Modifier.testTag("component_status_${rule.id}")
+                )
             }
 
             FlowRow(
@@ -1672,6 +1758,42 @@ private fun ScheduleRuleCard(
                         text = intervalText,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    rule.personalTargetKm?.let { target ->
+                        Text(
+                            text = stringResource(R.string.tier_personal_km, target),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_km_${rule.id}")
+                        )
+                    }
+                    rule.personalTargetDays?.let { target ->
+                        Text(
+                            text = stringResource(R.string.tier_personal_days, target),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_days_${rule.id}")
+                        )
+                    }
+                    rule.limitKm?.let { limit ->
+                        Text(
+                            text = stringResource(
+                                R.string.tier_limit_km,
+                                limit,
+                                limitSourceLabel(rule.limitSource)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_km_${rule.id}")
+                        )
+                    }
+                    rule.limitDays?.let { limit ->
+                        Text(
+                            text = stringResource(
+                                R.string.tier_limit_days,
+                                limit,
+                                limitSourceLabel(rule.limitSource)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_days_${rule.id}")
+                        )
+                    }
 
                     if (eval.status == ScheduleStatus.UNKNOWN_BASELINE &&
                         eval.nextDueKm == null &&
@@ -1699,11 +1821,24 @@ private fun ScheduleRuleCard(
 
                 }
 
-                TextButton(
-                    onClick = { onLogRule(rule) },
-                    modifier = Modifier.testTag("btn_log_rule_${rule.id}")
+                Row(
+                    modifier = Modifier.wrapContentWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(stringResource(R.string.action_log_now))
+                    if (!isEngineOil(rule)) {
+                        TextButton(
+                            onClick = { onEditTier(rule) },
+                            modifier = Modifier.testTag("btn_edit_tier_${rule.id}")
+                        ) {
+                            Text(stringResource(R.string.action_edit_tier))
+                        }
+                    }
+                    TextButton(
+                        onClick = { onLogRule(rule) },
+                        modifier = Modifier.testTag("btn_log_rule_${rule.id}")
+                    ) {
+                        Text(stringResource(R.string.action_log_now))
+                    }
                 }
             }
 

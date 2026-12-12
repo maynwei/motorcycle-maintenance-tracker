@@ -18,6 +18,7 @@ import com.motorcycletracker.data.repository.MaintenanceRejectionReason
 import com.motorcycletracker.data.repository.RecordExpenseOutcome
 import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.TransactionRunner
+import com.motorcycletracker.data.repository.UpdateTierOutcome
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import kotlinx.coroutines.flow.Flow
@@ -80,6 +81,41 @@ class MaintenanceRepositoryTest {
         val rejected = outcome as AddRuleOutcome.Rejected
         assertTrue(RuleValidationError.MISSING_MANUFACTURER_REFERENCE in rejected.validationErrors)
         assertTrue(repo.observeRules(bikeId).first().isEmpty())
+    }
+
+    @Test
+    fun updateRuleTier_preservesTemplateIntervalSourceAndReference() = runTest {
+        val (repo, bikeId) = createFixture()
+        val added = repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Drive Chain",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 1_000,
+                source = ScheduleSource.MANUFACTURER,
+                sourceReference = "Owner manual p. 10"
+            )
+        )
+        val ruleId = (added as AddRuleOutcome.Added).ruleId
+
+        val updated = repo.updateRuleTier(
+            ruleId = ruleId,
+            personalTargetKm = 500,
+            personalTargetDays = null,
+            limitKm = 2_000,
+            limitDays = null
+        )
+        assertTrue(updated is UpdateTierOutcome.Updated)
+
+        val rule = repo.observeRules(bikeId).first().single()
+        assertEquals(1_000, rule.intervalKm)
+        assertEquals(ScheduleSource.MANUFACTURER, rule.source)
+        assertEquals("Owner manual p. 10", rule.sourceReference)
+        assertEquals(500, rule.personalTargetKm)
+        assertEquals(2_000, rule.limitKm)
+        assertEquals(ScheduleSource.CUSTOM, rule.limitSource)
+        assertNull(rule.limitReference)
     }
 
     @Test

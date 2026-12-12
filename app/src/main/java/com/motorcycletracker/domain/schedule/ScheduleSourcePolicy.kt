@@ -8,7 +8,10 @@ enum class RuleValidationError {
     BLANK_COMPONENT_NAME,
     MISSING_MANUFACTURER_REFERENCE,
     INVALID_DISTANCE_INTERVAL,
-    INVALID_TIME_INTERVAL
+    INVALID_TIME_INTERVAL,
+    INVALID_PERSONAL_TARGET,
+    INVALID_TIER_LIMIT,
+    INVALID_TIER_LIMIT_RELATION
 }
 
 sealed interface RuleValidationResult {
@@ -45,6 +48,39 @@ object ScheduleSourcePolicy {
         }
         if (needsTime && (rule.intervalDays == null || rule.intervalDays <= 0)) {
             errors += RuleValidationError.INVALID_TIME_INTERVAL
+        }
+
+        if (rule.personalTargetKm != null && rule.personalTargetKm <= 0) {
+            errors += RuleValidationError.INVALID_PERSONAL_TARGET
+        }
+        if (rule.personalTargetDays != null && rule.personalTargetDays <= 0) {
+            errors += RuleValidationError.INVALID_PERSONAL_TARGET
+        }
+        if (rule.limitKm != null && rule.limitKm <= 0) {
+            errors += RuleValidationError.INVALID_TIER_LIMIT
+        }
+        if (rule.limitDays != null && rule.limitDays <= 0) {
+            errors += RuleValidationError.INVALID_TIER_LIMIT
+        }
+        if (rule.personalTargetKm != null && rule.intervalKm != null &&
+            !(rule.personalTargetKm < rule.intervalKm)
+        ) {
+            errors += RuleValidationError.INVALID_TIER_LIMIT_RELATION
+        }
+        if (rule.intervalKm != null && rule.limitKm != null &&
+            !(rule.intervalKm <= rule.limitKm)
+        ) {
+            errors += RuleValidationError.INVALID_TIER_LIMIT_RELATION
+        }
+        if (rule.personalTargetDays != null && rule.intervalDays != null &&
+            !(rule.personalTargetDays < rule.intervalDays)
+        ) {
+            errors += RuleValidationError.INVALID_TIER_LIMIT_RELATION
+        }
+        if (rule.intervalDays != null && rule.limitDays != null &&
+            !(rule.intervalDays <= rule.limitDays)
+        ) {
+            errors += RuleValidationError.INVALID_TIER_LIMIT_RELATION
         }
 
         return if (errors.isEmpty()) RuleValidationResult.Valid else RuleValidationResult.Invalid(errors)
