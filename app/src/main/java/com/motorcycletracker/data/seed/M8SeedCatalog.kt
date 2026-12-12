@@ -199,8 +199,9 @@ object MotorcycleModelCatalog {
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
             IntervalType.HYBRID,
-            10_000,
-            1_825,
+            TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+                ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
+            TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             VIXION_TIRES_REFERENCE,
             ScheduleSource.CUSTOM,
             "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year."
@@ -332,8 +333,9 @@ object MotorcycleModelCatalog {
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
             IntervalType.HYBRID,
-            20_000,
-            1_825,
+            TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
+                ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
+            TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             GenioScheduleRuleDefaults.GENIO_TIRES_SOURCE_REFERENCE,
             ScheduleSource.CUSTOM,
             "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
@@ -505,9 +507,9 @@ object M8SeedCatalog {
         registrationExpiryDate = "2027-08-02",
         annualTaxIdr = 233_000L,
         frontTireBrand = "Pirelli Diablo Rosso Sport",
-        frontTireSize = "90/80-17",
+        frontTireSize = "90/80-17 46S",
         rearTireBrand = "Pirelli Diablo Rosso Sport",
-        rearTireSize = "130/70-17",
+        rearTireSize = "130/70-17 62S",
         createdAtEpochMillis = nowEpochMillis,
         updatedAtEpochMillis = nowEpochMillis,
         personalOilTargetKm = requireNotNull(MotorcycleModelCatalog.models

@@ -15,6 +15,8 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
+import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.data.seed.TireCompoundScheduleDefaults
 import com.motorcycletracker.data.repository.LocalTireRepository
 import com.motorcycletracker.data.repository.TireInstallationInput
 import com.motorcycletracker.data.repository.TireRecordOutcome
@@ -31,6 +33,117 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TireRepositoryTest {
+    @Test
+    fun loggingHardGenioTireUpdatesOnlyTheSeedDefaultInterval() = runTest {
+        val bike = MotorcycleEntity(
+            id = 4L,
+            name = "Genio",
+            brand = "Honda",
+            model = "Genio",
+            modelId = MotorcycleModelIds.HONDA_GENIO_110,
+            currentOdometerKm = 15_547,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        val seededRule = MaintenanceRuleEntity(
+            id = 40L,
+            motorcycleId = bike.id,
+            componentName = TIRES_COMPONENT_NAME,
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.HYBRID,
+            intervalKm = 10_000,
+            intervalDays = 1_825,
+            source = ScheduleSource.CUSTOM,
+            sourceReference = TireCompoundScheduleDefaults.sourceReference(10_000),
+            baselineOdometerKm = 10_000,
+            baselineDateEpochMillis = 2L
+        )
+        val motorcycleDao = TestMotorcycleDao(bike)
+        val maintenanceDao = TestMaintenanceDao(listOf(seededRule))
+        val repository = LocalTireRepository(
+            motorcycleDao,
+            TestMotorcycleTireDao(),
+            maintenanceDao,
+            DirectTransactionRunner
+        )
+
+        val outcome = repository.recordTireChange(
+            motorcycleId = bike.id,
+            installations = listOf(
+                TireInstallationInput(
+                    position = TirePosition.FRONT,
+                    brand = "Federal",
+                    model = "FT 293",
+                    tireSize = "100/90-12 59J",
+                    dotCode = TireDotCode(16, 2022)
+                )
+            ),
+            odometerKm = bike.currentOdometerKm,
+            performedAtEpochMillis = 10L
+        )
+
+        assertTrue(outcome is TireRecordOutcome.Recorded)
+        val updated = maintenanceDao.getRuleById(seededRule.id)!!
+        assertEquals(20_000, updated.intervalKm)
+        assertEquals(TireCompoundScheduleDefaults.sourceReference(20_000), updated.sourceReference)
+        assertEquals(seededRule.id, updated.id)
+        assertEquals(bike.currentOdometerKm, updated.baselineOdometerKm)
+        assertEquals(10L, updated.baselineDateEpochMillis)
+    }
+
+    @Test
+    fun loggingTireDoesNotReplaceOwnerCustomizedInterval() = runTest {
+        val bike = MotorcycleEntity(
+            id = 5L,
+            name = "Genio",
+            brand = "Honda",
+            model = "Genio",
+            modelId = MotorcycleModelIds.HONDA_GENIO_110,
+            currentOdometerKm = 15_547,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        val ownerRule = MaintenanceRuleEntity(
+            id = 50L,
+            motorcycleId = bike.id,
+            componentName = TIRES_COMPONENT_NAME,
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.HYBRID,
+            intervalKm = 12_000,
+            intervalDays = 1_825,
+            source = ScheduleSource.CUSTOM,
+            sourceReference = "Owner interval",
+            baselineOdometerKm = 10_000
+        )
+        val maintenanceDao = TestMaintenanceDao(listOf(ownerRule))
+        val repository = LocalTireRepository(
+            TestMotorcycleDao(bike),
+            TestMotorcycleTireDao(),
+            maintenanceDao,
+            DirectTransactionRunner
+        )
+
+        repository.recordTireChange(
+            motorcycleId = bike.id,
+            installations = listOf(
+                TireInstallationInput(
+                    position = TirePosition.FRONT,
+                    brand = "Federal",
+                    model = "FT 293",
+                    tireSize = "100/90-12 59J",
+                    dotCode = TireDotCode(16, 2022)
+                )
+            ),
+            odometerKm = bike.currentOdometerKm,
+            performedAtEpochMillis = 10L
+        )
+
+        val updated = maintenanceDao.getRuleById(ownerRule.id)!!
+        assertEquals(12_000, updated.intervalKm)
+        assertEquals("Owner interval", updated.sourceReference)
+        assertEquals(bike.currentOdometerKm, updated.baselineOdometerKm)
+    }
+
     @Test
     fun loggingFrontTireChange_updatesPositionAndRuleWithoutDeletingHistoryOrRearTire() = runTest {
         val bike = MotorcycleEntity(

@@ -86,7 +86,9 @@ object MaintenanceNotificationEvaluator {
                         val tireEvaluation = TireScheduleEvaluator.evaluate(
                             tires = tiresByBikeId[bike.id].orEmpty(),
                             currentOdometerKm = bike.currentOdometerKm,
-                            today = Instant.ofEpochMilli(nowEpochMillis).atZone(zoneId).toLocalDate()
+                            today = Instant.ofEpochMilli(nowEpochMillis).atZone(zoneId).toLocalDate(),
+                            intervalKm = rule.intervalKm,
+                            intervalDays = rule.intervalDays
                         )
                         MaintenanceDueAlert(
                             motorcycleId = bike.id,

@@ -16,6 +16,24 @@ import org.junit.Test
 
 class ProfileCatalogGroupingTest {
     @Test
+    fun generalOilCatalogGroupsAllProductsByTypeWithoutModelNames() {
+        val groups = ProfileCatalogGrouping.generalOilGroups(OilProductCatalog.products)
+
+        assertEquals(4, groups.size)
+        val tenW40 = groups.single { it.category == OilCategory.ENGINE && it.sae == "10W-40" }
+        assertEquals(
+            listOf("MA", "MA2"),
+            tenW40.products.map { it.jaso }.distinct().sorted()
+        )
+        val twentyW40 = groups.single { it.category == OilCategory.ENGINE && it.sae == "20W-40" }
+        assertEquals(listOf("total_hiperf_700"), twentyW40.products.map { it.id })
+        val scooterOil = groups.single { it.category == OilCategory.ENGINE && it.sae == "10W-30" }
+        assertTrue(scooterOil.products.all { it.jaso.startsWith("MB") })
+        val finalDrive = groups.single { it.category == OilCategory.FINAL_DRIVE }
+        assertEquals(listOf("castrol_scooter_gear_oil"), finalDrive.products.map { it.id })
+    }
+
+    @Test
     fun oilCatalogUsesPerModelCompatibilityAndSeparatesOilGrades() {
         val groups = ProfileCatalogGrouping.oilGroups(
             modelIds = listOf(

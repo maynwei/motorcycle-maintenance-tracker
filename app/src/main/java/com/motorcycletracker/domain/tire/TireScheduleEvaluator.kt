@@ -1,8 +1,10 @@
 package com.motorcycletracker.domain.tire
 
+import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.domain.schedule.DueTrigger
+import com.motorcycletracker.domain.schedule.ScheduleEvaluation
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -13,7 +15,8 @@ data class TireAxisEvaluation(
     val status: ScheduleStatus,
     val remainingKm: Int? = null,
     val remainingDays: Long? = null,
-    val dueDate: LocalDate? = null
+    val dueDate: LocalDate? = null,
+    val nextDueKm: Int? = null
 )
 
 data class TirePositionEvaluation(
@@ -30,12 +33,14 @@ data class TireScheduleEvaluation(
     val dueTrigger: DueTrigger,
     val remainingKm: Int?,
     val remainingDays: Long?,
-    val positions: List<TirePositionEvaluation>
+    val positions: List<TirePositionEvaluation>,
+    val nextDueKm: Int?,
+    val nextDueDate: LocalDate?
 )
 
 object TireScheduleEvaluator {
     const val REPLACEMENT_INTERVAL_KM = 10_000
-    const val REPLACEMENT_AGE_YEARS = 5L
+    const val REPLACEMENT_AGE_DAYS = 1_825
     const val DUE_SOON_KM = 1_500
     const val DUE_SOON_DAYS = 180
 
@@ -44,19 +49,34 @@ object TireScheduleEvaluator {
         currentOdometerKm: Int,
         today: LocalDate,
         dueSoonKm: Int = DUE_SOON_KM,
-        dueSoonDays: Int = DUE_SOON_DAYS
+        dueSoonDays: Int = DUE_SOON_DAYS,
+        intervalKm: Int? = null,
+        intervalDays: Int? = null
     ): TireScheduleEvaluation {
         require(currentOdometerKm >= 0)
         require(dueSoonKm >= 0)
         require(dueSoonDays >= 0)
 
+        val distanceIntervalKm = intervalKm?.takeIf { it > 0 } ?: REPLACEMENT_INTERVAL_KM
+        val ageIntervalDays = intervalDays?.takeIf { it > 0 } ?: REPLACEMENT_AGE_DAYS
         val tiresByPosition = tires.associateBy { it.position }
         val positions = TirePosition.entries.map { position ->
             val tire = tiresByPosition[position]
             TirePositionEvaluation(
                 position = position,
-                distance = evaluateDistance(tire?.installedAtOdometerKm, currentOdometerKm, dueSoonKm),
-                age = evaluateAge(tire?.dotWeek, tire?.dotYear, today, dueSoonDays)
+                distance = evaluateDistance(
+                    tire?.installedAtOdometerKm,
+                    currentOdometerKm,
+                    distanceIntervalKm,
+                    dueSoonKm
+                ),
+                age = evaluateAge(
+                    tire?.dotWeek,
+                    tire?.dotYear,
+                    today,
+                    ageIntervalDays,
+                    dueSoonDays
+                )
             )
         }
         val axes = positions.flatMap { listOf(it.distance, it.age) }
@@ -77,7 +97,9 @@ object TireScheduleEvaluator {
             dueTrigger = trigger,
             remainingKm = positions.mapNotNull { it.distance.remainingKm }.minOrNull(),
             remainingDays = positions.mapNotNull { it.age.remainingDays }.minOrNull(),
-            positions = positions
+            positions = positions,
+            nextDueKm = positions.mapNotNull { it.distance.nextDueKm }.minOrNull(),
+            nextDueDate = positions.mapNotNull { it.age.dueDate }.minOrNull()
         )
     }
 
@@ -101,12 +123,14 @@ object TireScheduleEvaluator {
     private fun evaluateDistance(
         installedAtOdometerKm: Int?,
         currentOdometerKm: Int,
+        intervalKm: Int,
         dueSoonKm: Int
     ): TireAxisEvaluation {
         if (installedAtOdometerKm == null) {
             return TireAxisEvaluation(ScheduleStatus.UNKNOWN_BASELINE)
         }
-        val remaining = installedAtOdometerKm.toLong() + REPLACEMENT_INTERVAL_KM - currentOdometerKm
+        val nextDueKm = installedAtOdometerKm.toLong() + intervalKm
+        val remaining = nextDueKm - currentOdometerKm
         val status = when {
             remaining <= 0L -> ScheduleStatus.OVERDUE
             remaining <= dueSoonKm.toLong() -> ScheduleStatus.DUE_SOON
@@ -114,7 +138,8 @@ object TireScheduleEvaluator {
         }
         return TireAxisEvaluation(
             status = status,
-            remainingKm = remaining.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+            remainingKm = remaining.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+            nextDueKm = nextDueKm.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
         )
     }
 
@@ -122,6 +147,7 @@ object TireScheduleEvaluator {
         dotWeek: Int?,
         dotYear: Int?,
         today: LocalDate,
+        intervalDays: Int,
         dueSoonDays: Int
     ): TireAxisEvaluation {
         if (dotWeek == null || dotYear == null) {
@@ -129,7 +155,7 @@ object TireScheduleEvaluator {
         }
         val productionDate = dotWeekStartDate(dotWeek, dotYear)
             ?: return TireAxisEvaluation(ScheduleStatus.UNKNOWN_BASELINE)
-        val dueDate = productionDate.plusYears(REPLACEMENT_AGE_YEARS)
+        val dueDate = productionDate.plusDays(intervalDays.toLong())
         val remainingDays = ChronoUnit.DAYS.between(today, dueDate)
         val status = when {
             remainingDays <= 0L -> ScheduleStatus.OVERDUE
@@ -142,6 +168,19 @@ object TireScheduleEvaluator {
     private fun ScheduleStatus.isDue(): Boolean =
         this == ScheduleStatus.DUE_SOON || this == ScheduleStatus.OVERDUE
 }
+
+fun TireScheduleEvaluation.toScheduleEvaluation(
+    rule: MaintenanceRuleEntity
+): ScheduleEvaluation = ScheduleEvaluation(
+    ruleId = rule.id,
+    componentName = rule.componentName,
+    status = status,
+    dueTrigger = dueTrigger,
+    nextDueKm = nextDueKm,
+    remainingKm = remainingKm,
+    nextDueDate = nextDueDate,
+    remainingDays = remainingDays
+)
 
 private fun combineTireStatus(first: ScheduleStatus, second: ScheduleStatus): ScheduleStatus = when {
     first == ScheduleStatus.OVERDUE || second == ScheduleStatus.OVERDUE -> ScheduleStatus.OVERDUE

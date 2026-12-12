@@ -3,16 +3,20 @@ package com.motorcycletracker.ui.garage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewModelScope
+import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.MaintenanceRepository
+import com.motorcycletracker.data.repository.TireRepository
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluation
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
+import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
@@ -23,6 +27,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 
 data class MotorcycleDashboardItem(
     val motorcycle: MotorcycleEntity,
@@ -52,28 +58,57 @@ class GarageDashboardViewModel(
     maintenanceRepository: MaintenanceRepository,
     private val clockMillis: () -> Long = { System.currentTimeMillis() },
     oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
-    motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList())
+    motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList()),
+    tireRepository: TireRepository? = null
 ) : ViewModel() {
 
-    val uiState: StateFlow<GarageDashboardUiState> = combine(
+    private val dashboardData = combine(
         garageRepository.observeMotorcycles(),
         maintenanceRepository.observeAllActiveRules(),
         maintenanceRepository.observeAllExpenses(),
         oilProductsFlow,
         motorcycleModelsFlow
     ) { bikes, activeRules, allExpenses, oilProducts, models ->
+        DashboardData(bikes, activeRules, allExpenses, oilProducts, models)
+    }
+
+    val uiState: StateFlow<GarageDashboardUiState> = combine(
+        dashboardData,
+        tireRepository?.observeAllTires() ?: flowOf(emptyList())
+    ) { data, allTires ->
+        val bikes = data.bikes
+        val activeRules = data.activeRules
+        val allExpenses = data.expenses
+        val oilProducts = data.oilProducts
+        val models = data.models
         val now = clockMillis()
         val modelsById = models.associateBy { it.id }
         val rulesByBike = activeRules.groupBy { it.motorcycleId }
+        val tiresByBike = allTires.groupBy { it.motorcycleId }
         val expensesByBike = allExpenses.groupBy { it.motorcycleId }
         val items = bikes.map { bike ->
             val bikeRules = rulesByBike[bike.id].orEmpty()
             val statuses = bikeRules.map { rule ->
-                ScheduleCalculator.evaluate(
-                    rule = rule,
-                    currentOdometerKm = bike.currentOdometerKm,
-                    currentEpochMillis = now
-                ).status
+                if (
+                    rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) &&
+                    rule.activityType == ActivityType.REPLACEMENT
+                ) {
+                    TireScheduleEvaluator.evaluate(
+                        tires = tiresByBike[bike.id].orEmpty(),
+                        currentOdometerKm = bike.currentOdometerKm,
+                        today = Instant.ofEpochMilli(now)
+                            .atZone(ZoneId.of("Asia/Jakarta"))
+                            .toLocalDate(),
+                        intervalKm = rule.intervalKm,
+                        intervalDays = rule.intervalDays
+                    ).status
+                } else {
+                    ScheduleCalculator.evaluate(
+                        rule = rule,
+                        currentOdometerKm = bike.currentOdometerKm,
+                        currentEpochMillis = now
+                    ).status
+                }
             }
             val totalSpent = expensesByBike[bike.id].orEmpty().sumOf { it.amountIdr }
             val oilRule = bikeRules.firstOrNull {
@@ -127,6 +162,14 @@ class GarageDashboardViewModel(
     }
 
 }
+
+private data class DashboardData(
+    val bikes: List<MotorcycleEntity>,
+    val activeRules: List<MaintenanceRuleEntity>,
+    val expenses: List<ExpenseEntity>,
+    val oilProducts: List<OilProductEntity>,
+    val models: List<MotorcycleModelEntity>
+)
 
 fun evaluateDashboardSecondaryComponent(
     modelId: String?,

@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -106,7 +107,11 @@ class TireProfileAndDashboardUiTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.dashboard_tire_pressure_values, 200, 225)
+            context.getString(
+                R.string.dashboard_tire_pressure_values,
+                context.getString(R.string.label_tire_pressure_kpa_psi, 200, 29),
+                context.getString(R.string.label_tire_pressure_kpa_psi, 225, 33)
+            )
         ).performScrollTo().assertIsDisplayed()
     }
 
@@ -176,6 +181,11 @@ class TireProfileAndDashboardUiTest {
             "10W-40",
             "MA/MA2"
         )
+        val twentyW40Group = context.getString(
+            R.string.label_oil_catalog_engine_group,
+            "20W-40",
+            "MA2"
+        )
         val genioOilGroup = context.getString(
             R.string.label_oil_catalog_engine_group_matic,
             "10W-30",
@@ -190,19 +200,27 @@ class TireProfileAndDashboardUiTest {
             .assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("oil_catalog_list")
-            .performScrollToNode(hasTestTag("oil_catalog_group_yamaha_vixion_3c1_engine_10w40"))
-        composeTestRule.onNodeWithTag("oil_catalog_group_yamaha_vixion_3c1_engine_10w40")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_engine_10w40"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_engine_10w40")
             .assertTextContains(vixionOilGroup)
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("oil_catalog_list")
-            .performScrollToNode(hasTestTag("oil_catalog_group_honda_genio_110_engine_10w30"))
-        composeTestRule.onNodeWithTag("oil_catalog_group_honda_genio_110_engine_10w30")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_engine_10w30"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_engine_10w30")
             .assertTextContains(genioOilGroup)
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("oil_catalog_list")
-            .performScrollToNode(hasTestTag("oil_catalog_group_honda_genio_110_final_drive"))
-        composeTestRule.onNodeWithTag("oil_catalog_group_honda_genio_110_final_drive")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_final_drive"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_final_drive")
             .assertTextContains(finalDriveGroup)
+            .assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("Yamaha V-IXION 150").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Honda Genio").assertCountEquals(0)
+
+        composeTestRule.onNodeWithTag("oil_catalog_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_all_engine_20w40"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_all_engine_20w40")
+            .assertTextContains(twentyW40Group)
             .assertIsDisplayed()
 
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
@@ -212,9 +230,9 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithText(context.getString(R.string.title_tire_information))
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("tire_info_front_size_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_front_tire_size, "90/80-17"))
+            .assertTextContains(context.getString(R.string.label_front_tire_size, "90/80-17 46S"))
         composeTestRule.onNodeWithTag("tire_info_rear_size_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_rear_tire_size, "130/70-17"))
+            .assertTextContains(context.getString(R.string.label_rear_tire_size, "130/70-17 62S"))
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_catalog_rim_12"))
         composeTestRule.onNodeWithTag("tire_catalog_rim_12")
@@ -228,6 +246,20 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("tire_catalog_rim_17")
             .assertTextContains(vixionTireGroup)
             .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("tire_information_list")
+            .performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport_vixion"))
+        val softCompound = context.getString(
+            R.string.label_tire_compound,
+            context.getString(R.string.tire_compound_soft)
+        )
+        composeTestRule.onNodeWithText(softCompound, useUnmergedTree = true).assertIsDisplayed()
+        val speedRating = context.getString(R.string.label_tire_speed_rating, "S", 180)
+        composeTestRule.onNodeWithText(speedRating, useUnmergedTree = true).assertIsDisplayed()
+        val ownerClassification = context.getString(
+            R.string.label_tire_compound_owner_classification
+        )
+        composeTestRule.onAllNodesWithText(ownerClassification, useUnmergedTree = true)
+            .assertCountEquals(2)
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasText("Pirelli Diablo Rosso Sport"))
         composeTestRule.onNodeWithText("Pirelli Diablo Rosso Sport").assertIsDisplayed()

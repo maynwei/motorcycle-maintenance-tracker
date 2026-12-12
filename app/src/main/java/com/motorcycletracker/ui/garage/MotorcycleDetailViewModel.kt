@@ -18,6 +18,7 @@ import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.repository.AddRuleOutcome
@@ -32,6 +33,8 @@ import com.motorcycletracker.data.repository.TireInstallationInput
 import com.motorcycletracker.data.repository.TireRecordOutcome
 import com.motorcycletracker.data.repository.TireRepository
 import com.motorcycletracker.domain.tire.TireDotCodeParser
+import com.motorcycletracker.domain.tire.TireScheduleEvaluator
+import com.motorcycletracker.domain.tire.toScheduleEvaluation
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +46,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 
 enum class DetailTab {
     SCHEDULES,
@@ -286,13 +291,29 @@ class MotorcycleDetailViewModel(
                         it.componentName.equals("Oil Filter Cleaning", ignoreCase = true)
                     )
             }.map { rule ->
-                EvaluatedScheduleItem(
-                    rule = rule,
-                    evaluation = ScheduleCalculator.evaluate(
+                val evaluation = if (
+                    rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) &&
+                    rule.activityType == ActivityType.REPLACEMENT
+                ) {
+                    TireScheduleEvaluator.evaluate(
+                        tires = snapshot.tireSnapshot.tires,
+                        currentOdometerKm = bike.currentOdometerKm,
+                        today = Instant.ofEpochMilli(now)
+                            .atZone(ZoneId.of("Asia/Jakarta"))
+                            .toLocalDate(),
+                        intervalKm = rule.intervalKm,
+                        intervalDays = rule.intervalDays
+                    ).toScheduleEvaluation(rule)
+                } else {
+                    ScheduleCalculator.evaluate(
                         rule = rule,
                         currentOdometerKm = bike.currentOdometerKm,
                         currentEpochMillis = now
                     )
+                }
+                EvaluatedScheduleItem(
+                    rule = rule,
+                    evaluation = evaluation
                 )
             }
         }

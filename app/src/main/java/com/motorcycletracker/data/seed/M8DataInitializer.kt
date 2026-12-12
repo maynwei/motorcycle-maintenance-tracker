@@ -85,6 +85,7 @@ class M8DataInitializer(
 
         migrateSeededGenioPersonalOilTarget(nowEpochMillis)
         migrateGenioScheduleRuleDefaults()
+        migrateTireCompoundScheduleRuleDefaults()
         seedGenioIfNeeded(nowEpochMillis)
     }
 
@@ -144,6 +145,31 @@ class M8DataInitializer(
                             if (updatedRule != null) {
                                 maintenanceDao.updateRule(updatedRule)
                             }
+                        }
+                }
+        }
+    }
+
+    private suspend fun migrateTireCompoundScheduleRuleDefaults() {
+        val previousDefaults = mapOf(
+            YAMAHA_VIXION_3C1 to 10_000,
+            HONDA_GENIO_110 to 20_000
+        )
+        transactionRunner.runInTransaction {
+            motorcycleDao.getAll()
+                .forEach { motorcycle ->
+                    val modelId = motorcycle.modelId ?: return@forEach
+                    val previousDefaultKm = previousDefaults[modelId] ?: return@forEach
+                    val newDefaultKm = TireCompoundScheduleDefaults
+                        .intervalForModel(modelId) ?: return@forEach
+                    maintenanceDao.getRulesForMotorcycle(motorcycle.id)
+                        .forEach { rule ->
+                            val updated = TireCompoundScheduleDefaults.updateIfStillDefault(
+                                rule = rule,
+                                previousDefaultKm = previousDefaultKm,
+                                newDefaultKm = newDefaultKm
+                            )
+                            if (updated != null) maintenanceDao.updateRule(updated)
                         }
                 }
         }

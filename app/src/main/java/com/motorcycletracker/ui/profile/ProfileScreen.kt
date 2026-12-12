@@ -58,7 +58,7 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onEditMotorcycle: (Long) -> Unit,
     onAddMotorcycle: () -> Unit,
-    onOpenOilCatalog: () -> Unit,
+    onOpenOilCatalog: (String?) -> Unit,
     onLogTireChange: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -125,7 +125,7 @@ fun ProfileScreen(
                     motorcycleModels = state.motorcycleModels,
                     oilCompatibility = state.oilCompatibility,
                     tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
-                    onOpenOilCatalog = onOpenOilCatalog,
+                    onOpenOilCatalog = { onOpenOilCatalog(bike.modelId) },
                     onEdit = { onEditMotorcycle(bike.id) },
                     onSelectOil = { viewModel.selectOil(bike, it) },
                     onUpdateRegistrationExpiry = {

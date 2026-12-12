@@ -67,7 +67,7 @@ class MaintenanceNotificationEvaluatorTest {
             name = "Genio",
             brand = "Honda",
             model = "Genio",
-            currentOdometerKm = 108_500,
+            currentOdometerKm = 15_547,
             createdAtEpochMillis = epochAt(2022, 1, 1),
             updatedAtEpochMillis = epochAt(2026, 1, 1)
         )
@@ -77,7 +77,7 @@ class MaintenanceNotificationEvaluatorTest {
             componentName = "Tires",
             activityType = ActivityType.REPLACEMENT,
             intervalType = IntervalType.HYBRID,
-            intervalKm = 10_000,
+            intervalKm = 20_000,
             intervalDays = 1_825,
             source = ScheduleSource.CUSTOM,
             baselineOdometerKm = 20_000,
@@ -91,7 +91,7 @@ class MaintenanceNotificationEvaluatorTest {
             tireSize = "100/90-12 59J",
             dotWeek = 17,
             dotYear = 2022,
-            installedAtOdometerKm = null,
+            installedAtOdometerKm = 0,
             installedAtEpochMillis = null
         )
 
@@ -100,7 +100,7 @@ class MaintenanceNotificationEvaluatorTest {
             activeRules = listOf(tiresRule),
             odometerEntries = emptyList(),
             settings = ReminderSettings(),
-            nowEpochMillis = epochAt(2026, 10, 27),
+            nowEpochMillis = epochAt(2026, 12, 12),
             motorcycleTires = listOf(tire),
             zoneId = jakartaZone
         )
@@ -108,8 +108,8 @@ class MaintenanceNotificationEvaluatorTest {
         val alert = report.maintenanceAlerts.single()
         assertEquals(ScheduleStatus.DUE_SOON, alert.status)
         assertEquals(DueTrigger.TIME, alert.dueTrigger)
-        assertNull(alert.remainingKm)
-        assertEquals(180L, alert.remainingDays)
+        assertEquals(4_453, alert.remainingKm)
+        assertEquals(133L, alert.remainingDays)
     }
 
     @After

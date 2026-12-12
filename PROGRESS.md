@@ -3,12 +3,12 @@
 ## Posisi Terkini
 
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
-- Branch aktif: `milestone/18-restore-and-screens` pada `7ec25e9`; integrasi M18 ke `main` menunggu commit dokumentasi ini.
-- Basis `main` sebelum merge M18: `a66cb36`; tag M18 akan dibuat setelah merge sebagai `milestone-18-verified`.
-- M1–M17 sudah terintegrasi dan bertag; M18 sudah terverifikasi di branch kerja.
-- Status produk: M1–M18 selesai; backlog berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
+- Branch aktif: `milestone/19-tire-and-catalog`; commit kode M19 terakhir `d24f631`, penutupan dokumen dan merge menunggu.
+- Basis `main` sebelum merge M19: `3fdd7da`; tag M19 dibuat setelah merge sebagai `milestone-19-verified`.
+- M1–M18 sudah terintegrasi dan bertag; implementasi M19 dan seluruh gerbang tes sudah lulus.
+- Status produk: M1–M19 selesai setelah integrasi; pekerjaan berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
 - Versi data: Room v4 dan Backup JSON v4; kompatibilitas mundur sesuai riwayat implementasi.
-- Verifikasi M18: unit **103/103**, `assembleDebug` lulus, instrumentation **39/39** pada Pixel8_API36; tidak memakai Galaxy S23.
+- Verifikasi M19: unit **110/110**, `assembleDebug` lulus, instrumentation **39/39** pada Pixel8_API36; tidak memakai Galaxy S23.
 - Ringkasan lama dan blueprint terselesaikan dipertahankan di [docs/archive/PROGRESS_ARCHIVE.md](docs/archive/PROGRESS_ARCHIVE.md).
 - Keputusan dan aturan produk ada di [HANDOVER.md](HANDOVER.md); alur kerja ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
@@ -36,7 +36,10 @@ Setiap baris adalah ringkasan milestone sekaligus catatan pendek hasilnya. Hash 
 | M16 | Restore/seed Genio, katalog, status, komponen sekunder per model; instrumentation 36/36 di Pixel8_API36. | `5b601d9` | `milestone-16-verified` |
 | M17 | Label Good/Unknown Baseline, jadwal Genio, katalog oli per kecocokan model dan ban per ukuran velg; unit 101/101 dan instrumentation 37/37 lulus. | `f017581` → `7cedacb` → `74eb252` → `41cf941` → `ef69dcf`; merge `4bfa30c` | `milestone-17-verified` |
 | M18 | Mode restore Data saya/Lengkap, layar katalog oli/informasi ban/profil terpisah, ukuran ban per motor; unit 103/103 dan instrumentation 39/39 lulus di Pixel8_API36. | Tahap 0 `a2dc2ef` → Tahap 1 `1d6fa81` → Tahap 2 `7cc8607` → Tahap 3 `7ec25e9` | `milestone-18-verified` (setelah merge) |
+| M19 | Status ban dari interval aturan/DOT, jadwal kompon, katalog produk per model, tekanan kPa/psi; unit 110/110, build, dan instrumentation 39/39 lulus. | Tahap 0 `15b4f7c` → Tahap 1 `b836123` → Tahap 2 `64c9008` → Tahap 3 `a6d4e70` → Tahap 4 `ddf8b82` → Tahap 5 `d24f631` | `milestone-19-verified` (setelah merge) |
 
 M17 (12 Des 2026): docs penutupan pra-merge `da7a192`; tidak mengubah Room schema atau Backup JSON. Belum terverifikasi: kecocokan oli Genio tetap perlu cek label produk; Federal FT 293 masih dugaan.
 
 M18 (12 Des 2026): restore memakai mode Data saya/Lengkap, memperbarui default jadwal Genio setelah restore, mempertahankan DOT ban, dan tetap membaca backup v1-v3. Oil catalog, Tire information, dan Motorcycle profile kini terpisah; ukuran berasal dari data ban motor atau fallback spesifikasi model. Room v4 dan Backup JSON v4 tidak berubah. Tes lengkap lulus; belum diverifikasi pada perangkat fisik.
+
+M19 (12 Des 2026): Tahap 0–5 masing-masing tercatat pada hash di tabel; ban memakai interval aturan dan DOT, jadwal Custom mengikuti kompon terpasang, katalog menampilkan klasifikasi/rating/sumber, dan katalog oli umum/model-specific dipisahkan. Spesifikasi tekanan serta dialog menampilkan kPa dan psi. Room v4 dan Backup JSON v4 tidak berubah. Gerbang lengkap lulus; belum diuji pada perangkat fisik.

@@ -43,11 +43,13 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.domain.oil.OilCompatibilityEvaluator
 import com.motorcycletracker.domain.schedule.RuleValidationError
+import com.motorcycletracker.domain.tire.TirePressureConverter
 
 @Composable
 fun OdometerUpdateDialog(
@@ -634,6 +636,7 @@ fun LogTireChangeDialog(
 @Composable
 fun LogTirePressureDialog(
     state: TirePressureDialogState,
+    specifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
     onPressureChange: (Boolean, String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
@@ -643,6 +646,52 @@ fun LogTirePressureDialog(
         title = { Text(stringResource(R.string.dialog_log_tire_pressure)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (specifications.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.dialog_tire_pressure_reference),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    specifications.sortedBy { it.loadMinKg ?: Int.MIN_VALUE }
+                        .forEach { specification ->
+                            val loadDescription = when {
+                                specification.sameForSoloAndPassenger ->
+                                    stringResource(
+                                        R.string.dashboard_tire_pressure_solo_and_passenger
+                                    )
+                                specification.loadMinKg == null ||
+                                    specification.loadMaxKg == null ->
+                                    stringResource(R.string.dashboard_tire_pressure_all_loads)
+                                else -> stringResource(
+                                    R.string.dashboard_tire_pressure_load_range,
+                                    specification.loadMinKg,
+                                    specification.loadMaxKg
+                                )
+                            }
+                            Text(
+                                "$loadDescription · " +
+                                    stringResource(
+                                        R.string.dashboard_tire_pressure_values,
+                                        stringResource(
+                                            R.string.label_tire_pressure_kpa_psi,
+                                            specification.frontPressureKpa,
+                                            TirePressureConverter.psiFromKpa(
+                                                specification.frontPressureKpa
+                                            )
+                                        ),
+                                        stringResource(
+                                            R.string.label_tire_pressure_kpa_psi,
+                                            specification.rearPressureKpa,
+                                            TirePressureConverter.psiFromKpa(
+                                                specification.rearPressureKpa
+                                            )
+                                        )
+                                    ),
+                                modifier = Modifier.testTag(
+                                    "dialog_tire_pressure_spec_${specification.id}"
+                                )
+                            )
+                        }
+                }
                 OutlinedTextField(
                     value = state.frontPressureInput,
                     onValueChange = { onPressureChange(true, it) },

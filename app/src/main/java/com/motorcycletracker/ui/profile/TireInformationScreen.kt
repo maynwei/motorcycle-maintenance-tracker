@@ -35,6 +35,7 @@ import com.motorcycletracker.R
 import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
+import com.motorcycletracker.data.seed.TireCompound
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,11 +161,23 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
     )
     val sourceText = stringResource(
         if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
-            R.string.source_owner_data
+            R.string.source_pirelli_listing
         } else {
             R.string.source_owner_manual_genio
         }
     )
+    val compoundText = stringResource(tireCompoundStringId(product.compound))
+    val speedRatingText = if (
+        product.speedRating != null && product.speedRatingMaxKmh != null
+    ) {
+        stringResource(
+            R.string.label_tire_speed_rating,
+            product.speedRating,
+            product.speedRatingMaxKmh
+        )
+    } else {
+        stringResource(R.string.label_tire_speed_rating_unknown)
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -192,6 +205,19 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
                     style = MaterialTheme.typography.labelMedium
                 )
                 Text(
+                    stringResource(R.string.label_tire_compound, compoundText),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    stringResource(R.string.label_tire_compound_owner_classification),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    speedRatingText,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
                     stringResource(tireCatalogStringId(product.descriptionResourceName)),
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -215,4 +241,11 @@ private fun tireCatalogStringId(resourceName: String): Int = when (resourceName)
     "tire_catalog_federal_description" -> R.string.tire_catalog_federal_description
     "tire_catalog_federal_fitment" -> R.string.tire_catalog_federal_fitment
     else -> R.string.label_unknown
+}
+
+private fun tireCompoundStringId(compound: TireCompound): Int = when (compound) {
+    TireCompound.SOFT -> R.string.tire_compound_soft
+    TireCompound.MEDIUM -> R.string.tire_compound_medium
+    TireCompound.HARD -> R.string.tire_compound_hard
+    TireCompound.UNKNOWN -> R.string.tire_compound_unknown
 }
