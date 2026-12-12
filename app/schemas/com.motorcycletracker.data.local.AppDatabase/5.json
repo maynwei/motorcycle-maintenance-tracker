@@ -1,0 +1,1169 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 5,
+    "identityHash": "28bf140c360b9c33455263465ee9dbf0",
+    "entities": [
+      {
+        "tableName": "motorcycles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `brand` TEXT NOT NULL, `model` TEXT NOT NULL, `year` INTEGER, `variant` TEXT, `isVariantConfirmed` INTEGER NOT NULL, `currentOdometerKm` INTEGER NOT NULL, `hasUnknownServiceHistory` INTEGER NOT NULL, `notes` TEXT, `registrationNumber` TEXT, `registrationExpiryDate` TEXT, `plateExpiryDate` TEXT, `modelId` TEXT, `annualTaxIdr` INTEGER, `frontTireBrand` TEXT, `frontTireSize` TEXT, `frontTireProductionYear` INTEGER, `rearTireBrand` TEXT, `rearTireSize` TEXT, `rearTireProductionYear` INTEGER, `selectedOilProductId` TEXT, `selectedFinalDriveOilProductId` TEXT, `personalOilTargetKm` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "model",
+            "columnName": "model",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "year",
+            "columnName": "year",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "variant",
+            "columnName": "variant",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isVariantConfirmed",
+            "columnName": "isVariantConfirmed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentOdometerKm",
+            "columnName": "currentOdometerKm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasUnknownServiceHistory",
+            "columnName": "hasUnknownServiceHistory",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "registrationNumber",
+            "columnName": "registrationNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "registrationExpiryDate",
+            "columnName": "registrationExpiryDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "plateExpiryDate",
+            "columnName": "plateExpiryDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "modelId",
+            "columnName": "modelId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "annualTaxIdr",
+            "columnName": "annualTaxIdr",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "frontTireBrand",
+            "columnName": "frontTireBrand",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "frontTireSize",
+            "columnName": "frontTireSize",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "frontTireProductionYear",
+            "columnName": "frontTireProductionYear",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rearTireBrand",
+            "columnName": "rearTireBrand",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rearTireSize",
+            "columnName": "rearTireSize",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rearTireProductionYear",
+            "columnName": "rearTireProductionYear",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "selectedOilProductId",
+            "columnName": "selectedOilProductId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "selectedFinalDriveOilProductId",
+            "columnName": "selectedFinalDriveOilProductId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "personalOilTargetKm",
+            "columnName": "personalOilTargetKm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtEpochMillis",
+            "columnName": "createdAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMillis",
+            "columnName": "updatedAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "odometer_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `motorcycleId` INTEGER NOT NULL, `readingKm` INTEGER NOT NULL, `recordedAtEpochMillis` INTEGER NOT NULL, `isCorrection` INTEGER NOT NULL, `previousReadingKm` INTEGER, `correctionReason` TEXT, FOREIGN KEY(`motorcycleId`) REFERENCES `motorcycles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motorcycleId",
+            "columnName": "motorcycleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "readingKm",
+            "columnName": "readingKm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedAtEpochMillis",
+            "columnName": "recordedAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isCorrection",
+            "columnName": "isCorrection",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "previousReadingKm",
+            "columnName": "previousReadingKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "correctionReason",
+            "columnName": "correctionReason",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_odometer_entries_motorcycleId",
+            "unique": false,
+            "columnNames": [
+              "motorcycleId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_odometer_entries_motorcycleId` ON `${TABLE_NAME}` (`motorcycleId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "motorcycleId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "maintenance_rules",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `motorcycleId` INTEGER NOT NULL, `componentName` TEXT NOT NULL, `activityType` TEXT NOT NULL, `intervalType` TEXT NOT NULL, `intervalKm` INTEGER, `intervalDays` INTEGER, `source` TEXT NOT NULL, `sourceReference` TEXT, `baselineOdometerKm` INTEGER, `baselineDateEpochMillis` INTEGER, `isActive` INTEGER NOT NULL, FOREIGN KEY(`motorcycleId`) REFERENCES `motorcycles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motorcycleId",
+            "columnName": "motorcycleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "componentName",
+            "columnName": "componentName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activityType",
+            "columnName": "activityType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intervalType",
+            "columnName": "intervalType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intervalKm",
+            "columnName": "intervalKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "intervalDays",
+            "columnName": "intervalDays",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "sourceReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "baselineOdometerKm",
+            "columnName": "baselineOdometerKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "baselineDateEpochMillis",
+            "columnName": "baselineDateEpochMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "isActive",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_maintenance_rules_motorcycleId",
+            "unique": false,
+            "columnNames": [
+              "motorcycleId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_maintenance_rules_motorcycleId` ON `${TABLE_NAME}` (`motorcycleId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "motorcycleId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "maintenance_records",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `motorcycleId` INTEGER NOT NULL, `ruleId` INTEGER, `componentName` TEXT NOT NULL, `activityType` TEXT NOT NULL, `performedAtEpochMillis` INTEGER NOT NULL, `odometerKm` INTEGER NOT NULL, `inspectionOutcome` TEXT, `notes` TEXT, `oilProductId` TEXT, FOREIGN KEY(`motorcycleId`) REFERENCES `motorcycles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`ruleId`) REFERENCES `maintenance_rules`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motorcycleId",
+            "columnName": "motorcycleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleId",
+            "columnName": "ruleId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "componentName",
+            "columnName": "componentName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activityType",
+            "columnName": "activityType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "performedAtEpochMillis",
+            "columnName": "performedAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "odometerKm",
+            "columnName": "odometerKm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inspectionOutcome",
+            "columnName": "inspectionOutcome",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "oilProductId",
+            "columnName": "oilProductId",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_maintenance_records_motorcycleId",
+            "unique": false,
+            "columnNames": [
+              "motorcycleId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_maintenance_records_motorcycleId` ON `${TABLE_NAME}` (`motorcycleId`)"
+          },
+          {
+            "name": "index_maintenance_records_ruleId",
+            "unique": false,
+            "columnNames": [
+              "ruleId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_maintenance_records_ruleId` ON `${TABLE_NAME}` (`ruleId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "motorcycleId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "maintenance_rules",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ruleId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "expenses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `motorcycleId` INTEGER NOT NULL, `maintenanceRecordId` INTEGER, `title` TEXT NOT NULL, `amountIdr` INTEGER NOT NULL, `incurredAtEpochMillis` INTEGER NOT NULL, `category` TEXT NOT NULL, `notes` TEXT, FOREIGN KEY(`motorcycleId`) REFERENCES `motorcycles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`maintenanceRecordId`) REFERENCES `maintenance_records`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motorcycleId",
+            "columnName": "motorcycleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maintenanceRecordId",
+            "columnName": "maintenanceRecordId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amountIdr",
+            "columnName": "amountIdr",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incurredAtEpochMillis",
+            "columnName": "incurredAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_expenses_motorcycleId",
+            "unique": false,
+            "columnNames": [
+              "motorcycleId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_expenses_motorcycleId` ON `${TABLE_NAME}` (`motorcycleId`)"
+          },
+          {
+            "name": "index_expenses_maintenanceRecordId",
+            "unique": false,
+            "columnNames": [
+              "maintenanceRecordId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_expenses_maintenanceRecordId` ON `${TABLE_NAME}` (`maintenanceRecordId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "motorcycleId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "maintenance_records",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "maintenanceRecordId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "oil_products",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `brand` TEXT NOT NULL, `productName` TEXT NOT NULL, `sae` TEXT NOT NULL, `baseOil` TEXT NOT NULL, `api` TEXT NOT NULL, `jaso` TEXT NOT NULL, `packaging` TEXT NOT NULL, `imageResourceName` TEXT NOT NULL, `wetClutchCompatible` INTEGER NOT NULL, `oilMaxKm` INTEGER, `category` TEXT NOT NULL DEFAULT 'ENGINE', PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productName",
+            "columnName": "productName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sae",
+            "columnName": "sae",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseOil",
+            "columnName": "baseOil",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "api",
+            "columnName": "api",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jaso",
+            "columnName": "jaso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packaging",
+            "columnName": "packaging",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imageResourceName",
+            "columnName": "imageResourceName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wetClutchCompatible",
+            "columnName": "wetClutchCompatible",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "oilMaxKm",
+            "columnName": "oilMaxKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'ENGINE'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "motorcycle_models",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `manufacturer` TEXT NOT NULL, `modelName` TEXT NOT NULL, `modelCode` TEXT, `vehicleType` TEXT NOT NULL, `manufacturerEngineOilIntervalKm` INTEGER, `manufacturerEngineOilIntervalDays` INTEGER, `defaultPersonalOilTargetKm` INTEGER, `engineOilChangeCapacityMl` INTEGER, `engineOilCapacityWithFilterChangeMl` INTEGER, `engineOilCapacityAfterDisassemblyMl` INTEGER, `engineOilSae` TEXT, `engineOilJaso` TEXT, `engineOilApiMinimum` TEXT, `finalDriveOilChangeIntervalKm` INTEGER, `finalDriveOilChangeIntervalDays` INTEGER, `finalDriveOilChangeCapacityMl` INTEGER, `frontTireSize` TEXT, `rearTireSize` TEXT, `specificationReference` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "manufacturer",
+            "columnName": "manufacturer",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelName",
+            "columnName": "modelName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelCode",
+            "columnName": "modelCode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "vehicleType",
+            "columnName": "vehicleType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "manufacturerEngineOilIntervalKm",
+            "columnName": "manufacturerEngineOilIntervalKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "manufacturerEngineOilIntervalDays",
+            "columnName": "manufacturerEngineOilIntervalDays",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "defaultPersonalOilTargetKm",
+            "columnName": "defaultPersonalOilTargetKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineOilChangeCapacityMl",
+            "columnName": "engineOilChangeCapacityMl",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineOilCapacityWithFilterChangeMl",
+            "columnName": "engineOilCapacityWithFilterChangeMl",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineOilCapacityAfterDisassemblyMl",
+            "columnName": "engineOilCapacityAfterDisassemblyMl",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineOilSae",
+            "columnName": "engineOilSae",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "engineOilJaso",
+            "columnName": "engineOilJaso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "engineOilApiMinimum",
+            "columnName": "engineOilApiMinimum",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "finalDriveOilChangeIntervalKm",
+            "columnName": "finalDriveOilChangeIntervalKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "finalDriveOilChangeIntervalDays",
+            "columnName": "finalDriveOilChangeIntervalDays",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "finalDriveOilChangeCapacityMl",
+            "columnName": "finalDriveOilChangeCapacityMl",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "frontTireSize",
+            "columnName": "frontTireSize",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rearTireSize",
+            "columnName": "rearTireSize",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "specificationReference",
+            "columnName": "specificationReference",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "maintenance_component_templates",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`modelId` TEXT NOT NULL, `componentKey` TEXT NOT NULL, `componentName` TEXT NOT NULL, `activityType` TEXT NOT NULL, `intervalType` TEXT NOT NULL, `intervalKm` INTEGER, `intervalDays` INTEGER, `source` TEXT NOT NULL, `sourceReference` TEXT, `specificationText` TEXT, PRIMARY KEY(`modelId`, `componentKey`), FOREIGN KEY(`modelId`) REFERENCES `motorcycle_models`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "modelId",
+            "columnName": "modelId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "componentKey",
+            "columnName": "componentKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "componentName",
+            "columnName": "componentName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activityType",
+            "columnName": "activityType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intervalType",
+            "columnName": "intervalType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intervalKm",
+            "columnName": "intervalKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "intervalDays",
+            "columnName": "intervalDays",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "sourceReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "specificationText",
+            "columnName": "specificationText",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "modelId",
+            "componentKey"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_maintenance_component_templates_modelId",
+            "unique": false,
+            "columnNames": [
+              "modelId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_maintenance_component_templates_modelId` ON `${TABLE_NAME}` (`modelId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycle_models",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "modelId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "motorcycle_tires",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `motorcycleId` INTEGER NOT NULL, `position` TEXT NOT NULL, `brand` TEXT, `model` TEXT, `tireSize` TEXT, `dotWeek` INTEGER, `dotYear` INTEGER, `installedAtOdometerKm` INTEGER, `installedAtEpochMillis` INTEGER, FOREIGN KEY(`motorcycleId`) REFERENCES `motorcycles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motorcycleId",
+            "columnName": "motorcycleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "model",
+            "columnName": "model",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tireSize",
+            "columnName": "tireSize",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "dotWeek",
+            "columnName": "dotWeek",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dotYear",
+            "columnName": "dotYear",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "installedAtOdometerKm",
+            "columnName": "installedAtOdometerKm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "installedAtEpochMillis",
+            "columnName": "installedAtEpochMillis",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_motorcycle_tires_motorcycleId_position",
+            "unique": true,
+            "columnNames": [
+              "motorcycleId",
+              "position"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_motorcycle_tires_motorcycleId_position` ON `${TABLE_NAME}` (`motorcycleId`, `position`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "motorcycleId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "motorcycle_model_tire_pressures",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `modelId` TEXT NOT NULL, `loadMinKg` INTEGER, `loadMaxKg` INTEGER, `sameForSoloAndPassenger` INTEGER NOT NULL, `frontPressureKpa` INTEGER NOT NULL, `rearPressureKpa` INTEGER NOT NULL, `source` TEXT NOT NULL, `sourceReference` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`modelId`) REFERENCES `motorcycle_models`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelId",
+            "columnName": "modelId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loadMinKg",
+            "columnName": "loadMinKg",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "loadMaxKg",
+            "columnName": "loadMaxKg",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sameForSoloAndPassenger",
+            "columnName": "sameForSoloAndPassenger",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "frontPressureKpa",
+            "columnName": "frontPressureKpa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rearPressureKpa",
+            "columnName": "rearPressureKpa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "sourceReference",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_motorcycle_model_tire_pressures_modelId",
+            "unique": false,
+            "columnNames": [
+              "modelId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_motorcycle_model_tire_pressures_modelId` ON `${TABLE_NAME}` (`modelId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycle_models",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "modelId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "motorcycle_model_oil_compatibility",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`modelId` TEXT NOT NULL, `oilProductId` TEXT NOT NULL, `category` TEXT NOT NULL, `isVerified` INTEGER NOT NULL, `verificationNote` TEXT, PRIMARY KEY(`modelId`, `oilProductId`, `category`), FOREIGN KEY(`modelId`) REFERENCES `motorcycle_models`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`oilProductId`) REFERENCES `oil_products`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "modelId",
+            "columnName": "modelId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "oilProductId",
+            "columnName": "oilProductId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isVerified",
+            "columnName": "isVerified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verificationNote",
+            "columnName": "verificationNote",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "modelId",
+            "oilProductId",
+            "category"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_motorcycle_model_oil_compatibility_oilProductId",
+            "unique": false,
+            "columnNames": [
+              "oilProductId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_motorcycle_model_oil_compatibility_oilProductId` ON `${TABLE_NAME}` (`oilProductId`)"
+          },
+          {
+            "name": "index_motorcycle_model_oil_compatibility_modelId",
+            "unique": false,
+            "columnNames": [
+              "modelId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_motorcycle_model_oil_compatibility_modelId` ON `${TABLE_NAME}` (`modelId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "motorcycle_models",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "modelId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "oil_products",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "oilProductId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "licenses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `holderName` TEXT NOT NULL, `licenseType` TEXT NOT NULL, `expiryDate` TEXT NOT NULL, `notes` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "holderName",
+            "columnName": "holderName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licenseType",
+            "columnName": "licenseType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expiryDate",
+            "columnName": "expiryDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '28bf140c360b9c33455263465ee9dbf0')"
+    ]
+  }
+}

@@ -55,6 +55,7 @@ data class AddEditMotorcycleUiState(
     val rearTireProductionYear: String = "",
     val rearTireDotText: String = "",
     val selectedOilProductId: String? = null,
+    val selectedFinalDriveOilProductId: String? = null,
     val oilProducts: List<OilProductEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val personalOilTargetText: String = "2000",
@@ -133,6 +134,7 @@ class AddEditMotorcycleViewModel(
                             rearTireSize = existing.rearTireSize.orEmpty(),
                             rearTireProductionYear = existing.rearTireProductionYear?.toString().orEmpty(),
                             selectedOilProductId = existing.selectedOilProductId,
+                            selectedFinalDriveOilProductId = existing.selectedFinalDriveOilProductId,
                             selectedModelId = existing.modelId,
                             personalOilTargetText = existing.personalOilTargetKm.toString()
                         )
@@ -350,6 +352,7 @@ class AddEditMotorcycleViewModel(
                         rearTireProductionYear = rearDotCode?.year ?: rearYear,
                         rearTireDotCode = rearDotCode,
                         selectedOilProductId = current.selectedOilProductId,
+                        selectedFinalDriveOilProductId = current.selectedFinalDriveOilProductId,
                         modelId = current.selectedModelId,
                         personalOilTargetKm = personalOilTarget!!
                     ),
@@ -380,6 +383,7 @@ class AddEditMotorcycleViewModel(
                         rearTireSize = current.rearTireSize,
                         rearTireProductionYear = rearYear,
                         selectedOilProductId = current.selectedOilProductId,
+                        selectedFinalDriveOilProductId = current.selectedFinalDriveOilProductId,
                         personalOilTargetKm = personalOilTarget!!
                     )
                 )

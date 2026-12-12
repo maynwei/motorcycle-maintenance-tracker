@@ -145,6 +145,81 @@ class AppDatabaseTest {
         )
     }
 
+    @Test
+    fun initializerDefaultsGenioFinalDriveOilIdempotentlyWithoutChangingOwnerSelection() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1_000L)
+
+        val genio = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        val vixion = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
+        assertEquals("castrol_scooter_gear_oil", genio.selectedFinalDriveOilProductId)
+        assertNull(vixion.selectedFinalDriveOilProductId)
+
+        database.motorcycleDao().update(genio.copy(selectedFinalDriveOilProductId = null))
+        initializer.seedGenioAfterRestore(nowEpochMillis = 2_000L)
+        val refreshed = database.motorcycleDao().getById(genio.id)!!
+        assertEquals("castrol_scooter_gear_oil", refreshed.selectedFinalDriveOilProductId)
+
+        database.motorcycleDao().update(
+            refreshed.copy(selectedFinalDriveOilProductId = "owner-selected-oil")
+        )
+        initializer.seedGenioAfterRestore(nowEpochMillis = 3_000L)
+        assertEquals(
+            "owner-selected-oil",
+            database.motorcycleDao().getById(genio.id)!!.selectedFinalDriveOilProductId
+        )
+    }
+
+    @Test
+    fun initializerMigratesGenioEngineOilTimeAxisOnlyWhileStillDefault() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1_000L)
+        val genio = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        val engineOilRule = database.maintenanceDao().getRulesForMotorcycle(genio.id)
+            .single { it.componentName == "Engine Oil" }
+
+        database.maintenanceDao().updateRule(
+            engineOilRule.copy(intervalType = IntervalType.DISTANCE, intervalDays = null)
+        )
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE maintenance_component_templates SET intervalType = 'DISTANCE', intervalDays = NULL " +
+                "WHERE modelId = ? AND componentKey = 'engine_oil'",
+            arrayOf(MotorcycleModelIds.HONDA_GENIO_110)
+        )
+        initializer.initialize(nowEpochMillis = 2_000L)
+
+        val migratedRule = database.maintenanceDao().getRulesForMotorcycle(genio.id)
+            .single { it.componentName == "Engine Oil" }
+        val migratedTemplate = database.motorcycleModelDao()
+            .getTemplates(MotorcycleModelIds.HONDA_GENIO_110)
+            .single { it.componentKey == "engine_oil" }
+        assertEquals(IntervalType.HYBRID, migratedRule.intervalType)
+        assertEquals(120, migratedRule.intervalDays)
+        assertEquals(IntervalType.HYBRID, migratedTemplate.intervalType)
+        assertEquals(120, migratedTemplate.intervalDays)
+
+        database.maintenanceDao().updateRule(migratedRule.copy(intervalDays = 90))
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE maintenance_component_templates SET intervalDays = 90 " +
+                "WHERE modelId = ? AND componentKey = 'engine_oil'",
+            arrayOf(MotorcycleModelIds.HONDA_GENIO_110)
+        )
+        initializer.initialize(nowEpochMillis = 3_000L)
+        assertEquals(
+            90,
+            database.maintenanceDao().getRulesForMotorcycle(genio.id)
+                .single { it.componentName == "Engine Oil" }.intervalDays
+        )
+        assertEquals(
+            90,
+            database.motorcycleModelDao().getTemplates(MotorcycleModelIds.HONDA_GENIO_110)
+                .single { it.componentKey == "engine_oil" }.intervalDays
+        )
+    }
+
     @After
     fun tearDown() {
         database.close()
@@ -366,6 +441,7 @@ class AppDatabaseTest {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            licenseDao = database.licenseDao(),
             templatesForModel = { modelId ->
                 database.motorcycleModelDao().getTemplates(modelId)
             },
@@ -998,6 +1074,66 @@ class AppDatabaseTest {
                 assertEquals("Engine Oil", cursor.getString(0))
                 assertEquals("Keep history", cursor.getString(1))
                 assertEquals("oil-castrol-power1", cursor.getString(2))
+            }
+        }
+    }
+
+    @Test
+    fun roomV4MigrationAddsFinalDriveSelectionAndLicensesWithoutChangingExistingData() {
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "m24-v4-migration-test"
+        helper.createDatabase(dbName, 4).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                    hasUnknownServiceHistory, selectedOilProductId, personalOilTargetKm,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (
+                    73, 'Legacy Genio', 'Honda', 'Genio', 1, 12000,
+                    0, 'old-engine-oil', 2000, 100, 200
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            5,
+            true,
+            AppDatabase.MIGRATION_4_5
+        ).use { migrated ->
+            migrated.query(
+                """
+                SELECT name, currentOdometerKm, selectedOilProductId,
+                    selectedFinalDriveOilProductId
+                FROM motorcycles WHERE id = 73
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Legacy Genio", cursor.getString(0))
+                assertEquals(12_000, cursor.getInt(1))
+                assertEquals("old-engine-oil", cursor.getString(2))
+                assertTrue(cursor.isNull(3))
+                assertFalse(cursor.moveToNext())
+            }
+
+            migrated.query("SELECT COUNT(*) FROM licenses").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+            migrated.query("PRAGMA table_info(licenses)").use { cursor ->
+                val columns = buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(1))
+                }
+                assertEquals(
+                    listOf("id", "holderName", "licenseType", "expiryDate", "notes", "createdAt", "updatedAt"),
+                    columns
+                )
             }
         }
     }

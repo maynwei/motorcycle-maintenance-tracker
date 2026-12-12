@@ -390,6 +390,11 @@ private class TestGarageStore {
         override suspend fun getAll(): List<MotorcycleModelEntity> = MotorcycleModelCatalog.models
         override suspend fun getById(modelId: String): MotorcycleModelEntity? =
             MotorcycleModelCatalog.models.firstOrNull { it.id == modelId }
+        override suspend fun updateModelSpecificationReferenceIfMatches(
+            modelId: String,
+            oldReference: String,
+            newReference: String
+        ): Int = 0
         override fun observeById(modelId: String): Flow<MotorcycleModelEntity?> =
             flowOf(MotorcycleModelCatalog.models.firstOrNull { it.id == modelId })
         override fun observeAllOilCompatibility(): Flow<List<MotorcycleModelOilCompatibilityEntity>> =
@@ -402,6 +407,26 @@ private class TestGarageStore {
             flowOf(MotorcycleModelCatalog.tirePressures)
         override suspend fun getTemplates(modelId: String): List<MaintenanceComponentTemplateEntity> =
             MotorcycleModelCatalog.templates.filter { it.modelId == modelId }
+        override suspend fun updateTemplateSpecificationTextIfMatches(
+            modelId: String,
+            componentKey: String,
+            oldText: String,
+            newText: String
+        ): Int = 0
+        override suspend fun updateGenioEngineOilTemplateIntervalIfMatches(
+            modelId: String,
+            intervalKm: Int,
+            newIntervalDays: Int,
+            sourceReference: String
+        ): Int = 0
+        override suspend fun updateTireTemplateIntervalIfMatches(
+            modelId: String,
+            oldIntervalKm: Int,
+            newIntervalKm: Int,
+            intervalDays: Int,
+            oldSourceReference: String,
+            newSourceReference: String
+        ): Int = 0
         override suspend fun insertModels(models: List<MotorcycleModelEntity>) = Unit
         override suspend fun insertTemplates(templates: List<MaintenanceComponentTemplateEntity>) = Unit
         override suspend fun insertTirePressures(pressures: List<MotorcycleModelTirePressureEntity>) = Unit

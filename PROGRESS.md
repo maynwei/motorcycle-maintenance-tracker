@@ -3,14 +3,15 @@
 ## Posisi Terkini
 
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
-- Branch aktif: `main`; hash merge M22.1 `bfa1d9e`; tag `milestone-22.1-verified`.
-- M1–M22.1 sudah terintegrasi dan bertag; seluruh gerbang M22.1 lulus.
-- Status produk: M1–M22.1 selesai; pekerjaan berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
-- Versi data: Room v4 dan Backup JSON v4; kompatibilitas mundur sesuai riwayat implementasi.
+- Branch M24: `milestone/24-schema-v5-docs`, dibuat dari `main` `42a1aab`; tag lokal target `milestone-24-verified`.
+- M1–M22.1 sudah terintegrasi; M24 telah lulus gerbang lengkap pada branch milestone.
+- Status produk: M24 terverifikasi; pekerjaan berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
+- Versi data: Room v5 dan Backup JSON v5; backup JSON v1–v4 tetap diterima.
 - Verifikasi M19: unit **110/110**, `assembleDebug` lulus, instrumentation **39/39** pada Pixel8_API36; tidak memakai Galaxy S23.
 - Verifikasi M20: unit **110/110**, `assembleDebug` lulus, instrumentation **40/40** pada Pixel8_API36.
 - Verifikasi M21: unit **112/112**, `assembleDebug` lulus, instrumentation **43/43** pada Pixel8_API36.
 - Verifikasi M22: unit **115/115**, `assembleDebug` lulus, instrumentation **43/43** pada Pixel8_API36.
+- Verifikasi M24: unit **125/125**, `assembleDebug` lulus, instrumentation **51/51** pada `emulator-5554`.
 - Ringkasan lama dan blueprint terselesaikan dipertahankan di [docs/archive/PROGRESS_ARCHIVE.md](docs/archive/PROGRESS_ARCHIVE.md).
 - Keputusan dan aturan produk ada di [HANDOVER.md](HANDOVER.md); alur kerja ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
@@ -43,6 +44,7 @@ Setiap baris adalah ringkasan milestone sekaligus catatan pendek hasilnya. Hash 
 | M21 | Ban bawaan Genio terkonfirmasi, Pirelli MEDIUM, dan penjelasan indeks beban/kecepatan; unit 112/112, build, instrumentation 43/43 lulus. | Kickoff `493953c` → fitment `32493c1` → jadwal `9b32dc2` → rating `c5e3452` → docs `0321b28`; merge `d3c7a7f` | `milestone-21-verified` |
 | M22 | Tabel fitment ban bersumber, rating cocok dengan ban terpasang, dan kartu katalog konsisten; unit 115/115, build, instrumentation 43/43 lulus. | Kickoff `f2a8b24` → seed `889807b` → matching `f670faa` → katalog `7c103f1` → docs `9583f1a`; merge `38415f4` | `milestone-22-verified` |
 | M22.1 | Rating katalog tetap tampil setelah restore saat ukuran pemilik tidak menyertakan kode rating; ukuran tercatat tetap utuh. Unit 116/116, build, instrumentation 44/44 lulus. | Implementasi `f4e059e` → docs `c929ed8`; merge `bfa1d9e` | `milestone-22.1-verified` |
+| M24 | Room/Backup v5, pilihan oli gardan per motor, dokumen SIM, dan rancangan status bertingkat; unit 125/125, build, instrumentation 51/51 lulus di `emulator-5554`. | Tahap 0 `05fd334` → Tahap 1 `c8c13be` → Tahap 2 `0ce2c71` → Tahap 3 `f93b9fe` → Tahap 4 `9e1fa3e` → Tahap 5 `6ae3355` → Tahap 6 `4064a2b` | `milestone-24-verified` (setelah merge) |
 
 M17 (12 Des 2026): docs penutupan pra-merge `da7a192`; tidak mengubah Room schema atau Backup JSON. Belum terverifikasi: kecocokan oli Genio tetap perlu cek label produk; Federal FT 293 masih dugaan.
 
@@ -57,3 +59,5 @@ M21 (12 Des 2026): kickoff `493953c`, fitment `32493c1`, jadwal kompon `9b32dc2`
 M22 (12 Des 2026): kickoff `f2a8b24`, seed fitment `889807b`, pencocokan rating `f670faa`, katalog `7c103f1`, docs pra-merge `9583f1a`, merge `38415f4`. Informasi beban/kecepatan hanya tampil saat produk, posisi, serta ukuran tercatat cocok dengan tabel dan sumbernya dicantumkan; data pemilik tidak diubah. Federal menampilkan rating J; kartu Pirelli/Federal memiliki urutan/label seragam dan kompon Hard hanya satu baris. BPP Genio hlm. 49–50 memuat sumbu bulan selain km. Unit 115/115, `assembleDebug`, dan instrumentation 43/43 lulus di Pixel8_API36. Room v4 dan Backup JSON v4 tidak berubah; belum diuji pada perangkat fisik.
 
 M22.1 (12 Des 2026): implementasi `f4e059e`, docs pra-merge `c929ed8`, merge `bfa1d9e`. Matcher membandingkan ukuran dasar katalog dan ban tercatat; kode rating yang tercatat harus sama jika tersedia. Rating diambil dari fitment produk/posisi yang cocok, ukuran pemilik tidak ditulis ulang. Fixture JSON restore Vixion dengan ukuran tanpa kode menampilkan 46S/62S dan mempertahankan teks ukuran. Unit 116/116, `assembleDebug`, dan instrumentation 44/44 lulus di Pixel8_API36. Tidak ada perubahan Room v4 atau Backup JSON v4; belum diuji pada perangkat fisik.
+
+M24 (12 Des 2026): Tahap 0 `05fd334`, Tahap 1 `c8c13be`, Tahap 2 `0ce2c71`, Tahap 3 `f93b9fe`, Tahap 4 `9e1fa3e`, Tahap 5 `6ae3355`, Tahap 6 `4064a2b`. Room v5 menambahkan pilihan oli gardan per motor dan tabel SIM; Backup JSON v5 tetap membaca v1–v4 serta tidak menghapus data SIM saat restore backup lama. BPP Genio hlm. cetak 49–50 mendukung interval oli mesin 4.000 km atau 4 bulan. Dokumen SIM dapat dikelola per pemegang, status Good/Due Soon/Expired, perpanjangan +5 tahun yang dikonfirmasi, serta pengingat 30 hari; tidak ada nomor/foto dan tidak ada penanda dashboard. Rancangan status bertingkat disimpan di `docs/TIERED_STATUS_DESIGN.md`, tanpa perubahan skema di tahap tersebut. Unit 125/125, `assembleDebug`, dan instrumentation 51/51 lulus pada `emulator-5554`. Belum diuji pada perangkat fisik; merge `--no-ff` dan tag lokal `milestone-24-verified` dilakukan setelah commit dokumen ini.

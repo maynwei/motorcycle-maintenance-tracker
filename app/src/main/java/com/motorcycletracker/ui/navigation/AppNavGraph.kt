@@ -32,6 +32,8 @@ import com.motorcycletracker.ui.profile.TireInformationScreen
 import com.motorcycletracker.ui.garage.DetailTab
 import com.motorcycletracker.ui.education.EducationArticleScreen
 import com.motorcycletracker.ui.education.EducationScreen
+import com.motorcycletracker.ui.documents.LicenseDocumentsScreen
+import com.motorcycletracker.ui.documents.LicenseDocumentsViewModel
 
 private object Routes {
     const val DASHBOARD = "dashboard"
@@ -48,6 +50,7 @@ private object Routes {
     const val TIRE_INFORMATION = "tire_information"
     const val EDUCATION = "education"
     const val EDUCATION_ARTICLE = "education/article/{articleId}"
+    const val DOCUMENTS = "documents"
 
     fun editMotorcycle(id: Long) = "edit_motorcycle/$id"
     fun oilCatalogForModel(modelId: String) = "oil_catalog/model/$modelId"
@@ -159,6 +162,7 @@ fun AppNavGraph(container: AppContainer) {
                 },
                 onOpenBackupExport = { navController.navigate(Routes.BACKUP_EXPORT) },
                 onOpenReminders = { navController.navigate(Routes.REMINDERS) },
+                onOpenDocuments = { navController.navigate(Routes.DOCUMENTS) },
                 onOpenProfile = { navController.navigate(Routes.PROFILE) },
                 onSelectTab = openPrimaryTab
             )
@@ -269,6 +273,18 @@ fun AppNavGraph(container: AppContainer) {
                 }
             )
             ReminderSettingsScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.DOCUMENTS) {
+            val viewModel: LicenseDocumentsViewModel = viewModel(
+                factory = simpleFactory {
+                    LicenseDocumentsViewModel(container.database.licenseDao())
+                }
+            )
+            LicenseDocumentsScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() }
             )

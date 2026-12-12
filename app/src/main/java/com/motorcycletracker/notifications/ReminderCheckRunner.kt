@@ -4,6 +4,7 @@ import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
+import com.motorcycletracker.data.local.dao.LicenseDao
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
@@ -23,6 +24,7 @@ class ReminderCheckRunner(
     private val maintenanceDao: MaintenanceDao,
     private val odometerDao: OdometerDao,
     private val motorcycleTireDao: MotorcycleTireDao,
+    private val licenseDao: LicenseDao,
     private val settingsSource: ReminderSettingsSource,
     private val notificationPoster: NotificationPoster
 ) {
@@ -42,6 +44,7 @@ class ReminderCheckRunner(
             settings = settings,
             nowEpochMillis = nowEpochMillis,
             motorcycleTires = motorcycleTireDao.getAll(),
+            licenses = licenseDao.getAll(),
             zoneId = zoneId
         )
 

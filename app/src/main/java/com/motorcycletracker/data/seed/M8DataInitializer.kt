@@ -38,6 +38,12 @@ class M8DataInitializer(
                     oilProductDao.updateImageResourceName(product.id, product.imageResourceName)
                 }
             motorcycleModelDao.insertTemplates(MotorcycleModelCatalog.templates)
+            motorcycleModelDao.updateGenioEngineOilTemplateIntervalIfMatches(
+                modelId = HONDA_GENIO_110,
+                intervalKm = MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_KM,
+                newIntervalDays = MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_DAYS,
+                sourceReference = MotorcycleModelCatalog.GENIO_REFERENCE
+            )
             motorcycleModelDao.updateModelSpecificationReferenceIfMatches(
                 modelId = HONDA_GENIO_110,
                 oldReference = MotorcycleModelCatalog.LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE,
@@ -98,6 +104,7 @@ class M8DataInitializer(
         migrateGenioScheduleRuleDefaults()
         migrateTireCompoundScheduleRuleDefaults()
         seedGenioIfNeeded(nowEpochMillis)
+        refreshGenioFinalDriveOilSelection(nowEpochMillis)
     }
 
     suspend fun seedGenioAfterRestore(nowEpochMillis: Long = System.currentTimeMillis()) {
@@ -106,6 +113,7 @@ class M8DataInitializer(
             seedGenio = { insertSeededGenio(nowEpochMillis) }
         )
         migrateGenioScheduleRuleDefaults()
+        refreshGenioFinalDriveOilSelection(nowEpochMillis)
     }
 
     private suspend fun seedGenioIfNeeded(nowEpochMillis: Long) {
@@ -124,6 +132,21 @@ class M8DataInitializer(
             preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
             recordedAtEpochMillis = nowEpochMillis
         )
+    }
+
+    private suspend fun refreshGenioFinalDriveOilSelection(nowEpochMillis: Long) {
+        transactionRunner.runInTransaction {
+            motorcycleDao.getAll()
+                .filter(::shouldSetDefaultGenioFinalDriveOil)
+                .forEach { motorcycle ->
+                    motorcycleDao.update(
+                        motorcycle.copy(
+                            selectedFinalDriveOilProductId = DEFAULT_GENIO_FINAL_DRIVE_OIL_PRODUCT_ID,
+                            updatedAtEpochMillis = maxOf(motorcycle.updatedAtEpochMillis, nowEpochMillis)
+                        )
+                    )
+                }
+        }
     }
 
     private suspend fun migrateSeededGenioPersonalOilTarget(nowEpochMillis: Long) {
@@ -272,3 +295,9 @@ fun shouldUpdateGenioPersonalOilTarget(motorcycle: MotorcycleEntity): Boolean =
         motorcycle.name == M8SeedCatalog.GENIO_SEED_NAME &&
         motorcycle.selectedOilProductId == "castrol_power1_matic_10w30" &&
         motorcycle.personalOilTargetKm == 3_000
+
+const val DEFAULT_GENIO_FINAL_DRIVE_OIL_PRODUCT_ID = "castrol_scooter_gear_oil"
+
+fun shouldSetDefaultGenioFinalDriveOil(motorcycle: MotorcycleEntity): Boolean =
+    motorcycle.modelId == HONDA_GENIO_110 &&
+        motorcycle.selectedFinalDriveOilProductId == null

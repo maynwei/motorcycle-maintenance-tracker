@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.LicenseDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
@@ -17,6 +18,7 @@ import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
@@ -37,14 +39,16 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
         MaintenanceComponentTemplateEntity::class,
         MotorcycleTireEntity::class,
         MotorcycleModelTirePressureEntity::class,
-        MotorcycleModelOilCompatibilityEntity::class
+        MotorcycleModelOilCompatibilityEntity::class,
+        LicenseEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun motorcycleDao(): MotorcycleDao
+    abstract fun licenseDao(): LicenseDao
     abstract fun motorcycleModelDao(): MotorcycleModelDao
     abstract fun motorcycleTireDao(): MotorcycleTireDao
     abstract fun odometerDao(): OdometerDao
@@ -59,7 +63,7 @@ abstract class AppDatabase : RoomDatabase() {
                 context.applicationContext,
                 AppDatabase::class.java,
                 DATABASE_NAME
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
 
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -260,6 +264,27 @@ abstract class AppDatabase : RoomDatabase() {
                     WHERE rearTireBrand IS NOT NULL
                        OR rearTireSize IS NOT NULL
                        OR rearTireProductionYear IS NOT NULL
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE motorcycles ADD COLUMN selectedFinalDriveOilProductId TEXT"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS licenses (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        holderName TEXT NOT NULL,
+                        licenseType TEXT NOT NULL,
+                        expiryDate TEXT NOT NULL,
+                        notes TEXT,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
                     """.trimIndent()
                 )
             }

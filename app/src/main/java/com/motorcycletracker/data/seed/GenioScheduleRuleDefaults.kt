@@ -2,9 +2,13 @@ package com.motorcycletracker.data.seed
 
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_DAYS
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_KM
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog.GENIO_REFERENCE
 
 object GenioScheduleRuleDefaults {
     const val GENIO_TIRES_SOURCE_REFERENCE =
@@ -20,6 +24,18 @@ object GenioScheduleRuleDefaults {
         if (!rule.isActive) return null
 
         return when {
+            rule.componentName.equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true) &&
+                rule.activityType == ActivityType.REPLACEMENT &&
+                rule.intervalType == IntervalType.DISTANCE &&
+                rule.intervalKm == GENIO_ENGINE_OIL_INTERVAL_KM &&
+                rule.intervalDays == null &&
+                rule.source == ScheduleSource.MANUFACTURER &&
+                rule.sourceReference == GENIO_REFERENCE ->
+                rule.copy(
+                    intervalType = IntervalType.HYBRID,
+                    intervalDays = GENIO_ENGINE_OIL_INTERVAL_DAYS
+                )
+
             rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) &&
                 rule.activityType == ActivityType.REPLACEMENT &&
                 rule.intervalType == IntervalType.HYBRID &&

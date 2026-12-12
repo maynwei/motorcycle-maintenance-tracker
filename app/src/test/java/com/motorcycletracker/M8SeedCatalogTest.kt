@@ -7,6 +7,7 @@ import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.seed.shouldUpdateGenioPersonalOilTarget
+import com.motorcycletracker.data.seed.shouldSetDefaultGenioFinalDriveOil
 import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
@@ -76,6 +77,36 @@ class M8SeedCatalogTest {
             shouldUpdateGenioPersonalOilTarget(
                 seededGenio.copy(modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1)
             )
+        )
+    }
+
+    @Test
+    fun finalDriveOilDefaultOnlyAppliesToGenioWhenSelectionIsMissing() {
+        val genio = MotorcycleEntity(
+            id = 1L,
+            name = "Genio",
+            brand = "Honda",
+            model = "Genio",
+            modelId = MotorcycleModelIds.HONDA_GENIO_110,
+            currentOdometerKm = 0,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+
+        assertTrue(shouldSetDefaultGenioFinalDriveOil(genio))
+        assertFalse(
+            shouldSetDefaultGenioFinalDriveOil(
+                genio.copy(selectedFinalDriveOilProductId = "owner-selected-oil")
+            )
+        )
+        assertFalse(
+            shouldSetDefaultGenioFinalDriveOil(
+                genio.copy(modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            )
+        )
+        assertEquals(
+            "castrol_scooter_gear_oil",
+            M8SeedCatalog.initialGenioInput().selectedFinalDriveOilProductId
         )
     }
 
@@ -176,9 +207,9 @@ class M8SeedCatalogTest {
             it.modelId == MotorcycleModelIds.HONDA_GENIO_110 && it.componentKey == "tires"
         }
         assertEquals(MotorcycleModelCatalog.GENIO_TIRE_SPECIFICATION, genioTires.specificationText)
-        assertEquals(IntervalType.DISTANCE, genioEngineOil.intervalType)
+        assertEquals(IntervalType.HYBRID, genioEngineOil.intervalType)
         assertEquals(4_000, genioEngineOil.intervalKm)
-        assertTrue(genioEngineOil.intervalDays == null)
+        assertEquals(120, genioEngineOil.intervalDays)
         assertEquals(ScheduleSource.MANUFACTURER, genioEngineOil.source)
         assertTrue(genioEngineOil.sourceReference?.contains("Honda Genio Owner Manual") == true)
         val rollerTemplate = MotorcycleModelCatalog.templates.single {

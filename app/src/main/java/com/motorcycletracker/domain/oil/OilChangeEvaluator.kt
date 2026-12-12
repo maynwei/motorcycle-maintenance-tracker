@@ -49,6 +49,7 @@ object OilChangeEvaluator {
         lastChangeOdometerKm: Int?,
         personalTargetKm: Int,
         manufacturerIntervalKm: Int?,
+        manufacturerIntervalDays: Int? = null,
         productMaximumKm: Int? = null,
         baseOil: String? = null,
         baselineDateEpochMillis: Long? = null,
@@ -58,6 +59,7 @@ object OilChangeEvaluator {
         require(currentOdometerKm >= 0)
         require(personalTargetKm > 0)
         require(manufacturerIntervalKm == null || manufacturerIntervalKm > 0)
+        require(manufacturerIntervalDays == null || manufacturerIntervalDays > 0)
         require(productMaximumKm == null || productMaximumKm > 0)
         require(dueSoonDaysThreshold >= 0)
 
@@ -82,14 +84,18 @@ object OilChangeEvaluator {
             }
         } ?: OilChangeStatus.UNKNOWN_BASELINE
 
-        val timeStatus = if (genericLimit == null) {
+        val maximumDays = listOfNotNull(
+            genericLimit?.maximumDays,
+            manufacturerIntervalDays
+        ).minOrNull()
+        val timeStatus = if (maximumDays == null) {
             null
         } else {
             baselineDateEpochMillis?.let { baselineDate ->
                 val daysSinceChange = ((nowEpochMillis - baselineDate).coerceAtLeast(0L) / MILLIS_PER_DAY)
                 when {
-                    daysSinceChange > genericLimit.maximumDays -> OilChangeStatus.OVERDUE
-                    daysSinceChange >= (genericLimit.maximumDays - dueSoonDaysThreshold).coerceAtLeast(0) ->
+                    daysSinceChange > maximumDays -> OilChangeStatus.OVERDUE
+                    daysSinceChange >= (maximumDays - dueSoonDaysThreshold).coerceAtLeast(0) ->
                         OilChangeStatus.NEED_ATTENTION
                     else -> OilChangeStatus.GOOD
                 }

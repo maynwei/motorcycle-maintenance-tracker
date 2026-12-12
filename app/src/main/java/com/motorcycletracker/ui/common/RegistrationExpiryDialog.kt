@@ -20,16 +20,25 @@ import java.time.LocalDate
 fun RegistrationExpiryDialog(
     currentExpiryDate: String?,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit
+    onSave: (String) -> Unit,
+    initialDate: String? = null,
+    titleResource: Int = R.string.dialog_update_registration_title,
+    fieldLabelResource: Int = R.string.field_registration_expiry,
+    invalidDateErrorResource: Int = R.string.error_invalid_registration_date,
+    inputTestTag: String = "registration_expiry_input",
+    saveButtonTestTag: String = "btn_save_registration_expiry"
 ) {
-    var dateInput by remember(currentExpiryDate) {
-        mutableStateOf(defaultRegistrationExpiry(currentExpiryDate))
+    var dateInput by remember(currentExpiryDate, initialDate) {
+        mutableStateOf(
+            initialDate?.takeIf(RegistrationExpiryEvaluator::isValidIsoDate)
+                ?: defaultRegistrationExpiry(currentExpiryDate)
+        )
     }
     var hasInvalidDate by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_update_registration_title)) },
+        title = { Text(stringResource(titleResource)) },
         text = {
             OutlinedTextField(
                 value = dateInput,
@@ -37,16 +46,16 @@ fun RegistrationExpiryDialog(
                     dateInput = it
                     hasInvalidDate = false
                 },
-                label = { Text(stringResource(R.string.field_registration_expiry)) },
+                label = { Text(stringResource(fieldLabelResource)) },
                 placeholder = { Text(stringResource(R.string.hint_iso_date)) },
                 singleLine = true,
                 isError = hasInvalidDate,
                 supportingText = if (hasInvalidDate) {
-                    { Text(stringResource(R.string.error_invalid_registration_date)) }
+                    { Text(stringResource(invalidDateErrorResource)) }
                 } else {
                     null
                 },
-                modifier = Modifier.testTag("registration_expiry_input")
+                modifier = Modifier.testTag(inputTestTag)
             )
         },
         confirmButton = {
@@ -59,7 +68,7 @@ fun RegistrationExpiryDialog(
                         hasInvalidDate = true
                     }
                 },
-                modifier = Modifier.testTag("btn_save_registration_expiry")
+                modifier = Modifier.testTag(saveButtonTestTag)
             ) {
                 Text(stringResource(R.string.action_save))
             }

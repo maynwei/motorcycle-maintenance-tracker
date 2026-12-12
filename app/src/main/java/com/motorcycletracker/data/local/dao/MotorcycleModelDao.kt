@@ -61,6 +61,21 @@ interface MotorcycleModelDao {
     ): Int
 
     @Query(
+        "UPDATE maintenance_component_templates SET intervalType = 'HYBRID', " +
+            "intervalDays = :newIntervalDays " +
+            "WHERE modelId = :modelId AND componentKey = 'engine_oil' " +
+            "AND intervalType = 'DISTANCE' AND intervalKm = :intervalKm " +
+            "AND intervalDays IS NULL AND source = 'MANUFACTURER' " +
+            "AND sourceReference = :sourceReference"
+    )
+    suspend fun updateGenioEngineOilTemplateIntervalIfMatches(
+        modelId: String,
+        intervalKm: Int,
+        newIntervalDays: Int,
+        sourceReference: String
+    ): Int
+
+    @Query(
         "UPDATE maintenance_component_templates SET intervalKm = :newIntervalKm, " +
             "sourceReference = :newSourceReference " +
             "WHERE modelId = :modelId AND componentKey = 'tires' " +

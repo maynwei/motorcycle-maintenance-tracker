@@ -90,6 +90,7 @@ class AppContainer(context: Context) {
             maintenanceDao = database.maintenanceDao(),
             odometerDao = database.odometerDao(),
             motorcycleTireDao = database.motorcycleTireDao(),
+            licenseDao = database.licenseDao(),
             settingsSource = reminderPreferences,
             notificationPoster = notificationPoster
         )
@@ -106,6 +107,7 @@ class AppContainer(context: Context) {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            licenseDao = database.licenseDao(),
             templatesForModel = { modelId ->
                 database.motorcycleModelDao().getTemplates(modelId)
             },

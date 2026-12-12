@@ -160,6 +160,7 @@ fun GarageMoreScreen(
     onOpenExpenses: () -> Unit,
     onOpenBackupExport: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenDocuments: () -> Unit,
     onOpenProfile: () -> Unit,
     onSelectTab: (GaragePrimaryTab) -> Unit
 ) {
@@ -213,6 +214,13 @@ fun GarageMoreScreen(
                     title = stringResource(R.string.more_education),
                     testTag = "more_education",
                     onClick = onOpenEducation
+                )
+            }
+            item {
+                PrimaryActionRow(
+                    title = stringResource(R.string.more_documents),
+                    testTag = "more_documents",
+                    onClick = onOpenDocuments
                 )
             }
             item {

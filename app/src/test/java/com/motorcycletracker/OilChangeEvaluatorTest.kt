@@ -114,6 +114,7 @@ class OilChangeEvaluatorTest {
             lastChangeOdometerKm = 100_000,
             personalTargetKm = 3_000,
             manufacturerIntervalKm = 4_000,
+            manufacturerIntervalDays = 180,
             baseOil = "Semi-Synthetic",
             baselineDateEpochMillis = 0L,
             nowEpochMillis = 121 * MILLIS_PER_DAY
@@ -121,6 +122,34 @@ class OilChangeEvaluatorTest {
 
         assertEquals(OilChangeStatus.OVERDUE, afterGenericLimit.status)
         assertEquals(5_000, afterGenericLimit.effectiveMaximumKm)
+    }
+
+    @Test
+    fun usesTheLowerOfManufacturerAndGenericTimeLimits() {
+        assertEquals(
+            OilChangeStatus.NEED_ATTENTION,
+            evaluateDays(
+                days = 120,
+                baseOil = "Full Synthetic",
+                manufacturerIntervalDays = 120
+            ).status
+        )
+        assertEquals(
+            OilChangeStatus.OVERDUE,
+            evaluateDays(
+                days = 121,
+                baseOil = "Full Synthetic",
+                manufacturerIntervalDays = 120
+            ).status
+        )
+        assertEquals(
+            OilChangeStatus.OVERDUE,
+            evaluateDays(
+                days = 121,
+                baseOil = "Semi-Synthetic",
+                manufacturerIntervalDays = 180
+            ).status
+        )
     }
 
     @Test
@@ -188,11 +217,16 @@ class OilChangeEvaluatorTest {
         nowEpochMillis = 0L
     )
 
-    private fun evaluateDays(days: Int, baseOil: String) = OilChangeEvaluator.evaluate(
+    private fun evaluateDays(
+        days: Int,
+        baseOil: String,
+        manufacturerIntervalDays: Int? = null
+    ) = OilChangeEvaluator.evaluate(
         currentOdometerKm = 100_000,
         lastChangeOdometerKm = 100_000,
         personalTargetKm = 2_000,
         manufacturerIntervalKm = 3_000,
+        manufacturerIntervalDays = manufacturerIntervalDays,
         baseOil = baseOil,
         baselineDateEpochMillis = 0L,
         nowEpochMillis = days * MILLIS_PER_DAY

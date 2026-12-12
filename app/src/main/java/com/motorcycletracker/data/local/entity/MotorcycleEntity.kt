@@ -31,6 +31,7 @@ data class MotorcycleEntity(
     val rearTireSize: String? = null,
     val rearTireProductionYear: Int? = null,
     val selectedOilProductId: String? = null,
+    val selectedFinalDriveOilProductId: String? = null,
     val personalOilTargetKm: Int = 2_000,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long

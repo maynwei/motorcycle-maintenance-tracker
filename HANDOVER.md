@@ -8,10 +8,11 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M22 selesai.** Gerbang M22 lulus pada emulator Pixel8_API36; ringkasan integrasi dan hash ada di [PROGRESS.md](PROGRESS.md).
+- **M1–M24 terverifikasi.** Gerbang M24 lulus pada emulator Pixel8_API36; ringkasan integrasi dan hash tahap ada di [PROGRESS.md](PROGRESS.md).
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
-- Room schema v4 dan Backup JSON v4; backup versi lama tetap didukung sesuai aturan migrasi.
-- Verifikasi M22: unit **115/115**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **43/43** pada emulator Pixel8_API36.
+- Room schema v5 dan Backup JSON v5; backup JSON v1–v4 tetap didukung sesuai aturan migrasi.
+- Verifikasi M24: unit **125/125**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **51/51** pada emulator Pixel8_API36.
+- Aplikasi kini dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Data tersebut tersimpan lokal dan masuk ke Backup JSON v5; aplikasi tidak menyimpan nomor SIM atau foto.
 - Peta ringkas milestone, hash, tag, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
 - Environment, versi toolchain, dan perintah verifikasi ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
@@ -49,6 +50,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Koreksi odometer diperbolehkan dan harus menyimpan jejak perubahan.
 - Restore harus memvalidasi backup, meminta konfirmasi, dan menawarkan backup data saat ini sebelum mengganti data.
 - Pemulihan tidak boleh menggabungkan data secara otomatis.
+- Dokumen SIM tidak memerlukan nomor atau foto; statusnya tidak ditampilkan di Garasi/dashboard motor. Pengingat kedaluwarsa menggunakan worker yang ada, dengan jendela 30 hari.
 
 ## Detail Motor (Terkonfirmasi vs Belum Dikonfirmasi)
 

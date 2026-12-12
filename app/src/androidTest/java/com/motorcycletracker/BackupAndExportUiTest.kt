@@ -17,10 +17,13 @@ import com.motorcycletracker.data.backup.AppBackupSnapshot
 import com.motorcycletracker.data.backup.BackupMotorcycle
 import com.motorcycletracker.data.backup.BackupMotorcycleTire
 import com.motorcycletracker.data.backup.BackupReminderSettings
+import com.motorcycletracker.data.backup.BackupValidationResult
+import com.motorcycletracker.data.backup.BackupValidator
 import com.motorcycletracker.data.backup.RestoreMode
 import com.motorcycletracker.data.backup.RestoreOutcome
 import com.motorcycletracker.data.local.AppDatabase
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
@@ -105,6 +108,7 @@ class BackupAndExportUiTest {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            licenseDao = database.licenseDao(),
             templatesForModel = { modelId ->
                 database.motorcycleModelDao().getTemplates(modelId)
             },
@@ -324,6 +328,52 @@ class BackupAndExportUiTest {
         assertEquals(2025, restoredTires.single { it.position == TirePosition.FRONT }.dotYear)
         assertEquals(52, restoredTires.single { it.position == TirePosition.REAR }.dotWeek)
         assertEquals(2024, restoredTires.single { it.position == TirePosition.REAR }.dotYear)
+    }
+
+    @Test
+    fun restoringV4BackupWithoutLicensesPreservesExistingLicenseDocuments() = runBlocking {
+        val existingLicense = LicenseEntity(
+            id = database.licenseDao().insert(
+                LicenseEntity(
+                    holderName = "Test Holder",
+                    licenseType = "C",
+                    expiryDate = "2030-05-10",
+                    notes = "Retain on older restore",
+                    createdAt = 10L,
+                    updatedAt = 20L
+                )
+            ),
+            holderName = "Test Holder",
+            licenseType = "C",
+            expiryDate = "2030-05-10",
+            notes = "Retain on older restore",
+            createdAt = 10L,
+            updatedAt = 20L
+        )
+        val v4BackupJson = """
+            {
+              "schemaVersion": 4,
+              "exportedAtEpochMillis": 100,
+              "motorcycles": [],
+              "odometerEntries": [],
+              "maintenanceRules": [],
+              "maintenanceRecords": [],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 14
+              }
+            }
+        """.trimIndent()
+
+        val valid = backupRepository.validateBackupJson(v4BackupJson)
+            as BackupValidationResult.Valid
+        assertTrue(valid.snapshot.licenses.isEmpty())
+        val restored = backupRepository.restoreFromSnapshot(valid.snapshot, RestoreMode.COMPLETE)
+
+        assertTrue(restored is RestoreOutcome.Restored)
+        assertEquals(listOf(existingLicense), database.licenseDao().getAll())
     }
 
     private class TestGenioSeedMarker : GenioSeedMarker {

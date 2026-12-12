@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -15,10 +16,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.seed.OilProductCatalog
+import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import com.motorcycletracker.ui.garage.DetailTab
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -294,6 +298,44 @@ class MaintenanceAndExpensesUiTest {
         assertEquals(1, composeTestRule.onAllNodesWithText(collapseLabel).fetchSemanticsNodes().size)
         composeTestRule.onNodeWithTag(cardTags[0]).performClick()
         assertEquals(2, composeTestRule.onAllNodesWithText(moreLabel).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun finalDriveOilDialogOnlyOffersCompatibleFinalDriveProduct() {
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val genioId = runBlocking {
+            val database = app.container.database
+            database.motorcycleModelDao().insertModels(MotorcycleModelCatalog.models)
+            database.motorcycleModelDao().insertTemplates(MotorcycleModelCatalog.templates)
+            database.motorcycleModelDao().insertOilCompatibility(MotorcycleModelCatalog.oilCompatibility)
+            app.container.garageRepository.addMotorcycleWithPreset(
+                input = M8SeedCatalog.initialGenioInput().copy(
+                    name = "Genio Final Drive UI Test"
+                ),
+                preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+                recordedAtEpochMillis = System.currentTimeMillis()
+            )
+        }
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("bike_card_$genioId")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("bike_card_$genioId").performClick()
+        composeTestRule.onNodeWithTag("btn_primary_replace_final_drive_oil").performClick()
+        composeTestRule.onNodeWithTag("btn_select_oil_product")
+            .assertIsDisplayed()
+            .assertTextContains("Castrol Scooter Gear Oil")
+            .performClick()
+
+        composeTestRule.onNodeWithTag("maintenance_oil_option_castrol_scooter_gear_oil")
+            .assertIsDisplayed()
+        assertTrue(
+            composeTestRule
+                .onAllNodesWithTag("maintenance_oil_option_castrol_power1_matic_10w30")
+                .fetchSemanticsNodes().isEmpty()
+        )
     }
 
     private fun selectDetailSection(tab: DetailTab) {

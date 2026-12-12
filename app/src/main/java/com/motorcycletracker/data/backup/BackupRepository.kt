@@ -2,6 +2,7 @@ package com.motorcycletracker.data.backup
 
 import com.motorcycletracker.data.export.CsvReportExporter
 import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.LicenseDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
@@ -37,6 +38,7 @@ class LocalBackupRepository(
     private val odometerDao: OdometerDao,
     private val maintenanceDao: MaintenanceDao,
     private val oilProductDao: OilProductDao,
+    private val licenseDao: LicenseDao,
     private val templatesForModel: suspend (String) -> List<MaintenanceComponentTemplateEntity> =
         { emptyList() },
     private val transactionRunner: TransactionRunner,
@@ -58,7 +60,8 @@ class LocalBackupRepository(
                 maintenanceRules = maintenanceDao.getAllRules().map { it.toBackup() },
                 maintenanceRecords = maintenanceDao.getAllRecords().map { it.toBackup() },
                 expenses = maintenanceDao.getAllExpenses().map { it.toBackup() },
-                reminderSettings = reminderSettingsSource.currentSettings().toBackup()
+                reminderSettings = reminderSettingsSource.currentSettings().toBackup(),
+                licenses = licenseDao.getAll().map { it.toBackup() }
             )
         }
         return BackupValidator.encode(snapshot)
@@ -92,6 +95,9 @@ class LocalBackupRepository(
             odometerDao.deleteAll()
             motorcycleTireDao.deleteAll()
             motorcycleDao.deleteAll()
+            if (snapshot.schemaVersion >= AppBackupSnapshot.CURRENT_SCHEMA_VERSION) {
+                licenseDao.deleteAll()
+            }
 
             motorcycleDao.insertAll(restoredSnapshot.motorcycles.map { it.toEntity() })
             motorcycleTireDao.insertAll(restoredSnapshot.motorcycles.flatMap { it.toTireEntities() })
@@ -99,6 +105,9 @@ class LocalBackupRepository(
             maintenanceDao.insertRules(restoredSnapshot.maintenanceRules.map { it.toEntity() })
             maintenanceDao.insertRecords(restoredSnapshot.maintenanceRecords.map { it.toEntity() })
             maintenanceDao.insertExpenses(restoredSnapshot.expenses.map { it.toEntity() })
+            if (snapshot.schemaVersion >= AppBackupSnapshot.CURRENT_SCHEMA_VERSION) {
+                licenseDao.insertAll(restoredSnapshot.licenses.map { it.toEntity() })
+            }
         }
 
         reminderSettingsSource.setMaintenanceRemindersEnabled(

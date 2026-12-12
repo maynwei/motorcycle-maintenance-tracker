@@ -6,11 +6,25 @@ import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.seed.GenioScheduleRuleDefaults
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GenioScheduleRuleDefaultsTest {
+    @Test
+    fun migratesDefaultGenioEngineOilTimeAxisAndIsIdempotent() {
+        val legacy = engineOilRule()
+        val migrated = GenioScheduleRuleDefaults.updateIfStillSeedDefault(legacy)!!
+
+        assertEquals(IntervalType.HYBRID, migrated.intervalType)
+        assertEquals(MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_KM, migrated.intervalKm)
+        assertEquals(MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_DAYS, migrated.intervalDays)
+        assertEquals(legacy.baselineOdometerKm, migrated.baselineOdometerKm)
+        assertEquals(legacy.baselineDateEpochMillis, migrated.baselineDateEpochMillis)
+        assertNull(GenioScheduleRuleDefaults.updateIfStillSeedDefault(migrated))
+    }
+
     @Test
     fun migratesDefaultTiresIntervalAndPreservesBaseline() {
         val legacy = tiresRule()
@@ -60,7 +74,26 @@ class GenioScheduleRuleDefaultsTest {
                 rollerRule().copy(isActive = false)
             )
         )
+        assertNull(
+            GenioScheduleRuleDefaults.updateIfStillSeedDefault(
+                engineOilRule().copy(intervalType = IntervalType.HYBRID, intervalDays = 90)
+            )
+        )
     }
+
+    private fun engineOilRule() = MaintenanceRuleEntity(
+        id = 3,
+        motorcycleId = 7,
+        componentName = "Engine Oil",
+        activityType = ActivityType.REPLACEMENT,
+        intervalType = IntervalType.DISTANCE,
+        intervalKm = MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_KM,
+        intervalDays = null,
+        source = ScheduleSource.MANUFACTURER,
+        sourceReference = MotorcycleModelCatalog.GENIO_REFERENCE,
+        baselineOdometerKm = 2_500,
+        baselineDateEpochMillis = 4_000
+    )
 
     private fun tiresRule() = MaintenanceRuleEntity(
         id = 1,

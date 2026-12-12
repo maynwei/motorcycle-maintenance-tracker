@@ -1,6 +1,7 @@
 package com.motorcycletracker.data.backup
 
 import com.motorcycletracker.data.local.entity.ExpenseEntity
+import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
@@ -23,10 +24,11 @@ data class AppBackupSnapshot(
     val maintenanceRules: List<BackupMaintenanceRule>,
     val maintenanceRecords: List<BackupMaintenanceRecord>,
     val expenses: List<BackupExpense>,
-    val reminderSettings: BackupReminderSettings
+    val reminderSettings: BackupReminderSettings,
+    val licenses: List<BackupLicense> = emptyList()
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 4
+        const val CURRENT_SCHEMA_VERSION = 5
     }
 }
 
@@ -55,6 +57,7 @@ data class BackupMotorcycle(
     val rearTireProductionYear: Int? = null,
     val tires: List<BackupMotorcycleTire> = emptyList(),
     val selectedOilProductId: String? = null,
+    val selectedFinalDriveOilProductId: String? = null,
     val personalOilTargetKm: Int = 2_000,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
@@ -133,6 +136,17 @@ data class BackupReminderSettings(
     val odometerReminderIntervalDays: Int
 )
 
+@Serializable
+data class BackupLicense(
+    val id: Long,
+    val holderName: String,
+    val licenseType: String,
+    val expiryDate: String,
+    val notes: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
 fun MotorcycleEntity.toBackup(
     tires: List<MotorcycleTireEntity> = emptyList()
 ) = BackupMotorcycle(
@@ -159,6 +173,7 @@ fun MotorcycleEntity.toBackup(
     rearTireProductionYear = rearTireProductionYear,
     tires = tires.map { it.toBackup() },
     selectedOilProductId = selectedOilProductId,
+    selectedFinalDriveOilProductId = selectedFinalDriveOilProductId,
     personalOilTargetKm = personalOilTargetKm,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
@@ -187,9 +202,30 @@ fun BackupMotorcycle.toEntity() = MotorcycleEntity(
     rearTireSize = rearTireSize?.trim()?.ifEmpty { null },
     rearTireProductionYear = rearTireProductionYear,
     selectedOilProductId = selectedOilProductId?.trim()?.ifEmpty { null },
+    selectedFinalDriveOilProductId = selectedFinalDriveOilProductId?.trim()?.ifEmpty { null },
     personalOilTargetKm = personalOilTargetKm,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
+)
+
+fun LicenseEntity.toBackup() = BackupLicense(
+    id = id,
+    holderName = holderName,
+    licenseType = licenseType,
+    expiryDate = expiryDate,
+    notes = notes,
+    createdAt = createdAt,
+    updatedAt = updatedAt
+)
+
+fun BackupLicense.toEntity() = LicenseEntity(
+    id = id,
+    holderName = holderName.trim(),
+    licenseType = licenseType.trim(),
+    expiryDate = expiryDate,
+    notes = notes?.trim()?.ifEmpty { null },
+    createdAt = createdAt,
+    updatedAt = updatedAt
 )
 
 fun MotorcycleTireEntity.toBackup() = BackupMotorcycleTire(

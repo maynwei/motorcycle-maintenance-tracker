@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
+import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
@@ -278,6 +279,7 @@ fun LogMaintenanceDialog(
                                     it.oilProductId == oil.id
                                 }
                                 DropdownMenuItem(
+                                    modifier = Modifier.testTag("maintenance_oil_option_${oil.id}"),
                                     text = {
                                         Text(
                                             "${oil.brand} ${oil.productName}" +
@@ -760,6 +762,8 @@ private fun tireCatalogStringId(resourceName: String): Int = when (resourceName)
 private fun oilCategoryForComponent(componentName: String): OilCategory? = when {
     componentName.trim().equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true) ->
         OilCategory.ENGINE
+    componentName.trim().equals(FINAL_DRIVE_OIL_COMPONENT_NAME, ignoreCase = true) ->
+        OilCategory.FINAL_DRIVE
     componentName.contains("final drive", ignoreCase = true) ||
         componentName.contains("gear oil", ignoreCase = true) ||
         componentName.contains("transmission oil", ignoreCase = true) ||

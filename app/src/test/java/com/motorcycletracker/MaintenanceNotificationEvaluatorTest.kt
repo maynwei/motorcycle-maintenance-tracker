@@ -1,12 +1,14 @@
 package com.motorcycletracker
 
 import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.LicenseDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
@@ -320,6 +322,35 @@ class MaintenanceNotificationEvaluatorTest {
     }
 
     @Test
+    fun licenseExpiryCreatesThirtyDayReminderWithoutDashboardMotorAssociation() {
+        val license = LicenseEntity(
+            id = 7L,
+            holderName = "Test Holder",
+            licenseType = "C",
+            expiryDate = "2026-12-31",
+            createdAt = epochAt(2026, 1, 1),
+            updatedAt = epochAt(2026, 1, 1)
+        )
+        val report = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = emptyList(),
+            activeRules = emptyList(),
+            odometerEntries = emptyList(),
+            settings = ReminderSettings(
+                maintenanceRemindersEnabled = false,
+                odometerRemindersEnabled = false
+            ),
+            nowEpochMillis = epochAt(2026, 12, 1),
+            licenses = listOf(license),
+            zoneId = jakartaZone
+        )
+
+        assertTrue(report.hasAnyAlert)
+        assertEquals(1, report.licenseAlerts.size)
+        assertEquals(30L, report.licenseAlerts.single().daysUntilExpiry)
+        assertEquals(7L, report.licenseAlerts.single().licenseId)
+    }
+
+    @Test
     fun registrationExpiryStatusIsHiddenUpcomingOrExpiredAtBoundaries() {
         val today = LocalDate.of(2026, 12, 9)
 
@@ -379,6 +410,18 @@ class MaintenanceNotificationEvaluatorTest {
             maintenanceDao = FakeReadMaintenanceDao(listOf(rule)),
             odometerDao = FakeReadOdometerDao(emptyList()),
             motorcycleTireDao = FakeReadMotorcycleTireDao(),
+            licenseDao = FakeReadLicenseDao(
+                listOf(
+                    LicenseEntity(
+                        id = 3L,
+                        holderName = "Test Holder",
+                        licenseType = "A",
+                        expiryDate = LocalDate.now(jakartaZone).plusDays(20).toString(),
+                        createdAt = epochAt(2026, 1, 1),
+                        updatedAt = epochAt(2026, 1, 1)
+                    )
+                )
+            ),
             settingsSource = settingsSource,
             notificationPoster = poster
         )
@@ -401,10 +444,24 @@ class MaintenanceNotificationEvaluatorTest {
         val checkResult = vm.uiState.value.lastCheckResult!!
         assertEquals(1, checkResult.report.maintenanceAlerts.size)
         assertEquals(1, checkResult.report.odometerAlerts.size)
+        assertEquals(1, checkResult.report.licenseAlerts.size)
         assertEquals(1, checkResult.notificationsPosted)
 
         job.cancel()
     }
+}
+
+private class FakeReadLicenseDao(
+    private val licenses: List<LicenseEntity>
+) : LicenseDao {
+    override fun observeAll(): Flow<List<LicenseEntity>> = MutableStateFlow(licenses)
+    override suspend fun getAll(): List<LicenseEntity> = licenses
+    override suspend fun getById(id: Long): LicenseEntity? = licenses.firstOrNull { it.id == id }
+    override suspend fun insert(license: LicenseEntity): Long = 0L
+    override suspend fun insertAll(licenses: List<LicenseEntity>) {}
+    override suspend fun update(license: LicenseEntity) {}
+    override suspend fun deleteById(id: Long) {}
+    override suspend fun deleteAll() {}
 }
 
 private class FakeReadMotorcycleTireDao : MotorcycleTireDao {
