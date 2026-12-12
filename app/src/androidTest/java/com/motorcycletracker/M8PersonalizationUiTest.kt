@@ -74,18 +74,22 @@ class M8PersonalizationUiTest {
         composeTestRule
             .onNodeWithTag("bike_card_$seededBikeId")
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText(
-            context.getString(
-                R.string.garage_engine_oil_status,
-                context.getString(R.string.oil_status_unknown)
-            )
+        val engineOilStatus = context.getString(
+            R.string.garage_engine_oil_status,
+            context.getString(R.string.oil_status_unknown)
+        )
+        val filterStatus = context.getString(
+            R.string.garage_component_status,
+            context.getString(R.string.component_oil_filter_element),
+            context.getString(R.string.status_unknown_baseline)
+        )
+        composeTestRule.onNode(
+            hasTestTag("bike_card_$seededBikeId") and hasAnyDescendant(hasText(engineOilStatus)),
+            useUnmergedTree = true
         ).assertIsDisplayed()
-        composeTestRule.onNodeWithText(
-            context.getString(
-                R.string.garage_component_status,
-                context.getString(R.string.component_oil_filter_element),
-                context.getString(R.string.status_unknown_baseline)
-            )
+        composeTestRule.onNode(
+            hasTestTag("bike_card_$seededBikeId") and hasAnyDescendant(hasText(filterStatus)),
+            useUnmergedTree = true
         ).assertIsDisplayed()
         assertTrue(
             composeTestRule.onAllNodesWithTag("garage_genio_placeholder")
@@ -751,6 +755,8 @@ class M8PersonalizationUiTest {
         }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("component_${rule.id}")
             .performScrollTo()
@@ -814,12 +820,12 @@ class M8PersonalizationUiTest {
         val context = composeTestRule.activity
         val expectedOdometerLabel = context.getString(R.string.label_odometer_km, newOdometerKm)
 
-        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard")
-            .performScrollTo()
-            .performClick()
-        composeTestRule.onNodeWithTag("btn_update_odometer")
-            .performScrollTo()
-            .performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_back_to_bike_dashboard"))
+        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_update_odometer"))
+        composeTestRule.onNodeWithTag("btn_update_odometer").performClick()
         composeTestRule.onNodeWithTag("input_dialog_odometer")
             .performTextReplacement(newOdometerKm.toString())
         composeTestRule.onNodeWithTag("btn_confirm_odometer").performClick()
@@ -834,13 +840,15 @@ class M8PersonalizationUiTest {
         }
         composeTestRule.onNodeWithTag("detail_current_odometer")
             .assertTextEquals(expectedOdometerLabel)
-        composeTestRule.onNodeWithTag("btn_open_components")
-            .performScrollTo()
-            .performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_open_components"))
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithTag("component_$ruleId")
                 .fetchSemanticsNodes().isNotEmpty()
         }
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("component_$ruleId"))
         setComponentExpanded(ruleId, expanded = false)
         waitForComponentStatus(ruleId, statusText)
         assertComponentStatus(ruleId, statusText)
