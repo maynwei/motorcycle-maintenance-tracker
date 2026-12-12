@@ -963,7 +963,10 @@ private fun MainMaintenanceCard(
                 if (oilEvaluation != null) {
                     OilChangeStatusBadge(oilEvaluation.status)
                 } else {
-                    ScheduleStatusBadge(status = status)
+                    ScheduleStatusBadge(
+                        status = status,
+                        modifier = Modifier.testTag("component_status_$componentTagSuffix")
+                    )
                 }
                 if (isEngineOil) {
                     if (selectedOil == null) {
@@ -997,13 +1000,15 @@ private fun MainMaintenanceCard(
                     item.rule.personalTargetKm?.let { target ->
                         Text(
                             stringResource(R.string.tier_personal_km, target),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_km_$componentTagSuffix")
                         )
                     }
                     item.rule.personalTargetDays?.let { target ->
                         Text(
                             stringResource(R.string.tier_personal_days, target),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_days_$componentTagSuffix")
                         )
                     }
                     item.rule.limitKm?.let { limit ->
@@ -1013,7 +1018,8 @@ private fun MainMaintenanceCard(
                                 limit,
                                 limitSourceLabel(item.rule.limitSource)
                             ),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_km_$componentTagSuffix")
                         )
                     }
                     item.rule.limitDays?.let { limit ->
@@ -1023,7 +1029,8 @@ private fun MainMaintenanceCard(
                                 limit,
                                 limitSourceLabel(item.rule.limitSource)
                             ),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_days_$componentTagSuffix")
                         )
                     }
                 }
@@ -1597,7 +1604,10 @@ private fun ComponentSummaryCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            ScheduleStatusBadge(status = item.evaluation.status)
+            ScheduleStatusBadge(
+                status = item.evaluation.status,
+                modifier = Modifier.testTag("component_status_${item.rule.id}")
+            )
             Text(
                 stringResource(
                     if (expanded) R.string.action_collapse else R.string.title_more
@@ -1657,7 +1667,10 @@ private fun ScheduleRuleCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                ScheduleStatusBadge(status = eval.status)
+                ScheduleStatusBadge(
+                    status = eval.status,
+                    modifier = Modifier.testTag("component_status_${rule.id}")
+                )
             }
 
             FlowRow(
@@ -1724,6 +1737,42 @@ private fun ScheduleRuleCard(
                         text = intervalText,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    rule.personalTargetKm?.let { target ->
+                        Text(
+                            text = stringResource(R.string.tier_personal_km, target),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_km_${rule.id}")
+                        )
+                    }
+                    rule.personalTargetDays?.let { target ->
+                        Text(
+                            text = stringResource(R.string.tier_personal_days, target),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_personal_days_${rule.id}")
+                        )
+                    }
+                    rule.limitKm?.let { limit ->
+                        Text(
+                            text = stringResource(
+                                R.string.tier_limit_km,
+                                limit,
+                                limitSourceLabel(rule.limitSource)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_km_${rule.id}")
+                        )
+                    }
+                    rule.limitDays?.let { limit ->
+                        Text(
+                            text = stringResource(
+                                R.string.tier_limit_days,
+                                limit,
+                                limitSourceLabel(rule.limitSource)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("tier_limit_days_${rule.id}")
+                        )
+                    }
 
                     if (eval.status == ScheduleStatus.UNKNOWN_BASELINE &&
                         eval.nextDueKm == null &&

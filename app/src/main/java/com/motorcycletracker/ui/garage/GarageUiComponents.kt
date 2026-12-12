@@ -78,7 +78,10 @@ fun ScheduleSourceBadge(source: ScheduleSource) {
 }
 
 @Composable
-fun ScheduleStatusBadge(status: ScheduleStatus) {
+fun ScheduleStatusBadge(
+    status: ScheduleStatus,
+    modifier: Modifier = Modifier
+) {
     val label = when (status) {
         ScheduleStatus.OVERDUE -> stringResource(R.string.status_overdue)
         ScheduleStatus.NEED_ATTENTION -> stringResource(R.string.oil_status_need_attention)
@@ -93,7 +96,12 @@ fun ScheduleStatusBadge(status: ScheduleStatus) {
         ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
         ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
     }
-    StatusBadge(text = label, containerColor = bg, contentColor = fg)
+    StatusBadge(
+        text = label,
+        containerColor = bg,
+        contentColor = fg,
+        modifier = modifier
+    )
 }
 
 @Composable
