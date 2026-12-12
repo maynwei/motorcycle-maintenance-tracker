@@ -37,8 +37,6 @@ class TireCatalogTest {
             ),
             pirelli.fitments
         )
-        assertEquals("S", pirelli.speedRating)
-        assertEquals(180, pirelli.speedRatingMaxKmh)
         assertEquals(TireCatalogConfidence.OWNER_RECORDED, pirelli.confidence)
         assertTrue(pirelli.sourceReference.contains("Pirelli Diablo Rosso Sport listing"))
 
@@ -62,8 +60,6 @@ class TireCatalogTest {
             ),
             federal.fitments
         )
-        assertEquals(null, federal.speedRating)
-        assertEquals(null, federal.speedRatingMaxKmh)
         assertEquals(TireCatalogConfidence.OEM_CONFIRMED, federal.confidence)
         assertTrue(federal.sourceReference.contains("p. 105"))
         assertEquals("tire_federal_ft293", federal.imageResourceName)

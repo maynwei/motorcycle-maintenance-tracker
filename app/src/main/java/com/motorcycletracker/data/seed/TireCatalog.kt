@@ -39,8 +39,6 @@ data class TireCatalogProduct(
     val sourceReference: String,
     val confidence: TireCatalogConfidence,
     val compound: TireCompound,
-    val speedRating: String?,
-    val speedRatingMaxKmh: Int?,
     val fitments: List<TireCatalogFitment>
 )
 
@@ -57,8 +55,6 @@ object TireCatalog {
             sourceReference = "Pirelli Diablo Rosso Sport listing; front rating confirmed by owner",
             confidence = TireCatalogConfidence.OWNER_RECORDED,
             compound = TireCompound.MEDIUM,
-            speedRating = "S",
-            speedRatingMaxKmh = 180,
             fitments = listOf(
                 TireCatalogFitment(
                     position = TirePosition.FRONT,
@@ -84,8 +80,6 @@ object TireCatalog {
             sourceReference = "Owner-confirmed factory fitment; Honda Genio Owner Manual p. 105",
             confidence = TireCatalogConfidence.OEM_CONFIRMED,
             compound = TireCompound.HARD,
-            speedRating = null,
-            speedRatingMaxKmh = null,
             fitments = listOf(
                 TireCatalogFitment(
                     position = TirePosition.FRONT,
