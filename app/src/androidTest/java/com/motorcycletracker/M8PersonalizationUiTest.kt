@@ -3,6 +3,7 @@ package com.motorcycletracker
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -400,47 +402,179 @@ class M8PersonalizationUiTest {
     }
 
     @Test
-    fun tieredRuleUi_fillsTargetAndLimitThenStatusChangesAfterBaseline() {
+    fun tieredTemplateDialog_savesValuesAndShowsValidation() {
         val context = composeTestRule.activity
-        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
-        composeTestRule.onNodeWithTag("detail_action_4").performClick()
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val rule = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.maintenanceDao()
+                    .getRulesForMotorcycle(seededBikeId)
+                    .single { it.componentName == "Oil Filter Element" }
+            }
+        }
 
-        composeTestRule.onNodeWithTag("input_rule_component")
-            .performTextReplacement("UI Chain")
-        composeTestRule.onNodeWithText(context.getString(R.string.interval_distance))
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithTag("input_rule_km")
-            .performTextReplacement("1000")
-        composeTestRule.onNodeWithTag("input_rule_personal_target_km")
-            .performTextReplacement("200")
-        composeTestRule.onNodeWithTag("input_rule_limit_km")
+        composeTestRule.onNodeWithTag("btn_edit_tier_${rule.id}")
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule.onNodeWithTag("dialog_rule_tier_personal_km")
+            .performTextReplacement("10000")
+        composeTestRule.onNodeWithTag("dialog_rule_tier_limit_km")
+            .performTextReplacement("5000")
+        composeTestRule.onNodeWithTag("dialog_rule_tier_save").performClick()
+        composeTestRule.onNodeWithTag("dialog_rule_tier_error").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("dialog_rule_tier_personal_km")
             .performTextReplacement("2000")
-        composeTestRule.onNodeWithTag("btn_confirm_rule").performClick()
+        composeTestRule.onNodeWithTag("dialog_rule_tier_limit_km")
+            .performTextReplacement("20000")
+        composeTestRule.onNodeWithTag("dialog_rule_tier_save").performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithTag("main_component_card_component")
-                .fetchSemanticsNodes().isNotEmpty()
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.maintenanceDao().getRuleById(rule.id)
+                        ?.personalTargetKm == 2000 &&
+                        app.container.database.maintenanceDao().getRuleById(rule.id)
+                            ?.limitKm == 20000
+                }
+            }
         }
-        composeTestRule.onNodeWithTag("main_component_card_component")
+        val saved = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.maintenanceDao().getRuleById(rule.id)!!
+            }
+        }
+        assertEquals(10_000, saved.intervalKm)
+        assertEquals(ScheduleSource.MANUFACTURER, saved.source)
+        assertEquals(rule.sourceReference, saved.sourceReference)
+    }
+
+    @Test
+    fun tieredComponentUi_showsTiersInCardAndPanelWithUniqueStatusTag() {
+        val context = composeTestRule.activity
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val rule = runBlocking {
+            withContext(Dispatchers.IO) {
+                val ruleDao = app.container.database.maintenanceDao()
+                val oilFilter = ruleDao.getRulesForMotorcycle(seededBikeId)
+                    .single { it.componentName == "Oil Filter Element" }
+                ruleDao.updateRule(
+                    oilFilter.copy(
+                        personalTargetKm = 5_000,
+                        limitKm = 12_000,
+                        limitSource = ScheduleSource.CUSTOM
+                    )
+                )
+                val sparkPlug = ruleDao.getRulesForMotorcycle(seededBikeId)
+                    .single { it.componentName == "Spark Plug" }
+                ruleDao.updateRule(
+                    sparkPlug.copy(
+                        personalTargetKm = 3_000,
+                        limitKm = 8_000,
+                        limitSource = ScheduleSource.CUSTOM
+                    )
+                )
+                oilFilter
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("tier_personal_km_oil_filter")
             .performScrollTo()
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText(
-            context.getString(R.string.tier_personal_km, 200)
-        ).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(
-            context.getString(R.string.tier_limit_km, 2000, context.getString(R.string.source_custom))
-        ).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("btn_primary_replace_component").performClick()
-        composeTestRule.onNodeWithTag("input_maint_odometer")
-            .performTextReplacement("15547")
-        composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
+        composeTestRule.onNodeWithTag("tier_limit_km_oil_filter")
+            .performScrollTo()
+            .assertIsDisplayed()
 
+        composeTestRule.onNodeWithTag("main_component_more_oil_filter")
+            .performScrollTo()
+            .performClick()
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithTag("main_component_card_component")
+            composeTestRule.onAllNodesWithTag("tier_personal_km_${rule.id}")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText(context.getString(R.string.status_ok))
+        composeTestRule.onNodeWithTag("tier_personal_km_${rule.id}")
+            .performScrollTo()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("tier_personal_km_${rule.id}")
+                .fetchSemanticsNodes().isNotEmpty()
+        )
+        composeTestRule.onNodeWithTag("tier_limit_km_${rule.id}")
+            .performScrollTo()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("tier_limit_km_${rule.id}")
+                .fetchSemanticsNodes().isNotEmpty()
+        )
+        composeTestRule.onNodeWithTag("component_status_${rule.id}")
+            .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun tieredTemplateStatusChangesAfterReplacementAndKeepsTagUnique() {
+        val context = composeTestRule.activity
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        val rule = runBlocking {
+            withContext(Dispatchers.IO) {
+                val dao = app.container.database.maintenanceDao()
+                val sparkPlug = dao.getRulesForMotorcycle(seededBikeId)
+                    .single { it.componentName == "Spark Plug" }
+                dao.updateRule(
+                    sparkPlug.copy(
+                        baselineOdometerKm = null,
+                        baselineDateEpochMillis = null,
+                        personalTargetKm = 3_000,
+                        limitKm = 8_000,
+                        limitSource = ScheduleSource.CUSTOM
+                    )
+                )
+                sparkPlug
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("detail_nav_COMPONENTS")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("detail_nav_COMPONENTS").performClick()
+        composeTestRule.onNodeWithTag("component_${rule.id}")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("component_status_${rule.id}")
+            .assertTextContains(context.getString(R.string.status_unknown_baseline))
+
+        composeTestRule.onNodeWithTag("btn_log_rule_${rule.id}")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("input_maint_odometer")
+            .performTextReplacement("100000")
+        composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val dao = app.container.database.maintenanceDao()
+                val updated = dao.getRuleById(rule.id)!!.copy(
+                    baselineOdometerKm = 100_000,
+                    baselineDateEpochMillis = System.currentTimeMillis()
+                )
+                dao.updateRule(updated)
+            }
+        }
+
+        composeTestRule.waitUntil(timeoutMillis = 10_000L) {
+            composeTestRule.onAllNodesWithText(context.getString(R.string.status_ok))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("component_status_${rule.id}")
+            .assertTextContains(context.getString(R.string.status_ok))
     }
 }

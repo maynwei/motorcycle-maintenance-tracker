@@ -12,6 +12,16 @@
 - Apa yang benar-benar ada di layar setelah menyimpan aturan: Detail Vixion kembali terlihat; pohon semantik berisi `motorcycle_detail_list`, `Engine Oil`, `Oil Filter Element`, `Tire pressure`, `Update Odometer`, dan `Components`. Tidak ditemukan teks `UI Chain`, `main_component_card_component`, "Personal target: 200 km · Custom", atau "Maximum limit".
 - Hipotesis berbasis bukti: aturan custom yang dibuat oleh tes belum muncul di kartu komponen utama atau panel; penyimpanan/pemetaan kartu custom perlu diperiksa sebelum langkah UI berikutnya.
 - Dump diagnostics sementara sudah dihapus dari tes.
+
+### Sisa Langkah 4 M25
+
+- Tes dialog penyimpanan/validasi dan tes tampilan tangga kartu/panel lulus pada run terbaru; satu tes UI perubahan status belum lulus.
+- Pesan error lengkap status terbaru: `androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms`.
+- Bukti dump sebelumnya menemukan tangga di layar:
+  - `text=Personal target: 5,000 km · Custom, tag=tier_personal_km_164`
+  - `text=Maximum limit: 12,000 km · Custom, tag=tier_limit_km_164`
+  - `tag=component_status_164`
+- Setelah aksi replacement dan sinkronisasi baseline langsung ke 100.000 km, teks Good tetap tidak muncul dalam wait 5–10 detik pada UI test. Hipotesis terbuka: recomposisi status atau pemetaan rule ID pada panel Components perlu diverifikasi oleh dump/status code pada sesi berikutnya.
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
 - Branch M24: `milestone/24-schema-v5-docs`, dibuat dari `main` `42a1aab`; tag lokal target `milestone-24-verified`.
 - M1–M22.1 sudah terintegrasi; M24 telah lulus gerbang lengkap pada branch milestone.
