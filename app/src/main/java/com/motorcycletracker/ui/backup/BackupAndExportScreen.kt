@@ -506,6 +506,7 @@ private fun validationErrorStringRes(error: BackupValidationError): Int =
         BackupValidationError.INVALID_REMINDER_INTERVAL -> R.string.backup_err_invalid_reminder_interval
         BackupValidationError.INVALID_REGISTRATION_DATE -> R.string.backup_err_invalid_registration_date
         BackupValidationError.INVALID_PLATE_DATE -> R.string.backup_err_invalid_plate_date
+        BackupValidationError.INVALID_LICENSE_DATE -> R.string.backup_err_invalid_license_date
         BackupValidationError.INVALID_TIRE_DATA -> R.string.backup_err_invalid_tire_data
         BackupValidationError.DUPLICATE_TIRE_POSITION -> R.string.backup_err_duplicate_tire_position
     }

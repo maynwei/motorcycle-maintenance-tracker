@@ -366,6 +366,7 @@ class AppDatabaseTest {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            licenseDao = database.licenseDao(),
             templatesForModel = { modelId ->
                 database.motorcycleModelDao().getTemplates(modelId)
             },

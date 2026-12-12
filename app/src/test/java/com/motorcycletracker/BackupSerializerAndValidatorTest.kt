@@ -3,6 +3,7 @@ package com.motorcycletracker
 import com.motorcycletracker.data.backup.AppBackupSnapshot
 import com.motorcycletracker.data.backup.BackupMaintenanceRule
 import com.motorcycletracker.data.backup.BackupMaintenanceRecord
+import com.motorcycletracker.data.backup.BackupLicense
 import com.motorcycletracker.data.backup.BackupMotorcycle
 import com.motorcycletracker.data.backup.BackupMotorcycleTire
 import com.motorcycletracker.data.backup.BackupReminderSettings
@@ -15,6 +16,7 @@ import com.motorcycletracker.data.backup.RestoreMode
 import com.motorcycletracker.data.backup.toTireEntities
 import com.motorcycletracker.data.backup.withRestoreMode
 import com.motorcycletracker.data.local.dao.MaintenanceDao
+import com.motorcycletracker.data.local.dao.LicenseDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
@@ -22,6 +24,7 @@ import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
@@ -194,6 +197,7 @@ class BackupSerializerAndValidatorTest {
                     registrationExpiryDate = "2027-08-02",
                     plateExpiryDate = "2027-06-30",
                     modelId = "yamaha_vixion_3c1",
+                    selectedFinalDriveOilProductId = "owner-product-not-in-catalog",
                     createdAtEpochMillis = 1_000L,
                     updatedAtEpochMillis = 2_000L
                 )
@@ -275,14 +279,25 @@ class BackupSerializerAndValidatorTest {
                     notes = "Workshop A"
                 )
             )
-        )
+            )
+            sourceStore.licenseDao.insert(
+                LicenseEntity(
+                    id = 50L,
+                    holderName = "Test Holder",
+                    licenseType = "C",
+                    expiryDate = "2030-05-10",
+                    notes = "Keep this note",
+                    createdAt = 800L,
+                    updatedAt = 900L
+                )
+            )
 
         val json = sourceStore.repository.exportBackupJson(nowEpochMillis = 99_999L)
         val validation = sourceStore.repository.validateBackupJson(json)
         assertTrue(validation is BackupValidationResult.Valid)
         val valid = validation as BackupValidationResult.Valid
         assertEquals(99_999L, valid.summary.exportedAtEpochMillis)
-        assertEquals(4, valid.snapshot.schemaVersion)
+        assertEquals(5, valid.snapshot.schemaVersion)
         assertEquals(1, valid.summary.motorcycleCount)
         assertEquals(1, valid.summary.odometerEntryCount)
         assertEquals(1, valid.summary.ruleCount)
@@ -294,6 +309,11 @@ class BackupSerializerAndValidatorTest {
         )
         assertEquals("yamaha_vixion_3c1", valid.snapshot.motorcycles.single().modelId)
         assertEquals("2027-06-30", valid.snapshot.motorcycles.single().plateExpiryDate)
+        assertEquals(
+            "owner-product-not-in-catalog",
+            valid.snapshot.motorcycles.single().selectedFinalDriveOilProductId
+        )
+        assertEquals("Test Holder", valid.snapshot.licenses.single().holderName)
         assertEquals(35, valid.snapshot.motorcycles.single().tires.single().dotWeek)
         assertEquals(40_000, valid.snapshot.motorcycles.single().tires.single().installedAtOdometerKm)
 
@@ -316,7 +336,17 @@ class BackupSerializerAndValidatorTest {
                     updatedAtEpochMillis = 5_000L
                 )
             )
-        )
+            )
+            targetStore.licenseDao.insert(
+                LicenseEntity(
+                    id = 99L,
+                    holderName = "Old Holder",
+                    licenseType = "A",
+                    expiryDate = "2028-01-01",
+                    createdAt = 5_000L,
+                    updatedAt = 5_000L
+                )
+            )
         targetStore.reminderSettingsSource.setOdometerReminderIntervalDays(30)
         var afterRestoreCalls = 0
         targetStore.afterRestoreAction = { afterRestoreCalls++ }
@@ -331,6 +361,21 @@ class BackupSerializerAndValidatorTest {
         assertEquals("Vixion Merah", restoredBikes.single().name)
         assertEquals("yamaha_vixion_3c1", restoredBikes.single().modelId)
         assertEquals("2027-06-30", restoredBikes.single().plateExpiryDate)
+        assertEquals("owner-product-not-in-catalog", restoredBikes.single().selectedFinalDriveOilProductId)
+        assertEquals(
+            listOf(
+                LicenseEntity(
+                    id = 50L,
+                    holderName = "Test Holder",
+                    licenseType = "C",
+                    expiryDate = "2030-05-10",
+                    notes = "Keep this note",
+                    createdAt = 800L,
+                    updatedAt = 900L
+                )
+            ),
+            targetStore.licenseDao.getAll()
+        )
         assertEquals(
             sourceStore.motorcycleTireDao.getAll(),
             targetStore.motorcycleTireDao.getAll()
@@ -521,6 +566,43 @@ class BackupSerializerAndValidatorTest {
     }
 
     @Test
+    fun m18SchemaV4_backupWithoutV5FieldsRemainsRestorable() {
+        val v4Backup = """
+            {
+              "schemaVersion": 4,
+              "exportedAtEpochMillis": 1234,
+              "motorcycles": [{
+                "id": 8,
+                "name": "Genio",
+                "brand": "Honda",
+                "model": "Genio",
+                "currentOdometerKm": 1000,
+                "selectedOilProductId": "engine-product",
+                "createdAtEpochMillis": 100,
+                "updatedAtEpochMillis": 100
+              }],
+              "odometerEntries": [],
+              "maintenanceRules": [],
+              "maintenanceRecords": [],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 14
+              }
+            }
+        """.trimIndent()
+
+        val result = BackupValidator.parseAndValidate(v4Backup)
+
+        assertTrue(result is BackupValidationResult.Valid)
+        val snapshot = (result as BackupValidationResult.Valid).snapshot
+        assertEquals(4, snapshot.schemaVersion)
+        assertTrue(snapshot.licenses.isEmpty())
+        assertNull(snapshot.motorcycles.single().selectedFinalDriveOilProductId)
+    }
+
+    @Test
     fun backupValidator_rejectsInvalidPlateDateAndTireDot() {
         val invalid = BackupValidator.validateSnapshot(
             AppBackupSnapshot(
@@ -613,6 +695,61 @@ class BackupSerializerAndValidatorTest {
             BackupValidationError.BLANK_REQUIRED_FIELD in
                 (invalid as BackupValidationResult.Invalid).errors
         )
+    }
+
+    @Test
+    fun backupValidator_checksLicenseFieldsAndFinalDriveSelection() {
+        val base = AppBackupSnapshot(
+            schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
+            exportedAtEpochMillis = 1_000L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 1L,
+                    name = "Genio",
+                    brand = "Honda",
+                    model = "Genio",
+                    currentOdometerKm = 1_000,
+                    selectedFinalDriveOilProductId = "unknown-but-nonblank-product",
+                    createdAtEpochMillis = 100L,
+                    updatedAtEpochMillis = 100L
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = emptyList(),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14),
+            licenses = listOf(
+                BackupLicense(
+                    id = 2L,
+                    holderName = "Test Holder",
+                    licenseType = "A",
+                    expiryDate = "2030-02-28",
+                    createdAt = 100L,
+                    updatedAt = 100L
+                )
+            )
+        )
+        assertTrue(BackupValidator.validateSnapshot(base) is BackupValidationResult.Valid)
+
+        val invalidLicense = base.copy(
+            licenses = listOf(
+                base.licenses.single().copy(holderName = " ", licenseType = "", expiryDate = "2030-02-30")
+            )
+        )
+        val invalidLicenseResult =
+            BackupValidator.validateSnapshot(invalidLicense) as BackupValidationResult.Invalid
+        assertTrue(BackupValidationError.BLANK_REQUIRED_FIELD in invalidLicenseResult.errors)
+        assertTrue(BackupValidationError.INVALID_LICENSE_DATE in invalidLicenseResult.errors)
+
+        val blankSelection = base.copy(
+            motorcycles = listOf(
+                base.motorcycles.single().copy(selectedFinalDriveOilProductId = "   ")
+            )
+        )
+        val blankSelectionResult =
+            BackupValidator.validateSnapshot(blankSelection) as BackupValidationResult.Invalid
+        assertTrue(BackupValidationError.BLANK_REQUIRED_FIELD in blankSelectionResult.errors)
     }
 
     @Test
@@ -923,12 +1060,39 @@ private class InMemoryBackupStore {
         ) {}
     }
 
+    val licenseDao = object : LicenseDao {
+        private val state = MutableStateFlow<List<LicenseEntity>>(emptyList())
+        override fun observeAll(): Flow<List<LicenseEntity>> = state
+        override suspend fun getAll(): List<LicenseEntity> = state.value
+        override suspend fun getById(id: Long): LicenseEntity? =
+            state.value.firstOrNull { it.id == id }
+        override suspend fun insert(license: LicenseEntity): Long {
+            state.value = state.value.filterNot { it.id == license.id } + license
+            return license.id
+        }
+        override suspend fun insertAll(licenses: List<LicenseEntity>) {
+            licenses.forEach { license ->
+                state.value = state.value.filterNot { it.id == license.id } + license
+            }
+        }
+        override suspend fun update(license: LicenseEntity) {
+            state.value = state.value.map { if (it.id == license.id) license else it }
+        }
+        override suspend fun deleteById(id: Long) {
+            state.value = state.value.filterNot { it.id == id }
+        }
+        override suspend fun deleteAll() {
+            state.value = emptyList()
+        }
+    }
+
     val repository = LocalBackupRepository(
         motorcycleDao = motorcycleDao,
         motorcycleTireDao = motorcycleTireDao,
         odometerDao = odometerDao,
         maintenanceDao = maintenanceDao,
         oilProductDao = oilProductDao,
+        licenseDao = licenseDao,
         transactionRunner = object : TransactionRunner {
             override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
         },

@@ -23,6 +23,7 @@ enum class BackupValidationError {
     INVALID_REMINDER_INTERVAL,
     INVALID_REGISTRATION_DATE,
     INVALID_PLATE_DATE,
+    INVALID_LICENSE_DATE,
     INVALID_TIRE_DATA,
     DUPLICATE_TIRE_POSITION
 }
@@ -92,12 +93,16 @@ object BackupValidator {
         val ruleIds = collectUniquePositiveIds(snapshot.maintenanceRules.map { it.id }, errors)
         val recordIds = collectUniquePositiveIds(snapshot.maintenanceRecords.map { it.id }, errors)
         collectUniquePositiveIds(snapshot.expenses.map { it.id }, errors)
+        collectUniquePositiveIds(snapshot.licenses.map { it.id }, errors)
 
         snapshot.motorcycles.forEach { bike ->
             if (bike.name.isBlank() || bike.brand.isBlank() || bike.model.isBlank()) {
                 errors += BackupValidationError.BLANK_REQUIRED_FIELD
             }
             if (bike.modelId?.isBlank() == true) {
+                errors += BackupValidationError.BLANK_REQUIRED_FIELD
+            }
+            if (bike.selectedFinalDriveOilProductId?.isBlank() == true) {
                 errors += BackupValidationError.BLANK_REQUIRED_FIELD
             }
             if (bike.currentOdometerKm < 0) {
@@ -208,6 +213,18 @@ object BackupValidator {
                 errors += BackupValidationError.NEGATIVE_VALUE
             }
             if (expense.incurredAtEpochMillis < 0L) {
+                errors += BackupValidationError.NEGATIVE_TIMESTAMP
+            }
+        }
+
+        snapshot.licenses.forEach { license ->
+            if (license.holderName.isBlank() || license.licenseType.isBlank()) {
+                errors += BackupValidationError.BLANK_REQUIRED_FIELD
+            }
+            if (license.expiryDate.isBlank() || !isValidIsoDate(license.expiryDate)) {
+                errors += BackupValidationError.INVALID_LICENSE_DATE
+            }
+            if (license.createdAt < 0L || license.updatedAt < 0L) {
                 errors += BackupValidationError.NEGATIVE_TIMESTAMP
             }
         }
