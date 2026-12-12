@@ -150,6 +150,7 @@ class ProfileViewModel(
                     notes = motorcycle.notes,
                     registrationNumber = motorcycle.registrationNumber,
                     registrationExpiryDate = motorcycle.registrationExpiryDate,
+                    plateExpiryDate = motorcycle.plateExpiryDate,
                     annualTaxIdr = motorcycle.annualTaxIdr,
                     frontTireBrand = motorcycle.frontTireBrand,
                     frontTireSize = motorcycle.frontTireSize,
@@ -159,7 +160,8 @@ class ProfileViewModel(
                     rearTireProductionYear = motorcycle.rearTireProductionYear,
                     selectedOilProductId = oilProductId,
                     selectedFinalDriveOilProductId = motorcycle.selectedFinalDriveOilProductId,
-                    personalOilTargetKm = motorcycle.personalOilTargetKm
+                    personalOilTargetKm = motorcycle.personalOilTargetKm,
+                    modelId = motorcycle.modelId
                 )
             )
         }
@@ -194,6 +196,7 @@ class ProfileViewModel(
                     notes = motorcycle.notes,
                     registrationNumber = motorcycle.registrationNumber,
                     registrationExpiryDate = motorcycle.registrationExpiryDate,
+                    plateExpiryDate = motorcycle.plateExpiryDate,
                     annualTaxIdr = motorcycle.annualTaxIdr,
                     frontTireBrand = motorcycle.frontTireBrand,
                     frontTireSize = motorcycle.frontTireSize,
@@ -203,7 +206,8 @@ class ProfileViewModel(
                     rearTireProductionYear = motorcycle.rearTireProductionYear,
                     selectedOilProductId = motorcycle.selectedOilProductId,
                     selectedFinalDriveOilProductId = oilProductId,
-                    personalOilTargetKm = motorcycle.personalOilTargetKm
+                    personalOilTargetKm = motorcycle.personalOilTargetKm,
+                    modelId = motorcycle.modelId
                 )
             )
         }

@@ -463,7 +463,9 @@ class TireProfileAndDashboardUiTest {
     @Test
     fun componentPanelShowsSpecificationAndManualSource() {
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("btn_open_components").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_open_components"))
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("motorcycle_detail_list")
             .performScrollToNode(hasTestTag("component_$sparkPlugRuleId"))
         composeTestRule.onNodeWithTag("component_$sparkPlugRuleId").performClick()

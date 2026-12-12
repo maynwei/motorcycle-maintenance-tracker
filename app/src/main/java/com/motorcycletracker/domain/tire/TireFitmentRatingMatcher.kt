@@ -23,24 +23,37 @@ object TireFitmentRatingMatcher {
         installedTires: List<MotorcycleTireEntity>,
         products: List<TireCatalogProduct> = TireCatalog.products
     ): TireFitmentRatingMatch? {
+        val product = matchProduct(motorcycle, position, installedTires, products)
         val tire = installedTires.singleOrNull {
             it.motorcycleId == motorcycle.id && it.position == position
         }
-        val brand = tire?.brand ?: if (tire == null) motorcycle.recordedTireBrand(position) else null
-        val model = tire?.model
         val size = tire?.tireSize ?: if (tire == null) motorcycle.recordedTireSize(position) else null
-        if (brand.isNullOrBlank() || size.isNullOrBlank()) return null
-
-        val product = products.asSequence()
-            .filter { it.modelId == motorcycle.modelId }
-            .singleOrNull { candidate ->
-                candidate.matchesRecordedProduct(brand, model)
-            } ?: return null
-        val fitment = product.fitments.singleOrNull {
+        if (size.isNullOrBlank()) return null
+        val matchedProduct = product ?: return null
+        val fitment = matchedProduct.fitments.singleOrNull {
             it.position == position && recordedSizeMatchesFitment(size, it.sizeWithRating)
         } ?: return null
         val rating = TireRatingCodeParser.fromTireSize(fitment.sizeWithRating) ?: return null
         return TireFitmentRatingMatch(fitment, rating)
+    }
+
+    fun matchProduct(
+        motorcycle: MotorcycleEntity,
+        position: TirePosition,
+        installedTires: List<MotorcycleTireEntity>,
+        products: List<TireCatalogProduct> = TireCatalog.products
+    ): TireCatalogProduct? {
+        val tire = installedTires.singleOrNull {
+            it.motorcycleId == motorcycle.id && it.position == position
+        }
+        val brand = tire?.brand ?: if (tire == null) motorcycle.recordedTireBrand(position) else null
+        if (brand.isNullOrBlank()) return null
+
+        return products.asSequence()
+            .filter { it.modelId == motorcycle.modelId }
+            .singleOrNull { candidate ->
+                candidate.matchesRecordedProduct(brand, tire?.model)
+            }
     }
 
     private fun TireCatalogProduct.matchesRecordedProduct(brand: String, model: String?): Boolean {

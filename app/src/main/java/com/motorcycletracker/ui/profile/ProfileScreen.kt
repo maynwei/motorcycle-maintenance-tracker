@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
 import com.motorcycletracker.ui.common.RegistrationExpiryDialog
 import com.motorcycletracker.ui.common.PlateExpiryDialog
+import com.motorcycletracker.ui.common.FinalDriveOilSelector
+import com.motorcycletracker.ui.common.finalDriveOilOptions
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
@@ -217,17 +219,12 @@ private fun MotorcycleProfileCard(
         it.modelId == motorcycle.modelId &&
             it.componentName.equals(FINAL_DRIVE_OIL_COMPONENT_NAME, ignoreCase = true)
     }
-    val finalDriveCompatibility = oilCompatibility.filter {
-        it.modelId == motorcycle.modelId && it.category == OilCategory.FINAL_DRIVE
-    }
-    val availableFinalDriveOils = if (motorcycle.modelId == null) {
-        oils.filter { it.category == OilCategory.FINAL_DRIVE }
-    } else {
-        val compatibleIds = finalDriveCompatibility.mapTo(mutableSetOf()) { it.oilProductId }
-        oils.filter { it.category == OilCategory.FINAL_DRIVE && it.id in compatibleIds }
-    }
+    val availableFinalDriveOils = finalDriveOilOptions(
+        modelId = motorcycle.modelId,
+        oils = oils,
+        compatibility = oilCompatibility
+    )
     var oilMenuExpanded by remember { mutableStateOf(false) }
-    var finalDriveOilMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
     var showPlateDialog by remember { mutableStateOf(false) }
     var editingTirePosition by remember { mutableStateOf<TirePosition?>(null) }
@@ -402,48 +399,12 @@ private fun MotorcycleProfileCard(
                     stringResource(R.string.label_oil_category_final_drive),
                     style = MaterialTheme.typography.labelLarge
                 )
-                Button(
-                    onClick = { finalDriveOilMenuExpanded = true },
-                    modifier = Modifier.testTag("final_drive_oil_selector_${motorcycle.id}")
-                ) {
-                    Text(
-                        selectedFinalDriveOil?.productName
-                            ?: stringResource(R.string.label_select_oil_product)
-                    )
-                }
-                DropdownMenu(
-                    expanded = finalDriveOilMenuExpanded,
-                    onDismissRequest = { finalDriveOilMenuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.label_no_selected_oil)) },
-                        onClick = {
-                            onSelectFinalDriveOil(null)
-                            finalDriveOilMenuExpanded = false
-                        }
-                    )
-                    availableFinalDriveOils.forEach { oil ->
-                        val compatibility = finalDriveCompatibility.firstOrNull {
-                            it.oilProductId == oil.id
-                        }
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    "${oil.brand} ${oil.productName}" +
-                                        if (compatibility?.isVerified == false) {
-                                            " • ${stringResource(R.string.label_unverified_short)}"
-                                        } else {
-                                            ""
-                                        }
-                                )
-                            },
-                            onClick = {
-                                onSelectFinalDriveOil(oil.id)
-                                finalDriveOilMenuExpanded = false
-                            }
-                        )
-                    }
-                }
+                FinalDriveOilSelector(
+                    selectedOil = selectedFinalDriveOil,
+                    options = availableFinalDriveOils,
+                    testTag = "final_drive_oil_selector_${motorcycle.id}",
+                    onSelect = onSelectFinalDriveOil
+                )
             }
             TextButton(
                 onClick = onLogTireChange,

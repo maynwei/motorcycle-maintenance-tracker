@@ -53,6 +53,14 @@ interface TireRepository {
         dotCode: TireDotCode?,
         updatedAtEpochMillis: Long
     ): Boolean
+    suspend fun correctInstalledTire(
+        motorcycleId: Long,
+        position: TirePosition,
+        brand: String,
+        model: String,
+        tireSize: String?,
+        updatedAtEpochMillis: Long
+    ): Boolean
 }
 
 class LocalTireRepository(
@@ -246,6 +254,75 @@ class LocalTireRepository(
                         else bike.frontTireProductionYear,
                     rearTireProductionYear = if (position == TirePosition.REAR) dotCode?.year
                         else bike.rearTireProductionYear,
+                    updatedAtEpochMillis = updatedAtEpochMillis
+                )
+            )
+            true
+        }
+    }
+
+    override suspend fun correctInstalledTire(
+        motorcycleId: Long,
+        position: TirePosition,
+        brand: String,
+        model: String,
+        tireSize: String?,
+        updatedAtEpochMillis: Long
+    ): Boolean {
+        require(brand.isNotBlank()) { "Tire brand must not be blank" }
+        require(model.isNotBlank()) { "Tire model must not be blank" }
+
+        return transactionRunner.runInTransaction {
+            val bike = motorcycleDao.getById(motorcycleId)
+                ?: return@runInTransaction false
+            val existing = motorcycleTireDao.getForMotorcycle(motorcycleId)
+                .singleOrNull { it.position == position }
+            val recordedSize = existing?.tireSize?.takeIf { it.isNotBlank() }
+                ?: if (position == TirePosition.FRONT) bike.frontTireSize else bike.rearTireSize
+            val resolvedSize = recordedSize?.trim()?.takeIf(String::isNotEmpty)
+                ?: tireSize?.trim()?.takeIf(String::isNotEmpty)
+            val correctedTire = existing?.copy(
+                brand = brand.trim(),
+                model = model.trim(),
+                tireSize = resolvedSize
+            ) ?: MotorcycleTireEntity(
+                motorcycleId = motorcycleId,
+                position = position,
+                brand = brand.trim(),
+                model = model.trim(),
+                tireSize = resolvedSize,
+                dotWeek = null,
+                dotYear = if (position == TirePosition.FRONT) {
+                    bike.frontTireProductionYear
+                } else {
+                    bike.rearTireProductionYear
+                },
+                installedAtOdometerKm = null,
+                installedAtEpochMillis = null
+            )
+            motorcycleTireDao.insertAll(listOf(correctedTire))
+            motorcycleDao.update(
+                bike.copy(
+                    frontTireBrand = if (position == TirePosition.FRONT) {
+                        correctedTire.brand
+                    } else {
+                        bike.frontTireBrand
+                    },
+                    frontTireSize = if (position == TirePosition.FRONT) {
+                        correctedTire.tireSize
+                    } else {
+                        bike.frontTireSize
+                    },
+                    rearTireBrand = if (position == TirePosition.REAR) {
+                        correctedTire.brand
+                    } else {
+                        bike.rearTireBrand
+                    },
+                    rearTireSize = if (position == TirePosition.REAR) {
+                        correctedTire.tireSize
+                    } else {
+                        bike.rearTireSize
+                    },
                     updatedAtEpochMillis = updatedAtEpochMillis
                 )
             )

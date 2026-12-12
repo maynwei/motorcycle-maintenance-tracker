@@ -70,6 +70,12 @@
     <string name="label_rear_tire_dot">DOT ban belakang: %1$s</string>
     <string name="action_update_tire_dot_front">Update DOT ban depan</string>
     <string name="action_update_tire_dot_rear">Update DOT ban belakang</string>
+    <string name="action_choose_tire">Pilih ban</string>
+    <string name="action_choose_oil">Pilih oli</string>
+    <string name="dialog_select_installed_tire">Koreksi ban %1$s terpasang</string>
+    <string name="action_other_tire_manual">Lainnya (isi manual)</string>
+    <string name="dialog_manual_tire_correction">Koreksi data ban tercatat</string>
+    <string name="error_tire_correction_failed">Data ban tercatat tidak dapat diperbarui.</string>
     <string name="dialog_update_tire_dot_title">Update DOT %1$s</string>
     <string name="label_tire_legacy_year">Tahun produksi yang tercatat sebelumnya: %1$d</string>
     <string name="hint_tire_dot">Masukkan minggu/tahun produksi, misalnya 3525. Kosongkan untuk menghapus.</string>
@@ -371,6 +377,7 @@
     <string name="education_article_final_drive_oil_title">Oli gardan terpisah pada scooter</string>
     <string name="education_article_final_drive_oil_content">Scooter matic memiliki ruang oli gardan yang terpisah dari oli mesin. Volumenya kecil, tetapi jadwal servisnya sendiri, jadi penggantian oli mesin bukan pengganti pemeriksaan oli gardan. Manual Honda Genio mencantumkan 0,07 L untuk servis rutin dan 0,09 L setelah pembongkaran.\n\nUntuk Genio, manual menyebut penggantian oli gardan setiap 8.000 km atau 2 tahun. Gunakan interval dan volume untuk versi motor yang tercakup dalam manualnya; jangan menganggap angka yang sama berlaku untuk scooter lain. Produk harus ditujukan untuk penggunaan oli gardan; kekentalan oli mesin atau label oli motor yang sudah dikenal belum membuktikan kecocokannya.\n\nOli gardan tidak menggunakan klasifikasi JASO. Periksa buku manual dan label produk untuk jenis serta rincian servis yang diperlukan. Jika jenis cairan atau volumenya tidak pasti, konsultasikan dengan penyedia servis yang kompeten daripada memperkirakannya. Catat servis oli gardan terpisah dari servis oli mesin agar masing-masing dapat dipantau dengan benar. Catat volumenya bersama jenis oli. Informasi umum; selalu cek manual dan label produk.</string>
     <string name="more_expenses">Biaya</string>
+    <string name="expenses_choose_motorcycle">Pilih motor</string>
     <string name="more_motorcycle_profile">Profil motor</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
     <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Interval dan sumber jadwal tercantum di kartu bawah.</string>

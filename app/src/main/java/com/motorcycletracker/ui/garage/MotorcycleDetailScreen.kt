@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.TwoWheeler
@@ -76,18 +77,24 @@ import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
+import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
@@ -96,7 +103,10 @@ import com.motorcycletracker.domain.oil.OilFilterStatusEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
+import com.motorcycletracker.domain.tire.TireFitmentRatingMatcher
 import com.motorcycletracker.domain.tire.TirePressureConverter
+import com.motorcycletracker.ui.common.FinalDriveOilSelector
+import com.motorcycletracker.ui.common.finalDriveOilOptions
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -120,6 +130,9 @@ fun MotorcycleDetailScreen(
     var moreMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
     var showPlateDialog by remember { mutableStateOf(false) }
+    var tirePickerPosition by remember { mutableStateOf<TirePosition?>(null) }
+    var manualTireCorrectionPosition by remember { mutableStateOf<TirePosition?>(null) }
+    var tireCorrectionFailed by remember { mutableStateOf(false) }
     val registrationExpiry = bike?.let {
         RegistrationExpiryEvaluator.evaluate(
             it.registrationExpiryDate,
@@ -424,6 +437,8 @@ fun MotorcycleDetailScreen(
                                     bike = bike,
                                     isEngineOil = true,
                                     oilProducts = uiState.oilProducts,
+                                    oilCompatibility = uiState.oilCompatibility,
+                                    onSelectFinalDriveOil = viewModel::selectFinalDriveOil,
                                     manufacturerIntervalKm = manufacturerOilIntervalKm(
                                         uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                         item
@@ -453,6 +468,8 @@ fun MotorcycleDetailScreen(
                                     isEngineOil = false,
                                     componentKey = secondaryComponentKey,
                                     oilProducts = uiState.oilProducts,
+                                    oilCompatibility = uiState.oilCompatibility,
+                                    onSelectFinalDriveOil = viewModel::selectFinalDriveOil,
                                     manufacturerIntervalKm = manufacturerOilIntervalKm(
                                         uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                         item
@@ -479,7 +496,9 @@ fun MotorcycleDetailScreen(
                                 item = scheduleItem,
                                 bike = bike,
                                 isEngineOil = isEngineOil,
+                                installedTires = uiState.motorcycleTires,
                                 oilProducts = uiState.oilProducts,
+                                oilCompatibility = uiState.oilCompatibility,
                                 manufacturerIntervalKm = manufacturerOilIntervalKm(
                                     uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                     scheduleItem
@@ -489,7 +508,11 @@ fun MotorcycleDetailScreen(
                                     scheduleItem
                                 ),
                                 onLogRule = viewModel::openReplacementDialog,
-                                onEditTier = viewModel::openRuleTierDialog
+                                onEditTier = viewModel::openRuleTierDialog,
+                                onSelectTire = { position ->
+                                    tirePickerPosition = position
+                                },
+                                onSelectFinalDriveOil = viewModel::selectFinalDriveOil
                             )
                         }
                     }
@@ -551,10 +574,18 @@ fun MotorcycleDetailScreen(
                                 row.forEach { component ->
                                     ComponentSummaryCard(
                                         item = component,
+                                        bike = bike,
+                                        installedTires = uiState.motorcycleTires,
+                                        oilProducts = uiState.oilProducts,
+                                        oilCompatibility = uiState.oilCompatibility,
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxHeight(),
                                         expanded = expandedComponentId == component.rule.id,
+                                        onSelectTire = { position ->
+                                            tirePickerPosition = position
+                                        },
+                                        onSelectFinalDriveOil = viewModel::selectFinalDriveOil,
                                         onClick = {
                                             expandedComponentId =
                                                 if (expandedComponentId == component.rule.id) null
@@ -570,6 +601,14 @@ fun MotorcycleDetailScreen(
                                 ScheduleRuleCard(
                                     item = item,
                                     specification = componentTemplate(item.rule, bike.modelId),
+                                    bike = bike,
+                                    installedTires = uiState.motorcycleTires,
+                                    oilProducts = uiState.oilProducts,
+                                    oilCompatibility = uiState.oilCompatibility,
+                                    onSelectTire = { position ->
+                                        tirePickerPosition = position
+                                    },
+                                    onSelectFinalDriveOil = viewModel::selectFinalDriveOil,
                                     onLogRule = { rule ->
                                         when {
                                             rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) ->
@@ -718,6 +757,65 @@ fun MotorcycleDetailScreen(
             onDotInputChange = viewModel::onTireDotInputChange,
             onDismiss = viewModel::dismissTireChangeDialog,
             onConfirm = viewModel::submitTireChangeDialog
+        )
+    }
+
+    if (bike != null) {
+        tirePickerPosition?.let { position ->
+            TireProductPickerDialog(
+                position = position,
+                catalog = TireCatalog.forModel(bike.modelId),
+                onSelectProduct = { productId ->
+                    viewModel.correctInstalledTireFromCatalog(position, productId) { saved ->
+                        if (saved) {
+                            tirePickerPosition = null
+                            tireCorrectionFailed = false
+                        } else {
+                            tireCorrectionFailed = true
+                        }
+                    }
+                },
+                onManualEntry = {
+                    tirePickerPosition = null
+                    manualTireCorrectionPosition = position
+                },
+                onDismiss = { tirePickerPosition = null }
+            )
+        }
+
+        manualTireCorrectionPosition?.let { position ->
+            val tire = uiState.motorcycleTires.singleOrNull { it.position == position }
+            val legacyBrand = if (position == TirePosition.FRONT) bike.frontTireBrand else bike.rearTireBrand
+            val legacySize = if (position == TirePosition.FRONT) bike.frontTireSize else bike.rearTireSize
+            ManualTireCorrectionDialog(
+                position = position,
+                initialBrand = tire?.brand ?: legacyBrand.orEmpty(),
+                initialModel = tire?.model.orEmpty(),
+                initialSize = tire?.tireSize ?: legacySize.orEmpty(),
+                onSave = { brand, model, size ->
+                    viewModel.correctInstalledTireManually(position, brand, model, size) { saved ->
+                        if (saved) {
+                            manualTireCorrectionPosition = null
+                            tireCorrectionFailed = false
+                        } else {
+                            tireCorrectionFailed = true
+                        }
+                    }
+                },
+                onDismiss = { manualTireCorrectionPosition = null }
+            )
+        }
+    }
+
+    if (tireCorrectionFailed) {
+        AlertDialog(
+            onDismissRequest = { tireCorrectionFailed = false },
+            text = { Text(stringResource(R.string.error_tire_correction_failed)) },
+            confirmButton = {
+                TextButton(onClick = { tireCorrectionFailed = false }) {
+                    Text(stringResource(R.string.action_confirm))
+                }
+            }
         )
     }
 
@@ -893,6 +991,8 @@ private fun MainMaintenanceCard(
     isEngineOil: Boolean,
     componentKey: String? = null,
     oilProducts: List<OilProductEntity>,
+    oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
+    onSelectFinalDriveOil: (String?) -> Unit,
     manufacturerIntervalKm: Int?,
     manufacturerIntervalDays: Int? = null,
     expanded: Boolean,
@@ -903,6 +1003,13 @@ private fun MainMaintenanceCard(
 ) {
     val selectedOil = if (isEngineOil) {
         oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
+    } else {
+        null
+    }
+    val selectedFinalDriveOil = if (componentKey == "final_drive_oil") {
+        oilProducts.firstOrNull {
+            it.id == bike.selectedFinalDriveOilProductId && it.category == OilCategory.FINAL_DRIVE
+        }
     } else {
         null
     }
@@ -978,6 +1085,9 @@ private fun MainMaintenanceCard(
                     minLines = 1,
                     maxLines = 2
                 )
+                if (!isEngineOil && isOilFilterComponent(componentKey)) {
+                    ComponentArtworkImage(componentKey, "main_card")
+                }
                 if (oilEvaluation != null) {
                     OilChangeStatusBadge(oilEvaluation.status)
                 } else {
@@ -1002,6 +1112,18 @@ private fun MainMaintenanceCard(
                         )
                     }
                 } else {
+                    if (componentKey == "final_drive_oil") {
+                        FinalDriveOilCardContent(
+                            selectedOil = selectedFinalDriveOil,
+                            options = finalDriveOilOptions(
+                                modelId = bike.modelId,
+                                oils = oilProducts,
+                                compatibility = oilCompatibility
+                            ),
+                            selectorTag = "main_card_final_drive_oil_selector",
+                            onSelect = onSelectFinalDriveOil
+                        )
+                    }
                     ScheduleSourceBadge(source = item.rule.source)
                     item.rule.intervalKm?.let { interval ->
                         Text(
@@ -1115,11 +1237,15 @@ private fun MainMaintenanceDetailsPanel(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
     isEngineOil: Boolean,
+    installedTires: List<MotorcycleTireEntity>,
     oilProducts: List<OilProductEntity>,
+    oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     manufacturerIntervalKm: Int?,
     manufacturerIntervalDays: Int?,
     onLogRule: (MaintenanceRuleEntity) -> Unit,
-    onEditTier: (MaintenanceRuleEntity) -> Unit
+    onEditTier: (MaintenanceRuleEntity) -> Unit,
+    onSelectTire: (TirePosition) -> Unit,
+    onSelectFinalDriveOil: (String?) -> Unit
 ) {
     val componentKey = componentTemplate(item.rule, bike.modelId)?.componentKey
         ?: if (
@@ -1173,6 +1299,7 @@ private fun MainMaintenanceDetailsPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
+                ComponentArtworkImage(componentKey, "main_panel")
                 Text(
                     stringResource(R.string.dashboard_filter_intervals),
                     style = MaterialTheme.typography.bodySmall
@@ -1182,6 +1309,12 @@ private fun MainMaintenanceDetailsPanel(
             ScheduleRuleCard(
                 item = item,
                 specification = componentTemplate(item.rule, bike.modelId),
+                bike = bike,
+                installedTires = installedTires,
+                oilProducts = oilProducts,
+                oilCompatibility = oilCompatibility,
+                onSelectTire = onSelectTire,
+                onSelectFinalDriveOil = onSelectFinalDriveOil,
                 onLogRule = onLogRule,
                 onEditTier = onEditTier
             )
@@ -1459,6 +1592,9 @@ private fun componentTestTagSuffix(componentKey: String?): String =
         else -> componentKey
     }
 
+private fun isOilFilterComponent(componentKey: String?): Boolean =
+    componentKey == "oil_filter_element" || componentKey == "oil_filter"
+
 private fun evaluateEngineOil(
     bike: MotorcycleEntity,
     item: EvaluatedScheduleItem,
@@ -1593,12 +1729,218 @@ private fun MotorcycleProfileCard(
 }
 
 @Composable
+private fun InstalledTirePositionSummary(
+    bike: MotorcycleEntity,
+    installedTires: List<MotorcycleTireEntity>,
+    position: TirePosition,
+    tagPrefix: String,
+    compact: Boolean,
+    onSelect: (TirePosition) -> Unit
+) {
+    val recordedTire = installedTires.singleOrNull {
+        it.motorcycleId == bike.id && it.position == position
+    }
+    val product = TireFitmentRatingMatcher.matchProduct(bike, position, installedTires)
+    val recordedName = if (recordedTire != null) {
+        listOfNotNull(recordedTire.brand, recordedTire.model)
+            .filter(String::isNotBlank)
+            .joinToString(" ")
+    } else {
+        listOfNotNull(
+            if (position == TirePosition.FRONT) bike.frontTireBrand else bike.rearTireBrand
+        ).filter(String::isNotBlank).joinToString(" ")
+    }
+    val productName = product?.let { "${it.brand} ${it.model}" }
+        ?: recordedName.ifBlank { stringResource(R.string.label_unknown) }
+    val positionLabel = stringResource(
+        if (position == TirePosition.FRONT) R.string.position_front else R.string.position_rear
+    )
+    val content = @Composable {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (product != null) {
+                CatalogArtworkImage(
+                    resourceName = product.imageResourceName,
+                    contentDescription = productName,
+                    testTag = "${tagPrefix}_tire_image_${position.name.lowercase()}",
+                    size = 44.dp
+                )
+            } else {
+                Spacer(modifier = Modifier.size(44.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(positionLabel, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    productName,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+    if (compact) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            content()
+            TextButton(
+                onClick = { onSelect(position) },
+                modifier = Modifier.testTag(
+                    "${tagPrefix}_btn_select_tire_${position.name.lowercase()}"
+                )
+            ) {
+                Text(stringResource(R.string.action_choose_tire))
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            content()
+            TextButton(
+                onClick = { onSelect(position) },
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .testTag("${tagPrefix}_btn_select_tire_${position.name.lowercase()}")
+            ) {
+                Text(stringResource(R.string.action_choose_tire))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogArtworkImage(
+    resourceName: String,
+    contentDescription: String,
+    testTag: String,
+    size: androidx.compose.ui.unit.Dp
+) {
+    val context = LocalContext.current
+    val drawableId = remember(resourceName) {
+        context.resources.getIdentifier(resourceName, "drawable", context.packageName)
+    }
+    if (drawableId != 0) {
+        Image(
+            painter = painterResource(drawableId),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(size)
+                .clip(RoundedCornerShape(8.dp))
+                .testTag(testTag)
+        )
+    } else {
+        Icon(
+            imageVector = Icons.Default.Build,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(size).testTag(testTag)
+        )
+    }
+}
+
+@Composable
+private fun ComponentArtworkImage(componentKey: String?, tagPrefix: String) {
+    val resourceName = componentArtworkResourceName(componentKey) ?: return
+    val context = LocalContext.current
+    val drawableId = remember(resourceName) {
+        context.resources.getIdentifier(resourceName, "drawable", context.packageName)
+    }
+    val suffix = componentTestTagSuffix(componentKey)
+    val contentDescription = localizedComponentName(componentKey.orEmpty(), componentKey.orEmpty())
+    when (val artwork = resolveComponentArtwork(drawableId)) {
+        is ComponentArtwork.Drawable -> Image(
+            painter = painterResource(artwork.resourceId),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .testTag("component_image_${tagPrefix}_$suffix")
+        )
+        ComponentArtwork.NeutralIcon -> Icon(
+            imageVector = Icons.Default.Build,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .size(48.dp)
+                .testTag("component_image_fallback_${tagPrefix}_$suffix")
+        )
+    }
+}
+
+@Composable
+private fun FinalDriveOilCardContent(
+    selectedOil: OilProductEntity?,
+    options: List<com.motorcycletracker.ui.common.FinalDriveOilOption>,
+    selectorTag: String,
+    onSelect: (String?) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (selectedOil == null) {
+            Text(
+                stringResource(R.string.dashboard_oil_product_not_selected),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CatalogArtworkImage(
+                    resourceName = selectedOil.imageResourceName,
+                    contentDescription = "${selectedOil.brand} ${selectedOil.productName}",
+                    testTag = "${selectorTag}_image",
+                    size = 44.dp
+                )
+                Text(
+                    "${selectedOil.brand} ${selectedOil.productName}",
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        FinalDriveOilSelector(
+            selectedOil = selectedOil,
+            options = options,
+            testTag = selectorTag,
+            onSelect = onSelect,
+            actionLabelResource = R.string.action_choose_oil
+        )
+    }
+}
+
+@Composable
 private fun ComponentSummaryCard(
     item: EvaluatedScheduleItem,
+    bike: MotorcycleEntity,
+    installedTires: List<MotorcycleTireEntity>,
+    oilProducts: List<OilProductEntity>,
+    oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     modifier: Modifier = Modifier,
     expanded: Boolean,
+    onSelectTire: (TirePosition) -> Unit,
+    onSelectFinalDriveOil: (String?) -> Unit,
     onClick: () -> Unit
 ) {
+    val componentKey = componentTemplate(item.rule, bike.modelId)?.componentKey
+    val isTires = item.rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true)
+    val isFinalDriveOil =
+        item.rule.componentName.equals(FINAL_DRIVE_OIL_COMPONENT_NAME, ignoreCase = true)
+    val selectedFinalDriveOil = oilProducts.firstOrNull {
+        it.id == bike.selectedFinalDriveOilProductId && it.category == OilCategory.FINAL_DRIVE
+    }
+    val finalDriveOptions = finalDriveOilOptions(
+        modelId = bike.modelId,
+        oils = oilProducts,
+        compatibility = oilCompatibility
+    )
     Card(
         onClick = onClick,
         modifier = modifier.testTag("component_${item.rule.id}"),
@@ -1624,6 +1966,33 @@ private fun ComponentSummaryCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            when {
+                isTires -> {
+                    InstalledTirePositionSummary(
+                        bike = bike,
+                        installedTires = installedTires,
+                        position = TirePosition.FRONT,
+                        tagPrefix = "component_card",
+                        compact = true,
+                        onSelect = onSelectTire
+                    )
+                    InstalledTirePositionSummary(
+                        bike = bike,
+                        installedTires = installedTires,
+                        position = TirePosition.REAR,
+                        tagPrefix = "component_card",
+                        compact = true,
+                        onSelect = onSelectTire
+                    )
+                }
+                isFinalDriveOil -> FinalDriveOilCardContent(
+                    selectedOil = selectedFinalDriveOil,
+                    options = finalDriveOptions,
+                    selectorTag = "component_card_final_drive_oil_selector",
+                    onSelect = onSelectFinalDriveOil
+                )
+                isOilFilterComponent(componentKey) -> ComponentArtworkImage(componentKey, "component_card")
+            }
             ScheduleStatusBadge(
                 status = item.evaluation.status,
                 modifier = Modifier.testTag("component_status_${item.rule.id}")
@@ -1654,11 +2023,31 @@ private fun EmptySectionHint(text: String) {
 private fun ScheduleRuleCard(
     item: EvaluatedScheduleItem,
     specification: MaintenanceComponentTemplateEntity?,
+    bike: MotorcycleEntity,
+    installedTires: List<MotorcycleTireEntity>,
+    oilProducts: List<OilProductEntity>,
+    oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
+    onSelectTire: (TirePosition) -> Unit,
+    onSelectFinalDriveOil: (String?) -> Unit,
     onLogRule: (MaintenanceRuleEntity) -> Unit,
     onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val rule = item.rule
     val eval = item.evaluation
+    val componentKey = specification?.componentKey
+    val isTires = rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true)
+    val isFinalDriveOil = rule.componentName.equals(
+        FINAL_DRIVE_OIL_COMPONENT_NAME,
+        ignoreCase = true
+    )
+    val selectedFinalDriveOil = oilProducts.firstOrNull {
+        it.id == bike.selectedFinalDriveOilProductId && it.category == OilCategory.FINAL_DRIVE
+    }
+    val finalDriveOptions = finalDriveOilOptions(
+        modelId = bike.modelId,
+        oils = oilProducts,
+        compatibility = oilCompatibility
+    )
 
     val intervalText = when (rule.intervalType) {
         IntervalType.DISTANCE -> stringResource(R.string.rule_interval_km, rule.intervalKm ?: 0)
@@ -1725,6 +2114,34 @@ private fun ScheduleRuleCard(
                         )
                     }
                 }
+            }
+
+            when {
+                isTires -> {
+                    InstalledTirePositionSummary(
+                        bike = bike,
+                        installedTires = installedTires,
+                        position = TirePosition.FRONT,
+                        tagPrefix = "component_panel",
+                        compact = false,
+                        onSelect = onSelectTire
+                    )
+                    InstalledTirePositionSummary(
+                        bike = bike,
+                        installedTires = installedTires,
+                        position = TirePosition.REAR,
+                        tagPrefix = "component_panel",
+                        compact = false,
+                        onSelect = onSelectTire
+                    )
+                }
+                isFinalDriveOil -> FinalDriveOilCardContent(
+                    selectedOil = selectedFinalDriveOil,
+                    options = finalDriveOptions,
+                    selectorTag = "component_panel_final_drive_oil_selector",
+                    onSelect = onSelectFinalDriveOil
+                )
+                isOilFilterComponent(componentKey) -> ComponentArtworkImage(componentKey, "component_panel")
             }
 
             specification?.specificationText?.takeIf { it.isNotBlank() }?.let { text ->

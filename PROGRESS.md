@@ -2,9 +2,9 @@
 
 ## Posisi Terkini
 
-- M25.1 terverifikasi pada branch `fix/m25-1-license-restore-guard`; basis `main` sebelum merge: `0feda7b`. Tag lokal yang akan dibuat: `milestone-25.1-verified`.
+- M26 terverifikasi pada branch `milestone/26-component-cards`; basis `main` sebelum merge: `33929e8`. Merge lokal dan tag `milestone-26-verified` menyusul.
 - Room schema v6 dan Backup JSON v6 tidak berubah; backup v1–v5 tetap didukung.
-- Gerbang emulator Pixel8_API36: unit **133/133**, `assembleDebug` lulus, instrumentation **55/55**. Belum diverifikasi pada perangkat fisik.
+- Gerbang emulator Pixel8_API36: unit **133/133**, `assembleDebug` lulus, instrumentation **59/59**. Belum diverifikasi pada perangkat fisik.
 - Ringkasan lama ada di [docs/archive/PROGRESS_ARCHIVE.md](docs/archive/PROGRESS_ARCHIVE.md); keputusan produk di [HANDOVER.md](HANDOVER.md); alur kerja di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Peta dan Catatan Milestone
@@ -39,6 +39,7 @@ Setiap baris adalah ringkasan milestone sekaligus catatan pendek hasilnya. Hash 
 | M24 | Room/Backup v5, pilihan oli gardan per motor, dokumen SIM, dan rancangan status bertingkat; unit 125/125, build, instrumentation 51/51 lulus di `emulator-5554`. | Tahap 0 `05fd334` → Tahap 1 `c8c13be` → Tahap 2 `0ce2c71` → Tahap 3 `f93b9fe` → Tahap 4 `9e1fa3e` → Tahap 5 `6ae3355` → Tahap 6 `4064a2b` | `milestone-24-verified` (setelah merge) |
 | M25 | Room/Backup v6, target pribadi dan batas opsional untuk komponen non-oli, UI tiered dan status diuji hingga Overdue; unit 133/133, build, instrumentation 55/55 lulus di Pixel8_API36. | Tahap 0 `20f7acc` → Tahap 1 `b5bbdc8` → Tahap 2 `ec444e2` → Tahap 3 `57b6866` → UI/tes `55d6d58`, `25bbeec`, `933fe99`, `90aad38`, `12739a6`, `efbc8cd`, `0fb7475` → layout `adedf4d` | `milestone-25-verified` (setelah merge) |
 | M25.1 | Restore backup v5/v6 mengganti data SIM yang ada; backup v4 tanpa SIM tetap mempertahankan dokumen yang ada. Unit 133/133, build, instrumentation 55/55 lulus. | Implementasi `0d85f1a` | `milestone-25.1-verified` (setelah merge) |
+| M26 | Kartu komponen bergambar, koreksi ban tanpa reset jadwal, pemilih oli gardan, dan Expenses per motor; unit 133/133, build, instrumentation 59/59 lulus di Pixel8_API36. | Tahap 0 `e191c19` → kartu `3a51eef` → Expenses `b912968` → integrasi/tes `cfb78b1` → stabilisasi UI test `3558d5a` | `milestone-26-verified` (setelah merge) |
 
 M17 (12 Des 2026): docs penutupan pra-merge `da7a192`; tidak mengubah Room schema atau Backup JSON. Belum terverifikasi: kecocokan oli Genio tetap perlu cek label produk; Federal FT 293 masih dugaan.
 
@@ -59,3 +60,5 @@ M24 (12 Des 2026): Tahap 0 `05fd334`, Tahap 1 `c8c13be`, Tahap 2 `0ce2c71`, Taha
 M25 (12 Des 2026): kickoff `20f7acc`, skema `b5bbdc8`, backup `ec444e2`, evaluator `57b6866`, UI/tes `55d6d58`, `25bbeec`, `933fe99`, `90aad38`, `12739a6`, `efbc8cd`, `0fb7475`, dan perbaikan layout `adedf4d`. Room v6 dan Backup JSON v6 menambahkan nilai tier opsional; backup v1–v5 tetap diterima. Komponen non-oli dapat menampilkan target pribadi, batas, dan status Good → Due Soon → Need Attention → Overdue; nilai kosong mempertahankan perilaku lama dan logika oli tidak berubah. Tes status memajukan odometer melalui UI dan tes M5 memastikan teks jadwal tetap terlihat. Unit 133/133, `assembleDebug`, dan instrumentation 55/55 lulus di Pixel8_API36. Belum diuji pada perangkat fisik. Dokumen ini dibuat sebelum merge; basis main `8d701bc`, merge `--no-ff` dan tag lokal `milestone-25-verified` menyusul.
 
 M25.1 (12 Des 2026): implementasi `0d85f1a`. Guard restore memakai `LICENSES_SINCE_SCHEMA_VERSION = 5`: backup v5 dan v6 memulihkan serta menggantikan dokumen SIM di perangkat; backup v4 yang tidak membawa lisensi mempertahankan data lokal. Tes instrumentation pemeliharaan perilaku v4 tetap dipertahankan. Room schema v6 dan Backup JSON v6 tidak berubah; tidak ada perubahan format backup. Unit 133/133, `assembleDebug`, dan instrumentation 55/55 lulus di Pixel8_API36. Belum diuji pada perangkat fisik. Dokumen ini dibuat sebelum merge; basis main `0feda7b`, merge `--no-ff` dan tag lokal `milestone-25.1-verified` menyusul.
+
+M26 (12 Des 2026): kickoff `e191c19`, kartu komponen `3a51eef`, pemilih motor Expenses `b912968`, integrasi dan tes `cfb78b1`, stabilisasi tes UI `3558d5a`. Kartu Tires menampilkan produk katalog yang cocok dan pemilihnya mengoreksi data terpasang tanpa mengubah DOT, odometer pemasangan, baseline, atau riwayat; Final Drive Oil dapat dipilih per motor; Oil Filter tetap tanpa aksi pilih dan memakai ikon netral sampai aset L-04 tersedia. Expenses membuka motor yang dipilih bila ada beberapa motor. Diagnosis semantics menemukan item tombol pada LazyColumn belum dikomposisi sebelum parent list digulir; tes kini menggulir daftar induk dan membatasi status ke kartu motor yang diuji. Room schema v6 dan Backup JSON v6 tidak berubah. Unit 133/133, `assembleDebug`, dan instrumentation 59/59 lulus di Pixel8_API36. Belum diuji pada perangkat fisik; dokumen ini dibuat sebelum merge, basis main `33929e8`, merge `--no-ff` dan tag lokal `milestone-26-verified` menyusul.

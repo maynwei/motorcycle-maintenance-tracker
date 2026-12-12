@@ -77,6 +77,12 @@
     <string name="label_rear_tire_dot">Rear tire DOT: %1$s</string>
     <string name="action_update_tire_dot_front">Update front tire DOT</string>
     <string name="action_update_tire_dot_rear">Update rear tire DOT</string>
+    <string name="action_choose_tire">Choose tire</string>
+    <string name="action_choose_oil">Choose oil</string>
+    <string name="dialog_select_installed_tire">Correct installed %1$s tire</string>
+    <string name="action_other_tire_manual">Other (enter manually)</string>
+    <string name="dialog_manual_tire_correction">Correct recorded tire</string>
+    <string name="error_tire_correction_failed">Could not update the recorded tire details.</string>
     <string name="dialog_update_tire_dot_title">Update %1$s DOT</string>
     <string name="label_tire_legacy_year">Previously recorded production year: %1$d</string>
     <string name="hint_tire_dot">Enter manufacturing week/year, such as 3525. Leave blank to clear.</string>
@@ -390,6 +396,7 @@
     <string name="education_article_final_drive_oil_title">Separate final drive oil on scooters</string>
     <string name="education_article_final_drive_oil_content">An automatic scooter has a separate final drive oil area, apart from the engine oil. The amount is small, but it has its own service requirement, so do not treat an engine oil change as a replacement for checking the final drive. The Honda Genio manual gives 0.07 L for routine service and 0.09 L after disassembly.\n\nFor Genio, the manual says to replace final drive oil every 8,000 km or 2 years. Use the interval and quantity for the motorcycle version covered by its manual, and do not assume the same figures apply to another scooter. The product should be identified for final drive use; engine oil viscosity or a familiar motorcycle oil label does not by itself establish suitability.\n\nFinal drive oil does not use a JASO classification. Check the manual and the product label for the required type and service details. If the correct fluid or quantity is uncertain, consult a qualified service provider instead of estimating. Keep final drive service distinct from engine oil service in personal records so each can be followed correctly. General information; always check the manual and product label.</string>
     <string name="more_expenses">Expenses</string>
+    <string name="expenses_choose_motorcycle">Choose a motorcycle</string>
     <string name="more_motorcycle_profile">Motorcycle profile</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
     <string name="dashboard_filter_intervals">Personal reminder: about 4,000 km / every 2 oil changes. The schedule interval and source are shown in the card below.</string>
