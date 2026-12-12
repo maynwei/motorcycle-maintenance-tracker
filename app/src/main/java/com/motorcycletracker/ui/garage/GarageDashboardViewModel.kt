@@ -138,6 +138,10 @@ class GarageDashboardViewModel(
                         ?.let(modelsById::get)
                         ?.manufacturerEngineOilIntervalKm
                         ?: oilRule?.takeIf { it.source == ScheduleSource.MANUFACTURER }?.intervalKm,
+                    manufacturerIntervalDays = bike.modelId
+                        ?.let(modelsById::get)
+                        ?.manufacturerEngineOilIntervalDays
+                        ?: oilRule?.takeIf { it.source == ScheduleSource.MANUFACTURER }?.intervalDays,
                     productMaximumKm = selectedOil?.oilMaxKm,
                     baseOil = selectedOil?.baseOil,
                     baselineDateEpochMillis = oilRule?.baselineDateEpochMillis,

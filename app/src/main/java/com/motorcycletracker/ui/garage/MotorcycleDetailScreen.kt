@@ -342,6 +342,10 @@ fun MotorcycleDetailScreen(
                             manufacturerIntervalKm = manufacturerOilIntervalKm(
                                 uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                 it
+                            ),
+                            manufacturerIntervalDays = manufacturerOilIntervalDays(
+                                uiState.motorcycleModel?.manufacturerEngineOilIntervalDays,
+                                it
                             )
                         ).status
                     } ?: OilChangeStatus.UNKNOWN_BASELINE
@@ -423,6 +427,10 @@ fun MotorcycleDetailScreen(
                                         uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                         item
                                     ),
+                                    manufacturerIntervalDays = manufacturerOilIntervalDays(
+                                        uiState.motorcycleModel?.manufacturerEngineOilIntervalDays,
+                                        item
+                                    ),
                                     expanded = expandedComponentId == item.rule.id,
                                     modifier = if (hasBothMainItems) {
                                         Modifier.weight(1f).fillMaxHeight()
@@ -471,6 +479,10 @@ fun MotorcycleDetailScreen(
                                 oilProducts = uiState.oilProducts,
                                 manufacturerIntervalKm = manufacturerOilIntervalKm(
                                     uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
+                                    scheduleItem
+                                ),
+                                manufacturerIntervalDays = manufacturerOilIntervalDays(
+                                    uiState.motorcycleModel?.manufacturerEngineOilIntervalDays,
                                     scheduleItem
                                 ),
                                 onLogRule = viewModel::openReplacementDialog
@@ -861,6 +873,7 @@ private fun MainMaintenanceCard(
     componentKey: String? = null,
     oilProducts: List<OilProductEntity>,
     manufacturerIntervalKm: Int?,
+    manufacturerIntervalDays: Int? = null,
     expanded: Boolean,
     modifier: Modifier,
     onToggle: () -> Unit,
@@ -872,7 +885,13 @@ private fun MainMaintenanceCard(
         null
     }
     val oilEvaluation = if (isEngineOil) {
-        evaluateEngineOil(bike, item, oilProducts, manufacturerIntervalKm)
+        evaluateEngineOil(
+            bike,
+            item,
+            oilProducts,
+            manufacturerIntervalKm,
+            manufacturerIntervalDays
+        )
     } else {
         null
     }
@@ -1031,6 +1050,7 @@ private fun MainMaintenanceDetailsPanel(
     isEngineOil: Boolean,
     oilProducts: List<OilProductEntity>,
     manufacturerIntervalKm: Int?,
+    manufacturerIntervalDays: Int?,
     onLogRule: (MaintenanceRuleEntity) -> Unit
 ) {
     val componentKey = componentTemplate(item.rule, bike.modelId)?.componentKey
@@ -1076,7 +1096,8 @@ private fun MainMaintenanceDetailsPanel(
                         bike = bike,
                         item = item,
                         oil = it,
-                        manufacturerIntervalKm = manufacturerIntervalKm
+                        manufacturerIntervalKm = manufacturerIntervalKm,
+                        manufacturerIntervalDays = manufacturerIntervalDays
                     )
                 } ?: Text(
                     stringResource(R.string.dashboard_oil_product_not_selected),
@@ -1147,32 +1168,49 @@ private fun OilChangeRecommendations(
     bike: MotorcycleEntity,
     item: EvaluatedScheduleItem,
     oil: OilProductEntity,
-    manufacturerIntervalKm: Int?
+    manufacturerIntervalKm: Int?,
+    manufacturerIntervalDays: Int?
 ) {
-    if (manufacturerIntervalKm == null) return
     val genericLimit = OilChangeEvaluator.genericLimitFor(oil.baseOil)
-    val limitSource = if (oil.oilMaxKm != null) {
-        stringResource(R.string.source_brand)
-    } else {
-        stringResource(R.string.source_generic)
-    }
-    val limitKm = oil.oilMaxKm ?: genericLimit?.maximumKm ?: manufacturerIntervalKm
-
-    Text(
-        stringResource(
-            R.string.dashboard_oil_recommendations,
-            stringResource(R.string.source_manufacturer),
-            manufacturerIntervalKm,
-            stringResource(R.string.source_personal),
-            bike.personalOilTargetKm,
-            limitSource,
-            limitKm
-        ),
-        style = MaterialTheme.typography.bodySmall
-    )
-    genericLimit?.let {
+    manufacturerIntervalKm?.let { manufacturerKm ->
+        val limitSource = if (oil.oilMaxKm != null) {
+            stringResource(R.string.source_brand)
+        } else {
+            stringResource(R.string.source_generic)
+        }
+        val limitKm = oil.oilMaxKm ?: genericLimit?.maximumKm ?: manufacturerKm
         Text(
-            stringResource(R.string.dashboard_oil_time_limit, it.months),
+            stringResource(
+                R.string.dashboard_oil_recommendations,
+                stringResource(R.string.source_manufacturer),
+                manufacturerKm,
+                stringResource(R.string.source_personal),
+                bike.personalOilTargetKm,
+                limitSource,
+                limitKm
+            ),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+    val effectiveMaximumDays = listOfNotNull(
+        genericLimit?.maximumDays,
+        manufacturerIntervalDays
+    ).minOrNull()
+    effectiveMaximumDays?.let { maximumDays ->
+        val timeLimitSource = if (
+            manufacturerIntervalDays != null &&
+            (genericLimit == null || manufacturerIntervalDays <= genericLimit.maximumDays)
+        ) {
+            R.string.source_manufacturer
+        } else {
+            R.string.source_generic
+        }
+        Text(
+            stringResource(
+                R.string.dashboard_oil_time_limit,
+                stringResource(timeLimitSource),
+                maximumDays
+            ),
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -1356,13 +1394,15 @@ private fun evaluateEngineOil(
     bike: MotorcycleEntity,
     item: EvaluatedScheduleItem,
     oilProducts: List<OilProductEntity>,
-    manufacturerIntervalKm: Int?
+    manufacturerIntervalKm: Int?,
+    manufacturerIntervalDays: Int?
 ) = oilProducts.firstOrNull { it.id == bike.selectedOilProductId }.let { oil ->
     OilChangeEvaluator.evaluate(
         currentOdometerKm = bike.currentOdometerKm,
         lastChangeOdometerKm = item.rule.baselineOdometerKm,
         personalTargetKm = bike.personalOilTargetKm,
         manufacturerIntervalKm = manufacturerIntervalKm,
+        manufacturerIntervalDays = manufacturerIntervalDays,
         productMaximumKm = oil?.oilMaxKm,
         baseOil = oil?.baseOil,
         baselineDateEpochMillis = item.rule.baselineDateEpochMillis
@@ -1374,6 +1414,14 @@ private fun manufacturerOilIntervalKm(
     item: EvaluatedScheduleItem
 ): Int? = modelIntervalKm
     ?: item.rule.intervalKm?.takeIf {
+        item.rule.source == com.motorcycletracker.data.model.ScheduleSource.MANUFACTURER
+    }
+
+private fun manufacturerOilIntervalDays(
+    modelIntervalDays: Int?,
+    item: EvaluatedScheduleItem
+): Int? = modelIntervalDays
+    ?: item.rule.intervalDays?.takeIf {
         item.rule.source == com.motorcycletracker.data.model.ScheduleSource.MANUFACTURER
     }
 

@@ -413,6 +413,12 @@ private class TestGarageStore {
             oldText: String,
             newText: String
         ): Int = 0
+        override suspend fun updateGenioEngineOilTemplateIntervalIfMatches(
+            modelId: String,
+            intervalKm: Int,
+            newIntervalDays: Int,
+            sourceReference: String
+        ): Int = 0
         override suspend fun updateTireTemplateIntervalIfMatches(
             modelId: String,
             oldIntervalKm: Int,

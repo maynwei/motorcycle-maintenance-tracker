@@ -274,7 +274,7 @@
     <string name="dashboard_distance_since_change">%1$,d km sejak ganti</string>
     <string name="dashboard_oil_personal_target">Target ganti oli pribadi: %1$,d km</string>
     <string name="dashboard_oil_recommendations">%1$s: %2$,d km · %3$s: %4$,d km · %5$s: %6$,d km</string>
-    <string name="dashboard_oil_time_limit">Batas waktu generik: %1$d bulan</string>
+    <string name="dashboard_oil_time_limit">Batas waktu efektif (%1$s): %2$d hari</string>
     <string name="dashboard_service_overdue">%1$s sudah melewati jadwal</string>
     <string name="dashboard_service_attention">%1$s sudah melewati interval pabrikan</string>
     <string name="dashboard_service_due">%1$s mendekati waktu ganti</string>

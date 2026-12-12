@@ -207,9 +207,9 @@ class M8SeedCatalogTest {
             it.modelId == MotorcycleModelIds.HONDA_GENIO_110 && it.componentKey == "tires"
         }
         assertEquals(MotorcycleModelCatalog.GENIO_TIRE_SPECIFICATION, genioTires.specificationText)
-        assertEquals(IntervalType.DISTANCE, genioEngineOil.intervalType)
+        assertEquals(IntervalType.HYBRID, genioEngineOil.intervalType)
         assertEquals(4_000, genioEngineOil.intervalKm)
-        assertTrue(genioEngineOil.intervalDays == null)
+        assertEquals(120, genioEngineOil.intervalDays)
         assertEquals(ScheduleSource.MANUFACTURER, genioEngineOil.source)
         assertTrue(genioEngineOil.sourceReference?.contains("Honda Genio Owner Manual") == true)
         val rollerTemplate = MotorcycleModelCatalog.templates.single {

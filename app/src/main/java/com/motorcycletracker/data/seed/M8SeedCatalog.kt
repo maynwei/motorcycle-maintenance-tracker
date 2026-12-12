@@ -106,8 +106,10 @@ object MotorcycleModelCatalog {
         "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-2..6-4, 8-1..8-3)"
     private const val VIXION_TIRE_PRESSURE_REFERENCE =
         "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-16, 8-2)"
-    private const val GENIO_REFERENCE =
+    const val GENIO_REFERENCE =
         "Honda Genio Owner Manual (pp. 49-50, 105); Service Book (pp. 12-15)"
+    const val GENIO_ENGINE_OIL_INTERVAL_KM = 4_000
+    const val GENIO_ENGINE_OIL_INTERVAL_DAYS = 120
     const val LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE =
         "$GENIO_REFERENCE; manual fitment applicability requires confirmation"
     const val GENIO_MODEL_SPECIFICATION_REFERENCE =
@@ -152,8 +154,8 @@ object MotorcycleModelCatalog {
             modelName = "Genio",
             modelCode = null,
             vehicleType = "SCOOTER",
-            manufacturerEngineOilIntervalKm = 4_000,
-            manufacturerEngineOilIntervalDays = 120,
+            manufacturerEngineOilIntervalKm = GENIO_ENGINE_OIL_INTERVAL_KM,
+            manufacturerEngineOilIntervalDays = GENIO_ENGINE_OIL_INTERVAL_DAYS,
             defaultPersonalOilTargetKm = 2_000,
             engineOilChangeCapacityMl = 650,
             engineOilCapacityWithFilterChangeMl = null,
@@ -232,9 +234,9 @@ object MotorcycleModelCatalog {
             "engine_oil",
             "Engine Oil",
             ActivityType.REPLACEMENT,
-            IntervalType.DISTANCE,
-            4_000,
-            null,
+            IntervalType.HYBRID,
+            GENIO_ENGINE_OIL_INTERVAL_KM,
+            GENIO_ENGINE_OIL_INTERVAL_DAYS,
             GENIO_REFERENCE,
             specificationText = "0.65 L for routine replacement; 0.8 L after engine disassembly; SAE 10W-30; JASO T 903 MB; API SJ or higher."
         ),

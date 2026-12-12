@@ -38,6 +38,12 @@ class M8DataInitializer(
                     oilProductDao.updateImageResourceName(product.id, product.imageResourceName)
                 }
             motorcycleModelDao.insertTemplates(MotorcycleModelCatalog.templates)
+            motorcycleModelDao.updateGenioEngineOilTemplateIntervalIfMatches(
+                modelId = HONDA_GENIO_110,
+                intervalKm = MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_KM,
+                newIntervalDays = MotorcycleModelCatalog.GENIO_ENGINE_OIL_INTERVAL_DAYS,
+                sourceReference = MotorcycleModelCatalog.GENIO_REFERENCE
+            )
             motorcycleModelDao.updateModelSpecificationReferenceIfMatches(
                 modelId = HONDA_GENIO_110,
                 oldReference = MotorcycleModelCatalog.LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE,
