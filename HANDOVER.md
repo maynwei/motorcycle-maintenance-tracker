@@ -8,7 +8,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M16 selesai; M17 lulus verifikasi dan menunggu merge.** Tag lokal dibuat setelah penutupan dokumentasi.
+- **M1–M17 selesai.** M17 di-merge ke `main` pada `4bfa30c` dan ditandai `milestone-17-verified`.
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
 - Room schema v4 dan Backup JSON v4; backup versi lama tetap didukung sesuai aturan migrasi.
 - Verifikasi M17: unit **101/101**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **37/37** pada emulator Pixel8_API36.
