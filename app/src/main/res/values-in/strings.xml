@@ -381,7 +381,9 @@
     <string name="dashboard_tire_pressure_solo_and_passenger">Tekanan sama untuk sendiri maupun berboncengan</string>
     <string name="dashboard_tire_pressure_all_loads">Semua beban</string>
     <string name="dashboard_tire_pressure_load_range">%1$d–%2$d kg</string>
-    <string name="dashboard_tire_pressure_values">Depan %1$d kPa · Belakang %2$d kPa</string>
+    <string name="dashboard_tire_pressure_values">Depan %1$s · Belakang %2$s</string>
+    <string name="label_tire_pressure_kpa_psi">%1$d kPa (%2$d psi)</string>
+    <string name="dialog_tire_pressure_reference">Referensi tekanan model</string>
     <string name="tire_catalog_pirelli_description">Ban sport untuk pemakaian harian. Kompon diklaim memberi grip di jalan kering dan basah; pola tapaknya diambil dari ban balap dengan alur drainase berbentuk petir.</string>
     <string name="tire_catalog_pirelli_fitment">Rating kecepatan depan dikonfirmasi pemilik; rating belakang mengikuti listing produk.</string>
     <string name="tire_catalog_federal_description">Data produsen belum tersedia; tercantum di buku manual Genio (hlm. 105).</string>

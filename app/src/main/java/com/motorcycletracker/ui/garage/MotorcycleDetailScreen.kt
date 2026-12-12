@@ -95,6 +95,7 @@ import com.motorcycletracker.domain.oil.OilFilterStatusEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
+import com.motorcycletracker.domain.tire.TirePressureConverter
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -706,6 +707,7 @@ fun MotorcycleDetailScreen(
     if (uiState.tirePressureDialog.isOpen && bike != null) {
         LogTirePressureDialog(
             state = uiState.tirePressureDialog,
+            specifications = uiState.tirePressureSpecifications,
             onPressureChange = viewModel::onTirePressureChange,
             onDismiss = viewModel::dismissTirePressureDialog,
             onConfirm = viewModel::submitTirePressureDialog
@@ -1313,8 +1315,20 @@ private fun TirePressureDashboardCard(
                         Text(
                             stringResource(
                                 R.string.dashboard_tire_pressure_values,
-                                specification.frontPressureKpa,
-                                specification.rearPressureKpa
+                                stringResource(
+                                    R.string.label_tire_pressure_kpa_psi,
+                                    specification.frontPressureKpa,
+                                    TirePressureConverter.psiFromKpa(
+                                        specification.frontPressureKpa
+                                    )
+                                ),
+                                stringResource(
+                                    R.string.label_tire_pressure_kpa_psi,
+                                    specification.rearPressureKpa,
+                                    TirePressureConverter.psiFromKpa(
+                                        specification.rearPressureKpa
+                                    )
+                                )
                             ),
                             style = MaterialTheme.typography.bodySmall
                         )

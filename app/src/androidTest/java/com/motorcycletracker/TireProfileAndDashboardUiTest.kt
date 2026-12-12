@@ -107,7 +107,11 @@ class TireProfileAndDashboardUiTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.dashboard_tire_pressure_values, 200, 225)
+            context.getString(
+                R.string.dashboard_tire_pressure_values,
+                context.getString(R.string.label_tire_pressure_kpa_psi, 200, 29),
+                context.getString(R.string.label_tire_pressure_kpa_psi, 225, 33)
+            )
         ).performScrollTo().assertIsDisplayed()
     }
 

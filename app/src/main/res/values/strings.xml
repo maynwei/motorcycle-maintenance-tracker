@@ -400,7 +400,9 @@
     <string name="dashboard_tire_pressure_solo_and_passenger">Same pressure for solo and passenger use</string>
     <string name="dashboard_tire_pressure_all_loads">All loads</string>
     <string name="dashboard_tire_pressure_load_range">%1$d–%2$d kg</string>
-    <string name="dashboard_tire_pressure_values">Front %1$d kPa · Rear %2$d kPa</string>
+    <string name="dashboard_tire_pressure_values">Front %1$s · Rear %2$s</string>
+    <string name="label_tire_pressure_kpa_psi">%1$d kPa (%2$d psi)</string>
+    <string name="dialog_tire_pressure_reference">Model pressure reference</string>
     <string name="tire_catalog_pirelli_description">Sport tire for daily use. Its compound is claimed to provide grip on dry and wet roads; the tread pattern is inspired by racing tires with lightning-shaped drainage grooves.</string>
     <string name="tire_catalog_pirelli_fitment">Front speed rating confirmed by owner; rear rating follows the product listing.</string>
     <string name="tire_catalog_federal_description">Manufacturer data is not available; listed in the Genio owner manual (p. 105).</string>
