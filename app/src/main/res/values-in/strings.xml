@@ -249,9 +249,10 @@
     <string name="rear_tire_size_note">Catatan pemilik: ukuran maksimal ban belakang yang direkomendasikan 110/70-17.</string>
     <string name="section_oil_catalog">Katalog oli</string>
     <string name="label_no_selected_oil">Belum memilih oli</string>
-    <string name="jaso_wet_clutch_note">JASO MA / MA2 mendukung kopling basah Vixion. JASO MB tidak sesuai.</string>
     <string name="label_oil_spec">%1$s • API %2$s • JASO %3$s</string>
     <string name="label_oil_base">%1$s • kemasan %2$s</string>
+    <string name="label_oil_catalog_engine_group">Oli mesin %1$s (JASO %2$s)</string>
+    <string name="label_oil_catalog_engine_group_matic">Oli mesin %1$s matic (JASO %2$s)</string>
     <string name="section_oil_status">Status oli mesin</string>
     <string name="oil_status_good">Baik</string>
     <string name="oil_status_need_change">Perlu ganti</string>
@@ -316,6 +317,7 @@
     <string name="label_tire_owner_recorded">Ukuran tercatat dari pemilik</string>
     <string name="label_tire_catalog_type">Tipe: %1$s</string>
     <string name="label_tire_catalog_size">Depan: %1$s · Belakang: %2$s</string>
+    <string name="label_tire_catalog_rim_size">Ukuran velg: %1$d inci</string>
     <string name="dashboard_tires_due_soon">Ban akan segera perlu diperiksa</string>
     <string name="dashboard_tires_overdue">Jadwal ban sudah terlewati</string>
     <string name="dialog_log_tire_change">Catat penggantian ban</string>

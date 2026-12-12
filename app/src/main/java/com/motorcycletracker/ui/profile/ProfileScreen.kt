@@ -57,6 +57,7 @@ import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,9 +73,17 @@ fun ProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val resetBike = state.motorcycles.firstOrNull(viewModel::isSeededModelProfile)
-    val availableTireProducts = TireCatalog.products.filter { product ->
-        state.motorcycles.any { it.modelId == product.modelId }
-    }
+    val availableModelIds = state.motorcycles.mapNotNull { it.modelId }.toSet()
+    val oilCatalogGroups = ProfileCatalogGrouping.oilGroups(
+        modelIds = state.motorcycles.map { it.modelId },
+        models = state.motorcycleModels,
+        compatibility = state.oilCompatibility,
+        oils = state.oilProducts
+    )
+    val tireCatalogGroups = ProfileCatalogGrouping.tireGroups(
+        products = TireCatalog.products,
+        availableModelIds = availableModelIds
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -175,29 +184,72 @@ fun ProfileScreen(
                     }
                 }
             }
-            item {
-                Text(
-                    text = stringResource(R.string.section_oil_catalog),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = stringResource(R.string.jaso_wet_clutch_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (oilCatalogGroups.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.section_oil_catalog),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                oilCatalogGroups.forEach { modelGroup ->
+                    item(key = "oil_model_${modelGroup.model.id}") {
+                        Text(
+                            text = "${modelGroup.model.manufacturer} ${modelGroup.model.modelName}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                    modelGroup.groups.forEach { group ->
+                        val categoryTag = when (group.category) {
+                            OilCategory.ENGINE -> "engine"
+                            OilCategory.FINAL_DRIVE -> "final_drive"
+                        }
+                        val saeTag = group.sae
+                            ?.replace("-", "")
+                            ?.lowercase(Locale.ROOT)
+                            ?.let { "_$it" }
+                            .orEmpty()
+                        item(key = "oil_group_${modelGroup.model.id}_${group.category}_${group.sae}") {
+                            Text(
+                                text = oilGroupLabel(
+                                    vehicleType = modelGroup.model.vehicleType,
+                                    modelEngineOilJaso = modelGroup.model.engineOilJaso,
+                                    group = group
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.testTag(
+                                    "oil_catalog_group_${modelGroup.model.id}_${categoryTag}$saeTag"
+                                )
+                            )
+                        }
+                        items(group.products, key = { "oil_${it.id}" }) { oil ->
+                            OilProductCard(oil)
+                        }
+                    }
+                }
             }
-            items(state.oilProducts, key = { "oil_${it.id}" }) { oil ->
-                OilProductCard(oil)
-            }
-            if (availableTireProducts.isNotEmpty()) {
+            if (tireCatalogGroups.isNotEmpty()) {
                 item {
                     Text(
                         text = stringResource(R.string.section_tire_catalog),
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
-                items(availableTireProducts, key = { "tire_${it.id}" }) { product ->
-                    TireCatalogCard(product)
+                tireCatalogGroups.forEach { group ->
+                    item(key = "tire_rim_${group.rimSizeInches}") {
+                        Text(
+                            text = stringResource(
+                                R.string.label_tire_catalog_rim_size,
+                                group.rimSizeInches
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.testTag(
+                                "tire_catalog_rim_${group.rimSizeInches}"
+                            )
+                        )
+                    }
+                    items(group.products, key = { "tire_${it.id}" }) { product ->
+                        TireCatalogCard(product)
+                    }
                 }
             }
         }
@@ -630,6 +682,31 @@ private fun tireCatalogStringId(resourceName: String): Int = when (resourceName)
     "tire_catalog_federal_description" -> R.string.tire_catalog_federal_description
     "tire_catalog_federal_fitment" -> R.string.tire_catalog_federal_fitment
     else -> R.string.label_unknown
+}
+
+@Composable
+private fun oilGroupLabel(
+    vehicleType: String,
+    modelEngineOilJaso: String?,
+    group: ProfileOilProductGroup
+): String = when (group.category) {
+    OilCategory.FINAL_DRIVE ->
+        stringResource(R.string.label_oil_category_final_drive)
+    OilCategory.ENGINE -> {
+        val jaso = modelEngineOilJaso
+            ?.removeSuffix(" compatible")
+            ?.takeIf { it.isNotBlank() }
+            ?: group.products.map { it.jaso }.distinct().sorted().joinToString("/")
+        stringResource(
+            if (vehicleType.equals("SCOOTER", ignoreCase = true)) {
+                R.string.label_oil_catalog_engine_group_matic
+            } else {
+                R.string.label_oil_catalog_engine_group
+            },
+            group.sae.orEmpty(),
+            jaso
+        )
+    }
 }
 
 private fun formatIdrProfile(amount: Long): String =

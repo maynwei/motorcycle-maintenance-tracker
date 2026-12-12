@@ -269,9 +269,10 @@
     <string name="rear_tire_size_note">Owner note: maximum rear size recommended is 110/70-17.</string>
     <string name="section_oil_catalog">Oil catalog</string>
     <string name="label_no_selected_oil">No oil selected</string>
-    <string name="jaso_wet_clutch_note">JASO MA / MA2 supports the Vixion wet clutch. JASO MB is not suitable.</string>
     <string name="label_oil_spec">%1$s • API %2$s • JASO %3$s</string>
     <string name="label_oil_base">%1$s • pack %2$s</string>
+    <string name="label_oil_catalog_engine_group">Engine oil %1$s (JASO %2$s)</string>
+    <string name="label_oil_catalog_engine_group_matic">Engine oil %1$s scooter (JASO %2$s)</string>
     <string name="section_oil_status">Engine oil status</string>
     <string name="oil_status_good">Good</string>
     <string name="oil_status_need_change">Need change</string>
@@ -336,6 +337,7 @@
     <string name="label_tire_owner_recorded">Owner-recorded fitment</string>
     <string name="label_tire_catalog_type">Type: %1$s</string>
     <string name="label_tire_catalog_size">Front: %1$s · Rear: %2$s</string>
+    <string name="label_tire_catalog_rim_size">Rim size: %1$d in</string>
     <string name="dashboard_tires_due_soon">Tires are due soon</string>
     <string name="dashboard_tires_overdue">Tires are overdue</string>
     <string name="dialog_log_tire_change">Log tire change</string>

@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.preferences.GenioSeedMarker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -36,6 +38,7 @@ class TireProfileAndDashboardUiTest {
             .targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
+                (app.container.reminderPreferences as GenioSeedMarker).resetGenioSeeded()
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
                 seededBikeId = app.container.database.motorcycleDao().getAll()
@@ -165,21 +168,57 @@ class TireProfileAndDashboardUiTest {
     }
 
     @Test
-    fun profileShowsOnlyAvailableTireCatalogAndCanOpenTireChangeLog() {
+    fun profileGroupsOilAndTireCatalogByCompatibleModelAndRimSize() {
         val context = composeTestRule.activity
+        val vixionOilGroup = context.getString(
+            R.string.label_oil_catalog_engine_group,
+            "10W-40",
+            "MA/MA2"
+        )
+        val genioOilGroup = context.getString(
+            R.string.label_oil_catalog_engine_group_matic,
+            "10W-30",
+            "MB"
+        )
+        val finalDriveGroup = context.getString(R.string.label_oil_category_final_drive)
+        val genioTireGroup = context.getString(R.string.label_tire_catalog_rim_size, 12)
+        val vixionTireGroup = context.getString(R.string.label_tire_catalog_rim_size, 17)
         composeTestRule.onNodeWithTag("tab_more").performClick()
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
 
         composeTestRule.onNodeWithTag("profile_list")
-            .performScrollToNode(hasText("Tire catalog"))
+            .performScrollToNode(hasTestTag("oil_catalog_group_yamaha_vixion_3c1_engine_10w40"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_yamaha_vixion_3c1_engine_10w40")
+            .assertTextContains(vixionOilGroup)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_honda_genio_110_engine_10w30"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_honda_genio_110_engine_10w30")
+            .assertTextContains(genioOilGroup)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_honda_genio_110_final_drive"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_honda_genio_110_final_drive")
+            .assertTextContains(finalDriveGroup)
+            .assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("tire_catalog_rim_12"))
+        composeTestRule.onNodeWithTag("tire_catalog_rim_12")
+            .assertTextContains(genioTireGroup)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasText("Federal FT 293"))
+        composeTestRule.onNodeWithText("Federal FT 293").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("tire_catalog_rim_17"))
+        composeTestRule.onNodeWithTag("tire_catalog_rim_17")
+            .assertTextContains(vixionTireGroup)
+            .assertIsDisplayed()
         composeTestRule.onNodeWithTag("profile_list")
             .performScrollToNode(hasText("Pirelli Diablo Rosso Sport"))
         composeTestRule.onNodeWithText("Pirelli Diablo Rosso Sport")
             .assertIsDisplayed()
-        assertTrue(
-            composeTestRule.onAllNodesWithText("Federal FT 293")
-                .fetchSemanticsNodes().isEmpty()
-        )
 
         composeTestRule.onNodeWithTag("profile_list")
             .performScrollToNode(hasTestTag("btn_log_tire_change_profile_$seededBikeId"))
