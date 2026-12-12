@@ -17,7 +17,7 @@ berada di folder kerja dan tidak disalin ke commit ini.
 |---|---|---|
 | Plat nomor | plat Genio | dari pemilik |
 | Masa berlaku plat | 06.27 | dari pemilik; berarti bulan Juni 2027, bukan tanggal STNK |
-| Ban Genio | Federal | dari pemilik; pola/model ban belum disebutkan |
+| Ban Genio | Federal FT 293 | dikonfirmasi pemilik; dipakai sejak baru dan model yang sama tercantum di manual halaman 105 |
 | DOT ban depan Genio | 17/22 | dari pemilik (minggu 17, tahun 2022) |
 | DOT ban belakang Genio | 16/22 | dari pemilik (minggu 16, tahun 2022) |
 | Oli mesin yang dipakai | Castrol POWER1 Matic 10W-30; kemasan 0,8 L | dari pemilik |
@@ -99,7 +99,7 @@ bersihkan.
 1. **Isi oli mesin vs kemasan:** kemasan Castrol yang dipakai pemilik berisi 0,8 L, sedangkan manual menentukan 0,65 L setelah penggantian rutin dan 0,8 L setelah pembongkaran mesin. Volume kemasan bukan jumlah yang harus dituangkan; untuk servis rutin ikuti kapasitas manual 0,65 L, lalu periksa level oli sesuai prosedur manual. Kemasan AHM MPX2 0,65 L sama dengan kapasitas penggantian rutin.
 2. **Isi oli transmisi/gardan vs kemasan:** kemasan Castrol Scooter Gear Oil berisi 0,12 L, sedangkan manual mencantumkan 0,07 L setelah penggantian dan 0,09 L setelah pembongkaran. Selisih kemasan masing-masing 0,05 L dan 0,03 L; jangan menganggap seluruh isi botol sebagai takaran pengisian.
 3. **Penempatan angka tekanan:** pasangan 29/33 psi dari pemilik belum dipetakan ke posisi ban. Manual menetapkan 29 psi depan dan 33 psi belakang, tanpa perubahan angka untuk solo atau berboncengan.
-4. **Identitas produk ban:** “Federal” dari pemilik cocok pada tingkat merek dengan rekomendasi Federal Tire di manual, tetapi manual mencantumkan model FT 293 dan pemilik belum menyebut model ban. Kecocokan model belum terkonfirmasi.
+4. **Identitas produk ban:** pemilik mengonfirmasi Federal FT 293 adalah ban bawaan pabrik yang dipakai sejak baru; model ini juga tercantum sebagai ban yang dianjurkan di manual halaman 105.
 5. **Kelas oli produk:** SAE 10W-30 pada kedua produk oli mesin yang disebut pemilik sesuai dengan SAE manual. Data pemilik belum menyertakan bukti label JASO/API produk; manual mensyaratkan JASO MB dan API SJ atau lebih tinggi. Verifikasi label produk sebelum menganggap semua spesifikasi terpenuhi. Manual tidak menyebut merek Castrol atau AHM secara khusus.
 6. **DOT:** manual memberikan ukuran/tipe ban dan tekanan, tetapi **tidak ditemukan** angka DOT minggu/tahun ban yang terpasang. Kode DOT di atas hanya berasal dari pemilik.
 7. **Plat vs STNK:** masa berlaku plat `06.27` berasal dari pemilik. Manual yang diperiksa tidak mencatat tanggal tersebut; jangan samakan dengan tanggal berlaku STNK.

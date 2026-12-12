@@ -21,6 +21,16 @@ interface MotorcycleModelDao {
     @Query("SELECT * FROM motorcycle_models WHERE id = :modelId")
     suspend fun getById(modelId: String): MotorcycleModelEntity?
 
+    @Query(
+        "UPDATE motorcycle_models SET specificationReference = :newReference " +
+            "WHERE id = :modelId AND specificationReference = :oldReference"
+    )
+    suspend fun updateModelSpecificationReferenceIfMatches(
+        modelId: String,
+        oldReference: String,
+        newReference: String
+    ): Int
+
     @Query("SELECT * FROM motorcycle_models WHERE id = :modelId")
     fun observeById(modelId: String): Flow<MotorcycleModelEntity?>
 
@@ -37,6 +47,35 @@ interface MotorcycleModelDao {
         "SELECT * FROM maintenance_component_templates WHERE modelId = :modelId ORDER BY componentName"
     )
     suspend fun getTemplates(modelId: String): List<MaintenanceComponentTemplateEntity>
+
+    @Query(
+        "UPDATE maintenance_component_templates SET specificationText = :newText " +
+            "WHERE modelId = :modelId AND componentKey = :componentKey " +
+            "AND specificationText = :oldText"
+    )
+    suspend fun updateTemplateSpecificationTextIfMatches(
+        modelId: String,
+        componentKey: String,
+        oldText: String,
+        newText: String
+    ): Int
+
+    @Query(
+        "UPDATE maintenance_component_templates SET intervalKm = :newIntervalKm, " +
+            "sourceReference = :newSourceReference " +
+            "WHERE modelId = :modelId AND componentKey = 'tires' " +
+            "AND intervalType = 'HYBRID' AND intervalKm = :oldIntervalKm " +
+            "AND intervalDays = :intervalDays AND source = 'CUSTOM' " +
+            "AND sourceReference = :oldSourceReference"
+    )
+    suspend fun updateTireTemplateIntervalIfMatches(
+        modelId: String,
+        oldIntervalKm: Int,
+        newIntervalKm: Int,
+        intervalDays: Int,
+        oldSourceReference: String,
+        newSourceReference: String
+    ): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertModels(models: List<MotorcycleModelEntity>)

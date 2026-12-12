@@ -130,7 +130,7 @@ class TireProfileAndDashboardUiTest {
                             tireSize = null,
                             dotWeek = null,
                             dotYear = null,
-                            installedAtOdometerKm = 91_500,
+                            installedAtOdometerKm = 86_000,
                             installedAtEpochMillis = null
                         )
                     )
@@ -156,7 +156,7 @@ class TireProfileAndDashboardUiTest {
                             tireSize = null,
                             dotWeek = null,
                             dotYear = null,
-                            installedAtOdometerKm = 90_000,
+                            installedAtOdometerKm = 85_000,
                             installedAtEpochMillis = null
                         )
                     )
@@ -234,6 +234,12 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("tire_info_rear_size_$seededBikeId")
             .assertTextContains(context.getString(R.string.label_rear_tire_size, "130/70-17 62S"))
         composeTestRule.onNodeWithTag("tire_information_list")
+            .performScrollToNode(hasTestTag("tire_info_front_rating_$seededBikeId"))
+        composeTestRule.onNodeWithTag("tire_info_front_rating_$seededBikeId")
+            .assertTextContains(context.getString(R.string.label_tire_rating_details, "46S", 159, 180))
+        composeTestRule.onNodeWithTag("tire_info_rear_rating_$seededBikeId")
+            .assertTextContains(context.getString(R.string.label_tire_rating_details, "62S", 265, 180))
+        composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_catalog_rim_12"))
         composeTestRule.onNodeWithTag("tire_catalog_rim_12")
             .assertTextContains(genioTireGroup)
@@ -250,7 +256,7 @@ class TireProfileAndDashboardUiTest {
             .performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport_vixion"))
         val softCompound = context.getString(
             R.string.label_tire_compound,
-            context.getString(R.string.tire_compound_soft)
+            context.getString(            R.string.tire_compound_medium)
         )
         composeTestRule.onNodeWithText(softCompound, useUnmergedTree = true).assertIsDisplayed()
         val speedRating = context.getString(R.string.label_tire_speed_rating, "S", 180)

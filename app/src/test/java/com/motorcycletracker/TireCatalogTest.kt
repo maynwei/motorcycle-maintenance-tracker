@@ -11,13 +11,13 @@ import org.junit.Test
 
 class TireCatalogTest {
     @Test
-    fun catalogContainsOnlyOwnerRecordedVixionAndSuspectedGenioFitment() {
+    fun catalogContainsOwnerRecordedVixionAndOwnerConfirmedGenioFitment() {
         assertEquals(2, TireCatalog.products.size)
         val pirelli = TireCatalog.forModel(MotorcycleModelIds.YAMAHA_VIXION_3C1).single()
         assertEquals("Pirelli", pirelli.brand)
         assertEquals("Diablo Rosso Sport", pirelli.model)
-        assertEquals(TireCompound.SOFT, pirelli.compound)
-        assertEquals(10_000, pirelli.compound.defaultIntervalKm)
+        assertEquals(TireCompound.MEDIUM, pirelli.compound)
+        assertEquals(15_000, pirelli.compound.defaultIntervalKm)
         assertEquals("S", pirelli.speedRating)
         assertEquals(180, pirelli.speedRatingMaxKmh)
         assertEquals(TireCatalogConfidence.OWNER_RECORDED, pirelli.confidence)
@@ -30,10 +30,12 @@ class TireCatalogTest {
         assertEquals(20_000, federal.compound.defaultIntervalKm)
         assertEquals(null, federal.speedRating)
         assertEquals(null, federal.speedRatingMaxKmh)
-        assertEquals(TireCatalogConfidence.SUSPECTED_UNCONFIRMED, federal.confidence)
+        assertEquals(TireCatalogConfidence.OEM_CONFIRMED, federal.confidence)
         assertTrue(federal.sourceReference.contains("p. 105"))
         assertEquals("tire_federal_ft293", federal.imageResourceName)
         assertTrue(TireCatalog.forModel(null).isEmpty())
-        assertFalse(TireCatalog.products.any { it.model == "FT 293" && it.confidence == TireCatalogConfidence.OWNER_RECORDED })
+        assertFalse(TireCatalog.products.any {
+            it.model == "FT 293" && it.confidence == TireCatalogConfidence.SUSPECTED_UNCONFIRMED
+        })
     }
 }

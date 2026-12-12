@@ -32,6 +32,7 @@ import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.RoomTransactionRunner
 import com.motorcycletracker.data.seed.M8DataInitializer
 import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +85,65 @@ class AppDatabaseTest {
         garageRepository = repository,
         genioSeedMarker = marker
     )
+
+    @Test
+    fun initializerMigratesOnlyLegacyGenioFitmentReferences() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1L)
+        val sqlite = database.openHelper.writableDatabase
+        sqlite.execSQL(
+            "UPDATE motorcycle_models SET specificationReference = ? WHERE id = ?",
+            arrayOf(
+                MotorcycleModelCatalog.LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE,
+                MotorcycleModelIds.HONDA_GENIO_110
+            )
+        )
+        sqlite.execSQL(
+            "UPDATE maintenance_component_templates SET specificationText = ? " +
+                "WHERE modelId = ? AND componentKey = ?",
+            arrayOf(
+                MotorcycleModelCatalog.LEGACY_GENIO_TIRE_SPECIFICATION,
+                MotorcycleModelIds.HONDA_GENIO_110,
+                "tires"
+            )
+        )
+
+        initializer.initialize(nowEpochMillis = 2L)
+        assertEquals(
+            MotorcycleModelCatalog.GENIO_MODEL_SPECIFICATION_REFERENCE,
+            database.motorcycleModelDao().getById(MotorcycleModelIds.HONDA_GENIO_110)
+                ?.specificationReference
+        )
+        assertEquals(
+            MotorcycleModelCatalog.GENIO_TIRE_SPECIFICATION,
+            database.motorcycleModelDao().getTemplates(MotorcycleModelIds.HONDA_GENIO_110)
+                .single { it.componentKey == "tires" }
+                .specificationText
+        )
+
+        sqlite.execSQL(
+            "UPDATE motorcycle_models SET specificationReference = ? WHERE id = ?",
+            arrayOf("Owner-edited fitment reference", MotorcycleModelIds.HONDA_GENIO_110)
+        )
+        sqlite.execSQL(
+            "UPDATE maintenance_component_templates SET specificationText = ? " +
+                "WHERE modelId = ? AND componentKey = ?",
+            arrayOf("Owner-edited tire note", MotorcycleModelIds.HONDA_GENIO_110, "tires")
+        )
+        initializer.initialize(nowEpochMillis = 3L)
+
+        assertEquals(
+            "Owner-edited fitment reference",
+            database.motorcycleModelDao().getById(MotorcycleModelIds.HONDA_GENIO_110)
+                ?.specificationReference
+        )
+        assertEquals(
+            "Owner-edited tire note",
+            database.motorcycleModelDao().getTemplates(MotorcycleModelIds.HONDA_GENIO_110)
+                .single { it.componentKey == "tires" }
+                .specificationText
+        )
+    }
 
     @After
     fun tearDown() {
@@ -576,6 +636,81 @@ class AppDatabaseTest {
         assertEquals(25_000, restoredRoller.intervalKm)
         assertEquals(730, restoredRoller.intervalDays)
         assertEquals(ScheduleSource.CUSTOM, restoredRoller.source)
+    }
+
+    @Test
+    fun vixionTireCompoundDefaultUpdatesOnlyLegacyScheduleAndTemplate() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1_000L)
+        val vixion = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
+        val tiresRule = database.maintenanceDao().getRulesForMotorcycle(vixion.id)
+            .single { it.componentName == TIRES_COMPONENT_NAME }
+        val oldSourceReference = "Distance 10,000 km since installation: Custom; " +
+            "tire age 5 years from DOT week/year: Generic"
+        val newSourceReference = "Distance 15,000 km since installation: Custom; " +
+            "tire age 5 years from DOT week/year: Generic"
+        database.maintenanceDao().updateRule(
+            tiresRule.copy(
+                intervalKm = 10_000,
+                sourceReference = oldSourceReference,
+                baselineOdometerKm = 12_345,
+                baselineDateEpochMillis = 6_789L
+            )
+        )
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE maintenance_component_templates SET intervalKm = 10000, sourceReference = ? " +
+                "WHERE modelId = ? AND componentKey = 'tires'",
+            arrayOf(oldSourceReference, MotorcycleModelIds.YAMAHA_VIXION_3C1)
+        )
+        val historyId = database.maintenanceDao().insertRecord(
+            MaintenanceRecordEntity(
+                motorcycleId = vixion.id,
+                ruleId = tiresRule.id,
+                componentName = TIRES_COMPONENT_NAME,
+                activityType = ActivityType.REPLACEMENT,
+                performedAtEpochMillis = 7_000L,
+                odometerKm = 12_345
+            )
+        )
+
+        initializer.initialize(nowEpochMillis = 2_000L)
+
+        var updatedRule = database.maintenanceDao().getRuleById(tiresRule.id)!!
+        var updatedTemplate = database.motorcycleModelDao()
+            .getTemplates(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            .single { it.componentKey == "tires" }
+        assertEquals(15_000, updatedRule.intervalKm)
+        assertEquals(newSourceReference, updatedRule.sourceReference)
+        assertEquals(12_345, updatedRule.baselineOdometerKm)
+        assertEquals(6_789L, updatedRule.baselineDateEpochMillis)
+        assertEquals(15_000, updatedTemplate.intervalKm)
+        assertEquals(newSourceReference, updatedTemplate.sourceReference)
+        assertEquals(historyId, database.maintenanceDao().getRecordsForMotorcycle(vixion.id).single().id)
+
+        initializer.initialize(nowEpochMillis = 3_000L)
+        updatedRule = database.maintenanceDao().getRuleById(tiresRule.id)!!
+        updatedTemplate = database.motorcycleModelDao()
+            .getTemplates(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            .single { it.componentKey == "tires" }
+        assertEquals(15_000, updatedRule.intervalKm)
+        assertEquals(15_000, updatedTemplate.intervalKm)
+
+        val ownerRule = updatedRule.copy(intervalKm = 12_500, sourceReference = "Owner interval")
+        database.maintenanceDao().updateRule(ownerRule)
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE maintenance_component_templates SET intervalKm = 12500, sourceReference = ? " +
+                "WHERE modelId = ? AND componentKey = 'tires'",
+            arrayOf("Owner interval", MotorcycleModelIds.YAMAHA_VIXION_3C1)
+        )
+        initializer.initialize(nowEpochMillis = 4_000L)
+        assertEquals(ownerRule, database.maintenanceDao().getRuleById(tiresRule.id))
+        assertEquals(
+            12_500,
+            database.motorcycleModelDao().getTemplates(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+                .single { it.componentKey == "tires" }.intervalKm
+        )
+        assertEquals(1, database.maintenanceDao().getRecordsForMotorcycle(vixion.id).size)
     }
 
     @Test

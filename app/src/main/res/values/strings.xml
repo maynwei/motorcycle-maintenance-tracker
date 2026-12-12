@@ -322,7 +322,7 @@
     <string name="desc_vixion_photo">Vixion motorcycle photo</string>
     <string name="desc_genio_photo">Honda Genio motorcycle illustration</string>
     <string name="hint_tire_dot_format">Enter four digits for week and year, for example 3525.</string>
-    <string name="label_genio_tire_fitment_suspected">Federal FT 293 fitment is suspected, not confirmed. Verify fitment before use.</string>
+    <string name="label_genio_tire_fitment_confirmed">Factory-fitted, owner-confirmed; matches the manual, p. 105.</string>
     <string name="field_engine_oil">Engine oil</string>
     <string name="title_log_history">Log History</string>
     <string name="history_choose_motorcycle">Choose a motorcycle to view its service history.</string>
@@ -361,12 +361,14 @@
     <string name="source_owner_manual_genio">Owner manual · p. 105</string>
     <string name="source_pirelli_listing">Pirelli product listing · front rating confirmed by owner</string>
     <string name="label_tire_owner_recorded">Owner-recorded fitment</string>
+    <string name="label_tire_oem_confirmed">Factory-fitted</string>
     <string name="label_tire_catalog_type">Type: %1$s</string>
     <string name="label_tire_catalog_rim_size">R%1$d</string>
     <string name="label_tire_compound">Compound: %1$s</string>
     <string name="label_tire_compound_owner_classification">Owner classification, not manufacturer data</string>
     <string name="label_tire_speed_rating">Speed rating: %1$s - max. %2$d km/h</string>
     <string name="label_tire_speed_rating_unknown">Speed rating: not confirmed</string>
+    <string name="label_tire_rating_details">%1$s: max load %2$d kg, max speed %3$d km/h</string>
     <string name="tire_compound_soft">Soft · softer compound</string>
     <string name="tire_compound_medium">Medium · intermediate compound</string>
     <string name="tire_compound_hard">Hard · harder compound</string>
@@ -380,7 +382,7 @@
     <string name="position_rear">Rear</string>
     <string name="position_both">Both</string>
     <string name="label_manual_tire_entry">Enter tire manually</string>
-    <string name="label_tire_suspected">Suspected · unconfirmed</string>
+    <string name="label_tire_suspected">Fitment suspected · unconfirmed</string>
     <string name="field_tire_brand_manual">Brand</string>
     <string name="field_tire_model">Model</string>
     <string name="field_tire_size_optional">Size (optional)</string>
@@ -422,7 +424,7 @@
     <string name="tire_catalog_pirelli_description">Sport tire for daily use. Its compound is claimed to provide grip on dry and wet roads; the tread pattern is inspired by racing tires with lightning-shaped drainage grooves.</string>
     <string name="tire_catalog_pirelli_fitment">Front speed rating confirmed by owner; rear rating follows the product listing.</string>
     <string name="tire_catalog_federal_description">Manufacturer data is not available; listed in the Genio owner manual (p. 105).</string>
-    <string name="tire_catalog_federal_fitment">Exact installed tire model is unconfirmed; FT 293 remains a suspected match.</string>
+    <string name="tire_catalog_federal_fitment">Factory-fitted, owner-confirmed; matches the manual, p. 105.</string>
     <string name="action_back_to_dashboard">Back to motorcycle dashboard</string>
     <string name="action_collapse">Less</string>
 </resources>

@@ -546,7 +546,10 @@ class MotorcycleDetailViewModel(
     fun openTireChangeDialog() {
         val bike = uiState.value.motorcycle ?: return
         val initialCatalog = TireCatalog.forModel(bike.modelId)
-            .firstOrNull { it.confidence == com.motorcycletracker.data.seed.TireCatalogConfidence.OWNER_RECORDED }
+            .firstOrNull {
+                it.confidence !=
+                    com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED
+            }
         dialogBundle.update {
             it.copy(
                 tireChangeDialog = TireChangeDialogState(

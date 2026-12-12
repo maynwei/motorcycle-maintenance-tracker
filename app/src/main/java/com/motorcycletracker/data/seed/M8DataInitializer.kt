@@ -38,6 +38,17 @@ class M8DataInitializer(
                     oilProductDao.updateImageResourceName(product.id, product.imageResourceName)
                 }
             motorcycleModelDao.insertTemplates(MotorcycleModelCatalog.templates)
+            motorcycleModelDao.updateModelSpecificationReferenceIfMatches(
+                modelId = HONDA_GENIO_110,
+                oldReference = MotorcycleModelCatalog.LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE,
+                newReference = MotorcycleModelCatalog.GENIO_MODEL_SPECIFICATION_REFERENCE
+            )
+            motorcycleModelDao.updateTemplateSpecificationTextIfMatches(
+                modelId = HONDA_GENIO_110,
+                componentKey = "tires",
+                oldText = MotorcycleModelCatalog.LEGACY_GENIO_TIRE_SPECIFICATION,
+                newText = MotorcycleModelCatalog.GENIO_TIRE_SPECIFICATION
+            )
             motorcycleModelDao.insertTirePressures(MotorcycleModelCatalog.tirePressures)
             motorcycleModelDao.insertOilCompatibility(MotorcycleModelCatalog.oilCompatibility)
 
@@ -156,6 +167,22 @@ class M8DataInitializer(
             HONDA_GENIO_110 to 20_000
         )
         transactionRunner.runInTransaction {
+            previousDefaults.forEach { (modelId, previousDefaultKm) ->
+                val newDefaultKm = TireCompoundScheduleDefaults
+                    .intervalForModel(modelId) ?: return@forEach
+                if (newDefaultKm != previousDefaultKm) {
+                    motorcycleModelDao.updateTireTemplateIntervalIfMatches(
+                        modelId = modelId,
+                        oldIntervalKm = previousDefaultKm,
+                        newIntervalKm = newDefaultKm,
+                        intervalDays = TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
+                        oldSourceReference =
+                            TireCompoundScheduleDefaults.sourceReference(previousDefaultKm),
+                        newSourceReference =
+                            TireCompoundScheduleDefaults.sourceReference(newDefaultKm)
+                    )
+                }
+            }
             motorcycleDao.getAll()
                 .forEach { motorcycle ->
                     val modelId = motorcycle.modelId ?: return@forEach

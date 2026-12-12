@@ -6,9 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,6 +52,7 @@ class TireLoggingUiTest {
                         )
                     )
                 }
+
                 LogTireChangeDialog(
                     state = state,
                     catalog = TireCatalog.forModel(MotorcycleModelIds.YAMAHA_VIXION_3C1),
@@ -112,6 +115,46 @@ class TireLoggingUiTest {
             composeTestRule.onAllNodesWithTag("input_tire_brand_rear")
                 .fetchSemanticsNodes().isEmpty()
         )
+    }
+
+    @Test
+    fun confirmedGenioFactoryTireShowsManualFitmentWithoutSuspectedLabel() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val federalTire = TireCatalog.forModel(MotorcycleModelIds.HONDA_GENIO_110).single()
+        composeTestRule.setContent {
+            MaterialTheme {
+                LogTireChangeDialog(
+                    state = TireChangeDialogState(
+                        isOpen = true,
+                        catalogProductId = federalTire.id,
+                        odometerKm = 42_000
+                    ),
+                    catalog = listOf(federalTire),
+                    frontTireSize = "100/90-12 59J",
+                    rearTireSize = "110/90-12 64J",
+                    onPositionChange = {},
+                    onCatalogSelectionChange = {},
+                    onManualInputChange = { _, _, _ -> },
+                    onDotInputChange = { _, _ -> },
+                    onDismiss = {},
+                    onConfirm = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.tire_catalog_federal_fitment))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(
+                R.string.label_source,
+                context.getString(R.string.source_owner_manual_genio)
+            )
+        ).performScrollTo().assertIsDisplayed()
+        composeTestRule.onAllNodesWithText(
+            context.getString(R.string.label_tire_suspected),
+            useUnmergedTree = true
+        ).assertCountEquals(0)
     }
 
     @Test

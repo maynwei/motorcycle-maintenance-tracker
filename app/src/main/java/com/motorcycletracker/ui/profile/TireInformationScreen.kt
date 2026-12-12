@@ -36,6 +36,7 @@ import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
+import com.motorcycletracker.domain.tire.TireRatingCodeParser
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
 
@@ -103,6 +104,8 @@ fun TireInformationScreen(
                     tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
                     models = state.motorcycleModels
                 )
+                val frontRating = TireRatingCodeParser.fromTireSize(sizes.front)
+                val rearRating = TireRatingCodeParser.fromTireSize(sizes.rear)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -120,6 +123,17 @@ fun TireInformationScreen(
                             ),
                             modifier = Modifier.testTag("tire_info_front_size_${bike.id}")
                         )
+                        frontRating?.let { rating ->
+                            Text(
+                                stringResource(
+                                    R.string.label_tire_rating_details,
+                                    rating.code,
+                                    rating.maxLoadKg,
+                                    rating.maxSpeedKmh
+                                ),
+                                modifier = Modifier.testTag("tire_info_front_rating_${bike.id}")
+                            )
+                        }
                         Text(
                             stringResource(
                                 R.string.label_rear_tire_size,
@@ -127,6 +141,17 @@ fun TireInformationScreen(
                             ),
                             modifier = Modifier.testTag("tire_info_rear_size_${bike.id}")
                         )
+                        rearRating?.let { rating ->
+                            Text(
+                                stringResource(
+                                    R.string.label_tire_rating_details,
+                                    rating.code,
+                                    rating.maxLoadKg,
+                                    rating.maxSpeedKmh
+                                ),
+                                modifier = Modifier.testTag("tire_info_rear_rating_${bike.id}")
+                            )
+                        }
                         val specificationReference = state.motorcycleModels
                             .firstOrNull { it.id == bike.modelId }
                             ?.specificationReference
@@ -174,17 +199,17 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
         context.resources.getIdentifier(product.imageResourceName, "drawable", context.packageName)
     }
     val confidenceText = stringResource(
-        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
-            R.string.label_tire_owner_recorded
-        } else {
-            R.string.label_tire_suspected
+        when (product.confidence) {
+            TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_owner_recorded
+            TireCatalogConfidence.OEM_CONFIRMED -> R.string.label_tire_oem_confirmed
+            TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
         }
     )
     val sourceText = stringResource(
-        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
-            R.string.source_pirelli_listing
-        } else {
-            R.string.source_owner_manual_genio
+        when (product.confidence) {
+            TireCatalogConfidence.OWNER_RECORDED -> R.string.source_pirelli_listing
+            TireCatalogConfidence.OEM_CONFIRMED -> R.string.source_owner_manual_genio
+            TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
         }
     )
     val compoundText = stringResource(tireCompoundStringId(product.compound))

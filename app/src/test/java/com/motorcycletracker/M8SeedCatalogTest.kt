@@ -41,7 +41,7 @@ class M8SeedCatalogTest {
         val federal = TireCatalog.products.single { it.id == "federal_ft_293_genio" }
         assertEquals("tire_federal_ft293", federal.imageResourceName)
         assertEquals(
-            com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
+            com.motorcycletracker.data.seed.TireCatalogConfidence.OEM_CONFIRMED,
             federal.confidence
         )
         val genioGearOilCompatibility = MotorcycleModelCatalog.oilCompatibility.single {
@@ -165,6 +165,17 @@ class M8SeedCatalogTest {
             it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&
                 it.componentKey == "engine_oil"
         }
+        val genioModel = MotorcycleModelCatalog.models.single {
+            it.id == MotorcycleModelIds.HONDA_GENIO_110
+        }
+        assertEquals(
+            MotorcycleModelCatalog.GENIO_MODEL_SPECIFICATION_REFERENCE,
+            genioModel.specificationReference
+        )
+        val genioTires = MotorcycleModelCatalog.templates.single {
+            it.modelId == MotorcycleModelIds.HONDA_GENIO_110 && it.componentKey == "tires"
+        }
+        assertEquals(MotorcycleModelCatalog.GENIO_TIRE_SPECIFICATION, genioTires.specificationText)
         assertEquals(IntervalType.DISTANCE, genioEngineOil.intervalType)
         assertEquals(4_000, genioEngineOil.intervalKm)
         assertTrue(genioEngineOil.intervalDays == null)
@@ -195,7 +206,7 @@ class M8SeedCatalogTest {
                 tireTemplate.intervalKm
             )
             assertEquals(
-                if (modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1) 10_000 else 20_000,
+                if (modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1) 15_000 else 20_000,
                 tireTemplate.intervalKm
             )
             assertEquals(1_825, tireTemplate.intervalDays)
