@@ -23,8 +23,15 @@ Dokumen ini hanya rancangan. Tidak ada perubahan kode, skema Room, atau format b
 4. Perlakukan jendela “mendekati” sebagai ambang per sumbu yang terpisah dari batas penggantian. Nilai global yang sudah ada dapat tetap menjadi fallback kompatibilitas; jangan mengasumsikan ambang 500 km/14 hari cocok untuk seluruh komponen. Nilai khusus baru hanya ditambahkan bila keputusan produk menetapkannya.
 5. Untuk komponen tanpa batas personal atau maksimum yang disepakati, tampilkan hanya status yang didukung oleh interval dan baseline yang tersedia. Jangan menurunkan batas dari pola komponen lain.
 
-## Kebutuhan skema
+## Keputusan skema M25
 
-**Ya, generalisasi penuh memerlukan penyimpanan terstruktur tambahan pada migrasi berikutnya.** Skema Room v5 tidak memiliki tiga tingkat interval independen per aturan dan sumbu, provenance per tingkat, atau jendela mendekati per aturan. Target oli personal saat ini berada pada motor, interval oli pabrikan pada model/aturan, dan batas produk pada katalog; ketiganya tidak dapat dipakai sebagai nilai per komponen secara generik tanpa kehilangan makna.
+M25 menyimpan tangga per komponen sebagai kolom nullable pada `maintenance_rules`; tidak menggunakan tabel terpisah.
 
-Sebelum implementasi M25, putuskan bentuk penyimpanan yang menjaga hubungan setiap tingkat dengan jenis batas, sumbu jarak/waktu, nilai, dan sumbernya. Pilih antara kolom nullable yang eksplisit atau tabel tingkat aturan terpisah setelah kebutuhan UI, migrasi data, serta kompatibilitas backup dipetakan. Apa pun pilihannya, perubahan tersebut harus menjadi kebutuhan migrasi dan versi backup berikutnya; **jangan menambahkannya ke skema v5**. Implementasi juga harus mempertahankan evaluasi oli yang telah disepakati dan menguji komponen dengan data kosong maupun nilai pemilik.
+- `personalTargetKm`: target personal jarak, nullable.
+- `personalTargetDays`: target personal waktu, nullable.
+- `limitKm`: batas maksimum jarak, nullable.
+- `limitDays`: batas maksimum waktu, nullable.
+- `limitSource`: sumber batas, nullable dan terbatas pada `MANUFACTURER`, `GENERIC`, atau `CUSTOM`.
+- `limitReference`: rujukan batas, nullable.
+
+Semua kolom baru bernilai null untuk aturan lama dan untuk semua komponen yang belum memiliki data pemilik atau sumber yang terverifikasi. Mode restore dan seed tidak boleh mengisi nilai baru secara otomatis. Keputusan ini menjaga Room dan backup tetap aditif, mudah dibaca, serta tidak mengubah perilaku komponen lama yang tidak memiliki nilai tangga.
