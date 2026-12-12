@@ -2,8 +2,8 @@
 
 ## Posisi Terkini
 
-- M25 terverifikasi pada branch `milestone/25-tiered-status`; basis `main` sebelum merge: `8d701bc`. Merge `--no-ff` dan tag lokal `milestone-25-verified` menyusul setelah commit dokumen ini.
-- Room schema v6 dan Backup JSON v6; backup JSON v1–v5 tetap didukung.
+- M25.1 terverifikasi pada branch `fix/m25-1-license-restore-guard`; basis `main` sebelum merge: `0feda7b`. Tag lokal yang akan dibuat: `milestone-25.1-verified`.
+- Room schema v6 dan Backup JSON v6 tidak berubah; backup v1–v5 tetap didukung.
 - Gerbang emulator Pixel8_API36: unit **133/133**, `assembleDebug` lulus, instrumentation **55/55**. Belum diverifikasi pada perangkat fisik.
 - Ringkasan lama ada di [docs/archive/PROGRESS_ARCHIVE.md](docs/archive/PROGRESS_ARCHIVE.md); keputusan produk di [HANDOVER.md](HANDOVER.md); alur kerja di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
@@ -38,6 +38,7 @@ Setiap baris adalah ringkasan milestone sekaligus catatan pendek hasilnya. Hash 
 | M22.1 | Rating katalog tetap tampil setelah restore saat ukuran pemilik tidak menyertakan kode rating; ukuran tercatat tetap utuh. Unit 116/116, build, instrumentation 44/44 lulus. | Implementasi `f4e059e` → docs `c929ed8`; merge `bfa1d9e` | `milestone-22.1-verified` |
 | M24 | Room/Backup v5, pilihan oli gardan per motor, dokumen SIM, dan rancangan status bertingkat; unit 125/125, build, instrumentation 51/51 lulus di `emulator-5554`. | Tahap 0 `05fd334` → Tahap 1 `c8c13be` → Tahap 2 `0ce2c71` → Tahap 3 `f93b9fe` → Tahap 4 `9e1fa3e` → Tahap 5 `6ae3355` → Tahap 6 `4064a2b` | `milestone-24-verified` (setelah merge) |
 | M25 | Room/Backup v6, target pribadi dan batas opsional untuk komponen non-oli, UI tiered dan status diuji hingga Overdue; unit 133/133, build, instrumentation 55/55 lulus di Pixel8_API36. | Tahap 0 `20f7acc` → Tahap 1 `b5bbdc8` → Tahap 2 `ec444e2` → Tahap 3 `57b6866` → UI/tes `55d6d58`, `25bbeec`, `933fe99`, `90aad38`, `12739a6`, `efbc8cd`, `0fb7475` → layout `adedf4d` | `milestone-25-verified` (setelah merge) |
+| M25.1 | Restore backup v5/v6 mengganti data SIM yang ada; backup v4 tanpa SIM tetap mempertahankan dokumen yang ada. Unit 133/133, build, instrumentation 55/55 lulus. | Implementasi `0d85f1a` | `milestone-25.1-verified` (setelah merge) |
 
 M17 (12 Des 2026): docs penutupan pra-merge `da7a192`; tidak mengubah Room schema atau Backup JSON. Belum terverifikasi: kecocokan oli Genio tetap perlu cek label produk; Federal FT 293 masih dugaan.
 
@@ -56,3 +57,5 @@ M22.1 (12 Des 2026): implementasi `f4e059e`, docs pra-merge `c929ed8`, merge `bf
 M24 (12 Des 2026): Tahap 0 `05fd334`, Tahap 1 `c8c13be`, Tahap 2 `0ce2c71`, Tahap 3 `f93b9fe`, Tahap 4 `9e1fa3e`, Tahap 5 `6ae3355`, Tahap 6 `4064a2b`. Room v5 menambahkan pilihan oli gardan per motor dan tabel SIM; Backup JSON v5 tetap membaca v1–v4 serta tidak menghapus data SIM saat restore backup lama. BPP Genio hlm. cetak 49–50 mendukung interval oli mesin 4.000 km atau 4 bulan. Dokumen SIM dapat dikelola per pemegang, status Good/Due Soon/Expired, perpanjangan +5 tahun yang dikonfirmasi, serta pengingat 30 hari; tidak ada nomor/foto dan tidak ada penanda dashboard. Rancangan status bertingkat disimpan di `docs/TIERED_STATUS_DESIGN.md`, tanpa perubahan skema di tahap tersebut. Unit 125/125, `assembleDebug`, dan instrumentation 51/51 lulus pada `emulator-5554`. Belum diuji pada perangkat fisik; merge `--no-ff` dan tag lokal `milestone-24-verified` dilakukan setelah commit dokumen ini.
 
 M25 (12 Des 2026): kickoff `20f7acc`, skema `b5bbdc8`, backup `ec444e2`, evaluator `57b6866`, UI/tes `55d6d58`, `25bbeec`, `933fe99`, `90aad38`, `12739a6`, `efbc8cd`, `0fb7475`, dan perbaikan layout `adedf4d`. Room v6 dan Backup JSON v6 menambahkan nilai tier opsional; backup v1–v5 tetap diterima. Komponen non-oli dapat menampilkan target pribadi, batas, dan status Good → Due Soon → Need Attention → Overdue; nilai kosong mempertahankan perilaku lama dan logika oli tidak berubah. Tes status memajukan odometer melalui UI dan tes M5 memastikan teks jadwal tetap terlihat. Unit 133/133, `assembleDebug`, dan instrumentation 55/55 lulus di Pixel8_API36. Belum diuji pada perangkat fisik. Dokumen ini dibuat sebelum merge; basis main `8d701bc`, merge `--no-ff` dan tag lokal `milestone-25-verified` menyusul.
+
+M25.1 (12 Des 2026): implementasi `0d85f1a`. Guard restore memakai `LICENSES_SINCE_SCHEMA_VERSION = 5`: backup v5 dan v6 memulihkan serta menggantikan dokumen SIM di perangkat; backup v4 yang tidak membawa lisensi mempertahankan data lokal. Tes instrumentation pemeliharaan perilaku v4 tetap dipertahankan. Room schema v6 dan Backup JSON v6 tidak berubah; tidak ada perubahan format backup. Unit 133/133, `assembleDebug`, dan instrumentation 55/55 lulus di Pixel8_API36. Belum diuji pada perangkat fisik. Dokumen ini dibuat sebelum merge; basis main `0feda7b`, merge `--no-ff` dan tag lokal `milestone-25.1-verified` menyusul.

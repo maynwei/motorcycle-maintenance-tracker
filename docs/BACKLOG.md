@@ -30,6 +30,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M22.1-01 | Pertahankan rating ban yang cocok setelah restore backup dengan ukuran tercatat tanpa kode rating. | P1 | S | M22.1 | Done | `f4e059e`, `c929ed8`, merge `bfa1d9e` |
 | M24-01 | Oli gardan terpilih per motor + Dokumen SIM. | P1 | L | M24 | Done | `05fd334`, `c8c13be`, `0ce2c71`, `f93b9fe`, `9e1fa3e`, `6ae3355`, `4064a2b` |
 | M25-01 | Rancangan dan implementasi peringatan bertingkat komponen lain. | P2 | L | M25 | Done | `20f7acc`, `b5bbdc8`, `ec444e2`, `57b6866`, `55d6d58`, `25bbeec`, `933fe99`, `90aad38`, `12739a6`, `efbc8cd`, `0fb7475`, `adedf4d` |
+| M25.1-01 | Restore dokumen SIM dari backup v5 serta pertahankan data perangkat untuk backup v4 tanpa SIM. | P1 | S | M25.1 | Done | `0d85f1a` |
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Ban bawaan pabrik Genio terpasang sejak 0 km; baseline 0 km benar. |
 | L-03 | PDF manual dan aset sumber di `docs/` belum terlacak Git; pemilik memutuskan menyimpan di luar repo atau meng-commit-nya. | P2 | S | — | Planned | — |
