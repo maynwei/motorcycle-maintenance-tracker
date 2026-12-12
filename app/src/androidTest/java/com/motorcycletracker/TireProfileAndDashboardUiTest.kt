@@ -16,6 +16,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.backup.AppBackupSnapshot
+import com.motorcycletracker.data.backup.BackupMotorcycle
+import com.motorcycletracker.data.backup.BackupMotorcycleTire
+import com.motorcycletracker.data.backup.BackupReminderSettings
+import com.motorcycletracker.data.backup.BackupValidationResult
+import com.motorcycletracker.data.backup.BackupValidator
+import com.motorcycletracker.data.backup.RestoreMode
+import com.motorcycletracker.data.backup.RestoreOutcome
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.GenioSeedMarker
@@ -83,6 +91,97 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithText(context.getString(R.string.label_front_tire_dot, "35/25"))
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun restoredBackupWithoutTireRatingCodesStillShowsCatalogRatingAndPreservesSizes() {
+        val context = composeTestRule.activity
+        val app = app()
+        val backup = AppBackupSnapshot(
+            schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
+            exportedAtEpochMillis = 100L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 9_001L,
+                    name = "Restored Vixion",
+                    brand = "Yamaha",
+                    model = "Vixion",
+                    currentOdometerKm = 86_000,
+                    modelId = "yamaha_vixion_3c1",
+                    tires = listOf(
+                        BackupMotorcycleTire(
+                            id = 9_011L,
+                            position = TirePosition.FRONT,
+                            brand = "Pirelli",
+                            model = "Diablo Rosso Sport",
+                            tireSize = "90/80-17"
+                        ),
+                        BackupMotorcycleTire(
+                            id = 9_012L,
+                            position = TirePosition.REAR,
+                            brand = "Pirelli",
+                            model = "Diablo Rosso Sport",
+                            tireSize = "130/70-17"
+                        )
+                    ),
+                    createdAtEpochMillis = 1L,
+                    updatedAtEpochMillis = 1L
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = emptyList(),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14)
+        )
+
+        val restored = runBlocking {
+            withContext(Dispatchers.IO) {
+                val validation = app.container.backupRepository.validateBackupJson(
+                    BackupValidator.encode(backup)
+                )
+                val validBackup = validation as? BackupValidationResult.Valid
+                    ?: error("Backup fixture should validate: $validation")
+                app.container.backupRepository.restoreFromSnapshot(
+                    validBackup.snapshot,
+                    RestoreMode.COMPLETE
+                )
+            }
+        }
+        assertTrue(restored is RestoreOutcome.Restored)
+
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_tire_info").performClick()
+        composeTestRule.onNodeWithTag("tire_info_front_size_9001")
+            .assertTextContains(
+                context.getString(R.string.label_front_tire_size, "90/80-17")
+            )
+        composeTestRule.onNodeWithTag("tire_info_rear_size_9001")
+            .assertTextContains(
+                context.getString(R.string.label_rear_tire_size, "130/70-17")
+            )
+        composeTestRule.onNodeWithTag("tire_information_list")
+            .performScrollToNode(hasTestTag("tire_info_front_rating_9001"))
+        composeTestRule.onNodeWithTag("tire_info_front_rating_9001")
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "46S",
+                    159,
+                    180,
+                    context.getString(R.string.label_tire_fitment_source_owner_confirmed)
+                )
+            )
+        composeTestRule.onNodeWithTag("tire_info_rear_rating_9001")
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "62S",
+                    265,
+                    180,
+                    context.getString(R.string.label_tire_fitment_source_product_listing)
+                )
+            )
     }
 
     @Test

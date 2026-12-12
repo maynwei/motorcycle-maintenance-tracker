@@ -15,6 +15,8 @@ data class TireFitmentRatingMatch(
 )
 
 object TireFitmentRatingMatcher {
+    private val ratingSuffixRegex = Regex("\\s*(\\d{2,3}[A-Z])$")
+
     fun match(
         motorcycle: MotorcycleEntity,
         position: TirePosition,
@@ -35,7 +37,7 @@ object TireFitmentRatingMatcher {
                 candidate.matchesRecordedProduct(brand, model)
             } ?: return null
         val fitment = product.fitments.singleOrNull {
-            it.position == position && normalizeSize(it.sizeWithRating) == normalizeSize(size)
+            it.position == position && recordedSizeMatchesFitment(size, it.sizeWithRating)
         } ?: return null
         val rating = TireRatingCodeParser.fromTireSize(fitment.sizeWithRating) ?: return null
         return TireFitmentRatingMatch(fitment, rating)
@@ -64,6 +66,16 @@ object TireFitmentRatingMatcher {
     private fun String.normalizeProductName(): String =
         trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
 
-    private fun normalizeSize(size: String): String =
-        size.trim().replace(Regex("\\s+"), " ").uppercase(Locale.ROOT)
+    private fun recordedSizeMatchesFitment(recordedSize: String, fitmentSize: String): Boolean {
+        val recordedNormalized = recordedSize.trim().uppercase(Locale.ROOT)
+        val fitmentNormalized = fitmentSize.trim().uppercase(Locale.ROOT)
+        val recordedRating = ratingSuffixRegex.find(recordedNormalized)?.groupValues?.get(1)
+        val fitmentRating = ratingSuffixRegex.find(fitmentNormalized)?.groupValues?.get(1)
+        if (recordedRating != null && recordedRating != fitmentRating) return false
+
+        return normalizeSizeBase(recordedNormalized) == normalizeSizeBase(fitmentNormalized)
+    }
+
+    private fun normalizeSizeBase(size: String): String =
+        ratingSuffixRegex.replace(size, "").replace(Regex("\\s+"), " ").trim()
 }

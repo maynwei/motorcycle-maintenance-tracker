@@ -17,9 +17,9 @@ class TireFitmentRatingMatcherTest {
             id = 1L,
             modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
             frontBrand = "Pirelli Diablo Rosso Sport",
-            frontSize = "90/80-17 46S",
+            frontSize = "90/80-17",
             rearBrand = "Pirelli Diablo Rosso Sport",
-            rearSize = "130/70-17 62S"
+            rearSize = "130/70-17"
         )
         val vixionFront = TireFitmentRatingMatcher.match(vixion, TirePosition.FRONT, emptyList())!!
         val vixionRear = TireFitmentRatingMatcher.match(vixion, TirePosition.REAR, emptyList())!!
@@ -49,7 +49,7 @@ class TireFitmentRatingMatcherTest {
     }
 
     @Test
-    fun prefersPositionedTireRecordAndHidesUnknownProductOrSize() {
+    fun acceptsMatchingRecordedRatingAndRejectsDifferentRatingOrBaseSize() {
         val vixion = motorcycle(
             id = 1L,
             modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
@@ -74,8 +74,47 @@ class TireFitmentRatingMatcherTest {
             TireFitmentRatingMatcher.match(
                 vixion,
                 TirePosition.FRONT,
-                listOf(front.copy(tireSize = "90/80-17"))
+                listOf(front.copy(tireSize = "90/80-17 50S"))
             )
+        )
+        assertNull(
+            TireFitmentRatingMatcher.match(
+                vixion,
+                TirePosition.FRONT,
+                listOf(front.copy(tireSize = "90/90-17 46S"))
+            )
+        )
+    }
+
+    @Test
+    fun prefersPositionedTireRecordAndHidesUnknownProductOrSize() {
+        val vixion = motorcycle(
+            id = 1L,
+            modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            frontBrand = null,
+            frontSize = null,
+            rearBrand = null,
+            rearSize = null
+        )
+        val front = installedTire(
+            motorcycleId = vixion.id,
+            position = TirePosition.FRONT,
+            brand = "Pirelli",
+            model = "Diablo Rosso Sport",
+            tireSize = "90/80-17 46S"
+        )
+        assertEquals(
+            "46S",
+            TireFitmentRatingMatcher.match(vixion, TirePosition.FRONT, listOf(front))
+                ?.rating?.code
+        )
+        assertEquals(
+            "46S",
+            TireFitmentRatingMatcher.match(
+                vixion,
+                TirePosition.FRONT,
+                listOf(front.copy(tireSize = "90/80-17"))
+            )?.rating?.code
         )
         assertNull(
             TireFitmentRatingMatcher.match(
