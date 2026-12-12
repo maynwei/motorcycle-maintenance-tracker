@@ -1,5 +1,7 @@
 package com.motorcycletracker.data.seed
 
+import com.motorcycletracker.data.model.TirePosition
+
 enum class TireCatalogConfidence {
     OWNER_RECORDED,
     OEM_CONFIRMED,
@@ -13,6 +15,19 @@ enum class TireCompound(val defaultIntervalKm: Int?) {
     UNKNOWN(null)
 }
 
+enum class TireFitmentRatingSource {
+    OWNER_CONFIRMED,
+    PRODUCT_LISTING,
+    OWNER_MANUAL
+}
+
+data class TireCatalogFitment(
+    val position: TirePosition,
+    val sizeWithRating: String,
+    val ratingSource: TireFitmentRatingSource,
+    val noteResourceName: String? = null
+)
+
 data class TireCatalogProduct(
     val id: String,
     val modelId: String,
@@ -24,8 +39,7 @@ data class TireCatalogProduct(
     val sourceReference: String,
     val confidence: TireCatalogConfidence,
     val compound: TireCompound,
-    val speedRating: String?,
-    val speedRatingMaxKmh: Int?
+    val fitments: List<TireCatalogFitment>
 )
 
 object TireCatalog {
@@ -41,8 +55,19 @@ object TireCatalog {
             sourceReference = "Pirelli Diablo Rosso Sport listing; front rating confirmed by owner",
             confidence = TireCatalogConfidence.OWNER_RECORDED,
             compound = TireCompound.MEDIUM,
-            speedRating = "S",
-            speedRatingMaxKmh = 180
+            fitments = listOf(
+                TireCatalogFitment(
+                    position = TirePosition.FRONT,
+                    sizeWithRating = "90/80-17 46S",
+                    ratingSource = TireFitmentRatingSource.OWNER_CONFIRMED
+                ),
+                TireCatalogFitment(
+                    position = TirePosition.REAR,
+                    sizeWithRating = "130/70-17 62S",
+                    ratingSource = TireFitmentRatingSource.PRODUCT_LISTING,
+                    noteResourceName = "tire_fitment_check_sidewall"
+                )
+            )
         ),
         TireCatalogProduct(
             id = "federal_ft_293_genio",
@@ -55,8 +80,18 @@ object TireCatalog {
             sourceReference = "Owner-confirmed factory fitment; Honda Genio Owner Manual p. 105",
             confidence = TireCatalogConfidence.OEM_CONFIRMED,
             compound = TireCompound.HARD,
-            speedRating = null,
-            speedRatingMaxKmh = null
+            fitments = listOf(
+                TireCatalogFitment(
+                    position = TirePosition.FRONT,
+                    sizeWithRating = "100/90-12 59J",
+                    ratingSource = TireFitmentRatingSource.OWNER_MANUAL
+                ),
+                TireCatalogFitment(
+                    position = TirePosition.REAR,
+                    sizeWithRating = "110/90-12 64J",
+                    ratingSource = TireFitmentRatingSource.OWNER_MANUAL
+                )
+            )
         )
     )
 

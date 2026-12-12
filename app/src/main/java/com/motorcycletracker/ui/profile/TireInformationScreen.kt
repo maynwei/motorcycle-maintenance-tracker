@@ -36,6 +36,10 @@ import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
+import com.motorcycletracker.data.seed.TireFitmentRatingSource
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.domain.tire.TireFitmentRatingMatch
+import com.motorcycletracker.domain.tire.TireFitmentRatingMatcher
 import com.motorcycletracker.domain.tire.TireRatingCodeParser
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
@@ -104,8 +108,18 @@ fun TireInformationScreen(
                     tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
                     models = state.motorcycleModels
                 )
-                val frontRating = TireRatingCodeParser.fromTireSize(sizes.front)
-                val rearRating = TireRatingCodeParser.fromTireSize(sizes.rear)
+                val installedTires =
+                    state.motorcycleTires.filter { it.motorcycleId == bike.id }
+                val frontRating = TireFitmentRatingMatcher.match(
+                    bike,
+                    TirePosition.FRONT,
+                    installedTires
+                )
+                val rearRating = TireFitmentRatingMatcher.match(
+                    bike,
+                    TirePosition.REAR,
+                    installedTires
+                )
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -123,14 +137,9 @@ fun TireInformationScreen(
                             ),
                             modifier = Modifier.testTag("tire_info_front_size_${bike.id}")
                         )
-                        frontRating?.let { rating ->
-                            Text(
-                                stringResource(
-                                    R.string.label_tire_rating_details,
-                                    rating.code,
-                                    rating.maxLoadKg,
-                                    rating.maxSpeedKmh
-                                ),
+                        frontRating?.let { match ->
+                            TireFitmentRatingDetails(
+                                match = match,
                                 modifier = Modifier.testTag("tire_info_front_rating_${bike.id}")
                             )
                         }
@@ -141,14 +150,9 @@ fun TireInformationScreen(
                             ),
                             modifier = Modifier.testTag("tire_info_rear_size_${bike.id}")
                         )
-                        rearRating?.let { rating ->
-                            Text(
-                                stringResource(
-                                    R.string.label_tire_rating_details,
-                                    rating.code,
-                                    rating.maxLoadKg,
-                                    rating.maxSpeedKmh
-                                ),
+                        rearRating?.let { match ->
+                            TireFitmentRatingDetails(
+                                match = match,
                                 modifier = Modifier.testTag("tire_info_rear_rating_${bike.id}")
                             )
                         }
@@ -193,6 +197,45 @@ fun TireInformationScreen(
 }
 
 @Composable
+private fun TireFitmentRatingDetails(
+    match: TireFitmentRatingMatch,
+    modifier: Modifier = Modifier
+) {
+    val source = stringResource(
+        when (match.fitment.ratingSource) {
+            TireFitmentRatingSource.OWNER_CONFIRMED ->
+                R.string.label_tire_fitment_source_owner_confirmed
+            TireFitmentRatingSource.PRODUCT_LISTING ->
+                R.string.label_tire_fitment_source_product_listing
+            TireFitmentRatingSource.OWNER_MANUAL ->
+                R.string.label_tire_fitment_source_owner_manual
+        }
+    )
+    Text(
+        stringResource(
+            R.string.label_tire_rating_details,
+            match.rating.code,
+            match.rating.maxLoadKg,
+            match.rating.maxSpeedKmh,
+            source
+        ),
+        modifier = modifier
+    )
+    match.fitment.noteResourceName?.let { note ->
+        Text(
+            stringResource(tireFitmentNoteStringId(note)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun tireFitmentNoteStringId(resourceName: String): Int = when (resourceName) {
+    "tire_fitment_check_sidewall" -> R.string.tire_fitment_check_sidewall
+    else -> R.string.label_unknown
+}
+
+@Composable
 private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
     val context = LocalContext.current
     val drawableId = remember(product.imageResourceName) {
@@ -213,17 +256,9 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
         }
     )
     val compoundText = stringResource(tireCompoundStringId(product.compound))
-    val speedRatingText = if (
-        product.speedRating != null && product.speedRatingMaxKmh != null
-    ) {
-        stringResource(
-            R.string.label_tire_speed_rating,
-            product.speedRating,
-            product.speedRatingMaxKmh
-        )
-    } else {
-        stringResource(R.string.label_tire_speed_rating_unknown)
-    }
+    val speedRatings = product.fitments.mapNotNull {
+        TireRatingCodeParser.fromTireSize(it.sizeWithRating)
+    }.distinctBy { it.code.last() }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -252,17 +287,20 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
                 )
                 Text(
                     stringResource(R.string.label_tire_compound, compoundText),
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.testTag("tire_catalog_compound_${product.id}")
                 )
-                Text(
-                    stringResource(R.string.label_tire_compound_owner_classification),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    speedRatingText,
-                    style = MaterialTheme.typography.labelMedium
-                )
+                speedRatings.forEach { rating ->
+                    Text(
+                        stringResource(
+                            R.string.label_tire_speed_rating,
+                            rating.code.last().toString(),
+                            rating.maxSpeedKmh
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.testTag("tire_catalog_speed_rating_${product.id}")
+                    )
+                }
                 Text(
                     stringResource(tireCatalogStringId(product.descriptionResourceName)),
                     style = MaterialTheme.typography.bodySmall

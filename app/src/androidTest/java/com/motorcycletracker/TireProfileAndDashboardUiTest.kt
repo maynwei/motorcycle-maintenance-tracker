@@ -29,6 +29,7 @@ import org.junit.Assert.assertTrue
 
 class TireProfileAndDashboardUiTest {
     private var seededBikeId: Long = 0L
+    private var genioBikeId: Long = 0L
     private var sparkPlugRuleId: Long = 0L
 
     @get:Rule
@@ -45,6 +46,9 @@ class TireProfileAndDashboardUiTest {
                 app.container.initializeM8Data()
                 seededBikeId = app.container.database.motorcycleDao().getAll()
                     .single { it.modelId == "yamaha_vixion_3c1" }
+                    .id
+                genioBikeId = app.container.database.motorcycleDao().getAll()
+                    .single { it.modelId == "honda_genio_110" }
                     .id
                 sparkPlugRuleId = app.container.database.maintenanceDao()
                     .getRulesForMotorcycle(seededBikeId)
@@ -236,9 +240,47 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_info_front_rating_$seededBikeId"))
         composeTestRule.onNodeWithTag("tire_info_front_rating_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_tire_rating_details, "46S", 159, 180))
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "46S",
+                    159,
+                    180,
+                    context.getString(R.string.label_tire_fitment_source_owner_confirmed)
+                )
+            )
         composeTestRule.onNodeWithTag("tire_info_rear_rating_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_tire_rating_details, "62S", 265, 180))
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "62S",
+                    265,
+                    180,
+                    context.getString(R.string.label_tire_fitment_source_product_listing)
+                )
+            )
+        composeTestRule.onNodeWithTag("tire_information_list")
+            .performScrollToNode(hasTestTag("tire_info_front_rating_$genioBikeId"))
+        composeTestRule.onNodeWithTag("tire_info_front_rating_$genioBikeId")
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "59J",
+                    243,
+                    100,
+                    context.getString(R.string.label_tire_fitment_source_owner_manual)
+                )
+            )
+        composeTestRule.onNodeWithTag("tire_info_rear_rating_$genioBikeId")
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "64J",
+                    280,
+                    100,
+                    context.getString(R.string.label_tire_fitment_source_owner_manual)
+                )
+            )
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_catalog_rim_12"))
         composeTestRule.onNodeWithTag("tire_catalog_rim_12")
@@ -254,18 +296,43 @@ class TireProfileAndDashboardUiTest {
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport_vixion"))
-        val softCompound = context.getString(
+        val mediumCompound = context.getString(
             R.string.label_tire_compound,
-            context.getString(            R.string.tire_compound_medium)
+            context.getString(R.string.tire_compound_medium)
         )
-        composeTestRule.onNodeWithText(softCompound, useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            "tire_catalog_compound_pirelli_diablo_rosso_sport_vixion"
+        ).assertTextContains(mediumCompound)
         val speedRating = context.getString(R.string.label_tire_speed_rating, "S", 180)
-        composeTestRule.onNodeWithText(speedRating, useUnmergedTree = true).assertIsDisplayed()
-        val ownerClassification = context.getString(
-            R.string.label_tire_compound_owner_classification
+        composeTestRule.onNodeWithTag(
+            "tire_catalog_speed_rating_pirelli_diablo_rosso_sport_vixion"
+        ).assertTextContains(speedRating)
+        composeTestRule.onNodeWithText(
+            context.getString(
+                R.string.label_source,
+                context.getString(R.string.source_pirelli_listing)
+            ),
+            useUnmergedTree = true
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("tire_information_list")
+            .performScrollToNode(hasTestTag("tire_catalog_federal_ft_293_genio"))
+        val hardCompound = context.getString(
+            R.string.label_tire_compound,
+            context.getString(R.string.tire_compound_hard)
         )
-        composeTestRule.onAllNodesWithText(ownerClassification, useUnmergedTree = true)
-            .assertCountEquals(2)
+        composeTestRule.onNodeWithTag("tire_catalog_compound_federal_ft_293_genio")
+            .assertTextContains(hardCompound)
+        val federalSpeedRating = context.getString(R.string.label_tire_speed_rating, "J", 100)
+        composeTestRule.onNodeWithTag("tire_catalog_speed_rating_federal_ft_293_genio")
+            .assertTextContains(federalSpeedRating)
+        composeTestRule.onAllNodesWithText(
+            "Owner classification, not manufacturer data",
+            useUnmergedTree = true
+        ).assertCountEquals(0)
+        composeTestRule.onAllNodesWithText(
+            "Speed rating: not confirmed",
+            useUnmergedTree = true
+        ).assertCountEquals(0)
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasText("Pirelli Diablo Rosso Sport"))
         composeTestRule.onNodeWithText("Pirelli Diablo Rosso Sport").assertIsDisplayed()
