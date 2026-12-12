@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -212,9 +213,9 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithText(context.getString(R.string.title_tire_information))
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("tire_info_front_size_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_front_tire_size, "90/80-17"))
+            .assertTextContains(context.getString(R.string.label_front_tire_size, "90/80-17 46S"))
         composeTestRule.onNodeWithTag("tire_info_rear_size_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_rear_tire_size, "130/70-17"))
+            .assertTextContains(context.getString(R.string.label_rear_tire_size, "130/70-17 62S"))
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_catalog_rim_12"))
         composeTestRule.onNodeWithTag("tire_catalog_rim_12")
@@ -228,6 +229,20 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("tire_catalog_rim_17")
             .assertTextContains(vixionTireGroup)
             .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("tire_information_list")
+            .performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport_vixion"))
+        val softCompound = context.getString(
+            R.string.label_tire_compound,
+            context.getString(R.string.tire_compound_soft)
+        )
+        composeTestRule.onNodeWithText(softCompound, useUnmergedTree = true).assertIsDisplayed()
+        val speedRating = context.getString(R.string.label_tire_speed_rating, "S", 180)
+        composeTestRule.onNodeWithText(speedRating, useUnmergedTree = true).assertIsDisplayed()
+        val ownerClassification = context.getString(
+            R.string.label_tire_compound_owner_classification
+        )
+        composeTestRule.onAllNodesWithText(ownerClassification, useUnmergedTree = true)
+            .assertCountEquals(2)
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasText("Pirelli Diablo Rosso Sport"))
         composeTestRule.onNodeWithText("Pirelli Diablo Rosso Sport").assertIsDisplayed()

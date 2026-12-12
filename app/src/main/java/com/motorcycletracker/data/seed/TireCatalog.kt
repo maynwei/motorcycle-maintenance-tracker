@@ -22,7 +22,9 @@ data class TireCatalogProduct(
     val fitmentNoteResourceName: String,
     val sourceReference: String,
     val confidence: TireCatalogConfidence,
-    val compound: TireCompound
+    val compound: TireCompound,
+    val speedRating: String?,
+    val speedRatingMaxKmh: Int?
 )
 
 object TireCatalog {
@@ -35,9 +37,11 @@ object TireCatalog {
             imageResourceName = "tire_pirelli_diablo_rosso_sport",
             descriptionResourceName = "tire_catalog_pirelli_description",
             fitmentNoteResourceName = "tire_catalog_pirelli_fitment",
-            sourceReference = "M8_SEED_CATALOG_AND_MANUAL.md, Ban Terpasang Saat Ini (User)",
+            sourceReference = "Pirelli Diablo Rosso Sport listing; front rating confirmed by owner",
             confidence = TireCatalogConfidence.OWNER_RECORDED,
-            compound = TireCompound.SOFT
+            compound = TireCompound.SOFT,
+            speedRating = "S",
+            speedRatingMaxKmh = 180
         ),
         TireCatalogProduct(
             id = "federal_ft_293_genio",
@@ -49,7 +53,9 @@ object TireCatalog {
             fitmentNoteResourceName = "tire_catalog_federal_fitment",
             sourceReference = "GENIO_DATA.md, Buku Pedoman Pemilik, p. 105",
             confidence = TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
-            compound = TireCompound.HARD
+            compound = TireCompound.HARD,
+            speedRating = null,
+            speedRatingMaxKmh = null
         )
     )
 

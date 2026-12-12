@@ -507,9 +507,9 @@ object M8SeedCatalog {
         registrationExpiryDate = "2027-08-02",
         annualTaxIdr = 233_000L,
         frontTireBrand = "Pirelli Diablo Rosso Sport",
-        frontTireSize = "90/80-17",
+        frontTireSize = "90/80-17 46S",
         rearTireBrand = "Pirelli Diablo Rosso Sport",
-        rearTireSize = "130/70-17",
+        rearTireSize = "130/70-17 62S",
         createdAtEpochMillis = nowEpochMillis,
         updatedAtEpochMillis = nowEpochMillis,
         personalOilTargetKm = requireNotNull(MotorcycleModelCatalog.models

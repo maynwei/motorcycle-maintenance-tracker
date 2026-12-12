@@ -15,7 +15,7 @@ Dokumen ini menyimpan seluruh aset visual, data resmi **Buku Petunjuk Pemilik Ya
 - **Masa Berlaku STNK:** `02-08-2027`
 - **Pajak Tahunan:** `Rp 233.000`
 - **Foto Motor Asli:** aset motor Vixion di `app/src/main/res/drawable-nodpi/`.
-- **Ban Terpasang Saat Ini (User):** **Pirelli Diablo Rosso Sport** — Depan `90/80-17`, Belakang `130/70-17` *(tahun produksi ban: belum diketahui; batas rekomendasi maksimal belakang: `110/70-17`)*
+- **Ban Terpasang Saat Ini (User):** **Pirelli Diablo Rosso Sport** — Depan `90/80-17 46S` (rating depan dikonfirmasi pemilik), Belakang `130/70-17 62S` (listing produk Pirelli); tahun produksi ban belum diketahui. Catatan lama menyebut batas rekomendasi maksimal belakang `110/70-17` dan perlu dikonfirmasi.
 - **Foto Ban Terpasang:** `../app/src/main/res/drawable-nodpi/tire_pirelli_diablo_rosso_sport.webp`
 - **Referensi Tampilan UI:** `docs/assets/m8_seed/ui_reference_concept.jpg`
 

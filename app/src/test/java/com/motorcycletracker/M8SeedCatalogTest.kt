@@ -146,7 +146,8 @@ class M8SeedCatalogTest {
         assertEquals(2_000, bike.personalOilTargetKm)
         assertEquals("B 3515 TDL", bike.registrationNumber)
         assertEquals("2027-08-02", bike.registrationExpiryDate)
-        assertEquals("130/70-17", bike.rearTireSize)
+        assertEquals("90/80-17 46S", bike.frontTireSize)
+        assertEquals("130/70-17 62S", bike.rearTireSize)
 
         val rules = M8SeedCatalog.manufacturerRules(1L)
         assertTrue(rules.isNotEmpty())
