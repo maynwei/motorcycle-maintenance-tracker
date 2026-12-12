@@ -4,6 +4,14 @@
 
 - M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; tahap dokumentasi, skema v6, backup v6, dan evaluator lulus commit masing-masing, tetapi tes UI Tahap 4 belum lulus setelah tiga siklus.
 - Sisa M25: selesaikan penyimpanan dan validasi editor target/batas pada aturan custom, pastikan kartu komponen menampilkan tangga dan status, lalu commit Tahap 4; jalankan gerbang penuh dan penutupan docs/merge/tag bila lulus.
+
+## Catatan Sesi M25 — Diagnosis UI
+
+- Tes yang dijalankan hanya: `M8PersonalizationUiTest.tieredRuleUi_fillsTargetAndLimitThenStatusChangesAfterBaseline` pada `emulator-5554`.
+- Pesan error lengkap: `androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms`.
+- Apa yang benar-benar ada di layar setelah menyimpan aturan: Detail Vixion kembali terlihat; pohon semantik berisi `motorcycle_detail_list`, `Engine Oil`, `Oil Filter Element`, `Tire pressure`, `Update Odometer`, dan `Components`. Tidak ditemukan teks `UI Chain`, `main_component_card_component`, "Personal target: 200 km · Custom", atau "Maximum limit".
+- Hipotesis berbasis bukti: aturan custom yang dibuat oleh tes belum muncul di kartu komponen utama atau panel; penyimpanan/pemetaan kartu custom perlu diperiksa sebelum langkah UI berikutnya.
+- Dump diagnostics sementara sudah dihapus dari tes.
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
 - Branch M24: `milestone/24-schema-v5-docs`, dibuat dari `main` `42a1aab`; tag lokal target `milestone-24-verified`.
 - M1–M22.1 sudah terintegrasi; M24 telah lulus gerbang lengkap pada branch milestone.
