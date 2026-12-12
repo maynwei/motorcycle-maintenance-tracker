@@ -1137,4 +1137,71 @@ class AppDatabaseTest {
             }
         }
     }
+
+    @Test
+    fun roomV5MigrationAddsNullableTieredStatusColumnsWithoutChangingExistingData() {
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "m25-v5-migration-test"
+        helper.createDatabase(dbName, 5).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                    hasUnknownServiceHistory, personalOilTargetKm,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (
+                    81, 'Legacy Motor', 'Yamaha', 'Vixion', 1, 12000,
+                    0, 2000, 100, 200
+                )
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO maintenance_rules (
+                    id, motorcycleId, componentName, activityType, intervalType,
+                    intervalKm, intervalDays, source, sourceReference,
+                    baselineOdometerKm, baselineDateEpochMillis, isActive
+                ) VALUES (
+                    9, 81, 'Drive Chain', 'REPLACEMENT', 'HYBRID',
+                    10000, 180, 'CUSTOM', 'Owner interval',
+                    9000, 100, 1
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            6,
+            true,
+            AppDatabase.MIGRATION_5_6
+        ).use { migrated ->
+            migrated.query(
+                """
+                SELECT componentName, intervalKm, intervalDays, source,
+                    sourceReference, baselineOdometerKm, baselineDateEpochMillis,
+                    personalTargetKm, personalTargetDays, limitKm, limitDays,
+                    limitSource, limitReference
+                FROM maintenance_rules WHERE id = 9
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Drive Chain", cursor.getString(0))
+                assertEquals(10_000, cursor.getInt(1))
+                assertEquals(180, cursor.getInt(2))
+                assertEquals("CUSTOM", cursor.getString(3))
+                assertEquals("Owner interval", cursor.getString(4))
+                assertEquals(9_000, cursor.getInt(5))
+                assertEquals(100L, cursor.getLong(6))
+                for (index in 7..12) {
+                    assertTrue(cursor.isNull(index))
+                }
+                assertFalse(cursor.moveToNext())
+            }
+        }
+    }
 }

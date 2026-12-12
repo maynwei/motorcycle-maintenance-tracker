@@ -37,5 +37,11 @@ data class MaintenanceRuleEntity(
     val sourceReference: String? = null,
     val baselineOdometerKm: Int? = null,
     val baselineDateEpochMillis: Long? = null,
+    val personalTargetKm: Int? = null,
+    val personalTargetDays: Int? = null,
+    val limitKm: Int? = null,
+    val limitDays: Int? = null,
+    val limitSource: ScheduleSource? = null,
+    val limitReference: String? = null,
     val isActive: Boolean = true
 )
