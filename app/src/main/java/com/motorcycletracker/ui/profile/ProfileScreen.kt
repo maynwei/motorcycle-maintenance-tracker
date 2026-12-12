@@ -211,6 +211,11 @@ private fun MotorcycleProfileCard(
     var editingTirePosition by remember { mutableStateOf<TirePosition?>(null) }
     val frontTire = tires.firstOrNull { it.position == TirePosition.FRONT }
     val rearTire = tires.firstOrNull { it.position == TirePosition.REAR }
+    val tireSizes = ProfileCatalogGrouping.tireSizesForMotorcycle(
+        motorcycle = motorcycle,
+        tires = tires,
+        models = motorcycleModels
+    )
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -266,12 +271,18 @@ private fun MotorcycleProfileCard(
             motorcycle.annualTaxIdr?.let {
                 Text(stringResource(R.string.label_annual_tax, formatIdrProfile(it)))
             }
-            motorcycle.frontTireSize?.let {
-                Text(stringResource(R.string.label_front_tire, motorcycle.frontTireBrand.orEmpty(), it))
-            }
-            motorcycle.rearTireSize?.let {
-                Text(stringResource(R.string.label_rear_tire, motorcycle.rearTireBrand.orEmpty(), it))
-            }
+            Text(
+                stringResource(
+                    R.string.label_front_tire_size,
+                    tireSizes.front ?: stringResource(R.string.label_unknown)
+                )
+            )
+            Text(
+                stringResource(
+                    R.string.label_rear_tire_size,
+                    tireSizes.rear ?: stringResource(R.string.label_unknown)
+                )
+            )
             Text(
                 stringResource(
                     R.string.label_front_tire_dot,

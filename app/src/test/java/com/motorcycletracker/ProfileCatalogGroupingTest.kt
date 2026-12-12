@@ -1,6 +1,9 @@
 package com.motorcycletracker
 
 import com.motorcycletracker.data.model.OilCategory
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.OilProductCatalog
@@ -57,7 +60,8 @@ class ProfileCatalogGroupingTest {
             availableModelIds = setOf(
                 MotorcycleModelIds.YAMAHA_VIXION_3C1,
                 MotorcycleModelIds.HONDA_GENIO_110
-            )
+            ),
+            models = MotorcycleModelCatalog.models
         )
 
         assertEquals(listOf(12, 17), groups.map { it.rimSizeInches })
@@ -70,7 +74,63 @@ class ProfileCatalogGroupingTest {
             groups.single { it.rimSizeInches == 17 }.products.map { it.id }
         )
         assertTrue(
-            ProfileCatalogGrouping.tireGroups(TireCatalog.products, emptySet()).isEmpty()
+            ProfileCatalogGrouping.tireGroups(
+                TireCatalog.products,
+                emptySet(),
+                MotorcycleModelCatalog.models
+            ).isEmpty()
         )
+    }
+
+    @Test
+    fun motorcycleTireSizesPreferRecordedTiresAndFallBackToModelSpecifications() {
+        val genio = MotorcycleEntity(
+            id = 4L,
+            name = "Genio",
+            brand = "Honda",
+            model = "Genio",
+            modelId = MotorcycleModelIds.HONDA_GENIO_110,
+            currentOdometerKm = 0,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        val fallback = ProfileCatalogGrouping.tireSizesForMotorcycle(
+            motorcycle = genio,
+            tires = emptyList(),
+            models = MotorcycleModelCatalog.models
+        )
+        assertEquals("100/90-12 59J", fallback.front)
+        assertEquals("110/90-12 64J", fallback.rear)
+
+        val recorded = ProfileCatalogGrouping.tireSizesForMotorcycle(
+            motorcycle = genio,
+            tires = listOf(
+                MotorcycleTireEntity(
+                    motorcycleId = genio.id,
+                    position = TirePosition.FRONT,
+                    brand = "Owner brand",
+                    model = "Front model",
+                    tireSize = "custom front",
+                    dotWeek = null,
+                    dotYear = null,
+                    installedAtOdometerKm = null,
+                    installedAtEpochMillis = null
+                ),
+                MotorcycleTireEntity(
+                    motorcycleId = genio.id,
+                    position = TirePosition.REAR,
+                    brand = "Owner brand",
+                    model = "Rear model",
+                    tireSize = "custom rear",
+                    dotWeek = null,
+                    dotYear = null,
+                    installedAtOdometerKm = null,
+                    installedAtEpochMillis = null
+                )
+            ),
+            models = MotorcycleModelCatalog.models
+        )
+        assertEquals("custom front", recorded.front)
+        assertEquals("custom rear", recorded.rear)
     }
 }

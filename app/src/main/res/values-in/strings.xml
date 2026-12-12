@@ -251,6 +251,8 @@
     <string name="label_annual_tax">Pajak tahunan: %1$s</string>
     <string name="label_front_tire">Ban depan: %1$s %2$s</string>
     <string name="label_rear_tire">Ban belakang: %1$s %2$s</string>
+    <string name="label_front_tire_size">Ukuran depan: %1$s</string>
+    <string name="label_rear_tire_size">Ukuran belakang: %1$s</string>
     <string name="label_select_engine_oil">Pilih oli mesin</string>
     <string name="rear_tire_size_note">Catatan pemilik: ukuran maksimal ban belakang yang direkomendasikan 110/70-17.</string>
     <string name="section_oil_catalog">Katalog oli</string>
@@ -323,8 +325,7 @@
     <string name="source_owner_manual_genio">Manual pemilik · hlm. 105</string>
     <string name="label_tire_owner_recorded">Ukuran tercatat dari pemilik</string>
     <string name="label_tire_catalog_type">Tipe: %1$s</string>
-    <string name="label_tire_catalog_size">Depan: %1$s · Belakang: %2$s</string>
-    <string name="label_tire_catalog_rim_size">Ukuran velg: %1$d inci</string>
+    <string name="label_tire_catalog_rim_size">R%1$d</string>
     <string name="dashboard_tires_due_soon">Ban akan segera perlu diperiksa</string>
     <string name="dashboard_tires_overdue">Jadwal ban sudah terlewati</string>
     <string name="dialog_log_tire_change">Catat penggantian ban</string>
@@ -372,7 +373,7 @@
     <string name="dashboard_tire_pressure_load_range">%1$d–%2$d kg</string>
     <string name="dashboard_tire_pressure_values">Depan %1$d kPa · Belakang %2$d kPa</string>
     <string name="tire_catalog_pirelli_description">Entri Pirelli Diablo Rosso Sport berdasarkan catatan pemilik.</string>
-    <string name="tire_catalog_pirelli_fitment">Ukuran berasal dari pemasangan yang tercatat saat ini, bukan rekomendasi OEM.</string>
+    <string name="tire_catalog_pirelli_fitment">Kecocokan tercatat oleh pemilik; pastikan ukuran aktual pada motor.</string>
     <string name="tire_catalog_federal_description">Manual Genio mencantumkan Federal Tire FT 293 sebagai salah satu opsi ban.</string>
     <string name="tire_catalog_federal_fitment">Model ban yang terpasang belum dikonfirmasi; FT 293 masih merupakan dugaan.</string>
     <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>

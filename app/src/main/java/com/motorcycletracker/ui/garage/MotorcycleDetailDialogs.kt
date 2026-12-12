@@ -401,6 +401,8 @@ fun LogMaintenanceDialog(
 fun LogTireChangeDialog(
     state: TireChangeDialogState,
     catalog: List<TireCatalogProduct>,
+    frontTireSize: String? = null,
+    rearTireSize: String? = null,
     onPositionChange: (TireChangePositionSelection) -> Unit,
     onCatalogSelectionChange: (String?) -> Unit,
     onManualInputChange: (TirePosition, TireManualField, String) -> Unit,
@@ -567,8 +569,7 @@ fun LogTireChangeDialog(
                                 .testTag("input_tire_size_${position.name.lowercase()}")
                         )
                     } else {
-                        val size = if (isFront) selectedProduct.frontTireSize
-                            else selectedProduct.rearTireSize
+                        val size = if (isFront) frontTireSize else rearTireSize
                         Text(
                             stringResource(
                                 R.string.label_tire_size_for_position,

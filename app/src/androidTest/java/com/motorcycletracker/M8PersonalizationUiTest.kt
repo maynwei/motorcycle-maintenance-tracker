@@ -81,8 +81,7 @@ class M8PersonalizationUiTest {
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText(
             context.getString(
-                R.string.label_rear_tire,
-                "Pirelli Diablo Rosso Sport",
+                R.string.label_rear_tire_size,
                 "130/70-17"
             )
         ).assertIsDisplayed()

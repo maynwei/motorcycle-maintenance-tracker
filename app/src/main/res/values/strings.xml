@@ -271,6 +271,8 @@
     <string name="label_annual_tax">Annual tax: %1$s</string>
     <string name="label_front_tire">Front tire: %1$s %2$s</string>
     <string name="label_rear_tire">Rear tire: %1$s %2$s</string>
+    <string name="label_front_tire_size">Front size: %1$s</string>
+    <string name="label_rear_tire_size">Rear size: %1$s</string>
     <string name="label_select_engine_oil">Select engine oil</string>
     <string name="rear_tire_size_note">Owner note: maximum rear size recommended is 110/70-17.</string>
     <string name="section_oil_catalog">Oil catalog</string>
@@ -343,8 +345,7 @@
     <string name="source_owner_manual_genio">Owner manual · p. 105</string>
     <string name="label_tire_owner_recorded">Owner-recorded fitment</string>
     <string name="label_tire_catalog_type">Type: %1$s</string>
-    <string name="label_tire_catalog_size">Front: %1$s · Rear: %2$s</string>
-    <string name="label_tire_catalog_rim_size">Rim size: %1$d in</string>
+    <string name="label_tire_catalog_rim_size">R%1$d</string>
     <string name="dashboard_tires_due_soon">Tires are due soon</string>
     <string name="dashboard_tires_overdue">Tires are overdue</string>
     <string name="dialog_log_tire_change">Log tire change</string>
@@ -392,7 +393,7 @@
     <string name="dashboard_tire_pressure_load_range">%1$d–%2$d kg</string>
     <string name="dashboard_tire_pressure_values">Front %1$d kPa · Rear %2$d kPa</string>
     <string name="tire_catalog_pirelli_description">Owner-recorded Pirelli Diablo Rosso Sport entry.</string>
-    <string name="tire_catalog_pirelli_fitment">Sizes are from the currently recorded fitment, not an OEM recommendation.</string>
+    <string name="tire_catalog_pirelli_fitment">Owner-recorded fitment; verify the exact size on the motorcycle.</string>
     <string name="tire_catalog_federal_description">Genio manual lists Federal Tire FT 293 as a tire option.</string>
     <string name="tire_catalog_federal_fitment">Exact installed tire model is unconfirmed; FT 293 remains a suspected match.</string>
     <string name="action_back_to_dashboard">Back to motorcycle dashboard</string>

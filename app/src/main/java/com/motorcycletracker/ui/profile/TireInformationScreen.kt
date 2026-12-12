@@ -47,7 +47,8 @@ fun TireInformationScreen(
     val availableModelIds = state.motorcycles.mapNotNull { it.modelId }.toSet()
     val groups = ProfileCatalogGrouping.tireGroups(
         products = TireCatalog.products,
-        availableModelIds = availableModelIds
+        availableModelIds = availableModelIds,
+        models = state.motorcycleModels
     )
 
     Scaffold(
@@ -74,6 +75,49 @@ fun TireInformationScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            items(state.motorcycles, key = { "tire_info_bike_${it.id}" }) { bike ->
+                val sizes = ProfileCatalogGrouping.tireSizesForMotorcycle(
+                    motorcycle = bike,
+                    tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
+                    models = state.motorcycleModels
+                )
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("tire_info_bike_${bike.id}")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(bike.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(
+                                R.string.label_front_tire_size,
+                                sizes.front ?: stringResource(R.string.label_unknown)
+                            ),
+                            modifier = Modifier.testTag("tire_info_front_size_${bike.id}")
+                        )
+                        Text(
+                            stringResource(
+                                R.string.label_rear_tire_size,
+                                sizes.rear ?: stringResource(R.string.label_unknown)
+                            ),
+                            modifier = Modifier.testTag("tire_info_rear_size_${bike.id}")
+                        )
+                        val specificationReference = state.motorcycleModels
+                            .firstOrNull { it.id == bike.modelId }
+                            ?.specificationReference
+                        if (!specificationReference.isNullOrBlank()) {
+                            Text(
+                                stringResource(R.string.label_source, specificationReference),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
             if (groups.isNotEmpty()) {
                 item {
                     Text(
@@ -146,14 +190,6 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
                 Text(
                     stringResource(R.string.label_tire_catalog_type, confidenceText),
                     style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    stringResource(
-                        R.string.label_tire_catalog_size,
-                        product.frontTireSize ?: stringResource(R.string.label_unknown),
-                        product.rearTireSize ?: stringResource(R.string.label_unknown)
-                    ),
-                    style = MaterialTheme.typography.bodySmall
                 )
                 Text(
                     stringResource(tireCatalogStringId(product.descriptionResourceName)),

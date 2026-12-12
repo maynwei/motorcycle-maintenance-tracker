@@ -601,9 +601,12 @@ class MotorcycleDetailViewModel(
             val isFront = position == TirePosition.FRONT
             val brand = product?.brand ?: if (isFront) state.frontBrandInput else state.rearBrandInput
             val model = product?.model ?: if (isFront) state.frontModelInput else state.rearModelInput
-            val size = product?.let {
-                if (isFront) it.frontTireSize else it.rearTireSize
-            } ?: (if (isFront) state.frontSizeInput else state.rearSizeInput).trim().ifEmpty { null }
+            val size = if (product != null) {
+                if (isFront) uiState.value.motorcycleModel?.frontTireSize
+                else uiState.value.motorcycleModel?.rearTireSize
+            } else {
+                (if (isFront) state.frontSizeInput else state.rearSizeInput).trim().ifEmpty { null }
+            }
             val dotInput = if (isFront) state.frontDotInput else state.rearDotInput
             val dotCode = TireDotCodeParser.parse(dotInput)
             if (isFront) {

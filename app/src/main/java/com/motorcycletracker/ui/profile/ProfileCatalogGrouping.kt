@@ -2,8 +2,11 @@ package com.motorcycletracker.ui.profile
 
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.seed.TireCatalogProduct
 
 data class ProfileOilModelGroup(
@@ -20,6 +23,11 @@ data class ProfileOilProductGroup(
 data class ProfileTireGroup(
     val rimSizeInches: Int,
     val products: List<TireCatalogProduct>
+)
+
+data class MotorcycleTireSizes(
+    val front: String?,
+    val rear: String?
 )
 
 object ProfileCatalogGrouping {
@@ -69,13 +77,16 @@ object ProfileCatalogGrouping {
 
     fun tireGroups(
         products: List<TireCatalogProduct>,
-        availableModelIds: Set<String>
+        availableModelIds: Set<String>,
+        models: List<MotorcycleModelEntity>
     ): List<ProfileTireGroup> =
         products.asSequence()
             .filter { it.modelId in availableModelIds }
             .mapNotNull { product ->
-                val frontRim = rimSizeInches(product.frontTireSize)
-                val rearRim = rimSizeInches(product.rearTireSize)
+                val model = models.firstOrNull { it.id == product.modelId }
+                    ?: return@mapNotNull null
+                val frontRim = rimSizeInches(model.frontTireSize)
+                val rearRim = rimSizeInches(model.rearTireSize)
                 val rimSize = when {
                     frontRim != null && rearRim != null && frontRim != rearRim -> null
                     else -> frontRim ?: rearRim
@@ -87,6 +98,23 @@ object ProfileCatalogGrouping {
             .map { (rimSize, matchingProducts) ->
                 ProfileTireGroup(rimSize, matchingProducts)
             }
+
+    fun tireSizesForMotorcycle(
+        motorcycle: MotorcycleEntity,
+        tires: List<MotorcycleTireEntity>,
+        models: List<MotorcycleModelEntity>
+    ): MotorcycleTireSizes {
+        val model = models.firstOrNull { it.id == motorcycle.modelId }
+        val front = tires.firstOrNull { it.position == TirePosition.FRONT }?.tireSize
+            ?.takeIf(String::isNotBlank)
+            ?: motorcycle.frontTireSize?.takeIf(String::isNotBlank)
+            ?: model?.frontTireSize
+        val rear = tires.firstOrNull { it.position == TirePosition.REAR }?.tireSize
+            ?.takeIf(String::isNotBlank)
+            ?: motorcycle.rearTireSize?.takeIf(String::isNotBlank)
+            ?: model?.rearTireSize
+        return MotorcycleTireSizes(front, rear)
+    }
 
     private fun rimSizeInches(tireSize: String?): Int? =
         tireSize
