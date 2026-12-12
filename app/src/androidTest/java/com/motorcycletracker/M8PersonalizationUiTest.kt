@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +37,7 @@ import java.time.ZoneId
 
 class M8PersonalizationUiTest {
     private var seededBikeId: Long = 0L
+    private var seededGenioId: Long = 0L
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
@@ -46,9 +49,21 @@ class M8PersonalizationUiTest {
             withContext(Dispatchers.IO) {
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
-                seededBikeId = app.container.database.motorcycleDao().getAll()
-                    .single { it.modelId == "yamaha_vixion_3c1" }
-                    .id
+                val database = app.container.database
+                val motorcycles = database.motorcycleDao().getAll()
+                seededBikeId = motorcycles.single { it.modelId == "yamaha_vixion_3c1" }.id
+                seededGenioId = motorcycles.singleOrNull {
+                    it.modelId == "honda_genio_110"
+                }?.id ?: app.container.garageRepository.addMotorcycleWithPreset(
+                    input = M8SeedCatalog.initialGenioInput().copy(name = "Genio M26 UI Test"),
+                    preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
+                    recordedAtEpochMillis = System.currentTimeMillis()
+                )
+                if (database.maintenanceDao().getRulesForMotorcycle(seededGenioId).isEmpty()) {
+                    database.maintenanceDao().insertRules(
+                        M8SeedCatalog.modelRules(seededGenioId, "honda_genio_110")
+                    )
+                }
             }
         }
     }
@@ -200,6 +215,178 @@ class M8PersonalizationUiTest {
     }
 
     @Test
+    fun tiresCardCorrectionUpdatesProductWithoutChangingStatusAndShowsDetailsInPanel() {
+        val context = composeTestRule.activity
+        val app = context.applicationContext as MotorcycleTrackerApp
+        val database = app.container.database
+        val rule = runBlocking {
+            withContext(Dispatchers.IO) {
+                val tireRule = database.maintenanceDao()
+                    .getRulesForMotorcycle(seededBikeId)
+                    .single { it.componentName == "Tires" }
+                database.motorcycleTireDao().insertAll(
+                    listOf(
+                        MotorcycleTireEntity(
+                            motorcycleId = seededBikeId,
+                            position = TirePosition.FRONT,
+                            brand = "Old Brand",
+                            model = "Old Model",
+                            tireSize = null,
+                            dotWeek = 18,
+                            dotYear = 2022,
+                            installedAtOdometerKm = 98_000,
+                            installedAtEpochMillis = 123L
+                        )
+                    )
+                )
+                tireRule
+            }
+        }
+        val initialBaseline = rule.baselineOdometerKm
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("btn_open_components"))
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
+        composeTestRule.onNodeWithTag("component_${rule.id}")
+            .performScrollTo()
+            .assertIsDisplayed()
+        val initialStatus = componentStatusLabel(rule.id)
+        composeTestRule.onNodeWithTag("component_card_btn_select_tire_front")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(
+            "option_tire_correction_pirelli_diablo_rosso_sport_vixion"
+        ).performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    database.motorcycleTireDao().getForMotorcycle(seededBikeId)
+                        .singleOrNull { it.position == TirePosition.FRONT }
+                        ?.brand == "Pirelli"
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag(
+            "component_card_tire_image_front",
+            useUnmergedTree = true
+        )
+            .assertIsDisplayed()
+        val baselineAfterCorrection = runBlocking {
+            withContext(Dispatchers.IO) {
+                database.maintenanceDao().getRuleById(rule.id)?.baselineOdometerKm
+            }
+        }
+        assertEquals(initialBaseline, baselineAfterCorrection)
+        assertEquals(initialStatus, componentStatusLabel(rule.id))
+
+        val corrected = runBlocking {
+            withContext(Dispatchers.IO) {
+                database.motorcycleTireDao().getForMotorcycle(seededBikeId)
+                    .single { it.position == TirePosition.FRONT }
+            }
+        }
+        assertEquals("Pirelli", corrected.brand)
+        assertEquals("Diablo Rosso Sport", corrected.model)
+        assertEquals("90/80-17 46S", corrected.tireSize)
+        assertEquals(18, corrected.dotWeek)
+        assertEquals(2022, corrected.dotYear)
+        assertEquals(98_000, corrected.installedAtOdometerKm)
+        assertEquals(123L, corrected.installedAtEpochMillis)
+
+        composeTestRule.onNodeWithTag("component_${rule.id}")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(
+            "component_panel_tire_image_front",
+            useUnmergedTree = true
+        )
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("component_panel_btn_select_tire_front")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun genioFinalDriveComponentCardShowsSelectedOilArtworkAndPicker() {
+        val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
+
+        composeTestRule.onNodeWithTag("bike_card_$seededGenioId").performClick()
+        composeTestRule.onNodeWithTag("main_component_card_final_drive_oil")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            "main_card_final_drive_oil_selector_image",
+            useUnmergedTree = true
+        )
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("main_card_final_drive_oil_selector")
+            .performClick()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag(
+                "main_card_final_drive_oil_selector_option_castrol_power1_matic_10w30"
+            ).fetchSemanticsNodes().isEmpty()
+        )
+        composeTestRule.onNodeWithTag(
+            "main_card_final_drive_oil_selector_option_castrol_scooter_gear_oil"
+        ).performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.motorcycleDao().getById(seededGenioId)
+                        ?.selectedFinalDriveOilProductId == "castrol_scooter_gear_oil"
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag("main_component_more_final_drive_oil")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("main_component_details_final_drive_oil")
+            .performScrollTo()
+        composeTestRule.onNodeWithTag(
+            "component_panel_final_drive_oil_selector_image",
+            useUnmergedTree = true
+        )
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("component_panel_final_drive_oil_selector")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun expensesForMultipleMotorcyclesPromptsForTheSelectedMotorcycle() {
+        val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
+        val selectedMotorcycleName = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleDao().getById(seededGenioId)!!.name
+            }
+        }
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_expenses").performClick()
+        composeTestRule.onNodeWithTag("expenses_motorcycle_$seededBikeId")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            "expenses_motorcycle_photo_$seededBikeId",
+            useUnmergedTree = true
+        )
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            "expenses_motorcycle_photo_$seededGenioId",
+            useUnmergedTree = true
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("expenses_motorcycle_$seededGenioId")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("expenses_motorcycle_$seededGenioId")
+            .performClick()
+
+        composeTestRule.onNodeWithTag("text_total_expenses_idr").assertIsDisplayed()
+        composeTestRule.onNodeWithText(selectedMotorcycleName, useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun logHistoryTabLetsUserOpenMotorcycleHistory() {
         val context = composeTestRule.activity
 
@@ -262,6 +449,24 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithText(
             context.getString(R.string.label_registration_expires, "2032-08-02")
         ).assertIsDisplayed()
+    }
+
+    private fun componentStatusLabel(ruleId: Long): String {
+        val context = composeTestRule.activity
+        val statusTag = "component_status_$ruleId"
+        val statusLabels = listOf(
+            R.string.status_overdue,
+            R.string.oil_status_need_attention,
+            R.string.status_due_soon,
+            R.string.status_ok,
+            R.string.status_unknown_baseline
+        ).map(context::getString)
+        return statusLabels.firstOrNull { label ->
+            composeTestRule.onAllNodes(
+                hasTestTag(statusTag) and hasAnyDescendant(hasText(label)),
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        } ?: error("No visible status text for component rule $ruleId")
     }
 
     @Test

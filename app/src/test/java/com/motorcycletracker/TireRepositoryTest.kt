@@ -329,6 +329,112 @@ class TireRepositoryTest {
         assertEquals(null, cleared.dotYear)
         assertEquals(null, motorcycleDao.getById(bike.id)!!.frontTireProductionYear)
     }
+
+    @Test
+    fun correctingInstalledTirePreservesDotInstallationHistoryAndScheduleBaseline() = runTest {
+        val bike = MotorcycleEntity(
+            id = 8L,
+            name = "Vixion",
+            brand = "Yamaha",
+            model = "V-IXION",
+            currentOdometerKm = 50_000,
+            frontTireBrand = "Old Brand",
+            frontTireSize = "90/80-17",
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        val installed = MotorcycleTireEntity(
+            id = 14L,
+            motorcycleId = bike.id,
+            position = TirePosition.FRONT,
+            brand = "Old Brand",
+            model = "Old Model",
+            tireSize = "90/80-17",
+            dotWeek = 12,
+            dotYear = 2023,
+            installedAtOdometerKm = 47_500,
+            installedAtEpochMillis = 200L
+        )
+        val rule = MaintenanceRuleEntity(
+            id = 81L,
+            motorcycleId = bike.id,
+            componentName = TIRES_COMPONENT_NAME,
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.HYBRID,
+            intervalKm = 10_000,
+            intervalDays = 1_825,
+            source = ScheduleSource.CUSTOM,
+            baselineOdometerKm = 47_500,
+            baselineDateEpochMillis = 200L
+        )
+        val motorcycleDao = TestMotorcycleDao(bike)
+        val tireDao = TestMotorcycleTireDao(listOf(installed))
+        val maintenanceDao = TestMaintenanceDao(listOf(rule))
+        val repository = LocalTireRepository(
+            motorcycleDao,
+            tireDao,
+            maintenanceDao,
+            DirectTransactionRunner
+        )
+
+        assertTrue(
+            repository.correctInstalledTire(
+                motorcycleId = bike.id,
+                position = TirePosition.FRONT,
+                brand = "Pirelli",
+                model = "Diablo Rosso Sport",
+                tireSize = "90/80-17 46S",
+                updatedAtEpochMillis = 300L
+            )
+        )
+
+        val corrected = tireDao.getForMotorcycle(bike.id).single()
+        assertEquals("Pirelli", corrected.brand)
+        assertEquals("Diablo Rosso Sport", corrected.model)
+        assertEquals("90/80-17", corrected.tireSize)
+        assertEquals(12, corrected.dotWeek)
+        assertEquals(2023, corrected.dotYear)
+        assertEquals(47_500, corrected.installedAtOdometerKm)
+        assertEquals(200L, corrected.installedAtEpochMillis)
+        assertEquals(47_500, maintenanceDao.getRuleById(rule.id)!!.baselineOdometerKm)
+        assertEquals(200L, maintenanceDao.getRuleById(rule.id)!!.baselineDateEpochMillis)
+        assertTrue(maintenanceDao.getRecordsForMotorcycle(bike.id).isEmpty())
+    }
+
+    @Test
+    fun correctingInstalledTireUsesCatalogSizeOnlyWhenNoSizeIsRecorded() = runTest {
+        val bike = MotorcycleEntity(
+            id = 9L,
+            name = "Genio",
+            brand = "Honda",
+            model = "Genio",
+            currentOdometerKm = 15_000,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        val motorcycleDao = TestMotorcycleDao(bike)
+        val tireDao = TestMotorcycleTireDao()
+        val repository = LocalTireRepository(
+            motorcycleDao,
+            tireDao,
+            TestMaintenanceDao(emptyList()),
+            DirectTransactionRunner
+        )
+
+        assertTrue(
+            repository.correctInstalledTire(
+                motorcycleId = bike.id,
+                position = TirePosition.REAR,
+                brand = "Federal",
+                model = "FT 293",
+                tireSize = "110/90-12 64J",
+                updatedAtEpochMillis = 300L
+            )
+        )
+
+        assertEquals("110/90-12 64J", tireDao.getForMotorcycle(bike.id).single().tireSize)
+        assertEquals("110/90-12 64J", motorcycleDao.getById(bike.id)!!.rearTireSize)
+    }
 }
 
 private object DirectTransactionRunner : TransactionRunner {

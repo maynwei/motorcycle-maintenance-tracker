@@ -437,6 +437,8 @@ fun MotorcycleDetailScreen(
                                     bike = bike,
                                     isEngineOil = true,
                                     oilProducts = uiState.oilProducts,
+                                    oilCompatibility = uiState.oilCompatibility,
+                                    onSelectFinalDriveOil = viewModel::selectFinalDriveOil,
                                     manufacturerIntervalKm = manufacturerOilIntervalKm(
                                         uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                         item
@@ -466,6 +468,8 @@ fun MotorcycleDetailScreen(
                                     isEngineOil = false,
                                     componentKey = secondaryComponentKey,
                                     oilProducts = uiState.oilProducts,
+                                    oilCompatibility = uiState.oilCompatibility,
+                                    onSelectFinalDriveOil = viewModel::selectFinalDriveOil,
                                     manufacturerIntervalKm = manufacturerOilIntervalKm(
                                         uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                         item
@@ -987,6 +991,8 @@ private fun MainMaintenanceCard(
     isEngineOil: Boolean,
     componentKey: String? = null,
     oilProducts: List<OilProductEntity>,
+    oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
+    onSelectFinalDriveOil: (String?) -> Unit,
     manufacturerIntervalKm: Int?,
     manufacturerIntervalDays: Int? = null,
     expanded: Boolean,
@@ -997,6 +1003,13 @@ private fun MainMaintenanceCard(
 ) {
     val selectedOil = if (isEngineOil) {
         oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
+    } else {
+        null
+    }
+    val selectedFinalDriveOil = if (componentKey == "final_drive_oil") {
+        oilProducts.firstOrNull {
+            it.id == bike.selectedFinalDriveOilProductId && it.category == OilCategory.FINAL_DRIVE
+        }
     } else {
         null
     }
@@ -1099,6 +1112,18 @@ private fun MainMaintenanceCard(
                         )
                     }
                 } else {
+                    if (componentKey == "final_drive_oil") {
+                        FinalDriveOilCardContent(
+                            selectedOil = selectedFinalDriveOil,
+                            options = finalDriveOilOptions(
+                                modelId = bike.modelId,
+                                oils = oilProducts,
+                                compatibility = oilCompatibility
+                            ),
+                            selectorTag = "main_card_final_drive_oil_selector",
+                            onSelect = onSelectFinalDriveOil
+                        )
+                    }
                     ScheduleSourceBadge(source = item.rule.source)
                     item.rule.intervalKm?.let { interval ->
                         Text(
@@ -1732,6 +1757,7 @@ private fun InstalledTirePositionSummary(
     )
     val content = @Composable {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1769,17 +1795,16 @@ private fun InstalledTirePositionSummary(
             }
         }
     } else {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             content()
             TextButton(
                 onClick = { onSelect(position) },
-                modifier = Modifier.testTag(
-                    "${tagPrefix}_btn_select_tire_${position.name.lowercase()}"
-                )
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .testTag("${tagPrefix}_btn_select_tire_${position.name.lowercase()}")
             ) {
                 Text(stringResource(R.string.action_choose_tire))
             }

@@ -4,6 +4,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireFitmentRatingSource
 import com.motorcycletracker.domain.tire.TireFitmentRatingMatcher
 import org.junit.Assert.assertEquals
@@ -137,6 +138,41 @@ class TireFitmentRatingMatcherTest {
             rearSize = null
         )
         assertNull(TireFitmentRatingMatcher.match(vixion, TirePosition.FRONT, emptyList()))
+    }
+
+    @Test
+    fun matchesInstalledTireProductOnlyForItsMotorcycleModel() {
+        val vixion = motorcycle(
+            id = 1L,
+            modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
+            frontBrand = null,
+            frontSize = null,
+            rearBrand = null,
+            rearSize = null
+        )
+        val installed = installedTire(
+            motorcycleId = vixion.id,
+            position = TirePosition.FRONT,
+            brand = "Pirelli",
+            model = "Diablo Rosso Sport",
+            tireSize = "90/80-17"
+        )
+
+        assertEquals(
+            TireCatalog.forModel(MotorcycleModelIds.YAMAHA_VIXION_3C1).single().id,
+            TireFitmentRatingMatcher.matchProduct(
+                vixion,
+                TirePosition.FRONT,
+                listOf(installed)
+            )?.id
+        )
+        assertNull(
+            TireFitmentRatingMatcher.matchProduct(
+                vixion.copy(modelId = MotorcycleModelIds.HONDA_GENIO_110),
+                TirePosition.FRONT,
+                listOf(installed)
+            )
+        )
     }
 
     private fun motorcycle(

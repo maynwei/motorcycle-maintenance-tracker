@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.motorcycletracker.R
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
@@ -78,6 +79,7 @@ fun FinalDriveOilSelector(
             )
             options.forEach { option ->
                 DropdownMenuItem(
+                    modifier = Modifier.testTag("${testTag}_option_${option.product.id}"),
                     text = {
                         Text(
                             "${option.product.brand} ${option.product.productName}" +

@@ -313,7 +313,10 @@ fun GarageMoreScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            MotorcyclePickerPhoto(item.motorcycle.modelId)
+                            MotorcyclePickerPhoto(
+                                modelId = item.motorcycle.modelId,
+                                testTag = "expenses_motorcycle_photo_${item.motorcycle.id}"
+                            )
                             Text(
                                 text = item.motorcycle.name,
                                 style = MaterialTheme.typography.bodyLarge
@@ -332,7 +335,7 @@ fun GarageMoreScreen(
 }
 
 @Composable
-private fun MotorcyclePickerPhoto(modelId: String?) {
+private fun MotorcyclePickerPhoto(modelId: String?, testTag: String) {
     when (modelId) {
         MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
             painter = painterResource(R.drawable.bike_vixion_b3515tdl),
@@ -341,6 +344,7 @@ private fun MotorcyclePickerPhoto(modelId: String?) {
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(8.dp))
+                .testTag(testTag)
         )
         MotorcycleModelIds.HONDA_GENIO_110 -> Image(
             painter = painterResource(R.drawable.bike_genio_platunknown),
@@ -349,12 +353,13 @@ private fun MotorcyclePickerPhoto(modelId: String?) {
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(8.dp))
+                .testTag(testTag)
         )
         else -> Icon(
             imageVector = Icons.Default.TwoWheeler,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(56.dp)
+            modifier = Modifier.size(56.dp).testTag(testTag)
         )
     }
 }

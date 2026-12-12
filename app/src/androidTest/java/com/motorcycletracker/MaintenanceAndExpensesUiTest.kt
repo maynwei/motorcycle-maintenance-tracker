@@ -25,7 +25,9 @@ import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import com.motorcycletracker.ui.garage.DetailTab
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -239,6 +241,53 @@ class MaintenanceAndExpensesUiTest {
         assertTrue(
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isEmpty()
         )
+    }
+
+    @Test
+    fun expensesOpensDirectlyWhenGarageHasOneMotorcycle() {
+        val context = composeTestRule.activity
+        composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
+        composeTestRule.onNodeWithTag("input_bike_name").performTextInput("Single Bike")
+        composeTestRule.onNodeWithTag("input_bike_brand").performTextInput("Yamaha")
+        composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
+        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2011")
+        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("40000")
+        composeTestRule.onNodeWithText(context.getString(R.string.preset_vixion_generic))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_save_motorcycle")
+            .performScrollTo()
+            .performClick()
+
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.motorcycleDao().getAll().size == 1
+                }
+            }
+        }
+        val motorcycleId = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleDao().getAll().single().id
+            }
+        }
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_expenses").performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("text_total_expenses_idr")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("expenses_motorcycle_$motorcycleId")
+                .fetchSemanticsNodes().isEmpty()
+        )
+        composeTestRule.onNodeWithText("Single Bike", useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     @Test
