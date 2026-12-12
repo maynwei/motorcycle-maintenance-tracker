@@ -27,6 +27,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M20-01 | Edukasi perawatan motor. | P2 | M | M20 | Done | `a85a6ed`, `2397396`, merge `9044881` |
 | M21-01 | Ban bawaan Genio terkonfirmasi dan kompon Pirelli Medium. | P1 | M | M21 | Done | `493953c`, `32493c1`, `9b32dc2`, `c5e3452`, `0321b28`, merge `d3c7a7f` |
 | M22-01 | Polish informasi ban: kecocokan ukuran dengan produk terpasang dan rating bersumber. | P1 | M | M22 | Done | `f2a8b24`, `889807b`, `f670faa`, `7c103f1`, `9583f1a`, merge `38415f4` |
+| M22.1-01 | Pertahankan rating ban yang cocok setelah restore backup dengan ukuran tercatat tanpa kode rating. | P1 | S | M22.1 | In progress | Branch `fix/m22-1-tire-size-match` |
 | M23-01 | Dokumen SIM dengan pengingat 30 hari; tidak menyimpan nomor SIM atau foto. | P3 | L | M23 | Planned | — |
 | M24-01 | Oli gardan terpilih per motor dan bobot peringatan bertingkat untuk komponen lain (perubahan skema). | P2 | L | M24 | Planned | — |
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
@@ -51,3 +52,12 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
+
+## Blueprint M22.1
+
+- Cocokkan rating berdasarkan ukuran dasar; ukuran tanpa token rating dari backup tetap dapat memakai fitment terverifikasi untuk produk dan posisi yang sama.
+- Bila ukuran pemilik memuat token rating, token itu wajib sama dengan fitment; jangan mengubah ukuran tersimpan atau mengambil rating dari spesifikasi model.
+- Tes unit untuk ukuran tanpa rating, rating sama/berbeda, ukuran dasar berbeda, Pirelli Vixion, Federal Genio, dan produk tak dikenal.
+- Tes UI/integrasi: pulihkan fixture backup dengan ukuran Vixion tanpa kode, tampilkan ukuran tersimpan apa adanya dan verifikasi baris rating katalog.
+- Berkas: `TireFitmentRatingMatcher.kt`, `TireFitmentRatingMatcherTest.kt`, `TireProfileAndDashboardUiTest.kt`; tanpa perubahan Room maupun format Backup JSON.
+- Selesai setelah `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada emulator yang disetujui.
