@@ -7,6 +7,7 @@ import com.motorcycletracker.data.backup.BackupRepository
 import com.motorcycletracker.data.backup.BackupSummary
 import com.motorcycletracker.data.backup.BackupValidationError
 import com.motorcycletracker.data.backup.BackupValidationResult
+import com.motorcycletracker.data.backup.RestoreMode
 import com.motorcycletracker.data.backup.RestoreOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,13 +22,17 @@ import kotlinx.coroutines.withContext
 data class PendingRestorePreview(
     val snapshot: AppBackupSnapshot,
     val summary: BackupSummary,
-    val currentDataBackedUp: Boolean = false
+    val currentDataBackedUp: Boolean = false,
+    val restoreMode: RestoreMode = RestoreMode.MY_DATA
 )
 
 sealed interface BackupAndExportStatus {
     data object BackupExported : BackupAndExportStatus
     data object CsvExported : BackupAndExportStatus
-    data class RestoreSucceeded(val summary: BackupSummary) : BackupAndExportStatus
+    data class RestoreSucceeded(
+        val summary: BackupSummary,
+        val mode: RestoreMode
+    ) : BackupAndExportStatus
     data class ValidationFailed(val errors: Set<BackupValidationError>) : BackupAndExportStatus
     data object IoFailed : BackupAndExportStatus
 }
@@ -154,7 +159,7 @@ class BackupAndExportViewModel(
         viewModelScope.launch {
             try {
                 val outcome = withContext(ioDispatcher) {
-                    backupRepository.restoreFromSnapshot(preview.snapshot)
+                    backupRepository.restoreFromSnapshot(preview.snapshot, preview.restoreMode)
                 }
                 when (outcome) {
                     is RestoreOutcome.Restored -> {
@@ -162,7 +167,10 @@ class BackupAndExportViewModel(
                             it.copy(
                                 isBusy = false,
                                 pendingRestore = null,
-                                status = BackupAndExportStatus.RestoreSucceeded(outcome.summary)
+                                status = BackupAndExportStatus.RestoreSucceeded(
+                                    outcome.summary,
+                                    outcome.mode
+                                )
                             )
                         }
                     }
@@ -187,6 +195,12 @@ class BackupAndExportViewModel(
 
     fun dismissPendingRestore() {
         _uiState.update { it.copy(pendingRestore = null) }
+    }
+
+    fun selectRestoreMode(mode: RestoreMode) {
+        _uiState.update { state ->
+            state.copy(pendingRestore = state.pendingRestore?.copy(restoreMode = mode))
+        }
     }
 
     fun clearStatus() {

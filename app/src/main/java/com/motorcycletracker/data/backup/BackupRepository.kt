@@ -6,20 +6,24 @@ import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
+import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.TransactionRunner
 import java.time.ZoneId
 
 sealed interface RestoreOutcome {
-    data class Restored(val summary: BackupSummary) : RestoreOutcome
+    data class Restored(val summary: BackupSummary, val mode: RestoreMode) : RestoreOutcome
     data class Rejected(val errors: Set<BackupValidationError>) : RestoreOutcome
 }
 
 interface BackupRepository {
     suspend fun exportBackupJson(nowEpochMillis: Long = System.currentTimeMillis()): String
     fun validateBackupJson(rawJson: String): BackupValidationResult
-    suspend fun restoreFromSnapshot(snapshot: AppBackupSnapshot): RestoreOutcome
+    suspend fun restoreFromSnapshot(
+        snapshot: AppBackupSnapshot,
+        mode: RestoreMode = RestoreMode.COMPLETE
+    ): RestoreOutcome
     suspend fun exportCsvReport(zoneId: ZoneId = ZoneId.of("Asia/Jakarta")): String
 }
 
@@ -33,6 +37,8 @@ class LocalBackupRepository(
     private val odometerDao: OdometerDao,
     private val maintenanceDao: MaintenanceDao,
     private val oilProductDao: OilProductDao,
+    private val templatesForModel: suspend (String) -> List<MaintenanceComponentTemplateEntity> =
+        { emptyList() },
     private val transactionRunner: TransactionRunner,
     private val reminderSettingsSource: ReminderSettingsSource,
     private val onReminderSettingsRestored: (ReminderSettings) -> Unit = {},
@@ -61,12 +67,22 @@ class LocalBackupRepository(
     override fun validateBackupJson(rawJson: String): BackupValidationResult =
         BackupValidator.parseAndValidate(rawJson)
 
-    override suspend fun restoreFromSnapshot(snapshot: AppBackupSnapshot): RestoreOutcome {
+    override suspend fun restoreFromSnapshot(
+        snapshot: AppBackupSnapshot,
+        mode: RestoreMode
+    ): RestoreOutcome {
         val validation = BackupValidator.validateSnapshot(snapshot)
         if (validation is BackupValidationResult.Invalid) {
             return RestoreOutcome.Rejected(validation.errors)
         }
         val summary = (validation as BackupValidationResult.Valid).summary
+        val templatesByModel = if (mode == RestoreMode.MY_DATA) {
+            snapshot.motorcycles.mapNotNull { it.modelId }.distinct()
+                .associateWith { modelId -> templatesForModel(modelId) }
+        } else {
+            emptyMap()
+        }
+        val restoredSnapshot = snapshot.withRestoreMode(mode, templatesByModel)
 
         // Replace all existing data atomically; never auto-merge with current state.
         transactionRunner.runInTransaction {
@@ -77,12 +93,12 @@ class LocalBackupRepository(
             motorcycleTireDao.deleteAll()
             motorcycleDao.deleteAll()
 
-            motorcycleDao.insertAll(snapshot.motorcycles.map { it.toEntity() })
-            motorcycleTireDao.insertAll(snapshot.motorcycles.flatMap { it.toTireEntities() })
-            odometerDao.insertAll(snapshot.odometerEntries.map { it.toEntity() })
-            maintenanceDao.insertRules(snapshot.maintenanceRules.map { it.toEntity() })
-            maintenanceDao.insertRecords(snapshot.maintenanceRecords.map { it.toEntity() })
-            maintenanceDao.insertExpenses(snapshot.expenses.map { it.toEntity() })
+            motorcycleDao.insertAll(restoredSnapshot.motorcycles.map { it.toEntity() })
+            motorcycleTireDao.insertAll(restoredSnapshot.motorcycles.flatMap { it.toTireEntities() })
+            odometerDao.insertAll(restoredSnapshot.odometerEntries.map { it.toEntity() })
+            maintenanceDao.insertRules(restoredSnapshot.maintenanceRules.map { it.toEntity() })
+            maintenanceDao.insertRecords(restoredSnapshot.maintenanceRecords.map { it.toEntity() })
+            maintenanceDao.insertExpenses(restoredSnapshot.expenses.map { it.toEntity() })
         }
 
         reminderSettingsSource.setMaintenanceRemindersEnabled(
@@ -97,7 +113,7 @@ class LocalBackupRepository(
         onReminderSettingsRestored(reminderSettingsSource.currentSettings())
         onAfterRestore()
 
-        return RestoreOutcome.Restored(summary)
+        return RestoreOutcome.Restored(summary, mode)
     }
 
     override suspend fun exportCsvReport(zoneId: ZoneId): String {

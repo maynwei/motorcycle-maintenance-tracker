@@ -7,6 +7,7 @@ import com.motorcycletracker.data.backup.BackupSummary
 import com.motorcycletracker.data.backup.BackupValidationError
 import com.motorcycletracker.data.backup.BackupValidationResult
 import com.motorcycletracker.data.backup.RestoreOutcome
+import com.motorcycletracker.data.backup.RestoreMode
 import com.motorcycletracker.ui.backup.BackupAndExportStatus
 import com.motorcycletracker.ui.backup.BackupAndExportViewModel
 import java.io.IOException
@@ -79,6 +80,7 @@ class BackupAndExportViewModelTest {
         val preview = viewModel.uiState.value.pendingRestore!!
         assertEquals(2, preview.summary.motorcycleCount)
         assertFalse(preview.currentDataBackedUp)
+        assertEquals(RestoreMode.MY_DATA, preview.restoreMode)
 
         // User chooses "Backup Current Data First" while keeping confirmation dialog open.
         var backedUpJson = ""
@@ -91,12 +93,14 @@ class BackupAndExportViewModelTest {
         assertTrue(viewModel.uiState.value.pendingRestore!!.currentDataBackedUp)
 
         // User confirms replacement restore.
+        viewModel.selectRestoreMode(RestoreMode.COMPLETE)
         viewModel.confirmPendingRestore()
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.pendingRestore)
         assertEquals(1, repo.restoreCalls)
+        assertEquals(RestoreMode.COMPLETE, repo.lastRestoreMode)
         assertEquals(
-            BackupAndExportStatus.RestoreSucceeded(repo.validSummary),
+            BackupAndExportStatus.RestoreSucceeded(repo.validSummary, RestoreMode.COMPLETE),
             viewModel.uiState.value.status
         )
     }
@@ -120,6 +124,7 @@ class BackupAndExportViewModelTest {
 
 private class FakeBackupRepository : BackupRepository {
     var restoreCalls = 0
+    var lastRestoreMode: RestoreMode? = null
     val sampleSnapshot = AppBackupSnapshot(
         schemaVersion = 1,
         exportedAtEpochMillis = 50_000L,
@@ -152,9 +157,13 @@ private class FakeBackupRepository : BackupRepository {
             BackupValidationResult.Invalid(setOf(BackupValidationError.INVALID_JSON))
         }
 
-    override suspend fun restoreFromSnapshot(snapshot: AppBackupSnapshot): RestoreOutcome {
+    override suspend fun restoreFromSnapshot(
+        snapshot: AppBackupSnapshot,
+        mode: RestoreMode
+    ): RestoreOutcome {
         restoreCalls++
-        return RestoreOutcome.Restored(validSummary)
+        lastRestoreMode = mode
+        return RestoreOutcome.Restored(validSummary, mode)
     }
 
     override suspend fun exportCsvReport(zoneId: ZoneId): String = "RecordType,MotorcycleName"

@@ -216,9 +216,14 @@
     <string name="section_json_restore">Restore from JSON Backup</string>
     <string name="desc_json_restore">Restore validates schema version, IDs, references, rules, and odometer audit fields before replacing all current data. No automatic merging.</string>
     <string name="action_choose_backup_json">Choose Backup File to Restore</string>
-    <string name="dialog_restore_title">Confirm Full Restore</string>
+    <string name="dialog_restore_title">Confirm Restore</string>
     <string name="dialog_restore_warning">Restoring this backup will permanently replace all existing motorcycles, schedules, records, expenses, and reminder settings. Nothing is merged automatically.</string>
     <string name="dialog_restore_summary">Backup summary: %1$d motorcycle(s), %2$d odometer log(s), %3$d rule(s), %4$d record(s), %5$d expense(s).</string>
+    <string name="restore_mode_title">Restore mode</string>
+    <string name="restore_mode_my_data">My data</string>
+    <string name="restore_mode_my_data_description">Use the latest model schedules while keeping your baselines and custom rules.</string>
+    <string name="restore_mode_complete">Complete</string>
+    <string name="restore_mode_complete_description">Restore schedules exactly as stored in the backup.</string>
     <string name="dialog_restore_exported_at">Exported at: %1$s</string>
     <string name="dialog_restore_backup_first_done">Current data has been backed up before restoring.</string>
     <string name="action_backup_current_first">Backup Current Data First</string>
@@ -228,7 +233,7 @@
     <string name="action_export_csv">Export CSV Report</string>
     <string name="msg_backup_export_success">Full JSON backup saved.</string>
     <string name="msg_csv_export_success">CSV report saved.</string>
-    <string name="msg_restore_success">Backup restored (%1$d motorcycle(s), %2$d record(s), %3$d expense(s)).</string>
+    <string name="msg_restore_success">Backup restored in %4$s mode (%1$d motorcycle(s), %2$d record(s), %3$d expense(s)).</string>
     <string name="error_file_operation_failed">Unable to read or write the selected file.</string>
     <string name="error_backup_validation_header">Backup file rejected:</string>
     <string name="backup_err_invalid_json">Malformed JSON or unexpected fields.</string>

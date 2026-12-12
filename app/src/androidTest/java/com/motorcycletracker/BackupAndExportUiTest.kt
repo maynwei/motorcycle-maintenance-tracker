@@ -1,8 +1,11 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,11 +13,18 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.backup.LocalBackupRepository
+import com.motorcycletracker.data.backup.AppBackupSnapshot
+import com.motorcycletracker.data.backup.BackupMotorcycle
+import com.motorcycletracker.data.backup.BackupMotorcycleTire
+import com.motorcycletracker.data.backup.BackupReminderSettings
+import com.motorcycletracker.data.backup.RestoreMode
+import com.motorcycletracker.data.backup.RestoreOutcome
 import com.motorcycletracker.data.local.AppDatabase
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.AddRuleOutcome
@@ -95,6 +105,9 @@ class BackupAndExportUiTest {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            templatesForModel = { modelId ->
+                database.motorcycleModelDao().getTemplates(modelId)
+            },
             transactionRunner = txRunner,
             reminderSettingsSource = settingsSource,
             onAfterRestore = {
@@ -209,21 +222,37 @@ class BackupAndExportUiTest {
             composeTestRule.onAllNodesWithTag("dialog_confirm_restore").fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithTag("txt_restore_summary").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("restore_mode_my_data")
+            .assertIsDisplayed()
+            .assertIsSelected()
+        composeTestRule.onNodeWithTag("restore_mode_complete").performClick()
+        composeTestRule.onNodeWithTag("restore_mode_complete").assertIsSelected()
+        composeTestRule.onNodeWithTag("restore_mode_my_data").assertIsNotSelected()
 
         // 3. "Backup Current Data First" saves both bikes without dismissing dialog.
         composeTestRule.onNodeWithTag("btn_backup_current_first").performClick()
         composeTestRule.waitUntil(5_000L) {
             composeTestRule.onAllNodesWithTag("txt_restore_backup_first_done").fetchSemanticsNodes().isNotEmpty()
         }
+        composeTestRule.onNodeWithTag("card_backup_status")
+            .assertIsDisplayed()
         assertTrue(capturedBackupBeforeRestore.contains("Motor Sementara"))
         assertTrue(capturedBackupBeforeRestore.contains("Vixion Lama"))
 
         // 4. Confirming restore replaces DB atomically with zero merge.
         composeTestRule.onNodeWithTag("btn_confirm_replace_all").performClick()
         composeTestRule.waitUntil(5_000L) {
-            composeTestRule.onAllNodesWithTag("dialog_confirm_restore").fetchSemanticsNodes().isEmpty() &&
-                composeTestRule.onAllNodesWithTag("card_backup_status").fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithText(
+                context.getString(
+                    R.string.msg_restore_success,
+                    1,
+                    1,
+                    1,
+                    context.getString(R.string.restore_mode_complete)
+                )
+            ).fetchSemanticsNodes().isNotEmpty()
         }
+        composeTestRule.onNodeWithTag("dialog_confirm_restore").assertDoesNotExist()
 
         runBlocking {
             val bikes = database.motorcycleDao().getAll()
@@ -241,6 +270,60 @@ class BackupAndExportUiTest {
         assertTrue(capturedCsv.contains("MAINTENANCE,Vixion Lama"))
         assertTrue(capturedCsv.contains(",95000,"))
         assertFalse(capturedCsv.contains("Motor Sementara"))
+    }
+
+    @Test
+    fun restorePreservesTireDotCodesFromBackup() = runBlocking {
+        val snapshot = AppBackupSnapshot(
+            schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
+            exportedAtEpochMillis = 100L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 77L,
+                    name = "Genio backup",
+                    brand = "Honda",
+                    model = "Genio",
+                    currentOdometerKm = 0,
+                    modelId = "honda_genio_110",
+                    createdAtEpochMillis = 1L,
+                    updatedAtEpochMillis = 1L,
+                    tires = listOf(
+                        BackupMotorcycleTire(
+                            id = 771L,
+                            position = TirePosition.FRONT,
+                            brand = "Federal",
+                            model = "FT 293",
+                            tireSize = "100/90-12 59J",
+                            dotWeek = 35,
+                            dotYear = 2025
+                        ),
+                        BackupMotorcycleTire(
+                            id = 772L,
+                            position = TirePosition.REAR,
+                            brand = "Federal",
+                            model = "FT 293",
+                            tireSize = "110/90-12 64J",
+                            dotWeek = 52,
+                            dotYear = 2024
+                        )
+                    )
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = emptyList(),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14)
+        )
+
+        val outcome = backupRepository.restoreFromSnapshot(snapshot, RestoreMode.COMPLETE)
+
+        assertTrue(outcome is RestoreOutcome.Restored)
+        val restoredTires = database.motorcycleTireDao().getForMotorcycle(77L)
+        assertEquals(35, restoredTires.single { it.position == TirePosition.FRONT }.dotWeek)
+        assertEquals(2025, restoredTires.single { it.position == TirePosition.FRONT }.dotYear)
+        assertEquals(52, restoredTires.single { it.position == TirePosition.REAR }.dotWeek)
+        assertEquals(2024, restoredTires.single { it.position == TirePosition.REAR }.dotYear)
     }
 
     private class TestGenioSeedMarker : GenioSeedMarker {

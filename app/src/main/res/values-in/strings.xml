@@ -208,9 +208,14 @@
     <string name="section_json_restore">Pulihkan dari Cadangan JSON</string>
     <string name="desc_json_restore">Pemulihan memvalidasi versi skema, ID, relasi data, aturan jadwal, dan alasan koreksi odometer sebelum mengganti seluruh data saat ini. Tidak ada penggabungan otomatis.</string>
     <string name="action_choose_backup_json">Pilih File Cadangan untuk Dipulihkan</string>
-    <string name="dialog_restore_title">Konfirmasi Pemulihan Penuh</string>
+    <string name="dialog_restore_title">Konfirmasi Pemulihan</string>
     <string name="dialog_restore_warning">Memulihkan cadangan ini akan mengganti secara permanen seluruh data motor, jadwal, catatan servis, pengeluaran, dan pengaturan pengingat yang ada saat ini. Data tidak digabung otomatis.</string>
     <string name="dialog_restore_summary">Ringkasan cadangan: %1$d motor, %2$d log odometer, %3$d aturan jadwal, %4$d catatan servis, %5$d pengeluaran.</string>
+    <string name="restore_mode_title">Mode pemulihan</string>
+    <string name="restore_mode_my_data">Data saya</string>
+    <string name="restore_mode_my_data_description">Gunakan jadwal model terbaru, pertahankan baseline dan aturan custom.</string>
+    <string name="restore_mode_complete">Lengkap</string>
+    <string name="restore_mode_complete_description">Pulihkan aturan persis seperti yang tersimpan di berkas cadangan.</string>
     <string name="dialog_restore_exported_at">Diekspor pada: %1$s</string>
     <string name="dialog_restore_backup_first_done">Data saat ini sudah dicadangkan sebelum pemulihan.</string>
     <string name="action_backup_current_first">Cadangkan Data Saat Ini Dulu</string>
@@ -220,7 +225,7 @@
     <string name="action_export_csv">Ekspor Laporan CSV</string>
     <string name="msg_backup_export_success">Cadangan JSON penuh berhasil disimpan.</string>
     <string name="msg_csv_export_success">Laporan CSV berhasil disimpan.</string>
-    <string name="msg_restore_success">Cadangan berhasil dipulihkan (%1$d motor, %2$d catatan servis, %3$d pengeluaran).</string>
+    <string name="msg_restore_success">Cadangan dipulihkan dengan mode %4$s (%1$d motor, %2$d catatan servis, %3$d pengeluaran).</string>
     <string name="error_file_operation_failed">Gagal membaca atau menulis file yang dipilih.</string>
     <string name="error_backup_validation_header">File cadangan ditolak:</string>
     <string name="backup_err_invalid_json">Format JSON rusak atau terdapat field tidak dikenal.</string>

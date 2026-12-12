@@ -1,6 +1,7 @@
 package com.motorcycletracker
 
 import com.motorcycletracker.data.backup.AppBackupSnapshot
+import com.motorcycletracker.data.backup.BackupMaintenanceRule
 import com.motorcycletracker.data.backup.BackupMaintenanceRecord
 import com.motorcycletracker.data.backup.BackupMotorcycle
 import com.motorcycletracker.data.backup.BackupMotorcycleTire
@@ -10,7 +11,9 @@ import com.motorcycletracker.data.backup.BackupValidationResult
 import com.motorcycletracker.data.backup.BackupValidator
 import com.motorcycletracker.data.backup.LocalBackupRepository
 import com.motorcycletracker.data.backup.RestoreOutcome
+import com.motorcycletracker.data.backup.RestoreMode
 import com.motorcycletracker.data.backup.toTireEntities
+import com.motorcycletracker.data.backup.withRestoreMode
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
@@ -30,6 +33,8 @@ import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.TransactionRunner
@@ -46,6 +51,125 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupSerializerAndValidatorTest {
+
+    @Test
+    fun restoreModesUpdateOnlyModelRulesAndPreserveIdsBaselinesAndCustomRules() {
+        val genioId = MotorcycleModelIds.HONDA_GENIO_110
+        val backup = AppBackupSnapshot(
+            schemaVersion = 4,
+            exportedAtEpochMillis = 90_000L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 7L,
+                    name = "Genio",
+                    brand = "Honda",
+                    model = "Genio",
+                    currentOdometerKm = 0,
+                    modelId = genioId,
+                    createdAtEpochMillis = 1L,
+                    updatedAtEpochMillis = 2L,
+                    tires = listOf(
+                        BackupMotorcycleTire(
+                            id = 71L,
+                            position = TirePosition.FRONT,
+                            dotWeek = 35,
+                            dotYear = 2025
+                        ),
+                        BackupMotorcycleTire(
+                            id = 72L,
+                            position = TirePosition.REAR,
+                            dotWeek = 52,
+                            dotYear = 2024
+                        )
+                    )
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = listOf(
+                BackupMaintenanceRule(
+                    id = 81L,
+                    motorcycleId = 7L,
+                    componentName = "Tires",
+                    activityType = ActivityType.REPLACEMENT,
+                    intervalType = IntervalType.HYBRID,
+                    intervalKm = 10_000,
+                    intervalDays = 1_825,
+                    source = ScheduleSource.CUSTOM,
+                    sourceReference =
+                        "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic",
+                    baselineOdometerKm = 321,
+                    baselineDateEpochMillis = 654L
+                ),
+                BackupMaintenanceRule(
+                    id = 82L,
+                    motorcycleId = 7L,
+                    componentName = "Roller Weight",
+                    activityType = ActivityType.INSPECTION,
+                    intervalType = IntervalType.DISTANCE,
+                    intervalKm = null,
+                    intervalDays = null,
+                    source = ScheduleSource.GENERIC,
+                    sourceReference = "Manual interval not found",
+                    baselineOdometerKm = 456,
+                    baselineDateEpochMillis = 789L
+                ),
+                BackupMaintenanceRule(
+                    id = 83L,
+                    motorcycleId = 7L,
+                    componentName = "Owner Custom",
+                    activityType = ActivityType.INSPECTION,
+                    intervalType = IntervalType.TIME,
+                    intervalKm = null,
+                    intervalDays = 90,
+                    source = ScheduleSource.CUSTOM,
+                    sourceReference = "Owner schedule",
+                    baselineDateEpochMillis = 987L,
+                    isActive = false
+                )
+            ),
+            maintenanceRecords = listOf(
+                BackupMaintenanceRecord(
+                    id = 91L,
+                    motorcycleId = 7L,
+                    ruleId = 82L,
+                    componentName = "Roller Weight",
+                    activityType = ActivityType.INSPECTION,
+                    performedAtEpochMillis = 800L,
+                    odometerKm = 1_000
+                )
+            ),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14)
+        )
+        val templates = MotorcycleModelCatalog.templates.filter { it.modelId == genioId }
+        val dataMode = backup.withRestoreMode(
+            RestoreMode.MY_DATA,
+            mapOf(genioId to templates)
+        )
+        val tires = dataMode.maintenanceRules.single { it.id == 81L }
+        val roller = dataMode.maintenanceRules.single { it.id == 82L }
+
+        assertEquals(20_000, tires.intervalKm)
+        assertEquals(1_825, tires.intervalDays)
+        assertEquals(ScheduleSource.CUSTOM, tires.source)
+        assertEquals(321, tires.baselineOdometerKm)
+        assertEquals(654L, tires.baselineDateEpochMillis)
+        assertEquals(25_000, roller.intervalKm)
+        assertEquals(730, roller.intervalDays)
+        assertEquals(IntervalType.HYBRID, roller.intervalType)
+        assertEquals(ScheduleSource.CUSTOM, roller.source)
+        assertEquals(456, roller.baselineOdometerKm)
+        assertEquals(789L, roller.baselineDateEpochMillis)
+        assertEquals(83L, dataMode.maintenanceRules.last().id)
+        assertEquals("Owner schedule", dataMode.maintenanceRules.last().sourceReference)
+        assertTrue(!dataMode.maintenanceRules.last().isActive)
+        assertEquals(82L, dataMode.maintenanceRecords.single().ruleId)
+        assertEquals(listOf(81L, 82L, 83L), dataMode.maintenanceRules.map { it.id })
+        assertEquals(
+            backup,
+            backup.withRestoreMode(RestoreMode.COMPLETE, mapOf(genioId to templates))
+        )
+    }
 
     @Test
     fun exportAndRestoreRoundTrip_replacesExistingDataWithoutMerging() = runTest {
