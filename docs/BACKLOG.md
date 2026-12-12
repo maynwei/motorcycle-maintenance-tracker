@@ -28,7 +28,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M21-01 | Ban bawaan Genio terkonfirmasi dan kompon Pirelli Medium. | P1 | M | M21 | Done | `493953c`, `32493c1`, `9b32dc2`, `c5e3452`, `0321b28`, merge `d3c7a7f` |
 | M22-01 | Polish informasi ban: kecocokan ukuran dengan produk terpasang dan rating bersumber. | P1 | M | M22 | Done | `f2a8b24`, `889807b`, `f670faa`, `7c103f1`, `9583f1a`, merge `38415f4` |
 | M22.1-01 | Pertahankan rating ban yang cocok setelah restore backup dengan ukuran tercatat tanpa kode rating. | P1 | S | M22.1 | Done | `f4e059e`, `c929ed8`, merge `bfa1d9e` |
-| M24-01 | Oli gardan terpilih per motor + Dokumen SIM. | P1 | L | M24 | In progress | Branch `milestone/24-schema-v5-docs` |
+| M24-01 | Oli gardan terpilih per motor + Dokumen SIM. | P1 | L | M24 | Done | `05fd334`, `c8c13be`, `0ce2c71`, `f93b9fe`, `9e1fa3e`, `6ae3355`, `4064a2b` |
 | M25-01 | Rancangan dan implementasi peringatan bertingkat komponen lain. | P2 | L | M25 | Planned | — |
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Ban bawaan pabrik Genio terpasang sejak 0 km; baseline 0 km benar. |
@@ -52,13 +52,3 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
-
-## Blueprint M24
-
-- **Tahap 1 — Room v5:** `MotorcycleEntity.kt`, `LicenseEntity.kt`, `LicenseDao.kt`, `AppDatabase.kt`, `AppDatabaseTest.kt`, dan schema export `app/schemas/com.motorcycletracker.data.local.AppDatabase/5.json`. Tambahkan satu migrasi aditif `MIGRATION_4_5`, kolom pilihan oli gardan, dan tabel dokumen tanpa nomor/foto.
-- **Tahap 2 — Backup v5:** `AppBackupModels.kt`, `BackupValidator.kt`, `BackupRepository.kt`, `AppContainer.kt`, `BackupSerializerAndValidatorTest.kt`, `AppDatabaseTest.kt`, `BackupAndExportUiTest.kt`. Terima backup v1–v5 dan jangan menghapus dokumen yang ada saat restore backup v1–v4.
-- **Tahap 3 — Oli gardan:** `MaintenanceEnums.kt`, `MotorcycleEntity.kt`, `MaintenanceRepository.kt`, `MotorcycleDetailViewModel.kt`, `MotorcycleDetailDialogs.kt`, `ProfileViewModel.kt`, `ProfileScreen.kt`, `M8DataInitializer.kt`, `M8SeedCatalog.kt`, `MaintenanceRepositoryTest.kt`, `M8SeedCatalogTest.kt`, dan tes UI dialog oli.
-- **Tahap 4 — Jadwal Genio:** verifikasi BPP Genio cetak hlm. 49–50; bila jadwal mendukung, ubah template `M8SeedCatalog.kt`, pembaruan idempoten template/aturan di `M8DataInitializer.kt`, dan tes initializer serta `OilChangeEvaluatorTest.kt`.
-- **Tahap 5 — Dokumen:** `LicenseEntity.kt`, `LicenseDao.kt`, `AppContainer.kt`, `GaragePrimaryScreens.kt`, `AppNavGraph.kt`, `ReminderCheckRunner.kt`, `MaintenanceNotificationEvaluator.kt`, `MaintenanceNotificationDispatcher.kt`, `RegistrationExpiryEvaluator.kt`, resource EN/ID, layar/view-model/repository Dokumen baru, serta tes evaluator, repository, notifikasi, dan UI. Jangan simpan nomor atau foto.
-- **Tahap 6 — Rancangan saja:** buat `docs/TIERED_STATUS_DESIGN.md` sebagai satu-satunya berkas pada commit tahap ini; tidak menambah skema.
-- Selesai setelah `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus di `emulator-5554`; satu commit per tahap.
