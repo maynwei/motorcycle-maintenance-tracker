@@ -36,6 +36,7 @@ import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
+import com.motorcycletracker.domain.tire.TireRatingCodeParser
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
 
@@ -103,6 +104,8 @@ fun TireInformationScreen(
                     tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
                     models = state.motorcycleModels
                 )
+                val frontRating = TireRatingCodeParser.fromTireSize(sizes.front)
+                val rearRating = TireRatingCodeParser.fromTireSize(sizes.rear)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -120,6 +123,17 @@ fun TireInformationScreen(
                             ),
                             modifier = Modifier.testTag("tire_info_front_size_${bike.id}")
                         )
+                        frontRating?.let { rating ->
+                            Text(
+                                stringResource(
+                                    R.string.label_tire_rating_details,
+                                    rating.code,
+                                    rating.maxLoadKg,
+                                    rating.maxSpeedKmh
+                                ),
+                                modifier = Modifier.testTag("tire_info_front_rating_${bike.id}")
+                            )
+                        }
                         Text(
                             stringResource(
                                 R.string.label_rear_tire_size,
@@ -127,6 +141,17 @@ fun TireInformationScreen(
                             ),
                             modifier = Modifier.testTag("tire_info_rear_size_${bike.id}")
                         )
+                        rearRating?.let { rating ->
+                            Text(
+                                stringResource(
+                                    R.string.label_tire_rating_details,
+                                    rating.code,
+                                    rating.maxLoadKg,
+                                    rating.maxSpeedKmh
+                                ),
+                                modifier = Modifier.testTag("tire_info_rear_rating_${bike.id}")
+                            )
+                        }
                         val specificationReference = state.motorcycleModels
                             .firstOrNull { it.id == bike.modelId }
                             ?.specificationReference

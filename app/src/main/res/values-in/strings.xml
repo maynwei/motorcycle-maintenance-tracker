@@ -349,6 +349,7 @@
     <string name="label_tire_compound_owner_classification">Klasifikasi pemilik, bukan data produsen</string>
     <string name="label_tire_speed_rating">Indeks kecepatan: %1$s - maks. %2$d km/jam</string>
     <string name="label_tire_speed_rating_unknown">Indeks kecepatan: belum dikonfirmasi</string>
+    <string name="label_tire_rating_details">%1$s: beban maks. %2$d kg, kecepatan maks. %3$d km/jam</string>
     <string name="tire_compound_soft">Soft · klasifikasi kompon lebih lunak</string>
     <string name="tire_compound_medium">Medium · klasifikasi kompon menengah</string>
     <string name="tire_compound_hard">Hard · klasifikasi kompon lebih keras</string>

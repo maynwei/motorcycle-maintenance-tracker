@@ -368,6 +368,7 @@
     <string name="label_tire_compound_owner_classification">Owner classification, not manufacturer data</string>
     <string name="label_tire_speed_rating">Speed rating: %1$s - max. %2$d km/h</string>
     <string name="label_tire_speed_rating_unknown">Speed rating: not confirmed</string>
+    <string name="label_tire_rating_details">%1$s: max load %2$d kg, max speed %3$d km/h</string>
     <string name="tire_compound_soft">Soft · softer compound</string>
     <string name="tire_compound_medium">Medium · intermediate compound</string>
     <string name="tire_compound_hard">Hard · harder compound</string>
