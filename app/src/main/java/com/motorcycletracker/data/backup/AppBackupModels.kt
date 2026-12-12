@@ -15,6 +15,8 @@ import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.ReminderSettings
 import kotlinx.serialization.Serializable
 
+const val LICENSES_SINCE_SCHEMA_VERSION = 5
+
 @Serializable
 data class AppBackupSnapshot(
     val schemaVersion: Int,
