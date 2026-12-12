@@ -15,6 +15,9 @@ fun AppBackupSnapshot.withRestoreMode(
 
     val modelIdByMotorcycle = motorcycles.associate { it.id to it.modelId }
     val rulesWithLatestDefaults = maintenanceRules.map { rule ->
+        if (rule.source == com.motorcycletracker.data.model.ScheduleSource.CUSTOM) {
+            return@map rule
+        }
         val modelId = modelIdByMotorcycle[rule.motorcycleId]
         val template = modelId
             ?.let(templatesByModel::get)

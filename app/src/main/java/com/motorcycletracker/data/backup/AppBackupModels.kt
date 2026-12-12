@@ -28,7 +28,7 @@ data class AppBackupSnapshot(
     val licenses: List<BackupLicense> = emptyList()
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 5
+        const val CURRENT_SCHEMA_VERSION = 6
     }
 }
 
@@ -100,6 +100,12 @@ data class BackupMaintenanceRule(
     val sourceReference: String? = null,
     val baselineOdometerKm: Int? = null,
     val baselineDateEpochMillis: Long? = null,
+    val personalTargetKm: Int? = null,
+    val personalTargetDays: Int? = null,
+    val limitKm: Int? = null,
+    val limitDays: Int? = null,
+    val limitSource: ScheduleSource? = null,
+    val limitReference: String? = null,
     val isActive: Boolean = true
 )
 
@@ -326,6 +332,12 @@ fun MaintenanceRuleEntity.toBackup() = BackupMaintenanceRule(
     sourceReference = sourceReference,
     baselineOdometerKm = baselineOdometerKm,
     baselineDateEpochMillis = baselineDateEpochMillis,
+    personalTargetKm = personalTargetKm,
+    personalTargetDays = personalTargetDays,
+    limitKm = limitKm,
+    limitDays = limitDays,
+    limitSource = limitSource,
+    limitReference = limitReference,
     isActive = isActive
 )
 
@@ -341,6 +353,12 @@ fun BackupMaintenanceRule.toEntity() = MaintenanceRuleEntity(
     sourceReference = sourceReference?.trim()?.ifEmpty { null },
     baselineOdometerKm = baselineOdometerKm,
     baselineDateEpochMillis = baselineDateEpochMillis,
+    personalTargetKm = personalTargetKm,
+    personalTargetDays = personalTargetDays,
+    limitKm = limitKm,
+    limitDays = limitDays,
+    limitSource = limitSource,
+    limitReference = limitReference?.trim()?.ifEmpty { null },
     isActive = isActive
 )
 

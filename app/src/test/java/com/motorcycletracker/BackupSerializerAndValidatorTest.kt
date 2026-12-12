@@ -101,7 +101,11 @@ class BackupSerializerAndValidatorTest {
                     sourceReference =
                         "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic",
                     baselineOdometerKm = 321,
-                    baselineDateEpochMillis = 654L
+                    baselineDateEpochMillis = 654L,
+                    personalTargetKm = 8_000,
+                    limitKm = 20_000,
+                    limitSource = ScheduleSource.CUSTOM,
+                    limitReference = "Owner-entered tire limit"
                 ),
                 BackupMaintenanceRule(
                     id = 82L,
@@ -152,11 +156,15 @@ class BackupSerializerAndValidatorTest {
         val tires = dataMode.maintenanceRules.single { it.id == 81L }
         val roller = dataMode.maintenanceRules.single { it.id == 82L }
 
-        assertEquals(20_000, tires.intervalKm)
+        assertEquals(10_000, tires.intervalKm)
         assertEquals(1_825, tires.intervalDays)
         assertEquals(ScheduleSource.CUSTOM, tires.source)
         assertEquals(321, tires.baselineOdometerKm)
         assertEquals(654L, tires.baselineDateEpochMillis)
+        assertEquals(8_000, tires.personalTargetKm)
+        assertEquals(20_000, tires.limitKm)
+        assertEquals(ScheduleSource.CUSTOM, tires.limitSource)
+        assertEquals("Owner-entered tire limit", tires.limitReference)
         assertEquals(25_000, roller.intervalKm)
         assertEquals(730, roller.intervalDays)
         assertEquals(IntervalType.HYBRID, roller.intervalType)
@@ -297,7 +305,7 @@ class BackupSerializerAndValidatorTest {
         assertTrue(validation is BackupValidationResult.Valid)
         val valid = validation as BackupValidationResult.Valid
         assertEquals(99_999L, valid.summary.exportedAtEpochMillis)
-        assertEquals(5, valid.snapshot.schemaVersion)
+        assertEquals(6, valid.snapshot.schemaVersion)
         assertEquals(1, valid.summary.motorcycleCount)
         assertEquals(1, valid.summary.odometerEntryCount)
         assertEquals(1, valid.summary.ruleCount)
@@ -693,6 +701,182 @@ class BackupSerializerAndValidatorTest {
         assertTrue(invalid is BackupValidationResult.Invalid)
         assertTrue(
             BackupValidationError.BLANK_REQUIRED_FIELD in
+                (invalid as BackupValidationResult.Invalid).errors
+        )
+    }
+
+    @Test
+    fun m25SchemaV5_backupRemainsRestorableWithTierFieldsDefaultNull() {
+        val v5Backup = """
+            {
+              "schemaVersion": 5,
+              "exportedAtEpochMillis": 1234,
+              "motorcycles": [{
+                "id": 1,
+                "name": "Vixion",
+                "brand": "Yamaha",
+                "model": "Vixion",
+                "currentOdometerKm": 100000,
+                "createdAtEpochMillis": 100,
+                "updatedAtEpochMillis": 100
+              }],
+              "odometerEntries": [],
+              "maintenanceRules": [{
+                "id": 2,
+                "motorcycleId": 1,
+                "componentName": "Drive Chain",
+                "activityType": "INSPECTION",
+                "intervalType": "DISTANCE",
+                "intervalKm": 500,
+                "source": "CUSTOM",
+                "baselineOdometerKm": 99000,
+                "isActive": true
+              }],
+              "maintenanceRecords": [],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": true,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 14
+              },
+              "licenses": []
+            }
+        """.trimIndent()
+
+        val result = BackupValidator.parseAndValidate(v5Backup)
+        assertTrue(result is BackupValidationResult.Valid)
+        val snapshot = (result as BackupValidationResult.Valid).snapshot
+        assertEquals(5, snapshot.schemaVersion)
+        val rule = snapshot.maintenanceRules.single()
+        assertNull(rule.personalTargetKm)
+        assertNull(rule.personalTargetDays)
+        assertNull(rule.limitKm)
+        assertNull(rule.limitDays)
+        assertNull(rule.limitSource)
+        assertNull(rule.limitReference)
+    }
+
+    @Test
+    fun m25RestoreV5PreservesExistingLicenses() = runTest {
+        val targetStore = InMemoryBackupStore()
+        targetStore.licenseDao.insert(
+            LicenseEntity(
+                id = 99L,
+                holderName = "Existing Holder",
+                licenseType = "C",
+                expiryDate = "2030-01-01",
+                createdAt = 100L,
+                updatedAt = 100L
+            )
+        )
+        val snapshot = AppBackupSnapshot(
+            schemaVersion = 5,
+            exportedAtEpochMillis = 1_000L,
+            motorcycles = emptyList(),
+            odometerEntries = emptyList(),
+            maintenanceRules = emptyList(),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14),
+            licenses = emptyList()
+        )
+
+        val outcome = targetStore.repository.restoreFromSnapshot(snapshot)
+
+        assertTrue(outcome is RestoreOutcome.Restored)
+        assertEquals("Existing Holder", targetStore.licenseDao.getAll().single().holderName)
+    }
+
+    @Test
+    fun m25BackupV6_roundTripsTieredStatusFieldsAndLegacyFixturesDefaultNull() {
+        val rule = BackupMaintenanceRule(
+            id = 1L,
+            motorcycleId = 2L,
+            componentName = "Drive Chain",
+            activityType = ActivityType.INSPECTION,
+            intervalType = IntervalType.DISTANCE,
+            intervalKm = 500,
+            source = ScheduleSource.CUSTOM,
+            personalTargetKm = 300,
+            personalTargetDays = null,
+            limitKm = 1_000,
+            limitDays = null,
+            limitSource = ScheduleSource.CUSTOM,
+            limitReference = "Owner-entered limit"
+        )
+        val snapshot = AppBackupSnapshot(
+            schemaVersion = 6,
+            exportedAtEpochMillis = 1_000L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 2L,
+                    name = "Vixion",
+                    brand = "Yamaha",
+                    model = "Vixion",
+                    currentOdometerKm = 10_000,
+                    createdAtEpochMillis = 100L,
+                    updatedAtEpochMillis = 100L
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = listOf(rule),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14)
+        )
+
+        val json = BackupValidator.encode(snapshot)
+        val result = BackupValidator.parseAndValidate(json)
+        assertTrue(result is BackupValidationResult.Valid)
+        val restoredRule = (result as BackupValidationResult.Valid).snapshot
+            .maintenanceRules.single()
+        assertEquals(300, restoredRule.personalTargetKm)
+        assertNull(restoredRule.personalTargetDays)
+        assertEquals(1_000, restoredRule.limitKm)
+        assertEquals(ScheduleSource.CUSTOM, restoredRule.limitSource)
+        assertEquals("Owner-entered limit", restoredRule.limitReference)
+        assertEquals(snapshot, result.snapshot)
+    }
+
+    @Test
+    fun m25BackupValidator_rejectsNonPositiveTierValues() {
+        val base = AppBackupSnapshot(
+            schemaVersion = 6,
+            exportedAtEpochMillis = 1_000L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 1L,
+                    name = "Vixion",
+                    brand = "Yamaha",
+                    model = "Vixion",
+                    currentOdometerKm = 10_000,
+                    createdAtEpochMillis = 100L,
+                    updatedAtEpochMillis = 100L
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = listOf(
+                BackupMaintenanceRule(
+                    id = 2L,
+                    motorcycleId = 1L,
+                    componentName = "Drive Chain",
+                    activityType = ActivityType.INSPECTION,
+                    intervalType = IntervalType.DISTANCE,
+                    intervalKm = 500,
+                    source = ScheduleSource.CUSTOM,
+                    personalTargetKm = 0,
+                    limitDays = -1
+                )
+            ),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14)
+        )
+
+        val invalid = BackupValidator.validateSnapshot(base)
+        assertTrue(invalid is BackupValidationResult.Invalid)
+        assertTrue(
+            BackupValidationError.NEGATIVE_VALUE in
                 (invalid as BackupValidationResult.Invalid).errors
         )
     }
