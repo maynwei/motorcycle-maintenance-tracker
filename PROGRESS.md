@@ -2,8 +2,8 @@
 
 ## Posisi Terkini
 
-- M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; Tahap 0–3 sudah di-commit. Diagnosis tes Spark Plug memastikan alur simpan bekerja; sisa fokusnya memperbaiki test fixture/assertion, menjalankan gerbang penuh, lalu menutup dokumen dan merge/tag bila lulus.
-- Sisa M25: selesaikan tes dialog, panel, dan perubahan status melalui UI; commit Tahap 4; jalankan gerbang penuh dan penutupan docs/merge/tag bila lulus.
+- M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; Tahap 0–3 sudah di-commit. Tiga tes UI fokus Tahap 4 sudah lulus; gerbang penuh dan penutupan docs/merge/tag masih menunggu.
+- Sisa M25: jalankan `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` penuh; bila lulus, tutup dokumen lalu merge/tag sesuai workflow.
 
 ## Catatan Sesi M25 — Diagnosis UI
 
@@ -41,8 +41,9 @@
 
 ### Sisa Langkah 4 M25
 
-- Tes dialog penyimpanan/validasi dan tes tampilan tangga kartu/panel lulus pada run terbaru; satu tes UI perubahan status belum lulus.
-- Diagnosa terbaru di atas menggantikan hipotesis lama tentang recomposisi/status; submit tersimpan dan tag status memang berubah ke Good.
+- Tiga tes fokus (`tieredTemplateDialog_savesValuesAndShowsValidation`, `tieredComponentUi_showsTiersInCardAndPanelWithUniqueStatusTag`, dan `tieredTemplateStatusChangesAfterReplacementAndKeepsTagUnique`) lulus satu per satu di `emulator-5554`.
+- Tes status memakai odometer motor hasil DAO untuk replacement, tidak menulis baseline manual, memastikan dialog tertutup dan satu record tersimpan, lalu memajukan odometer lewat UI untuk Good → Due Soon → Need Attention → Overdue.
+- Gerbang penuh `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` belum dijalankan pada perubahan terakhir.
 - Bukti dump sebelumnya menemukan tangga di layar:
   - `text=Personal target: 5,000 km · Custom, tag=tier_personal_km_164`
   - `text=Maximum limit: 12,000 km · Custom, tag=tier_limit_km_164`

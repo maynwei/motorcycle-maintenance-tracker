@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -529,8 +530,6 @@ class M8PersonalizationUiTest {
                     .single { it.componentName == "Spark Plug" }
                 dao.updateRule(
                     sparkPlug.copy(
-                        baselineOdometerKm = null,
-                        baselineDateEpochMillis = null,
                         personalTargetKm = 3_000,
                         limitKm = 8_000,
                         limitSource = ScheduleSource.CUSTOM
@@ -539,38 +538,134 @@ class M8PersonalizationUiTest {
                 sparkPlug
             }
         }
+        val initialOdometerKm = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleDao()
+                    .getById(seededBikeId)!!.currentOdometerKm
+            }
+        }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("component_${rule.id}")
             .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithTag("component_status_${rule.id}")
-            .assertTextContains(context.getString(R.string.status_unknown_baseline))
+        setComponentExpanded(rule.id, expanded = false)
+        assertComponentStatus(
+            rule.id,
+            context.getString(R.string.status_unknown_baseline)
+        )
 
+        setComponentExpanded(rule.id, expanded = true)
         composeTestRule.onNodeWithTag("btn_log_rule_${rule.id}")
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithTag("input_maint_odometer")
-            .performTextReplacement("100000")
+            .performTextReplacement(initialOdometerKm.toString())
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
-        composeTestRule.waitForIdle()
-        runBlocking {
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("input_maint_odometer")
+                .fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.onNodeWithTag("input_maint_odometer").assertDoesNotExist()
+
+        val savedData = runBlocking {
             withContext(Dispatchers.IO) {
                 val dao = app.container.database.maintenanceDao()
-                val updated = dao.getRuleById(rule.id)!!.copy(
-                    baselineOdometerKm = 100_000,
-                    baselineDateEpochMillis = System.currentTimeMillis()
-                )
-                dao.updateRule(updated)
+                dao.getRuleById(rule.id)!! to
+                    dao.getRecordsForMotorcycle(seededBikeId).filter { it.ruleId == rule.id }
             }
         }
+        assertEquals(initialOdometerKm, savedData.first.baselineOdometerKm)
+        assertEquals(1, savedData.second.size)
+        assertEquals(initialOdometerKm, savedData.second.single().odometerKm)
 
-        composeTestRule.waitUntil(timeoutMillis = 10_000L) {
-            composeTestRule.onAllNodesWithText(context.getString(R.string.status_ok))
+        setComponentExpanded(rule.id, expanded = false)
+        waitForComponentStatus(rule.id, context.getString(R.string.status_ok))
+        assertComponentStatus(rule.id, context.getString(R.string.status_ok))
+
+        updateOdometerAndAssertStatus(
+            ruleId = rule.id,
+            newOdometerKm = initialOdometerKm + 3_000,
+            statusText = context.getString(R.string.status_due_soon)
+        )
+        updateOdometerAndAssertStatus(
+            ruleId = rule.id,
+            newOdometerKm = initialOdometerKm + 6_000,
+            statusText = context.getString(R.string.oil_status_need_attention)
+        )
+        updateOdometerAndAssertStatus(
+            ruleId = rule.id,
+            newOdometerKm = initialOdometerKm + 8_001,
+            statusText = context.getString(R.string.status_overdue)
+        )
+    }
+
+    private fun updateOdometerAndAssertStatus(
+        ruleId: Long,
+        newOdometerKm: Int,
+        statusText: String
+    ) {
+        val context = composeTestRule.activity
+        val expectedOdometerLabel = context.getString(R.string.label_odometer_km, newOdometerKm)
+
+        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_update_odometer")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("input_dialog_odometer")
+            .performTextReplacement(newOdometerKm.toString())
+        composeTestRule.onNodeWithTag("btn_confirm_odometer").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("input_dialog_odometer")
+                .fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.onNodeWithTag("input_dialog_odometer").assertDoesNotExist()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText(expectedOdometerLabel)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithTag("component_status_${rule.id}")
-            .assertTextContains(context.getString(R.string.status_ok))
+        composeTestRule.onNodeWithTag("detail_current_odometer")
+            .assertTextEquals(expectedOdometerLabel)
+        composeTestRule.onNodeWithTag("btn_open_components")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("component_$ruleId")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        setComponentExpanded(ruleId, expanded = false)
+        waitForComponentStatus(ruleId, statusText)
+        assertComponentStatus(ruleId, statusText)
+    }
+
+    private fun setComponentExpanded(ruleId: Long, expanded: Boolean) {
+        val currentlyExpanded = composeTestRule
+            .onAllNodesWithTag("btn_log_rule_$ruleId")
+            .fetchSemanticsNodes().isNotEmpty()
+        if (currentlyExpanded != expanded) {
+            composeTestRule.onNodeWithTag("component_$ruleId")
+                .performScrollTo()
+                .performClick()
+        }
+    }
+
+    private fun waitForComponentStatus(ruleId: Long, statusText: String) {
+        val statusTag = "component_status_$ruleId"
+        val statusMatcher = hasTestTag(statusTag) and hasAnyDescendant(hasText(statusText))
+        composeTestRule.waitUntil(timeoutMillis = 10_000L) {
+            composeTestRule.onAllNodes(statusMatcher, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun assertComponentStatus(ruleId: Long, statusText: String) {
+        val statusTag = "component_status_$ruleId"
+        composeTestRule.onNode(
+            hasTestTag(statusTag) and hasAnyDescendant(hasText(statusText)),
+            useUnmergedTree = true
+        ).assertIsDisplayed()
     }
 }
