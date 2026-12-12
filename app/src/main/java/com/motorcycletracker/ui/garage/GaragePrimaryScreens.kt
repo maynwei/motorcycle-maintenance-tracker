@@ -1,38 +1,52 @@
 package com.motorcycletracker.ui.garage
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.ui.AppLanguage
 import com.motorcycletracker.ui.AppLanguageManager
 
@@ -153,11 +167,11 @@ fun GarageLogHistoryScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GarageMoreScreen(
-    hasMotorcycles: Boolean,
+    motorcycles: List<MotorcycleDashboardItem>,
     onOpenEducation: () -> Unit,
     onOpenOilCatalog: () -> Unit,
     onOpenTireInfo: () -> Unit,
-    onOpenExpenses: () -> Unit,
+    onOpenExpenses: (Long) -> Unit,
     onOpenBackupExport: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenDocuments: () -> Unit,
@@ -165,6 +179,7 @@ fun GarageMoreScreen(
     onSelectTab: (GaragePrimaryTab) -> Unit
 ) {
     var activeLanguage by remember { mutableStateOf(AppLanguageManager.currentLanguage()) }
+    var showExpensesMotorcyclePicker by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.title_more)) })
@@ -237,12 +252,17 @@ fun GarageMoreScreen(
                     onClick = onOpenTireInfo
                 )
             }
-            if (hasMotorcycles) {
+            if (motorcycles.isNotEmpty()) {
                 item {
                     PrimaryActionRow(
                         title = stringResource(R.string.more_expenses),
                         testTag = "more_expenses",
-                        onClick = onOpenExpenses
+                        onClick = {
+                            when (motorcycles.size) {
+                                1 -> onOpenExpenses(motorcycles.single().motorcycle.id)
+                                else -> showExpensesMotorcyclePicker = true
+                            }
+                        }
                     )
                 }
             }
@@ -268,6 +288,74 @@ fun GarageMoreScreen(
                 )
             }
         }
+    }
+    if (showExpensesMotorcyclePicker) {
+        AlertDialog(
+            onDismissRequest = { showExpensesMotorcyclePicker = false },
+            title = { Text(stringResource(R.string.expenses_choose_motorcycle)) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    motorcycles.forEach { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showExpensesMotorcyclePicker = false
+                                    onOpenExpenses(item.motorcycle.id)
+                                }
+                                .testTag("expenses_motorcycle_${item.motorcycle.id}")
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MotorcyclePickerPhoto(item.motorcycle.modelId)
+                            Text(
+                                text = item.motorcycle.name,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExpensesMotorcyclePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MotorcyclePickerPhoto(modelId: String?) {
+    when (modelId) {
+        MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
+            painter = painterResource(R.drawable.bike_vixion_b3515tdl),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(8.dp))
+        )
+        MotorcycleModelIds.HONDA_GENIO_110 -> Image(
+            painter = painterResource(R.drawable.bike_genio_platunknown),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(8.dp))
+        )
+        else -> Icon(
+            imageVector = Icons.Default.TwoWheeler,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(56.dp)
+        )
     }
 }
 

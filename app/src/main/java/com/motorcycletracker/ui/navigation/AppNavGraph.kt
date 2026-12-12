@@ -149,16 +149,14 @@ fun AppNavGraph(container: AppContainer) {
             )
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             GarageMoreScreen(
-                hasMotorcycles = state.items.isNotEmpty(),
+                motorcycles = state.items,
                 onOpenEducation = { navController.navigate(Routes.EDUCATION) },
                 onOpenOilCatalog = { navController.navigate(Routes.OIL_CATALOG) },
                 onOpenTireInfo = { navController.navigate(Routes.TIRE_INFORMATION) },
-                onOpenExpenses = {
-                    state.items.firstOrNull()?.let { item ->
-                        navController.navigate(
-                            Routes.motorcycleDetail(item.motorcycle.id, DetailTab.EXPENSES)
-                        )
-                    }
+                onOpenExpenses = { motorcycleId ->
+                    navController.navigate(
+                        Routes.motorcycleDetail(motorcycleId, DetailTab.EXPENSES)
+                    )
                 },
                 onOpenBackupExport = { navController.navigate(Routes.BACKUP_EXPORT) },
                 onOpenReminders = { navController.navigate(Routes.REMINDERS) },
