@@ -95,7 +95,7 @@ class LocalBackupRepository(
             odometerDao.deleteAll()
             motorcycleTireDao.deleteAll()
             motorcycleDao.deleteAll()
-            if (snapshot.schemaVersion >= 6) {
+            if (snapshot.schemaVersion >= LICENSES_SINCE_SCHEMA_VERSION) {
                 licenseDao.deleteAll()
             }
 
@@ -105,7 +105,7 @@ class LocalBackupRepository(
             maintenanceDao.insertRules(restoredSnapshot.maintenanceRules.map { it.toEntity() })
             maintenanceDao.insertRecords(restoredSnapshot.maintenanceRecords.map { it.toEntity() })
             maintenanceDao.insertExpenses(restoredSnapshot.expenses.map { it.toEntity() })
-            if (snapshot.schemaVersion >= 6) {
+            if (snapshot.schemaVersion >= LICENSES_SINCE_SCHEMA_VERSION) {
                 licenseDao.insertAll(restoredSnapshot.licenses.map { it.toEntity() })
             }
         }

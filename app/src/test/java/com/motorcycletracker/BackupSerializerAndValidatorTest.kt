@@ -10,6 +10,7 @@ import com.motorcycletracker.data.backup.BackupReminderSettings
 import com.motorcycletracker.data.backup.BackupValidationError
 import com.motorcycletracker.data.backup.BackupValidationResult
 import com.motorcycletracker.data.backup.BackupValidator
+import com.motorcycletracker.data.backup.LICENSES_SINCE_SCHEMA_VERSION
 import com.motorcycletracker.data.backup.LocalBackupRepository
 import com.motorcycletracker.data.backup.RestoreOutcome
 import com.motorcycletracker.data.backup.RestoreMode
@@ -757,34 +758,53 @@ class BackupSerializerAndValidatorTest {
     }
 
     @Test
-    fun m25RestoreV5PreservesExistingLicenses() = runTest {
-        val targetStore = InMemoryBackupStore()
-        targetStore.licenseDao.insert(
-            LicenseEntity(
-                id = 99L,
-                holderName = "Existing Holder",
-                licenseType = "C",
-                expiryDate = "2030-01-01",
-                createdAt = 100L,
-                updatedAt = 100L
+    fun m25RestoreLicensesFromV5AndV6ButPreservesThemForV4() = runTest {
+        suspend fun restoreAndAssert(schemaVersion: Int, expectedHolder: String) {
+            val targetStore = InMemoryBackupStore()
+            targetStore.licenseDao.insert(
+                LicenseEntity(
+                    id = 99L,
+                    holderName = "Existing Holder",
+                    licenseType = "C",
+                    expiryDate = "2030-01-01",
+                    createdAt = 100L,
+                    updatedAt = 100L
+                )
             )
-        )
-        val snapshot = AppBackupSnapshot(
-            schemaVersion = 5,
-            exportedAtEpochMillis = 1_000L,
-            motorcycles = emptyList(),
-            odometerEntries = emptyList(),
-            maintenanceRules = emptyList(),
-            maintenanceRecords = emptyList(),
-            expenses = emptyList(),
-            reminderSettings = BackupReminderSettings(true, true, 14),
-            licenses = emptyList()
-        )
+            val snapshot = AppBackupSnapshot(
+                schemaVersion = schemaVersion,
+                exportedAtEpochMillis = 1_000L,
+                motorcycles = emptyList(),
+                odometerEntries = emptyList(),
+                maintenanceRules = emptyList(),
+                maintenanceRecords = emptyList(),
+                expenses = emptyList(),
+                reminderSettings = BackupReminderSettings(true, true, 14),
+                licenses = if (schemaVersion >= LICENSES_SINCE_SCHEMA_VERSION) {
+                    listOf(
+                        BackupLicense(
+                            id = 5L,
+                            holderName = "Backup Holder v$schemaVersion",
+                            licenseType = "A",
+                            expiryDate = "2031-02-03",
+                            createdAt = 200L,
+                            updatedAt = 300L
+                        )
+                    )
+                } else {
+                    emptyList()
+                }
+            )
 
-        val outcome = targetStore.repository.restoreFromSnapshot(snapshot)
+            val outcome = targetStore.repository.restoreFromSnapshot(snapshot)
 
-        assertTrue(outcome is RestoreOutcome.Restored)
-        assertEquals("Existing Holder", targetStore.licenseDao.getAll().single().holderName)
+            assertTrue(outcome is RestoreOutcome.Restored)
+            assertEquals(expectedHolder, targetStore.licenseDao.getAll().single().holderName)
+        }
+
+        restoreAndAssert(schemaVersion = 4, expectedHolder = "Existing Holder")
+        restoreAndAssert(schemaVersion = 5, expectedHolder = "Backup Holder v5")
+        restoreAndAssert(schemaVersion = 6, expectedHolder = "Backup Holder v6")
     }
 
     @Test
