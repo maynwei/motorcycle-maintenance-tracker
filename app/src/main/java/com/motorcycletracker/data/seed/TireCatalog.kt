@@ -5,6 +5,13 @@ enum class TireCatalogConfidence {
     SUSPECTED_UNCONFIRMED
 }
 
+enum class TireCompound(val defaultIntervalKm: Int?) {
+    SOFT(10_000),
+    MEDIUM(15_000),
+    HARD(20_000),
+    UNKNOWN(null)
+}
+
 data class TireCatalogProduct(
     val id: String,
     val modelId: String,
@@ -14,7 +21,8 @@ data class TireCatalogProduct(
     val descriptionResourceName: String,
     val fitmentNoteResourceName: String,
     val sourceReference: String,
-    val confidence: TireCatalogConfidence
+    val confidence: TireCatalogConfidence,
+    val compound: TireCompound
 )
 
 object TireCatalog {
@@ -28,7 +36,8 @@ object TireCatalog {
             descriptionResourceName = "tire_catalog_pirelli_description",
             fitmentNoteResourceName = "tire_catalog_pirelli_fitment",
             sourceReference = "M8_SEED_CATALOG_AND_MANUAL.md, Ban Terpasang Saat Ini (User)",
-            confidence = TireCatalogConfidence.OWNER_RECORDED
+            confidence = TireCatalogConfidence.OWNER_RECORDED,
+            compound = TireCompound.SOFT
         ),
         TireCatalogProduct(
             id = "federal_ft_293_genio",
@@ -39,7 +48,8 @@ object TireCatalog {
             descriptionResourceName = "tire_catalog_federal_description",
             fitmentNoteResourceName = "tire_catalog_federal_fitment",
             sourceReference = "GENIO_DATA.md, Buku Pedoman Pemilik, p. 105",
-            confidence = TireCatalogConfidence.SUSPECTED_UNCONFIRMED
+            confidence = TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
+            compound = TireCompound.HARD
         )
     )
 

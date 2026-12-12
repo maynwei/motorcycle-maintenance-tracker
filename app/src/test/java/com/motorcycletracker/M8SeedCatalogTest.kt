@@ -12,6 +12,7 @@ import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.OilProductCatalog
 import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.TireCompoundScheduleDefaults
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -188,6 +189,10 @@ class M8SeedCatalogTest {
                 it.modelId == modelId && it.componentName == TIRES_COMPONENT_NAME
             }
             assertEquals(IntervalType.HYBRID, tireTemplate.intervalType)
+            assertEquals(
+                TireCompoundScheduleDefaults.intervalForModel(modelId),
+                tireTemplate.intervalKm
+            )
             assertEquals(
                 if (modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1) 10_000 else 20_000,
                 tireTemplate.intervalKm

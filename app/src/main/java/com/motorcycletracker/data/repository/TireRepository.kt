@@ -13,6 +13,9 @@ import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
+import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.TireCompound
+import com.motorcycletracker.data.seed.TireCompoundScheduleDefaults
 import kotlinx.coroutines.flow.Flow
 
 data class TireInstallationInput(
@@ -120,8 +123,27 @@ class LocalTireRepository(
                 )
             )
             motorcycleTireDao.insertAll(changedTires)
-            tireRule?.let {
-                maintenanceDao.updateRuleBaseline(it.id, odometerKm, performedAtEpochMillis)
+            tireRule?.let { rule ->
+                val compoundIntervalKm = compoundIntervalForInstalledTires(
+                    modelId = bike.modelId,
+                    priorTires = priorTires,
+                    changedTires = changedTires
+                )
+                val compoundUpdate = TireCompoundScheduleDefaults.updateIfStillDefault(
+                    rule = rule,
+                    previousDefaultKm = rule.intervalKm,
+                    newDefaultKm = compoundIntervalKm
+                )
+                if (compoundUpdate == null) {
+                    maintenanceDao.updateRuleBaseline(rule.id, odometerKm, performedAtEpochMillis)
+                } else {
+                    maintenanceDao.updateRule(
+                        compoundUpdate.copy(
+                            baselineOdometerKm = odometerKm,
+                            baselineDateEpochMillis = performedAtEpochMillis
+                        )
+                    )
+                }
             }
             val frontTire = changedTires.firstOrNull { it.position == TirePosition.FRONT }
                 ?: priorTires[TirePosition.FRONT]
@@ -234,6 +256,29 @@ class LocalTireRepository(
     private fun TirePosition.displayName(): String = when (this) {
         TirePosition.FRONT -> "Front"
         TirePosition.REAR -> "Rear"
+    }
+
+    private fun compoundIntervalForInstalledTires(
+        modelId: String?,
+        priorTires: Map<TirePosition, MotorcycleTireEntity>,
+        changedTires: List<MotorcycleTireEntity>
+    ): Int? {
+        val catalog = TireCatalog.forModel(modelId)
+        if (catalog.isEmpty()) return null
+        val changedByPosition = changedTires.associateBy { it.position }
+        val compounds = TirePosition.entries.map { position ->
+            val tire = changedByPosition[position] ?: priorTires[position]
+            if (tire == null) {
+                catalog.singleOrNull()?.compound ?: TireCompound.UNKNOWN
+            } else {
+                val fullName = "${tire.brand.orEmpty()} ${tire.model.orEmpty()}"
+                catalog.firstOrNull { product ->
+                    fullName.contains(product.brand, ignoreCase = true) &&
+                        fullName.contains(product.model, ignoreCase = true)
+                }?.compound ?: TireCompound.UNKNOWN
+            }
+        }
+        return TireCompoundScheduleDefaults.intervalForCompounds(compounds)
     }
 
     private fun Double.formatPsi(): String =

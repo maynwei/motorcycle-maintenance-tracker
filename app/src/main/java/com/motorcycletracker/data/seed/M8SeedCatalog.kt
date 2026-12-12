@@ -199,8 +199,9 @@ object MotorcycleModelCatalog {
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
             IntervalType.HYBRID,
-            10_000,
-            1_825,
+            TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+                ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
+            TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             VIXION_TIRES_REFERENCE,
             ScheduleSource.CUSTOM,
             "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year."
@@ -332,8 +333,9 @@ object MotorcycleModelCatalog {
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
             IntervalType.HYBRID,
-            20_000,
-            1_825,
+            TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
+                ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
+            TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             GenioScheduleRuleDefaults.GENIO_TIRES_SOURCE_REFERENCE,
             ScheduleSource.CUSTOM,
             "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
