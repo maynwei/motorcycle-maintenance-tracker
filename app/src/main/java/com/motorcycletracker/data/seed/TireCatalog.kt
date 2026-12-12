@@ -2,6 +2,7 @@ package com.motorcycletracker.data.seed
 
 enum class TireCatalogConfidence {
     OWNER_RECORDED,
+    OEM_CONFIRMED,
     SUSPECTED_UNCONFIRMED
 }
 
@@ -51,8 +52,8 @@ object TireCatalog {
             imageResourceName = "tire_federal_ft293",
             descriptionResourceName = "tire_catalog_federal_description",
             fitmentNoteResourceName = "tire_catalog_federal_fitment",
-            sourceReference = "GENIO_DATA.md, Buku Pedoman Pemilik, p. 105",
-            confidence = TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
+            sourceReference = "Owner-confirmed factory fitment; Honda Genio Owner Manual p. 105",
+            confidence = TireCatalogConfidence.OEM_CONFIRMED,
             compound = TireCompound.HARD,
             speedRating = null,
             speedRatingMaxKmh = null

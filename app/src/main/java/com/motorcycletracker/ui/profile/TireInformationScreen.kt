@@ -174,17 +174,17 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
         context.resources.getIdentifier(product.imageResourceName, "drawable", context.packageName)
     }
     val confidenceText = stringResource(
-        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
-            R.string.label_tire_owner_recorded
-        } else {
-            R.string.label_tire_suspected
+        when (product.confidence) {
+            TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_owner_recorded
+            TireCatalogConfidence.OEM_CONFIRMED -> R.string.label_tire_oem_confirmed
+            TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
         }
     )
     val sourceText = stringResource(
-        if (product.confidence == TireCatalogConfidence.OWNER_RECORDED) {
-            R.string.source_pirelli_listing
-        } else {
-            R.string.source_owner_manual_genio
+        when (product.confidence) {
+            TireCatalogConfidence.OWNER_RECORDED -> R.string.source_pirelli_listing
+            TireCatalogConfidence.OEM_CONFIRMED -> R.string.source_owner_manual_genio
+            TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
         }
     )
     val compoundText = stringResource(tireCompoundStringId(product.compound))

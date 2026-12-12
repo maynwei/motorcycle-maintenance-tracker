@@ -303,7 +303,7 @@
     <string name="desc_vixion_photo">Foto motor Vixion</string>
     <string name="desc_genio_photo">Ilustrasi motor Honda Genio</string>
     <string name="hint_tire_dot_format">Masukkan empat digit minggu dan tahun, contoh 3525.</string>
-    <string name="label_genio_tire_fitment_suspected">Kecocokan Federal FT 293 masih dugaan, belum dikonfirmasi. Pastikan ukuran cocok sebelum digunakan.</string>
+    <string name="label_genio_tire_fitment_confirmed">Bawaan pabrik, dikonfirmasi pemilik; sesuai manual hal. 105.</string>
     <string name="field_engine_oil">Oli mesin</string>
     <string name="title_log_history">Log History</string>
     <string name="history_choose_motorcycle">Pilih motor untuk melihat riwayat servisnya.</string>
@@ -342,6 +342,7 @@
     <string name="source_owner_manual_genio">Manual pemilik · hlm. 105</string>
     <string name="source_pirelli_listing">Listing produk Pirelli · rating depan dikonfirmasi pemilik</string>
     <string name="label_tire_owner_recorded">Ukuran tercatat dari pemilik</string>
+    <string name="label_tire_oem_confirmed">Bawaan pabrik</string>
     <string name="label_tire_catalog_type">Tipe: %1$s</string>
     <string name="label_tire_catalog_rim_size">R%1$d</string>
     <string name="label_tire_compound">Kompon: %1$s</string>
@@ -361,7 +362,7 @@
     <string name="position_rear">Belakang</string>
     <string name="position_both">Keduanya</string>
     <string name="label_manual_tire_entry">Masukkan ban manual</string>
-    <string name="label_tire_suspected">Dugaan · belum dikonfirmasi</string>
+    <string name="label_tire_suspected">Kecocokan masih dugaan · belum dikonfirmasi</string>
     <string name="field_tire_brand_manual">Merek</string>
     <string name="field_tire_model">Model</string>
     <string name="field_tire_size_optional">Ukuran (opsional)</string>
@@ -403,7 +404,7 @@
     <string name="tire_catalog_pirelli_description">Ban sport untuk pemakaian harian. Kompon diklaim memberi grip di jalan kering dan basah; pola tapaknya diambil dari ban balap dengan alur drainase berbentuk petir.</string>
     <string name="tire_catalog_pirelli_fitment">Rating kecepatan depan dikonfirmasi pemilik; rating belakang mengikuti listing produk.</string>
     <string name="tire_catalog_federal_description">Data produsen belum tersedia; tercantum di buku manual Genio (hlm. 105).</string>
-    <string name="tire_catalog_federal_fitment">Model ban yang terpasang belum dikonfirmasi; FT 293 masih merupakan dugaan.</string>
+    <string name="tire_catalog_federal_fitment">Bawaan pabrik, dikonfirmasi pemilik; sesuai manual hal. 105.</string>
     <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
     <string name="action_collapse">Tutup</string>
 </resources>

@@ -108,6 +108,14 @@ object MotorcycleModelCatalog {
         "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-16, 8-2)"
     private const val GENIO_REFERENCE =
         "Honda Genio Owner Manual (pp. 49-50, 105); Service Book (pp. 12-15)"
+    const val LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE =
+        "$GENIO_REFERENCE; manual fitment applicability requires confirmation"
+    const val GENIO_MODEL_SPECIFICATION_REFERENCE =
+        "$GENIO_REFERENCE; Federal FT 293 factory fitment is owner-confirmed and listed in manual p. 105"
+    const val LEGACY_GENIO_TIRE_SPECIFICATION =
+        "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
+    const val GENIO_TIRE_SPECIFICATION =
+        "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Factory-fitted, owner-confirmed; matches the manual, p. 105."
     private const val VIXION_TIRES_REFERENCE =
         "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic"
     private const val TIRE_PRESSURE_REFERENCE =
@@ -156,7 +164,7 @@ object MotorcycleModelCatalog {
             finalDriveOilChangeCapacityMl = 70,
             frontTireSize = "100/90-12 59J",
             rearTireSize = "110/90-12 64J",
-            specificationReference = "$GENIO_REFERENCE; manual fitment applicability requires confirmation"
+            specificationReference = GENIO_MODEL_SPECIFICATION_REFERENCE
         )
     )
 
@@ -338,7 +346,7 @@ object MotorcycleModelCatalog {
             TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             GenioScheduleRuleDefaults.GENIO_TIRES_SOURCE_REFERENCE,
             ScheduleSource.CUSTOM,
-            "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
+            GENIO_TIRE_SPECIFICATION
         ),
         template(
             MotorcycleModelIds.HONDA_GENIO_110,

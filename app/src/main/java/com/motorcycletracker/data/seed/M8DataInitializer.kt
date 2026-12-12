@@ -38,6 +38,17 @@ class M8DataInitializer(
                     oilProductDao.updateImageResourceName(product.id, product.imageResourceName)
                 }
             motorcycleModelDao.insertTemplates(MotorcycleModelCatalog.templates)
+            motorcycleModelDao.updateModelSpecificationReferenceIfMatches(
+                modelId = HONDA_GENIO_110,
+                oldReference = MotorcycleModelCatalog.LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE,
+                newReference = MotorcycleModelCatalog.GENIO_MODEL_SPECIFICATION_REFERENCE
+            )
+            motorcycleModelDao.updateTemplateSpecificationTextIfMatches(
+                modelId = HONDA_GENIO_110,
+                componentKey = "tires",
+                oldText = MotorcycleModelCatalog.LEGACY_GENIO_TIRE_SPECIFICATION,
+                newText = MotorcycleModelCatalog.GENIO_TIRE_SPECIFICATION
+            )
             motorcycleModelDao.insertTirePressures(MotorcycleModelCatalog.tirePressures)
             motorcycleModelDao.insertOilCompatibility(MotorcycleModelCatalog.oilCompatibility)
 

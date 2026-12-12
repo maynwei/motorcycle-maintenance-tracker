@@ -521,12 +521,13 @@ fun LogTireChangeDialog(
                         stringResource(
                             R.string.label_source,
                             stringResource(
-                                if (product.confidence ==
-                                    com.motorcycletracker.data.seed.TireCatalogConfidence.OWNER_RECORDED
-                                ) {
-                                    R.string.source_owner_data
-                                } else {
-                                    R.string.source_owner_manual_genio
+                                when (product.confidence) {
+                                    com.motorcycletracker.data.seed.TireCatalogConfidence.OWNER_RECORDED ->
+                                        R.string.source_owner_data
+                                    com.motorcycletracker.data.seed.TireCatalogConfidence.OEM_CONFIRMED ->
+                                        R.string.source_owner_manual_genio
+                                    com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED ->
+                                        R.string.label_tire_suspected
                                 }
                             )
                         ),

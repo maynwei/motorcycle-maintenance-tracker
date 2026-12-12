@@ -32,6 +32,7 @@ import com.motorcycletracker.data.repository.RecordMaintenanceOutcome
 import com.motorcycletracker.data.repository.RoomTransactionRunner
 import com.motorcycletracker.data.seed.M8DataInitializer
 import com.motorcycletracker.data.seed.M8SeedCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +85,65 @@ class AppDatabaseTest {
         garageRepository = repository,
         genioSeedMarker = marker
     )
+
+    @Test
+    fun initializerMigratesOnlyLegacyGenioFitmentReferences() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1L)
+        val sqlite = database.openHelper.writableDatabase
+        sqlite.execSQL(
+            "UPDATE motorcycle_models SET specificationReference = ? WHERE id = ?",
+            arrayOf(
+                MotorcycleModelCatalog.LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE,
+                MotorcycleModelIds.HONDA_GENIO_110
+            )
+        )
+        sqlite.execSQL(
+            "UPDATE maintenance_component_templates SET specificationText = ? " +
+                "WHERE modelId = ? AND componentKey = ?",
+            arrayOf(
+                MotorcycleModelCatalog.LEGACY_GENIO_TIRE_SPECIFICATION,
+                MotorcycleModelIds.HONDA_GENIO_110,
+                "tires"
+            )
+        )
+
+        initializer.initialize(nowEpochMillis = 2L)
+        assertEquals(
+            MotorcycleModelCatalog.GENIO_MODEL_SPECIFICATION_REFERENCE,
+            database.motorcycleModelDao().getById(MotorcycleModelIds.HONDA_GENIO_110)
+                ?.specificationReference
+        )
+        assertEquals(
+            MotorcycleModelCatalog.GENIO_TIRE_SPECIFICATION,
+            database.motorcycleModelDao().getTemplates(MotorcycleModelIds.HONDA_GENIO_110)
+                .single { it.componentKey == "tires" }
+                .specificationText
+        )
+
+        sqlite.execSQL(
+            "UPDATE motorcycle_models SET specificationReference = ? WHERE id = ?",
+            arrayOf("Owner-edited fitment reference", MotorcycleModelIds.HONDA_GENIO_110)
+        )
+        sqlite.execSQL(
+            "UPDATE maintenance_component_templates SET specificationText = ? " +
+                "WHERE modelId = ? AND componentKey = ?",
+            arrayOf("Owner-edited tire note", MotorcycleModelIds.HONDA_GENIO_110, "tires")
+        )
+        initializer.initialize(nowEpochMillis = 3L)
+
+        assertEquals(
+            "Owner-edited fitment reference",
+            database.motorcycleModelDao().getById(MotorcycleModelIds.HONDA_GENIO_110)
+                ?.specificationReference
+        )
+        assertEquals(
+            "Owner-edited tire note",
+            database.motorcycleModelDao().getTemplates(MotorcycleModelIds.HONDA_GENIO_110)
+                .single { it.componentKey == "tires" }
+                .specificationText
+        )
+    }
 
     @After
     fun tearDown() {
