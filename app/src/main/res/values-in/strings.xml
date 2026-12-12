@@ -173,6 +173,8 @@
     <string name="category_other">Lainnya</string>
 
     <string name="dialog_add_rule_title">Tambah Aturan Jadwal</string>
+    <string name="dialog_rule_tier_title">Atur target pribadi dan batas maksimum</string>
+    <string name="action_edit_tier">Atur target dan batas</string>
     <string name="label_activity_type">Tipe aktivitas</string>
     <string name="label_interval_type">Tipe interval</string>
     <string name="interval_distance">Jarak</string>

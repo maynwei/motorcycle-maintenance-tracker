@@ -441,7 +441,8 @@ fun MotorcycleDetailScreen(
                                         expandedComponentId =
                                             if (expandedComponentId == item.rule.id) null else item.rule.id
                                     },
-                                    onLogRule = { viewModel.openReplacementDialog(item.rule) }
+                                    onLogRule = { viewModel.openReplacementDialog(item.rule) },
+                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) }
                                 )
                             }
                             secondaryComponentItem?.let { item ->
@@ -465,7 +466,8 @@ fun MotorcycleDetailScreen(
                                         expandedComponentId =
                                             if (expandedComponentId == item.rule.id) null else item.rule.id
                                     },
-                                    onLogRule = { viewModel.openReplacementDialog(item.rule) }
+                                    onLogRule = { viewModel.openReplacementDialog(item.rule) },
+                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) }
                                 )
                             }
                         }
@@ -485,7 +487,8 @@ fun MotorcycleDetailScreen(
                                     uiState.motorcycleModel?.manufacturerEngineOilIntervalDays,
                                     scheduleItem
                                 ),
-                                onLogRule = viewModel::openReplacementDialog
+                                onLogRule = viewModel::openReplacementDialog,
+                                onEditTier = viewModel::openRuleTierDialog
                             )
                         }
                     }
@@ -576,7 +579,8 @@ fun MotorcycleDetailScreen(
                                                 viewModel.openReplacementDialog(rule)
                                             else -> viewModel.openInspectionDialog(rule)
                                         }
-                                    }
+                                    },
+                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) }
                                 )
                             }
                         }
@@ -757,6 +761,18 @@ fun MotorcycleDetailScreen(
         )
     }
 
+    if (uiState.ruleTierDialog.isOpen) {
+        RuleTierDialog(
+            state = uiState.ruleTierDialog,
+            onPersonalTargetKmChange = viewModel::onRuleTierPersonalTargetKmChange,
+            onPersonalTargetDaysChange = viewModel::onRuleTierPersonalTargetDaysChange,
+            onLimitKmChange = viewModel::onRuleTierLimitKmChange,
+            onLimitDaysChange = viewModel::onRuleTierLimitDaysChange,
+            onDismiss = viewModel::dismissRuleTierDialog,
+            onConfirm = viewModel::submitRuleTierDialog
+        )
+    }
+
     if (uiState.showDeleteConfirmation && bike != null) {
         AlertDialog(
             onDismissRequest = viewModel::dismissDelete,
@@ -881,7 +897,8 @@ private fun MainMaintenanceCard(
     expanded: Boolean,
     modifier: Modifier,
     onToggle: () -> Unit,
-    onLogRule: () -> Unit
+    onLogRule: () -> Unit,
+    onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val selectedOil = if (isEngineOil) {
         oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
@@ -1100,7 +1117,8 @@ private fun MainMaintenanceDetailsPanel(
     oilProducts: List<OilProductEntity>,
     manufacturerIntervalKm: Int?,
     manufacturerIntervalDays: Int?,
-    onLogRule: (MaintenanceRuleEntity) -> Unit
+    onLogRule: (MaintenanceRuleEntity) -> Unit,
+    onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val componentKey = componentTemplate(item.rule, bike.modelId)?.componentKey
         ?: if (
@@ -1163,7 +1181,8 @@ private fun MainMaintenanceDetailsPanel(
             ScheduleRuleCard(
                 item = item,
                 specification = componentTemplate(item.rule, bike.modelId),
-                onLogRule = onLogRule
+                onLogRule = onLogRule,
+                onEditTier = onEditTier
             )
         }
     }
@@ -1634,7 +1653,8 @@ private fun EmptySectionHint(text: String) {
 private fun ScheduleRuleCard(
     item: EvaluatedScheduleItem,
     specification: MaintenanceComponentTemplateEntity?,
-    onLogRule: (MaintenanceRuleEntity) -> Unit
+    onLogRule: (MaintenanceRuleEntity) -> Unit,
+    onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val rule = item.rule
     val eval = item.evaluation
@@ -1800,11 +1820,24 @@ private fun ScheduleRuleCard(
 
                 }
 
-                TextButton(
-                    onClick = { onLogRule(rule) },
-                    modifier = Modifier.testTag("btn_log_rule_${rule.id}")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(stringResource(R.string.action_log_now))
+                    if (!isEngineOil(rule)) {
+                        TextButton(
+                            onClick = { onEditTier(rule) },
+                            modifier = Modifier.testTag("btn_edit_tier_${rule.id}")
+                        ) {
+                            Text(stringResource(R.string.action_edit_tier))
+                        }
+                    }
+                    TextButton(
+                        onClick = { onLogRule(rule) },
+                        modifier = Modifier.testTag("btn_log_rule_${rule.id}")
+                    ) {
+                        Text(stringResource(R.string.action_log_now))
+                    }
                 }
             }
 

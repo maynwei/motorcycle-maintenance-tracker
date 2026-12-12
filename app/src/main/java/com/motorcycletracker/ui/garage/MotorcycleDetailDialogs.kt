@@ -871,6 +871,93 @@ fun AddExpenseDialog(
     )
 }
 
+@Composable
+fun RuleTierDialog(
+    state: RuleTierDialogState,
+    onPersonalTargetKmChange: (String) -> Unit,
+    onPersonalTargetDaysChange: (String) -> Unit,
+    onLimitKmChange: (String) -> Unit,
+    onLimitDaysChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_rule_tier_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = state.componentName,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.testTag("dialog_rule_tier_component")
+                )
+                if (state.intervalKm != null) {
+                    OutlinedTextField(
+                        value = state.personalTargetKmInput,
+                        onValueChange = onPersonalTargetKmChange,
+                        label = { Text(stringResource(R.string.field_personal_target_km)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.testTag("dialog_rule_tier_personal_km")
+                    )
+                    OutlinedTextField(
+                        value = state.limitKmInput,
+                        onValueChange = onLimitKmChange,
+                        label = { Text(stringResource(R.string.field_tier_limit_km)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.testTag("dialog_rule_tier_limit_km")
+                    )
+                }
+                if (state.intervalDays != null) {
+                    OutlinedTextField(
+                        value = state.personalTargetDaysInput,
+                        onValueChange = onPersonalTargetDaysChange,
+                        label = { Text(stringResource(R.string.field_personal_target_days)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.testTag("dialog_rule_tier_personal_days")
+                    )
+                    OutlinedTextField(
+                        value = state.limitDaysInput,
+                        onValueChange = onLimitDaysChange,
+                        label = { Text(stringResource(R.string.field_tier_limit_days)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.testTag("dialog_rule_tier_limit_days")
+                    )
+                }
+                if (RuleValidationError.INVALID_TIER_LIMIT_RELATION in state.errors ||
+                    RuleValidationError.INVALID_PERSONAL_TARGET in state.errors ||
+                    RuleValidationError.INVALID_TIER_LIMIT in state.errors
+                ) {
+                    Text(
+                        text = stringResource(R.string.error_invalid_tier_limit_relation),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("dialog_rule_tier_error")
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("dialog_rule_tier_save")
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddRuleDialog(

@@ -175,6 +175,8 @@
     <string name="category_other">Other</string>
 
     <string name="dialog_add_rule_title">Add Schedule Rule</string>
+    <string name="dialog_rule_tier_title">Set personal target and maximum limit</string>
+    <string name="action_edit_tier">Set target and limit</string>
     <string name="label_activity_type">Activity type</string>
     <string name="label_interval_type">Interval type</string>
     <string name="interval_distance">Distance</string>
