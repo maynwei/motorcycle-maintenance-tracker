@@ -398,4 +398,49 @@ class M8PersonalizationUiTest {
             }
         }
     }
+
+    @Test
+    fun tieredRuleUi_fillsTargetAndLimitThenStatusChangesAfterBaseline() {
+        val context = composeTestRule.activity
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+        composeTestRule.onNodeWithTag("detail_action_4").performClick()
+
+        composeTestRule.onNodeWithTag("input_rule_component")
+            .performTextReplacement("UI Chain")
+        composeTestRule.onNodeWithText(context.getString(R.string.interval_distance))
+            .performClick()
+        composeTestRule.onNodeWithTag("input_rule_km")
+            .performTextReplacement("1000")
+        composeTestRule.onNodeWithTag("input_rule_personal_target_km")
+            .performTextReplacement("200")
+        composeTestRule.onNodeWithTag("input_rule_limit_km")
+            .performTextReplacement("2000")
+        composeTestRule.onNodeWithTag("btn_confirm_rule").performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("main_component_card_component")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("main_component_card_component")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.tier_personal_km, 200)
+        ).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.tier_limit_km, 2000, context.getString(R.string.source_custom))
+        ).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_primary_replace_component").performClick()
+        composeTestRule.onNodeWithTag("input_maint_odometer")
+            .performTextReplacement("15547")
+        composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("main_component_card_component")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(context.getString(R.string.status_ok))
+            .assertIsDisplayed()
+    }
 }

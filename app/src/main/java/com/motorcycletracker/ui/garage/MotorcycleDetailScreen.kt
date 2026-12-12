@@ -746,6 +746,10 @@ fun MotorcycleDetailScreen(
             onIntervalTypeChange = viewModel::onRuleIntervalTypeChange,
             onIntervalKmChange = viewModel::onRuleIntervalKmChange,
             onIntervalDaysChange = viewModel::onRuleIntervalDaysChange,
+            onPersonalTargetKmChange = viewModel::onRulePersonalTargetKmChange,
+            onPersonalTargetDaysChange = viewModel::onRulePersonalTargetDaysChange,
+            onLimitKmChange = viewModel::onRuleLimitKmChange,
+            onLimitDaysChange = viewModel::onRuleLimitDaysChange,
             onSourceChange = viewModel::onRuleSourceChange,
             onSourceReferenceChange = viewModel::onRuleSourceReferenceChange,
             onDismiss = viewModel::dismissRuleDialog,
@@ -981,6 +985,44 @@ private fun MainMaintenanceCard(
                     item.rule.intervalKm?.let { interval ->
                         Text(
                             stringResource(R.string.rule_interval_km, interval),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    item.rule.intervalDays?.let { interval ->
+                        Text(
+                            stringResource(R.string.rule_interval_days, interval),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    item.rule.personalTargetKm?.let { target ->
+                        Text(
+                            stringResource(R.string.tier_personal_km, target),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    item.rule.personalTargetDays?.let { target ->
+                        Text(
+                            stringResource(R.string.tier_personal_days, target),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    item.rule.limitKm?.let { limit ->
+                        Text(
+                            stringResource(
+                                R.string.tier_limit_km,
+                                limit,
+                                limitSourceLabel(item.rule.limitSource)
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    item.rule.limitDays?.let { limit ->
+                        Text(
+                            stringResource(
+                                R.string.tier_limit_days,
+                                limit,
+                                limitSourceLabel(item.rule.limitSource)
+                            ),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -1448,6 +1490,14 @@ private fun statusLabel(status: ScheduleStatus): Int = when (status) {
     ScheduleStatus.DUE_SOON -> R.string.status_due_soon
     ScheduleStatus.OVERDUE -> R.string.status_overdue
     ScheduleStatus.UNKNOWN_BASELINE -> R.string.status_unknown_baseline
+}
+
+@Composable
+private fun limitSourceLabel(source: ScheduleSource?): String = when (source) {
+    ScheduleSource.MANUFACTURER -> stringResource(R.string.source_manufacturer)
+    ScheduleSource.GENERIC -> stringResource(R.string.source_generic)
+    ScheduleSource.CUSTOM -> stringResource(R.string.source_custom)
+    null -> stringResource(R.string.source_custom)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

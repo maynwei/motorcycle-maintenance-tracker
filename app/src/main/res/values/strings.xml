@@ -116,6 +116,10 @@
     <string name="due_trigger_both">Trigger: Distance &amp; Time</string>
     <string name="rule_interval_km">Every %1$,d km</string>
     <string name="rule_interval_days">Every %1$d days</string>
+    <string name="tier_personal_km">Personal target: %1$,d km · Custom</string>
+    <string name="tier_personal_days">Personal target: %1$d days · Custom</string>
+    <string name="tier_limit_km">Maximum limit: %1$,d km · %2$s</string>
+    <string name="tier_limit_days">Maximum limit: %1$d days · %2$s</string>
     <string name="rule_interval_hybrid">Every %1$,d km or %2$d days</string>
     <string name="rule_next_due_km">Next due: %1$,d km</string>
     <string name="rule_next_due_date">Next due: %1$s</string>
@@ -178,6 +182,11 @@
     <string name="interval_hybrid">Hybrid</string>
     <string name="field_interval_km">Interval (km)</string>
     <string name="field_interval_days">Interval (days)</string>
+    <string name="field_personal_target_km">Personal target (km)</string>
+    <string name="field_personal_target_days">Personal target (days)</string>
+    <string name="field_tier_limit_km">Maximum limit (km)</string>
+    <string name="field_tier_limit_days">Maximum limit (days)</string>
+    <string name="error_invalid_tier_limit_relation">Enter target &lt; interval &lt;= limit when all values are filled.</string>
     <string name="label_rule_source">Schedule source</string>
     <string name="field_source_reference">Source reference</string>
     <string name="error_invalid_interval">Enter a positive number (&gt; 0)</string>

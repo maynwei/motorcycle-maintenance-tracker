@@ -880,6 +880,10 @@ fun AddRuleDialog(
     onIntervalTypeChange: (IntervalType) -> Unit,
     onIntervalKmChange: (String) -> Unit,
     onIntervalDaysChange: (String) -> Unit,
+    onPersonalTargetKmChange: (String) -> Unit,
+    onPersonalTargetDaysChange: (String) -> Unit,
+    onLimitKmChange: (String) -> Unit,
+    onLimitDaysChange: (String) -> Unit,
     onSourceChange: (ScheduleSource) -> Unit,
     onSourceReferenceChange: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -976,6 +980,70 @@ fun AddRuleDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_rule_days")
+                    )
+                }
+
+                if (needsKm) {
+                    OutlinedTextField(
+                        value = state.personalTargetKmInput,
+                        onValueChange = onPersonalTargetKmChange,
+                        label = { Text(stringResource(R.string.field_personal_target_km)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = RuleValidationError.INVALID_PERSONAL_TARGET in state.errors ||
+                            RuleValidationError.INVALID_TIER_LIMIT_RELATION in state.errors,
+                        supportingText = if (RuleValidationError.INVALID_TIER_LIMIT_RELATION in state.errors) {
+                            { Text(stringResource(R.string.error_invalid_tier_limit_relation)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_rule_personal_target_km")
+                    )
+                    OutlinedTextField(
+                        value = state.limitKmInput,
+                        onValueChange = onLimitKmChange,
+                        label = { Text(stringResource(R.string.field_tier_limit_km)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = RuleValidationError.INVALID_TIER_LIMIT in state.errors ||
+                            RuleValidationError.INVALID_TIER_LIMIT_RELATION in state.errors,
+                        supportingText = if (RuleValidationError.INVALID_TIER_LIMIT_RELATION in state.errors) {
+                            { Text(stringResource(R.string.error_invalid_tier_limit_relation)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_rule_limit_km")
+                    )
+                }
+
+                if (needsDays) {
+                    OutlinedTextField(
+                        value = state.personalTargetDaysInput,
+                        onValueChange = onPersonalTargetDaysChange,
+                        label = { Text(stringResource(R.string.field_personal_target_days)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = RuleValidationError.INVALID_PERSONAL_TARGET in state.errors ||
+                            RuleValidationError.INVALID_TIER_LIMIT_RELATION in state.errors,
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_rule_personal_target_days")
+                    )
+                    OutlinedTextField(
+                        value = state.limitDaysInput,
+                        onValueChange = onLimitDaysChange,
+                        label = { Text(stringResource(R.string.field_tier_limit_days)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = RuleValidationError.INVALID_TIER_LIMIT in state.errors ||
+                            RuleValidationError.INVALID_TIER_LIMIT_RELATION in state.errors,
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_rule_limit_days")
                     )
                 }
 

@@ -2,6 +2,8 @@
 
 ## Posisi Terkini
 
+- M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; tahap dokumentasi, skema v6, backup v6, dan evaluator lulus commit masing-masing, tetapi tes UI Tahap 4 belum lulus setelah tiga siklus.
+- Sisa M25: selesaikan penyimpanan dan validasi editor target/batas pada aturan custom, pastikan kartu komponen menampilkan tangga dan status, lalu commit Tahap 4; jalankan gerbang penuh dan penutupan docs/merge/tag bila lulus.
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
 - Branch M24: `milestone/24-schema-v5-docs`, dibuat dari `main` `42a1aab`; tag lokal target `milestone-24-verified`.
 - M1–M22.1 sudah terintegrasi; M24 telah lulus gerbang lengkap pada branch milestone.
