@@ -38,16 +38,17 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | U-02 | Rating ban diambil dari ban terpasang. | P1 | M | Setelah M24 | Planned | — |
 | U-03 | Isi katalog ban konsisten antar ban. | P2 | M | Setelah M24 | Planned | — |
 | U-04 | Isi informasi ban konsisten. | P2 | M | Setelah M24 | Planned | — |
-| U-05 | Kartu Tires menampilkan gambar ban terpasang dan bisa memilih ban. | P2 | L | Setelah M24 | Planned | — |
-| U-06 | Kartu Final Drive Oil bergambar dan bisa memilih oli (butuh skema). | P2 | L | Setelah M24 | Planned | — |
-| U-07 | Oil Filter bergambar, bawaan pabrik, dan tidak bisa dipilih. | P2 | M | Setelah M24 | Planned | — |
+| U-05 | Kartu Tires menampilkan gambar ban terpasang dan bisa memilih ban. | P2 | L | M26 | In progress | Branch `milestone/26-component-cards` |
+| U-06 | Kartu Final Drive Oil bergambar dan bisa memilih oli per motor. | P2 | L | M26 | In progress | Branch `milestone/26-component-cards` |
+| U-07 | Oil Filter bergambar, bawaan pabrik, dan tidak bisa dipilih. | P2 | M | M26 | In progress | Branch `milestone/26-component-cards` |
 | U-08 | Ganti nama Education dan perkaya artikel. | P2 | M | Setelah M24 | Planned | — |
 | U-09 | Atur penempatan Learn about di katalog oli. | P2 | S | Setelah M24 | Planned | — |
 | U-10 | Katalog oli berdiri sendiri, dikelompokkan menurut viskositas/jenis (10W-40, 20W-40, 10W-30, oli gardan), dengan fitur compare. | P2 | L | Setelah M24 | Planned | — |
 | U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | Setelah M24 | Planned | — |
-| U-12 | Expenses ditampilkan per motor (sekarang hanya motor pertama). | P2 | M | Setelah M24 | Planned | — |
+| U-12 | Expenses ditampilkan per motor (sekarang hanya motor pertama). | P2 | M | M26 | In progress | Branch `milestone/26-component-cards` |
 | U-13 | Tambahkan gambar untuk aplikasi. | P3 | M | Setelah M24 | Planned | — |
 | U-14 | Pelaksanaan setelah M22–M24. | P2 | S | Setelah M24 | Planned | — |
+| L-04 | Pemilik menyediakan gambar chibi filter oli: `res/drawable-nodpi/component_oil_filter.webp`, 512 px. | P2 | S | — | Planned | — |
 
 ## Perlu diputuskan
 
