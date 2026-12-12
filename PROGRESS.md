@@ -3,9 +3,9 @@
 ## Posisi Terkini
 
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
-- Branch aktif: `milestone/21-tire-fitment`; `main` berbasis `7aec5a1`; tag terbaru `milestone-20-verified`.
-- M1–M20 sudah terintegrasi dan bertag; implementasi M21 dan gerbang penuh selesai, menunggu merge/tag.
-- Status produk: M1–M21 selesai setelah merge; pekerjaan berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
+- Branch aktif: `main`; hash merge M21 `d3c7a7f`; tag `milestone-21-verified`.
+- M1–M21 sudah terintegrasi dan bertag; seluruh gerbang M21 lulus.
+- Status produk: M1–M21 selesai; pekerjaan berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
 - Versi data: Room v4 dan Backup JSON v4; kompatibilitas mundur sesuai riwayat implementasi.
 - Verifikasi M19: unit **110/110**, `assembleDebug` lulus, instrumentation **39/39** pada Pixel8_API36; tidak memakai Galaxy S23.
 - Verifikasi M20: unit **110/110**, `assembleDebug` lulus, instrumentation **40/40** pada Pixel8_API36.
@@ -39,7 +39,7 @@ Setiap baris adalah ringkasan milestone sekaligus catatan pendek hasilnya. Hash 
 | M18 | Mode restore Data saya/Lengkap, layar katalog oli/informasi ban/profil terpisah, ukuran ban per motor; unit 103/103 dan instrumentation 39/39 lulus di Pixel8_API36. | Tahap 0 `a2dc2ef` → Tahap 1 `1d6fa81` → Tahap 2 `7cc8607` → Tahap 3 `7ec25e9` | `milestone-18-verified` (setelah merge) |
 | M19 | Status ban dari interval aturan/DOT, jadwal kompon, katalog produk per model, tekanan kPa/psi; unit 110/110, build, dan instrumentation 39/39 lulus. | Tahap 0 `15b4f7c` → Tahap 1 `b836123` → Tahap 2 `64c9008` → Tahap 3 `a6d4e70` → Tahap 4 `ddf8b82` → Tahap 5 `d24f631`; merge `e29179e` | `milestone-19-verified` |
 | M20 | Edukasi ban dan oli bilingual dengan navigasi dari More/katalog; unit 110/110, build, instrumentation 40/40 lulus. | Kickoff `a85a6ed` → fitur `2397396` → docs `ff67c3d`; merge `9044881` | `milestone-20-verified` |
-| M21 | Ban bawaan Genio terkonfirmasi, Pirelli MEDIUM, dan penjelasan indeks beban/kecepatan; unit 112/112, build, instrumentation 43/43 lulus. | Kickoff `493953c` → fitment `32493c1` → jadwal `9b32dc2` → rating `c5e3452`; merge menunggu | Setelah merge |
+| M21 | Ban bawaan Genio terkonfirmasi, Pirelli MEDIUM, dan penjelasan indeks beban/kecepatan; unit 112/112, build, instrumentation 43/43 lulus. | Kickoff `493953c` → fitment `32493c1` → jadwal `9b32dc2` → rating `c5e3452` → docs `0321b28`; merge `d3c7a7f` | `milestone-21-verified` |
 
 M17 (12 Des 2026): docs penutupan pra-merge `da7a192`; tidak mengubah Room schema atau Backup JSON. Belum terverifikasi: kecocokan oli Genio tetap perlu cek label produk; Federal FT 293 masih dugaan.
 
@@ -49,4 +49,4 @@ M19 (12 Des 2026): Tahap 0–5 masing-masing tercatat pada hash di tabel; ban me
 
 M20 (12 Des 2026): kickoff `a85a6ed`, fitur `2397396`, docs pra-merge `ff67c3d`, merge `9044881`; lima artikel ban/oli tersedia dalam EN dan ID, masing-masing 150–250 kata, bertag, dan tertaut dari More serta layar katalog terkait. Unit 110/110, build, dan instrumentation 40/40 lulus di Pixel8_API36. Room v4 dan Backup JSON v4 tidak berubah; belum diuji pada perangkat fisik.
 
-M21 (12 Des 2026): kickoff `493953c`, fitment `32493c1`, jadwal kompon `9b32dc2`, dan parser/UI rating `c5e3452`. Federal FT 293 ditandai bawaan pabrik terkonfirmasi pemilik; Pirelli Diablo Rosso Sport menjadi MEDIUM dengan default 15.000 km. Jadwal dan template lama hanya berubah dari nilai default persis; baseline, riwayat, dan nilai pemilik terjaga. Layar informasi ban menjelaskan rating yang didukung dan mengabaikan kode tak dikenal. Unit 112/112, `assembleDebug`, dan instrumentation 43/43 lulus di Pixel8_API36. Room v4 dan Backup JSON v4 tidak berubah; belum diuji pada perangkat fisik.
+M21 (12 Des 2026): kickoff `493953c`, fitment `32493c1`, jadwal kompon `9b32dc2`, parser/UI rating `c5e3452`, docs pra-merge `0321b28`, merge `d3c7a7f`. Federal FT 293 ditandai bawaan pabrik terkonfirmasi pemilik; Pirelli Diablo Rosso Sport menjadi MEDIUM dengan default 15.000 km. Jadwal dan template lama hanya berubah dari nilai default persis; baseline, riwayat, dan nilai pemilik terjaga. Layar informasi ban menjelaskan rating yang didukung dan mengabaikan kode tak dikenal. Unit 112/112, `assembleDebug`, dan instrumentation 43/43 lulus di Pixel8_API36. Room v4 dan Backup JSON v4 tidak berubah; belum diuji pada perangkat fisik.
