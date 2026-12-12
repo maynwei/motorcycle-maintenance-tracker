@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
+import com.motorcycletracker.ui.education.EducationArticleIds
+import com.motorcycletracker.ui.education.EducationArticleLink
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +43,7 @@ import java.util.Locale
 fun OilCatalogScreen(
     viewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
+    onOpenEducationArticle: (String) -> Unit,
     modelId: String? = null,
     modifier: Modifier = Modifier
 ) {
@@ -83,6 +86,24 @@ fun OilCatalogScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Column {
+                    EducationArticleLink(
+                        labelResource = R.string.education_link_engine_oil,
+                        testTag = "oil_catalog_education_engine_oil",
+                        onClick = {
+                            onOpenEducationArticle(EducationArticleIds.ENGINE_OIL)
+                        }
+                    )
+                    EducationArticleLink(
+                        labelResource = R.string.education_link_final_drive_oil,
+                        testTag = "oil_catalog_education_final_drive_oil",
+                        onClick = {
+                            onOpenEducationArticle(EducationArticleIds.FINAL_DRIVE_OIL)
+                        }
+                    )
+                }
+            }
             if (groups.isEmpty()) {
                 item {
                     Text(

@@ -36,12 +36,15 @@ import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
+import com.motorcycletracker.ui.education.EducationArticleIds
+import com.motorcycletracker.ui.education.EducationArticleLink
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TireInformationScreen(
     viewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
+    onOpenEducationArticle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,6 +79,24 @@ fun TireInformationScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Column {
+                    EducationArticleLink(
+                        labelResource = R.string.education_link_tire_compound,
+                        testTag = "tire_information_education_compound",
+                        onClick = {
+                            onOpenEducationArticle(EducationArticleIds.TIRE_COMPOUND)
+                        }
+                    )
+                    EducationArticleLink(
+                        labelResource = R.string.education_link_tire_dot,
+                        testTag = "tire_information_education_dot",
+                        onClick = {
+                            onOpenEducationArticle(EducationArticleIds.TIRE_DOT)
+                        }
+                    )
+                }
+            }
             items(state.motorcycles, key = { "tire_info_bike_${it.id}" }) { bike ->
                 val sizes = ProfileCatalogGrouping.tireSizesForMotorcycle(
                     motorcycle = bike,

@@ -30,6 +30,8 @@ import com.motorcycletracker.ui.profile.ProfileViewModel
 import com.motorcycletracker.ui.profile.OilCatalogScreen
 import com.motorcycletracker.ui.profile.TireInformationScreen
 import com.motorcycletracker.ui.garage.DetailTab
+import com.motorcycletracker.ui.education.EducationArticleScreen
+import com.motorcycletracker.ui.education.EducationScreen
 
 private object Routes {
     const val DASHBOARD = "dashboard"
@@ -44,9 +46,12 @@ private object Routes {
     const val OIL_CATALOG = "oil_catalog"
     const val OIL_CATALOG_FOR_MODEL = "oil_catalog/model/{modelId}"
     const val TIRE_INFORMATION = "tire_information"
+    const val EDUCATION = "education"
+    const val EDUCATION_ARTICLE = "education/article/{articleId}"
 
     fun editMotorcycle(id: Long) = "edit_motorcycle/$id"
     fun oilCatalogForModel(modelId: String) = "oil_catalog/model/$modelId"
+    fun educationArticle(articleId: String) = "education/article/$articleId"
     fun motorcycleDetail(
         id: Long,
         tab: DetailTab = DetailTab.SCHEDULES,
@@ -142,6 +147,7 @@ fun AppNavGraph(container: AppContainer) {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             GarageMoreScreen(
                 hasMotorcycles = state.items.isNotEmpty(),
+                onOpenEducation = { navController.navigate(Routes.EDUCATION) },
                 onOpenOilCatalog = { navController.navigate(Routes.OIL_CATALOG) },
                 onOpenTireInfo = { navController.navigate(Routes.TIRE_INFORMATION) },
                 onOpenExpenses = {
@@ -310,7 +316,10 @@ fun AppNavGraph(container: AppContainer) {
             )
             OilCatalogScreen(
                 viewModel = viewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onOpenEducationArticle = { articleId ->
+                    navController.navigate(Routes.educationArticle(articleId))
+                }
             )
         }
 
@@ -324,6 +333,9 @@ fun AppNavGraph(container: AppContainer) {
             OilCatalogScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
+                onOpenEducationArticle = { articleId ->
+                    navController.navigate(Routes.educationArticle(articleId))
+                },
                 modelId = entry.arguments?.getString("modelId")
             )
         }
@@ -334,6 +346,28 @@ fun AppNavGraph(container: AppContainer) {
             )
             TireInformationScreen(
                 viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenEducationArticle = { articleId ->
+                    navController.navigate(Routes.educationArticle(articleId))
+                }
+            )
+        }
+
+        composable(Routes.EDUCATION) {
+            EducationScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenArticle = { articleId ->
+                    navController.navigate(Routes.educationArticle(articleId))
+                }
+            )
+        }
+
+        composable(
+            route = Routes.EDUCATION_ARTICLE,
+            arguments = listOf(navArgument("articleId") { type = NavType.StringType })
+        ) { entry ->
+            EducationArticleScreen(
+                articleId = entry.arguments?.getString("articleId").orEmpty(),
                 onNavigateBack = { navController.popBackStack() }
             )
         }

@@ -1,0 +1,92 @@
+package com.motorcycletracker
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.motorcycletracker.ui.education.EducationArticleIds
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class EducationUiTest {
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun educationArticlesAndCatalogLinksOpenTheirDetails() {
+        val context = composeTestRule.activity
+        val articleIds = listOf(
+            EducationArticleIds.TIRE_RATINGS,
+            EducationArticleIds.TIRE_DOT,
+            EducationArticleIds.TIRE_COMPOUND,
+            EducationArticleIds.ENGINE_OIL,
+            EducationArticleIds.FINAL_DRIVE_OIL
+        )
+
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_education").performClick()
+        composeTestRule.onNodeWithTag("education_list").assertIsDisplayed()
+
+        articleIds.forEach { articleId ->
+            composeTestRule.onNodeWithTag("education_list")
+                .performScrollToNode(hasTestTag("education_item_$articleId"))
+            composeTestRule.onNodeWithTag("education_item_$articleId").assertIsDisplayed()
+        }
+
+        composeTestRule.onNodeWithTag("education_list")
+            .performScrollToNode(hasTestTag("education_item_${EducationArticleIds.TIRE_RATINGS}"))
+        composeTestRule.onNodeWithTag(
+            "education_item_${EducationArticleIds.TIRE_RATINGS}"
+        ).performClick()
+        composeTestRule.onNodeWithTag(
+            "education_article_title_${EducationArticleIds.TIRE_RATINGS}"
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            "education_article_content_${EducationArticleIds.TIRE_RATINGS}"
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+
+        composeTestRule.onNodeWithTag("more_oil_catalog").performClick()
+        openEducationLink(
+            "oil_catalog_education_engine_oil",
+            EducationArticleIds.ENGINE_OIL
+        )
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        openEducationLink(
+            "oil_catalog_education_final_drive_oil",
+            EducationArticleIds.FINAL_DRIVE_OIL
+        )
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+
+        composeTestRule.onNodeWithTag("more_tire_info").performClick()
+        openEducationLink(
+            "tire_information_education_compound",
+            EducationArticleIds.TIRE_COMPOUND
+        )
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        openEducationLink(
+            "tire_information_education_dot",
+            EducationArticleIds.TIRE_DOT
+        )
+    }
+
+    private fun openEducationLink(linkTag: String, articleId: String) {
+        composeTestRule.onNodeWithTag(linkTag).performClick()
+        composeTestRule.onNodeWithTag("education_article_title_$articleId").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("education_article_content_$articleId").assertIsDisplayed()
+    }
+}
