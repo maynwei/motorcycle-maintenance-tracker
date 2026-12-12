@@ -154,6 +154,7 @@ fun GarageLogHistoryScreen(
 @Composable
 fun GarageMoreScreen(
     hasMotorcycles: Boolean,
+    onOpenEducation: () -> Unit,
     onOpenOilCatalog: () -> Unit,
     onOpenTireInfo: () -> Unit,
     onOpenExpenses: () -> Unit,
@@ -206,6 +207,13 @@ fun GarageMoreScreen(
                         modifier = Modifier.testTag("language_indonesian")
                     )
                 }
+            }
+            item {
+                PrimaryActionRow(
+                    title = stringResource(R.string.more_education),
+                    testTag = "more_education",
+                    onClick = onOpenEducation
+                )
             }
             item {
                 PrimaryActionRow(
