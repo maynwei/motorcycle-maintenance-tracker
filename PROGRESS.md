@@ -3,12 +3,12 @@
 ## Posisi Terkini
 
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
-- Branch aktif: `milestone/17-catalog-polish`, dibuat dari `main`.
-- `main` saat M17 dimulai: `b8dd272` (`merge: reorganize docs`); tag lokal `docs-reorganized`.
-- M16 terverifikasi (`milestone-16-verified`); M17 sedang dikerjakan.
-- Status produk: M1–M16 selesai; backlog berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
+- Branch aktif: `milestone/17-catalog-polish`; commit kode M17 terakhir `ef69dcf`; penutupan dokumen ini mendahului merge ke `main`.
+- Basis `main` saat M17 dimulai: `b8dd272` (`merge: reorganize docs`); tag lokal `docs-reorganized`.
+- M16 terverifikasi (`milestone-16-verified`); tag M17 dibuat setelah merge.
+- Status produk: M1–M16 selesai; M17 code selesai dan terverifikasi; backlog berikutnya ada di [docs/BACKLOG.md](docs/BACKLOG.md).
 - Versi data: Room v4 dan Backup JSON v4; kompatibilitas mundur sesuai riwayat implementasi.
-- Verifikasi terakhir: `connectedDebugAndroidTest` **36/36** pada Pixel8_API36; tidak memakai Galaxy S23.
+- Verifikasi M17: unit **101/101**, `assembleDebug` lulus, instrumentation **37/37** pada Pixel8_API36; tidak memakai Galaxy S23.
 - Ringkasan lama dan blueprint terselesaikan dipertahankan di [docs/archive/PROGRESS_ARCHIVE.md](docs/archive/PROGRESS_ARCHIVE.md).
 - Keputusan dan aturan produk ada di [HANDOVER.md](HANDOVER.md); alur kerja ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
@@ -34,3 +34,6 @@ Setiap baris adalah ringkasan milestone sekaligus catatan pendek hasilnya. Hash 
 | M14 | Koreksi ban dan spesifikasi komponen; unit/build lulus, instrumentation 32/32 dan installDebug lulus di S23. | `6cb2eb6` | `milestone-14-verified` |
 | M15 | Onboarding dan seed Genio, klarifikasi odometer Vixion; unit/build lulus, instrumentation 34/34 di Pixel8_API36. | `a380ddb` | `milestone-15-verified` |
 | M16 | Restore/seed Genio, katalog, status, komponen sekunder per model; instrumentation 36/36 di Pixel8_API36. | `5b601d9` | `milestone-16-verified` |
+| M17 | Label Good/Unknown Baseline, jadwal Genio, katalog oli per kecocokan model dan ban per ukuran velg; unit 101/101 dan instrumentation 37/37 lulus. | `f017581` → `7cedacb` → `74eb252` → `41cf941` → `ef69dcf` | `milestone-17-verified` (setelah merge) |
+
+M17 (12 Des 2026): tidak mengubah Room schema atau Backup JSON. Belum terverifikasi: kecocokan oli Genio tetap perlu cek label produk; Federal FT 293 masih dugaan.
