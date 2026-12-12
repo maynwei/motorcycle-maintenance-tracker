@@ -29,6 +29,7 @@ import org.junit.Assert.assertTrue
 
 class TireProfileAndDashboardUiTest {
     private var seededBikeId: Long = 0L
+    private var genioBikeId: Long = 0L
     private var sparkPlugRuleId: Long = 0L
 
     @get:Rule
@@ -45,6 +46,9 @@ class TireProfileAndDashboardUiTest {
                 app.container.initializeM8Data()
                 seededBikeId = app.container.database.motorcycleDao().getAll()
                     .single { it.modelId == "yamaha_vixion_3c1" }
+                    .id
+                genioBikeId = app.container.database.motorcycleDao().getAll()
+                    .single { it.modelId == "honda_genio_110" }
                     .id
                 sparkPlugRuleId = app.container.database.maintenanceDao()
                     .getRulesForMotorcycle(seededBikeId)
@@ -236,9 +240,47 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_info_front_rating_$seededBikeId"))
         composeTestRule.onNodeWithTag("tire_info_front_rating_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_tire_rating_details, "46S", 159, 180))
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "46S",
+                    159,
+                    180,
+                    context.getString(R.string.label_tire_fitment_source_owner_confirmed)
+                )
+            )
         composeTestRule.onNodeWithTag("tire_info_rear_rating_$seededBikeId")
-            .assertTextContains(context.getString(R.string.label_tire_rating_details, "62S", 265, 180))
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "62S",
+                    265,
+                    180,
+                    context.getString(R.string.label_tire_fitment_source_product_listing)
+                )
+            )
+        composeTestRule.onNodeWithTag("tire_information_list")
+            .performScrollToNode(hasTestTag("tire_info_front_rating_$genioBikeId"))
+        composeTestRule.onNodeWithTag("tire_info_front_rating_$genioBikeId")
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "59J",
+                    243,
+                    100,
+                    context.getString(R.string.label_tire_fitment_source_owner_manual)
+                )
+            )
+        composeTestRule.onNodeWithTag("tire_info_rear_rating_$genioBikeId")
+            .assertTextContains(
+                context.getString(
+                    R.string.label_tire_rating_details,
+                    "64J",
+                    280,
+                    100,
+                    context.getString(R.string.label_tire_fitment_source_owner_manual)
+                )
+            )
         composeTestRule.onNodeWithTag("tire_information_list")
             .performScrollToNode(hasTestTag("tire_catalog_rim_12"))
         composeTestRule.onNodeWithTag("tire_catalog_rim_12")

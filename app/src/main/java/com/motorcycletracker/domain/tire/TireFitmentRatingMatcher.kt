@@ -1,0 +1,69 @@
+package com.motorcycletracker.domain.tire
+
+import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.TireCatalogConfidence
+import com.motorcycletracker.data.seed.TireCatalogFitment
+import com.motorcycletracker.data.seed.TireCatalogProduct
+import java.util.Locale
+
+data class TireFitmentRatingMatch(
+    val fitment: TireCatalogFitment,
+    val rating: TireRating
+)
+
+object TireFitmentRatingMatcher {
+    fun match(
+        motorcycle: MotorcycleEntity,
+        position: TirePosition,
+        installedTires: List<MotorcycleTireEntity>,
+        products: List<TireCatalogProduct> = TireCatalog.products
+    ): TireFitmentRatingMatch? {
+        val tire = installedTires.singleOrNull {
+            it.motorcycleId == motorcycle.id && it.position == position
+        }
+        val brand = tire?.brand ?: if (tire == null) motorcycle.recordedTireBrand(position) else null
+        val model = tire?.model
+        val size = tire?.tireSize ?: if (tire == null) motorcycle.recordedTireSize(position) else null
+        if (brand.isNullOrBlank() || size.isNullOrBlank()) return null
+
+        val product = products.asSequence()
+            .filter { it.modelId == motorcycle.modelId }
+            .singleOrNull { candidate ->
+                candidate.matchesRecordedProduct(brand, model)
+            } ?: return null
+        val fitment = product.fitments.singleOrNull {
+            it.position == position && normalizeSize(it.sizeWithRating) == normalizeSize(size)
+        } ?: return null
+        val rating = TireRatingCodeParser.fromTireSize(fitment.sizeWithRating) ?: return null
+        return TireFitmentRatingMatch(fitment, rating)
+    }
+
+    private fun TireCatalogProduct.matchesRecordedProduct(brand: String, model: String?): Boolean {
+        val recordedName = listOfNotNull(brand.trim(), model?.trim()?.takeIf(String::isNotEmpty))
+            .joinToString(" ")
+            .normalizeProductName()
+        val catalogName = listOf(this.brand, this.model)
+            .joinToString(" ")
+            .normalizeProductName()
+        if (recordedName == catalogName) return true
+
+        return model.isNullOrBlank() &&
+            confidence == TireCatalogConfidence.OEM_CONFIRMED &&
+            brand.normalizeProductName() == this.brand.normalizeProductName()
+    }
+
+    private fun MotorcycleEntity.recordedTireBrand(position: TirePosition): String? =
+        if (position == TirePosition.FRONT) frontTireBrand else rearTireBrand
+
+    private fun MotorcycleEntity.recordedTireSize(position: TirePosition): String? =
+        if (position == TirePosition.FRONT) frontTireSize else rearTireSize
+
+    private fun String.normalizeProductName(): String =
+        trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
+
+    private fun normalizeSize(size: String): String =
+        size.trim().replace(Regex("\\s+"), " ").uppercase(Locale.ROOT)
+}
