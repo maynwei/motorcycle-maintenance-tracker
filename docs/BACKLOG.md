@@ -26,7 +26,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M19-01 | Status ban berbasis interval aturan dan DOT; batas km per kompon; kartu katalog ban/oli yang sesuai; tekanan kPa dan psi. | P1 | L | M19 | Done | `15b4f7c`, `b836123`, `64c9008`, `a6d4e70`, `ddf8b82`, `d24f631`, merge `e29179e` |
 | M20-01 | Edukasi perawatan motor. | P2 | M | M20 | Done | `a85a6ed`, `2397396`, merge `9044881` |
 | M21-01 | Ban bawaan Genio terkonfirmasi dan kompon Pirelli Medium. | P1 | M | M21 | Done | `493953c`, `32493c1`, `9b32dc2`, `c5e3452`, `0321b28`, merge `d3c7a7f` |
-| M22-01 | Polish informasi ban: kecocokan ukuran dengan produk terpasang dan rating bersumber. | P1 | M | M22 | In progress | Branch `milestone/22-tire-polish` |
+| M22-01 | Polish informasi ban: kecocokan ukuran dengan produk terpasang dan rating bersumber. | P1 | M | M22 | Done | `f2a8b24`, `889807b`, `f670faa`, `7c103f1` |
 | M23-01 | Dokumen SIM dengan pengingat 30 hari; tidak menyimpan nomor SIM atau foto. | P3 | L | M23 | Planned | — |
 | M24-01 | Oli gardan terpilih per motor dan bobot peringatan bertingkat untuk komponen lain (perubahan skema). | P2 | L | M24 | Planned | — |
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
@@ -50,14 +50,4 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 ## Perlu diputuskan
 
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
-
-## Blueprint M22 — Polish Informasi Ban
-
-- Branch: `milestone/22-tire-polish`.
-- Tidak mengubah skema Room atau format backup.
-- Tabel kecocokan produk/ukuran di seed: Pirelli Diablo Rosso Sport = depan `90/80-17 46S` (dikonfirmasi pemilik) dan belakang `130/70-17 62S` (listing produk; cek sidewall); Federal FT 293 = depan `100/90-12 59J` dan belakang `110/90-12 64J` (manual Genio hlm. 105). Jangan menambahkan ukuran atau kode lain.
-- Informasi rating hanya ditampilkan bila produk dan ukuran yang tercatat untuk posisi ban cocok persis dengan tabel. Jangan memakai ukuran spesifikasi model sebagai sumber rating atau mengubah data ban pemilik. Jika tidak cocok, jangan tampilkan rating.
-- Katalog menampilkan rating kecepatan J Federal dari tabel, menyatukan label kompon Hard dengan klasifikasi pemilik, mempertahankan konfirmasi rating depan Pirelli, dan memakai urutan/label baris yang sama untuk kedua produk.
-- Berkas: `TireCatalog.kt`, matcher baru `TireFitmentRatingMatcher.kt`, `TireInformationScreen.kt`, resource EN/ID, `TireCatalogTest.kt`, tes matcher baru `TireFitmentRatingMatcherTest.kt`, dan `TireProfileAndDashboardUiTest.kt`.
-- Tes wajib: kecocokan Vixion/Pirelli dan Genio/Federal per posisi, ukuran/produk yang tidak cocok tidak menampilkan rating, tampilan rating serta sumber, baris katalog yang konsisten, dan `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest`.
-- Kriteria selesai: data rating hanya berasal dari fitment katalog yang disepakati, sumber ditampilkan akurat, teks duplikat/unknown di katalog dihapus, tidak ada perubahan skema/backup, dan semua gerbang lulus sebelum merge/tag.
+- BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.

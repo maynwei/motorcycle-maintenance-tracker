@@ -8,10 +8,10 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M19 selesai.** Gerbang M19 lulus pada emulator Pixel8_API36; ringkasan integrasi dan hash ada di [PROGRESS.md](PROGRESS.md).
+- **M1–M22 selesai.** Gerbang M22 lulus pada emulator Pixel8_API36; ringkasan integrasi dan hash ada di [PROGRESS.md](PROGRESS.md).
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
 - Room schema v4 dan Backup JSON v4; backup versi lama tetap didukung sesuai aturan migrasi.
-- Verifikasi M19: unit **110/110**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **39/39** pada emulator Pixel8_API36.
+- Verifikasi M22: unit **115/115**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **43/43** pada emulator Pixel8_API36.
 - Peta ringkas milestone, hash, tag, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
 - Environment, versi toolchain, dan perintah verifikasi ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
@@ -55,9 +55,10 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - **Yamaha Vixion (Data STNK & Buku Petunjuk Pemilik `3C1-F8199-B3` Terkonfirmasi):**
   - Nopol: plat Vixion, Merk: `Yamaha`, Tipe: `3C1 V-IXION 150`, Tahun Pembuatan: `2010`, Warna: `Merah`, STNK Berlaku s/d: `02-08-2027`, Pajak: `Rp 233.000`.
   - Speedometer Vixion pernah diganti. Odometer yang ditampilkan aplikasi adalah pembacaan speedometer baru, bukan total jarak tempuh mesin; jangan menafsirkan atau memperkirakan angka itu sebagai kilometer total mesin.
-  - Ban terpasang: **Pirelli Diablo Rosso Sport** — Depan `90/80-17 46S` (rating depan dikonfirmasi pemilik), Belakang `130/70-17 62S` (listing produk Pirelli); tahun produksi belum diketahui. Catatan batas rekomendasi maksimal belakang `110/70-17` masih perlu dikonfirmasi.
+  - Ban terpasang: **Pirelli Diablo Rosso Sport** — Depan `90/80-17 46S` (rating depan dikonfirmasi pemilik), Belakang `130/70-17 62S` (listing produk Pirelli; cek pada sidewall); tahun produksi belum diketahui. Catatan batas rekomendasi maksimal belakang `110/70-17` masih perlu dikonfirmasi.
   - Spesifikasi OEM terkonfirmasi dari `3C1-F8199-B3`: Ban Depan `2,75-17 41P` (`IRC/NF72` atau `DUNLOP/D102FA`), Ban Belakang `90/90-17M/C 49P` (`IRC/NR72` atau `DUNLOP/D102A`), Kapasitas Oli `0,95 L` / `1,00 L` (ganti filter), jadwal berkala KSG `1k / 4k / 7k / 10k / 13k km` (`3.000 km` rutin & tahunan) — detail lengkap tersimpan di [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md).
 - **Honda Genio:** Diperkirakan tahun `2022`, tetapi tahun dan varian spesifiknya **belum dikonfirmasi** (ditunda setelah Vixion). Jadwal Tires custom `20.000 km` dari odometer pemasangan dengan batas umur generik 5 tahun dari DOT; Roller Weight hybrid custom `25.000 km` atau 730 hari (keputusan pemilik; interval manual tidak ditemukan). Baseline dan riwayat yang tidak diketahui tetap kosong/tidak dikarang.
+  - Ban bawaan pabrik Federal FT 293 dikonfirmasi pemilik dan tercantum di manual halaman 105: depan `100/90-12 59J`, belakang `110/90-12 64J`.
 - Jangan menyebut jadwal generik sebagai rekomendasi resmi produsen.
 - Setiap rekomendasi harus menyimpan sumber: `Manufacturer`, `Generic`, atau `Custom` beserta referensi bila ada.
 
@@ -114,6 +115,7 @@ Ditunda ke luar MVP:
 - Status Engine Oil memakai empat tingkat dan menggabungkan jarak serta waktu: hijau (`Good`) sebelum target personal 2.000 km, kuning (`Need Change`) mulai target sampai interval pabrikan 3.000 km untuk Vixion, oranye (`Need Attention`) setelah interval pabrikan sampai batas oli, lalu merah (`Overdue`) setelah batas oli terlewati. Batas oli harus berasal dari informasi merek yang terverifikasi atau nilai generik sesuai jenis oli; `oilMaxKm` placeholder bukan rekomendasi merek. Garis merah generik saat ini adalah semi-sintetik 5.000 km/120 hari dan full-sintetik 10.000 km/180 hari. Tampilkan sumber interval pabrikan, target personal, dan batas merek/generik secara terpisah.
 - Status ban memakai `Tires.intervalKm` dan `Tires.intervalDays`; batas umur berasal dari DOT tertua. Klasifikasi kompon adalah keputusan pemilik, bukan data produsen: SOFT 10.000 km, MEDIUM 15.000 km, HARD 20.000 km. Jika kompon ban depan dan belakang berbeda, jadwal memakai interval yang lebih pendek; nilai pemilik yang bukan bawaan tidak ditimpa.
 - Klasifikasi katalog saat ini: Pirelli Diablo Rosso Sport = MEDIUM (klasifikasi pemilik); Federal FT 293 = HARD dan merupakan ban bawaan pabrik Genio yang dikonfirmasi pemilik serta tercantum di manual halaman 105. Rating kecepatan Vixion yang dicatat adalah S, maks. 180 km/jam; ukuran/rating posisi depan `90/80-17 46S` dan belakang `130/70-17 62S`. Federal FT 293 belum memiliki data produsen yang tersedia di katalog.
+- Penjelasan rating beban/kecepatan hanya ditampilkan jika produk, ukuran tercatat, dan posisi ban cocok persis dengan tabel fitment katalog. Sumber rating harus ditampilkan; jangan mengambil rating dari spesifikasi model atau mengubah data ban pemilik. Jika tidak cocok atau datanya tidak lengkap, jangan tampilkan penjelasan rating.
 - Spesifikasi tekanan ban ditampilkan dalam kPa dan psi; psi dibulatkan ke bilangan terdekat.
 
 Untuk melanjutkan pekerjaan, ikuti [docs/WORKFLOW.md](docs/WORKFLOW.md) dan blueprint berikutnya di [docs/BACKLOG.md](docs/BACKLOG.md).
