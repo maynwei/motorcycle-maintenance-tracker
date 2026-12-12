@@ -21,32 +21,26 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | 9 | Spesifikasi bawaan komponen ditampilkan hanya bila ada angka dan sumber yang terverifikasi. | P2 | M | M14 | Done | `d84056f` |
 | M15-01 | Onboarding dan seed Honda Genio, aturan dengan baseline kosong, serta pemetaan foto model. | P2 | L | M15 | Done | `3e68629`, `7f927bd` |
 | M16-01 | Restore menanam Genio bila belum ada; katalog gambar, target oli Genio 2.000 km, teks Tire Pressure, dan chip komponen sekunder per model dengan fallback motor legacy tanpa modelId. | P1 | L | M16 | Done | `5cb7bf6`, `1cb4d12`, `66fc350`, `5f7c7f7`, `6b92836`, `ccaeded`, `e16844a` |
-| M17-01 | Polish katalog dan status: label Good menggantikan OK; Unknown Baseline seragam; peringatan wet clutch hanya untuk model berkopling basah; catatan kecocokan netral untuk pilihan pemilik; ban Genio 20.000 km (Custom); Roller Genio 25.000 km / 730 hari (Custom); katalog oli per model/jenis (10W-40, 10W-30 matic, oli gardan); katalog ban per ukuran velg (17 inci, 12 inci). | P1 | L | M17 | Planned | — |
+| M17-01 | Polish katalog dan status: label Good menggantikan OK; Unknown Baseline seragam; peringatan wet clutch hanya untuk model berkopling basah; catatan kecocokan netral untuk pilihan pemilik; ban Genio 20.000 km (Custom); Roller Genio 25.000 km / 730 hari (Custom); katalog oli per model/jenis (10W-40, 10W-30 matic, oli gardan); katalog ban per ukuran velg (17 inci, 12 inci). | P1 | L | M17 | Done | `f017581`, `7cedacb`, `74eb252`, `41cf941`, `ef69dcf` |
 | 13 | Dokumen SIM dengan pengingat 30 hari; tidak menyimpan nomor SIM atau foto. | P3 | L | M18 | Planned | — |
 | 12 | Oli gardan terpilih per motor dan bobot peringatan bertingkat untuk komponen lain (perubahan skema). | P2 | L | M19 | Planned | — |
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
 | L-02 | Pemilik mengisi odometer pemasangan ban Genio. | P2 | S | — | Planned | — |
+| L-03 | PDF manual dan aset sumber di `docs/` belum terlacak Git; pemilik memutuskan menyimpan di luar repo atau meng-commit-nya. | P2 | S | — | Planned | — |
 
-## Blueprint M17 — Polish Katalog dan Status
+## Blueprint M18 — Dokumen SIM
 
-### Berkas yang diperkirakan berubah
-
-- Data/katalog: `app/src/main/java/com/motorcycletracker/data/seed/M8SeedCatalog.kt`, `M8DataInitializer.kt`, `TireCatalog.kt`, `app/src/main/java/com/motorcycletracker/data/local/entity/MotorcycleModelEntity.kt`, `OilProductEntity.kt`, dan `MotorcycleModelOilCompatibilityEntity.kt`.
-- UI/label: `app/src/main/java/com/motorcycletracker/ui/profile/ProfileScreen.kt`, `app/src/main/java/com/motorcycletracker/ui/garage/MotorcycleDetailScreen.kt`, `MotorcycleDetailDialogs.kt`, `AddEditMotorcycleScreen.kt`, `app/src/main/res/values/strings.xml`, dan `app/src/main/res/values-in/strings.xml`.
-- Unit tests: `app/src/test/java/com/motorcycletracker/M8SeedCatalogTest.kt`, `TireCatalogTest.kt`, `OilChangeEvaluatorTest.kt`, dan `GarageOnboardingAndViewModelTest.kt`.
-- UI tests: `app/src/androidTest/java/com/motorcycletracker/M8PersonalizationUiTest.kt` dan `TireProfileAndDashboardUiTest.kt`.
+**Status:** Planned; belum siap dikerjakan. Berkas implementasi dan pilihan persistensi/backup harus dipastikan sebelum M18 dimulai.
 
 ### Aturan dan tes wajib
 
-- Ganti label status OK menjadi Good dan samakan istilah Unknown Baseline di seluruh alur serta kedua bahasa.
-- Tampilkan peringatan wet clutch hanya pada model yang memang memerlukannya. Pertahankan pilihan katalog yang tidak terverifikasi sebagai pilihan netral milik pengguna, bukan sebagai kompatibilitas resmi.
-- Jadwal ban Genio 20.000 km dan roller Genio 25.000 km / 730 hari harus bersumber Custom; jangan memberi label Manufacturer.
-- Katalog oli harus difilter per model dan jenis oli (10W-40, 10W-30 matic, oli gardan); katalog ban harus memisahkan ukuran velg 17 inci dan 12 inci.
-- Tambahkan tes batas interval Custom, pemfilteran katalog model/kategori/ukuran, konsistensi label, serta peringatan wet-clutch untuk model yang perlu dan yang tidak perlu. UI test memastikan katalog/status yang sesuai tampil per model.
+- Catat hanya tanggal masa berlaku SIM dan kirim pengingat 30 hari sebelum kedaluwarsa.
+- Jangan meminta atau menyimpan nomor SIM maupun foto SIM.
+- Tentukan cakupan penyimpanan dan backup/restore sebelum implementasi; jika pilihan ini mengubah Room atau Backup JSON, rencanakan kompatibilitas versinya.
+- Tes wajib: batas pengingat 30 hari dan tanggal kedaluwarsa; UI hanya menampilkan/mengubah tanggal; validasi backup/restore bila tanggal dimasukkan ke backup.
 
 ### Kriteria selesai
 
-- Tidak ada label OK yang tersisa untuk status Good dan Unknown Baseline konsisten.
-- Katalog oli/ban dan peringatan kompatibilitas tidak menyiratkan verifikasi yang belum ada; interval Genio memakai sumber Custom.
-- `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus pada target yang disetujui.
-- Tidak ada migrasi skema yang direncanakan untuk M17. Jika implementasi membutuhkan perubahan skema, hentikan dan evaluasi ulang scope sebelum menulis migrasi.
+- Pengingat 30 hari diuji; tanggal tetap tersimpan sesuai keputusan persistensi/backup.
+- Tidak ada nomor atau foto SIM yang diminta, disimpan, dibackup, atau ditampilkan.
+- Daftar berkas final ditetapkan sebelum kode diubah; tes unit, UI, dan migrasi yang relevan lulus.

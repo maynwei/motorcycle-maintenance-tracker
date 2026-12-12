@@ -4,17 +4,17 @@ Dokumen ini menyimpan seluruh aset visual, data resmi **Buku Petunjuk Pemilik Ya
 
 ---
 
-## 1. Profil Motor Utama & Foto (`B 3515 TDL`)
+## 1. Profil Motor Utama & Foto (plat Vixion)
 
 - **Nama / Panggilan:** Vixion Merah (`3C1`)
 - **Merk / Tipe STNK:** Yamaha / `3C1 V-IXION 150`
 - **Tahun Pembuatan:** `2010`
 - **Warna:** `Merah`
-- **Nopol:** `B 3515 TDL`
+- **Nopol:** plat Vixion
 - **Odometer Awal Perkiraan (Pre-seed):** `100.000 km` *(wajib mudah diubah/dirapikan user lewat koreksi atau set baseline awal)*
 - **Masa Berlaku STNK:** `02-08-2027`
 - **Pajak Tahunan:** `Rp 233.000`
-- **Foto Motor Asli:** `../app/src/main/res/drawable-nodpi/bike_vixion_b3515tdl.webp`
+- **Foto Motor Asli:** aset motor Vixion di `app/src/main/res/drawable-nodpi/`.
 - **Ban Terpasang Saat Ini (User):** **Pirelli Diablo Rosso Sport** — Depan `90/80-17`, Belakang `130/70-17` *(tahun produksi ban: belum diketahui; batas rekomendasi maksimal belakang: `110/70-17`)*
 - **Foto Ban Terpasang:** `../app/src/main/res/drawable-nodpi/tire_pirelli_diablo_rosso_sport.webp`
 - **Referensi Tampilan UI:** `docs/assets/m8_seed/ui_reference_concept.jpg`

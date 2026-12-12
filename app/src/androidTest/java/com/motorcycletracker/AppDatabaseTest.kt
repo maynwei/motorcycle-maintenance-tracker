@@ -463,6 +463,83 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun genioScheduleDefaultsUpdateOnlyLegacySeedValuesAndPreserveHistory() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1_000L)
+        val genio = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        val rules = database.maintenanceDao().getRulesForMotorcycle(genio.id)
+        val tires = rules.single { it.componentName == TIRES_COMPONENT_NAME }
+        val roller = rules.single { it.componentName == "Roller Weight" }
+        val legacyTires = tires.copy(
+            intervalKm = 10_000,
+            sourceReference =
+                "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic",
+            baselineOdometerKm = 1_234,
+            baselineDateEpochMillis = 5_678
+        )
+        val legacyRoller = roller.copy(
+            intervalType = IntervalType.DISTANCE,
+            intervalKm = null,
+            intervalDays = null,
+            source = ScheduleSource.GENERIC,
+            sourceReference = "Manual interval not found",
+            baselineOdometerKm = 2_345,
+            baselineDateEpochMillis = 6_789
+        )
+        database.maintenanceDao().updateRule(legacyTires)
+        database.maintenanceDao().updateRule(legacyRoller)
+        val historyId = database.maintenanceDao().insertRecord(
+            MaintenanceRecordEntity(
+                motorcycleId = genio.id,
+                ruleId = legacyTires.id,
+                componentName = TIRES_COMPONENT_NAME,
+                activityType = ActivityType.REPLACEMENT,
+                performedAtEpochMillis = 7_000L,
+                odometerKm = 3_000
+            )
+        )
+
+        initializer.initialize(nowEpochMillis = 2_000L)
+
+        var updatedRules = database.maintenanceDao().getRulesForMotorcycle(genio.id)
+        var updatedTires = updatedRules.single { it.componentName == TIRES_COMPONENT_NAME }
+        var updatedRoller = updatedRules.single { it.componentName == "Roller Weight" }
+        assertEquals(20_000, updatedTires.intervalKm)
+        assertEquals(1_825, updatedTires.intervalDays)
+        assertEquals(ScheduleSource.CUSTOM, updatedTires.source)
+        assertEquals(1_234, updatedTires.baselineOdometerKm)
+        assertEquals(5_678L, updatedTires.baselineDateEpochMillis)
+        assertEquals(IntervalType.HYBRID, updatedRoller.intervalType)
+        assertEquals(25_000, updatedRoller.intervalKm)
+        assertEquals(730, updatedRoller.intervalDays)
+        assertEquals(ScheduleSource.CUSTOM, updatedRoller.source)
+        assertEquals(2_345, updatedRoller.baselineOdometerKm)
+        assertEquals(6_789L, updatedRoller.baselineDateEpochMillis)
+        assertEquals(historyId, database.maintenanceDao().getRecordsForMotorcycle(genio.id).single().id)
+
+        initializer.initialize(nowEpochMillis = 3_000L)
+        updatedRules = database.maintenanceDao().getRulesForMotorcycle(genio.id)
+        updatedTires = updatedRules.single { it.componentName == TIRES_COMPONENT_NAME }
+        updatedRoller = updatedRules.single { it.componentName == "Roller Weight" }
+        assertEquals(20_000, updatedTires.intervalKm)
+        assertEquals(25_000, updatedRoller.intervalKm)
+
+        val ownerTires = updatedTires.copy(intervalKm = 17_500, sourceReference = "Owner adjusted")
+        val ownerRoller = updatedRoller.copy(
+            intervalKm = 18_000,
+            source = ScheduleSource.GENERIC,
+            sourceReference = "Owner adjusted"
+        )
+        database.maintenanceDao().updateRule(ownerTires)
+        database.maintenanceDao().updateRule(ownerRoller)
+        initializer.initialize(nowEpochMillis = 4_000L)
+        assertEquals(ownerTires, database.maintenanceDao().getRuleById(ownerTires.id))
+        assertEquals(ownerRoller, database.maintenanceDao().getRuleById(ownerRoller.id))
+        assertEquals(1, database.maintenanceDao().getRecordsForMotorcycle(genio.id).size)
+    }
+
+    @Test
     fun genioSeedDoesNotOverwriteExistingDataOrReseedAfterDeletion() = runTest {
         val marker = TestGenioSeedMarker()
         val initializer = createM8DataInitializer(marker)

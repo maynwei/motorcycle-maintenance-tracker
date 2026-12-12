@@ -108,7 +108,7 @@ object MotorcycleModelCatalog {
         "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (pp. 6-16, 8-2)"
     private const val GENIO_REFERENCE =
         "Honda Genio Owner Manual (pp. 49-50, 105); Service Book (pp. 12-15)"
-    private const val TIRES_REFERENCE =
+    private const val VIXION_TIRES_REFERENCE =
         "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic"
     private const val TIRE_PRESSURE_REFERENCE =
         "Check every 1,000 km from the last recorded pressure check: Custom"
@@ -201,7 +201,7 @@ object MotorcycleModelCatalog {
             IntervalType.HYBRID,
             10_000,
             1_825,
-            TIRES_REFERENCE,
+            VIXION_TIRES_REFERENCE,
             ScheduleSource.CUSTOM,
             "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year."
         ),
@@ -320,11 +320,11 @@ object MotorcycleModelCatalog {
             "roller_weight",
             "Roller Weight",
             ActivityType.INSPECTION,
-            IntervalType.DISTANCE,
-            null,
-            null,
-            "Manual interval not found",
-            ScheduleSource.GENERIC
+            IntervalType.HYBRID,
+            25_000,
+            730,
+            GenioScheduleRuleDefaults.GENIO_ROLLER_SOURCE_REFERENCE,
+            ScheduleSource.CUSTOM
         ),
         template(
             MotorcycleModelIds.HONDA_GENIO_110,
@@ -332,9 +332,9 @@ object MotorcycleModelCatalog {
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
             IntervalType.HYBRID,
-            10_000,
+            20_000,
             1_825,
-            TIRES_REFERENCE,
+            GenioScheduleRuleDefaults.GENIO_TIRES_SOURCE_REFERENCE,
             ScheduleSource.CUSTOM,
             "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
         ),

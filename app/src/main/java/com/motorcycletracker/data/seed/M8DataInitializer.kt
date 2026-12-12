@@ -84,6 +84,7 @@ class M8DataInitializer(
         }
 
         migrateSeededGenioPersonalOilTarget(nowEpochMillis)
+        migrateGenioScheduleRuleDefaults()
         seedGenioIfNeeded(nowEpochMillis)
     }
 
@@ -128,6 +129,23 @@ class M8DataInitializer(
                     )
                 )
             }
+    }
+
+    private suspend fun migrateGenioScheduleRuleDefaults() {
+        transactionRunner.runInTransaction {
+            motorcycleDao.getAll()
+                .filter { it.modelId == HONDA_GENIO_110 }
+                .forEach { motorcycle ->
+                    maintenanceDao.getRulesForMotorcycle(motorcycle.id)
+                        .forEach { rule ->
+                            val updatedRule =
+                                GenioScheduleRuleDefaults.updateIfStillSeedDefault(rule)
+                            if (updatedRule != null) {
+                                maintenanceDao.updateRule(updatedRule)
+                            }
+                        }
+                }
+        }
     }
 
     private suspend fun ensureSplitTireRules(motorcycleId: Long, modelId: String) {

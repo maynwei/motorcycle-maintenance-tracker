@@ -679,6 +679,7 @@ fun MotorcycleDetailScreen(
             state = uiState.maintenanceDialog,
             oilProducts = uiState.oilProducts,
             modelId = bike?.modelId,
+            motorcycleModel = uiState.motorcycleModel,
             oilCompatibility = uiState.oilCompatibility,
             onComponentChange = viewModel::onMaintenanceComponentChange,
             onOdometerChange = viewModel::onMaintenanceOdometerChange,

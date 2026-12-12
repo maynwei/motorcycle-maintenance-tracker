@@ -15,7 +15,7 @@ berada di folder kerja dan tidak disalin ke commit ini.
 
 | Data | Nilai | Catatan |
 |---|---|---|
-| Plat nomor | B 5124 TKV | dari pemilik |
+| Plat nomor | plat Genio | dari pemilik |
 | Masa berlaku plat | 06.27 | dari pemilik; berarti bulan Juni 2027, bukan tanggal STNK |
 | Ban Genio | Federal | dari pemilik; pola/model ban belum disebutkan |
 | DOT ban depan Genio | 17/22 | dari pemilik (minggu 17, tahun 2022) |
@@ -108,5 +108,5 @@ bersihkan.
 
 - Interval pemeriksaan atau penggantian roller weight.
 - Kode DOT minggu/tahun untuk ban Genio atau Vixion milik pemilik.
-- Masa berlaku plat B 5124 TKV.
+- Masa berlaku plat Genio.
 - Produk oli Castrol/AHM yang dipilih pemilik sebagai rekomendasi merek tertentu, termasuk grade khusus oli gear selain kapasitasnya.
