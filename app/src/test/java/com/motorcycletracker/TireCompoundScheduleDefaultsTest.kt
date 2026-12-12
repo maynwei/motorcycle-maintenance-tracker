@@ -28,7 +28,7 @@ class TireCompoundScheduleDefaultsTest {
             )
         )
         assertEquals(20_000, TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.HONDA_GENIO_110))
-        assertEquals(10_000, TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1))
+        assertEquals(15_000, TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1))
         assertNull(
             TireCompoundScheduleDefaults.intervalForCompounds(
                 listOf(TireCompound.HARD, TireCompound.UNKNOWN)

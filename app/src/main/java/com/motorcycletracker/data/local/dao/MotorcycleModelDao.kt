@@ -60,6 +60,23 @@ interface MotorcycleModelDao {
         newText: String
     ): Int
 
+    @Query(
+        "UPDATE maintenance_component_templates SET intervalKm = :newIntervalKm, " +
+            "sourceReference = :newSourceReference " +
+            "WHERE modelId = :modelId AND componentKey = 'tires' " +
+            "AND intervalType = 'HYBRID' AND intervalKm = :oldIntervalKm " +
+            "AND intervalDays = :intervalDays AND source = 'CUSTOM' " +
+            "AND sourceReference = :oldSourceReference"
+    )
+    suspend fun updateTireTemplateIntervalIfMatches(
+        modelId: String,
+        oldIntervalKm: Int,
+        newIntervalKm: Int,
+        intervalDays: Int,
+        oldSourceReference: String,
+        newSourceReference: String
+    ): Int
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertModels(models: List<MotorcycleModelEntity>)
 

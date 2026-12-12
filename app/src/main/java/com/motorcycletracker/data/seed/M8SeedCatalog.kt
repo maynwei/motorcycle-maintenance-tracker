@@ -116,8 +116,10 @@ object MotorcycleModelCatalog {
         "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
     const val GENIO_TIRE_SPECIFICATION =
         "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Factory-fitted, owner-confirmed; matches the manual, p. 105."
-    private const val VIXION_TIRES_REFERENCE =
-        "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic"
+    private val VIXION_TIRES_REFERENCE = TireCompoundScheduleDefaults.sourceReference(
+        TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM
+    )
     private const val TIRE_PRESSURE_REFERENCE =
         "Check every 1,000 km from the last recorded pressure check: Custom"
 

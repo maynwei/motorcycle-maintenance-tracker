@@ -167,6 +167,22 @@ class M8DataInitializer(
             HONDA_GENIO_110 to 20_000
         )
         transactionRunner.runInTransaction {
+            previousDefaults.forEach { (modelId, previousDefaultKm) ->
+                val newDefaultKm = TireCompoundScheduleDefaults
+                    .intervalForModel(modelId) ?: return@forEach
+                if (newDefaultKm != previousDefaultKm) {
+                    motorcycleModelDao.updateTireTemplateIntervalIfMatches(
+                        modelId = modelId,
+                        oldIntervalKm = previousDefaultKm,
+                        newIntervalKm = newDefaultKm,
+                        intervalDays = TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
+                        oldSourceReference =
+                            TireCompoundScheduleDefaults.sourceReference(previousDefaultKm),
+                        newSourceReference =
+                            TireCompoundScheduleDefaults.sourceReference(newDefaultKm)
+                    )
+                }
+            }
             motorcycleDao.getAll()
                 .forEach { motorcycle ->
                     val modelId = motorcycle.modelId ?: return@forEach

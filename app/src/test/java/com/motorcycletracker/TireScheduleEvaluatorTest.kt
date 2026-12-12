@@ -69,7 +69,7 @@ class TireScheduleEvaluatorTest {
             ),
             currentOdometerKm = 15_547,
             today = today,
-            intervalKm = 10_000,
+            intervalKm = 15_000,
             intervalDays = 1_825
         )
 

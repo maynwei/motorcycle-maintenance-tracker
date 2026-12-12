@@ -40,7 +40,7 @@ object TireCatalog {
             fitmentNoteResourceName = "tire_catalog_pirelli_fitment",
             sourceReference = "Pirelli Diablo Rosso Sport listing; front rating confirmed by owner",
             confidence = TireCatalogConfidence.OWNER_RECORDED,
-            compound = TireCompound.SOFT,
+            compound = TireCompound.MEDIUM,
             speedRating = "S",
             speedRatingMaxKmh = 180
         ),

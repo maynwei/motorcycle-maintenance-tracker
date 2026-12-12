@@ -206,7 +206,7 @@ class M8SeedCatalogTest {
                 tireTemplate.intervalKm
             )
             assertEquals(
-                if (modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1) 10_000 else 20_000,
+                if (modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1) 15_000 else 20_000,
                 tireTemplate.intervalKm
             )
             assertEquals(1_825, tireTemplate.intervalDays)
