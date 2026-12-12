@@ -2,8 +2,8 @@
 
 ## Posisi Terkini
 
-- M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; tahap dokumentasi, skema v6, backup v6, dan evaluator lulus commit masing-masing, tetapi tes UI Tahap 4 belum lulus setelah tiga siklus.
-- Sisa M25: selesaikan penyimpanan dan validasi editor target/batas pada aturan custom, pastikan kartu komponen menampilkan tangga dan status, lalu commit Tahap 4; jalankan gerbang penuh dan penutupan docs/merge/tag bila lulus.
+- M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; Tahap 0–3 sudah di-commit. Diagnosis tes Spark Plug memastikan alur simpan bekerja; sisa fokusnya memperbaiki test fixture/assertion, menjalankan gerbang penuh, lalu menutup dokumen dan merge/tag bila lulus.
+- Sisa M25: selesaikan tes dialog, panel, dan perubahan status melalui UI; commit Tahap 4; jalankan gerbang penuh dan penutupan docs/merge/tag bila lulus.
 
 ## Catatan Sesi M25 — Diagnosis UI
 
@@ -13,15 +13,41 @@
 - Hipotesis berbasis bukti: aturan custom yang dibuat oleh tes belum muncul di kartu komponen utama atau panel; penyimpanan/pemetaan kartu custom perlu diperiksa sebelum langkah UI berikutnya.
 - Dump diagnostics sementara sudah dihapus dari tes.
 
+## Catatan Sesi M25 — Diagnosis penggantian Spark Plug
+
+- Hanya metode `M8PersonalizationUiTest.tieredTemplateStatusChangesAfterReplacementAndKeepsTagUnique` yang dijalankan pada `emulator-5554`.
+- Run awal tidak mencapai dialog: tes membuka menu More lalu menunggu `detail_nav_COMPONENTS`, padahal sumber UI menunjukkan tombol aktual `btn_open_components`. Setelah tes memakai tombol tersebut, alur sampai ke dialog dan submit.
+- Semantics sebelum konfirmasi: dialog `Log Replacement` terbuka, `input_maint_odometer` berisi `100000`, tombol `btn_confirm_maintenance` berlabel `Save`; tidak ada pesan error maupun prompt konfirmasi lonjakan odometer. Odometer di header juga `100,000 km`.
+- Semantics sesudah konfirmasi: dialog sudah tidak ada; kartu Spark Plug menampilkan `Good` pada anak semantics dari `component_status_29`. `Unknown Baseline` pada layar awal muncul di tiga komponen, sehingga pencarian teks global saja ambigu.
+- Snapshot DAO sesudah submit dan sebelum penulisan baseline langsung oleh tes: motor `currentOdometerKm=100000`; rule Spark Plug `baselineOdometerKm=100000`, `baselineDateEpochMillis=1797055636586`, `personalTargetKm=3000`, `intervalKm=6000`, `limitKm=8000`, sumber interval tetap `MANUFACTURER`; satu `MaintenanceRecordEntity` baru untuk rule 29 pada odometer 100000 tersimpan.
+- Kesimpulan/hipotesis: alur UI menyimpan dengan benar dan status berubah ke Good; penulisan baseline langsung di tes berlebihan. Kegagalan terakhir bukan bug produksi: `assertTextContains("Good")` diarahkan ke parent `Surface` bertag `component_status_29`, sedangkan teks Good berada di child Text.
+- Pesan error lengkap dari run diagnosis:
+
+  ```text
+  java.lang.AssertionError: Failed to assert the following: (Text + InputText + EditableText contains 'Good' (ignoreCase: false))
+  Semantics of the node:
+  Node #278 at (l=885.0, t=-682.0, r=1001.0, b=-623.0)px, Tag: 'component_status_29'
+  IsContainer = 'true'
+  Shape = 'RoundedCornerShape(topStart = CornerSize(size = 8.0.dp), topEnd = CornerSize(size = 8.0.dp), bottomEnd = CornerSize(size = 8.0.dp), bottomStart = CornerSize(size = 8.0.dp))'
+  Has 1 child, 11 siblings
+  Selector used: (TestTag = 'component_status_29')
+
+  at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+  at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+  at androidx.compose.ui.test.AssertionsKt.assertTextContains(Assertions.kt:208)
+  at androidx.compose.ui.test.AssertionsKt.assertTextContains$default(Assertions.kt:204)
+  at com.motorcycletracker.M8PersonalizationUiTest.tieredTemplateStatusChangesAfterReplacementAndKeepsTagUnique(M8PersonalizationUiTest.kt:592)
+  ```
+
 ### Sisa Langkah 4 M25
 
 - Tes dialog penyimpanan/validasi dan tes tampilan tangga kartu/panel lulus pada run terbaru; satu tes UI perubahan status belum lulus.
-- Pesan error lengkap status terbaru: `androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms`.
+- Diagnosa terbaru di atas menggantikan hipotesis lama tentang recomposisi/status; submit tersimpan dan tag status memang berubah ke Good.
 - Bukti dump sebelumnya menemukan tangga di layar:
   - `text=Personal target: 5,000 km · Custom, tag=tier_personal_km_164`
   - `text=Maximum limit: 12,000 km · Custom, tag=tier_limit_km_164`
   - `tag=component_status_164`
-- Setelah aksi replacement dan sinkronisasi baseline langsung ke 100.000 km, teks Good tetap tidak muncul dalam wait 5–10 detik pada UI test. Hipotesis terbuka: recomposisi status atau pemetaan rule ID pada panel Components perlu diverifikasi oleh dump/status code pada sesi berikutnya.
+- Tes status masih perlu memakai odometer hasil DAO, menghapus penulisan baseline langsung, memastikan dialog tertutup dan record tersimpan, lalu menguji keempat tingkat status dengan odometer yang dimajukan lewat UI.
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
 - Branch M24: `milestone/24-schema-v5-docs`, dibuat dari `main` `42a1aab`; tag lokal target `milestone-24-verified`.
 - M1–M22.1 sudah terintegrasi; M24 telah lulus gerbang lengkap pada branch milestone.

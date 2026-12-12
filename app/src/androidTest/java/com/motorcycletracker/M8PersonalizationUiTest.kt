@@ -541,12 +541,7 @@ class M8PersonalizationUiTest {
         }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
-        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithTag("detail_nav_COMPONENTS")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        composeTestRule.onNodeWithTag("detail_nav_COMPONENTS").performClick()
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("component_${rule.id}")
             .performScrollTo()
             .performClick()
@@ -559,6 +554,7 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("input_maint_odometer")
             .performTextReplacement("100000")
         composeTestRule.onNodeWithTag("btn_confirm_maintenance").performClick()
+        composeTestRule.waitForIdle()
         runBlocking {
             withContext(Dispatchers.IO) {
                 val dao = app.container.database.maintenanceDao()
