@@ -50,6 +50,8 @@ class TireLoggingUiTest {
                 LogTireChangeDialog(
                     state = state,
                     catalog = TireCatalog.forModel(MotorcycleModelIds.YAMAHA_VIXION_3C1),
+                    frontTireSize = "90/80-17",
+                    rearTireSize = "130/70-17",
                     onPositionChange = { state = state.copy(positionSelection = it) },
                     onCatalogSelectionChange = { state = state.copy(catalogProductId = it) },
                     onManualInputChange = { position, field, value ->

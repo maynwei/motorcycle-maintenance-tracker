@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -41,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
 import com.motorcycletracker.data.backup.BackupValidationError
+import com.motorcycletracker.data.backup.RestoreMode
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -214,6 +219,7 @@ fun BackupAndExportScreen(
         RestoreConfirmationDialog(
             preview = preview,
             isBusy = uiState.isBusy,
+            onSelectMode = viewModel::selectRestoreMode,
             onBackupCurrentFirst = { startJsonBackup(true) },
             onConfirmReplace = { viewModel.confirmPendingRestore() },
             onDismiss = { viewModel.dismissPendingRestore() }
@@ -311,7 +317,14 @@ private fun BackupStatusBanner(status: BackupAndExportStatus) {
                             R.string.msg_restore_success,
                             status.summary.motorcycleCount,
                             status.summary.recordCount,
-                            status.summary.expenseCount
+                            status.summary.expenseCount,
+                            stringResource(
+                                if (status.mode == RestoreMode.MY_DATA) {
+                                    R.string.restore_mode_my_data
+                                } else {
+                                    R.string.restore_mode_complete
+                                }
+                            )
                         ),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -345,6 +358,7 @@ private fun BackupStatusBanner(status: BackupAndExportStatus) {
 private fun RestoreConfirmationDialog(
     preview: PendingRestorePreview,
     isBusy: Boolean,
+    onSelectMode: (RestoreMode) -> Unit,
     onBackupCurrentFirst: () -> Unit,
     onConfirmReplace: () -> Unit,
     onDismiss: () -> Unit
@@ -372,6 +386,34 @@ private fun RestoreConfirmationDialog(
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag("txt_restore_summary")
+                )
+                Text(
+                    text = stringResource(R.string.restore_mode_title),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                RestoreModeOption(
+                    label = stringResource(R.string.restore_mode_my_data),
+                    selected = preview.restoreMode == RestoreMode.MY_DATA,
+                    enabled = !isBusy,
+                    testTag = "restore_mode_my_data",
+                    onClick = { onSelectMode(RestoreMode.MY_DATA) }
+                )
+                Text(
+                    text = stringResource(R.string.restore_mode_my_data_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                RestoreModeOption(
+                    label = stringResource(R.string.restore_mode_complete),
+                    selected = preview.restoreMode == RestoreMode.COMPLETE,
+                    enabled = !isBusy,
+                    testTag = "restore_mode_complete",
+                    onClick = { onSelectMode(RestoreMode.COMPLETE) }
+                )
+                Text(
+                    text = stringResource(R.string.restore_mode_complete_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = stringResource(R.string.dialog_restore_exported_at, exportedAtText),
@@ -420,6 +462,31 @@ private fun RestoreConfirmationDialog(
             }
         }
     )
+}
+
+@Composable
+private fun RestoreModeOption(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .testTag(testTag),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 private fun validationErrorStringRes(error: BackupValidationError): Int =

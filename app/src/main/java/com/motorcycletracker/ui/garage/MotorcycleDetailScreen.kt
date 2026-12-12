@@ -696,6 +696,8 @@ fun MotorcycleDetailScreen(
         LogTireChangeDialog(
             state = uiState.tireChangeDialog,
             catalog = com.motorcycletracker.data.seed.TireCatalog.forModel(bike.modelId),
+            frontTireSize = uiState.motorcycleModel?.frontTireSize ?: bike.frontTireSize,
+            rearTireSize = uiState.motorcycleModel?.rearTireSize ?: bike.rearTireSize,
             onPositionChange = viewModel::onTirePositionSelectionChange,
             onCatalogSelectionChange = viewModel::onTireCatalogSelectionChange,
             onManualInputChange = viewModel::onTireManualInputChange,

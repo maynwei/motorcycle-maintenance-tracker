@@ -93,6 +93,7 @@ class M8DataInitializer(
             genioAlreadyExists = { hasGenio() },
             seedGenio = { insertSeededGenio(nowEpochMillis) }
         )
+        migrateGenioScheduleRuleDefaults()
     }
 
     private suspend fun seedGenioIfNeeded(nowEpochMillis: Long) {

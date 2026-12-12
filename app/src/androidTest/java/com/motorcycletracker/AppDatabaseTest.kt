@@ -306,6 +306,9 @@ class AppDatabaseTest {
             odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
+            templatesForModel = { modelId ->
+                database.motorcycleModelDao().getTemplates(modelId)
+            },
             transactionRunner = RoomTransactionRunner(database),
             reminderSettingsSource = settingsSource,
             onReminderSettingsRestored = { syncedSettings = it }
@@ -537,6 +540,42 @@ class AppDatabaseTest {
         assertEquals(ownerTires, database.maintenanceDao().getRuleById(ownerTires.id))
         assertEquals(ownerRoller, database.maintenanceDao().getRuleById(ownerRoller.id))
         assertEquals(1, database.maintenanceDao().getRecordsForMotorcycle(genio.id).size)
+    }
+
+    @Test
+    fun genioScheduleDefaultsUpdateAfterRestore() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1_000L)
+        val genio = database.motorcycleDao().getAll()
+            .single { it.modelId == MotorcycleModelIds.HONDA_GENIO_110 }
+        val rules = database.maintenanceDao().getRulesForMotorcycle(genio.id)
+        val tires = rules.single { it.componentName == TIRES_COMPONENT_NAME }
+        val roller = rules.single { it.componentName == "Roller Weight" }
+        database.maintenanceDao().updateRule(
+            tires.copy(
+                intervalKm = 10_000,
+                sourceReference =
+                    "Distance 10,000 km since installation: Custom; tire age 5 years from DOT week/year: Generic"
+            )
+        )
+        database.maintenanceDao().updateRule(
+            roller.copy(
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = null,
+                intervalDays = null,
+                source = ScheduleSource.GENERIC,
+                sourceReference = "Manual interval not found"
+            )
+        )
+
+        initializer.seedGenioAfterRestore(nowEpochMillis = 2_000L)
+
+        val restoredRules = database.maintenanceDao().getRulesForMotorcycle(genio.id)
+        assertEquals(20_000, restoredRules.single { it.componentName == TIRES_COMPONENT_NAME }.intervalKm)
+        val restoredRoller = restoredRules.single { it.componentName == "Roller Weight" }
+        assertEquals(25_000, restoredRoller.intervalKm)
+        assertEquals(730, restoredRoller.intervalDays)
+        assertEquals(ScheduleSource.CUSTOM, restoredRoller.source)
     }
 
     @Test

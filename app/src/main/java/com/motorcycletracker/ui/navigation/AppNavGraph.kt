@@ -27,6 +27,8 @@ import com.motorcycletracker.ui.settings.ReminderSettingsScreen
 import com.motorcycletracker.ui.settings.ReminderSettingsViewModel
 import com.motorcycletracker.ui.profile.ProfileScreen
 import com.motorcycletracker.ui.profile.ProfileViewModel
+import com.motorcycletracker.ui.profile.OilCatalogScreen
+import com.motorcycletracker.ui.profile.TireInformationScreen
 import com.motorcycletracker.ui.garage.DetailTab
 
 private object Routes {
@@ -39,6 +41,8 @@ private object Routes {
         "motorcycle_detail/{motorcycleId}?tab={tab}&logTireChange={logTireChange}"
     const val REMINDERS = "reminders"
     const val BACKUP_EXPORT = "backup_export"
+    const val OIL_CATALOG = "oil_catalog"
+    const val TIRE_INFORMATION = "tire_information"
 
     fun editMotorcycle(id: Long) = "edit_motorcycle/$id"
     fun motorcycleDetail(
@@ -133,8 +137,8 @@ fun AppNavGraph(container: AppContainer) {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             GarageMoreScreen(
                 hasMotorcycles = state.items.isNotEmpty(),
-                onOpenOilCatalog = { navController.navigate(Routes.PROFILE) },
-                onOpenTireInfo = { navController.navigate(Routes.PROFILE) },
+                onOpenOilCatalog = { navController.navigate(Routes.OIL_CATALOG) },
+                onOpenTireInfo = { navController.navigate(Routes.TIRE_INFORMATION) },
                 onOpenExpenses = {
                     state.items.firstOrNull()?.let { item ->
                         navController.navigate(
@@ -275,30 +279,52 @@ fun AppNavGraph(container: AppContainer) {
 
         composable(Routes.PROFILE) {
             val viewModel: ProfileViewModel = viewModel(
-                factory = simpleFactory {
-                    ProfileViewModel(
-                        garageRepository = container.garageRepository,
-                        oilProductDao = container.database.oilProductDao(),
-                        motorcycleModelDao = container.database.motorcycleModelDao(),
-                        tireRepository = container.tireRepository,
-                        resetProfile = { id -> container.resetSeededModelProfile(id) }
-                    )
-                }
+                factory = profileViewModelFactory(container)
             )
             ProfileScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onEditMotorcycle = { id -> navController.navigate(Routes.editMotorcycle(id)) },
                 onAddMotorcycle = { navController.navigate(Routes.ADD_MOTORCYCLE) },
-                onOpenBackup = { navController.navigate(Routes.BACKUP_EXPORT) },
-                onOpenReminders = { navController.navigate(Routes.REMINDERS) },
+                onOpenOilCatalog = { navController.navigate(Routes.OIL_CATALOG) },
                 onLogTireChange = { id ->
                     navController.navigate(Routes.motorcycleDetail(id, logTireChange = true))
                 }
             )
         }
+
+        composable(Routes.OIL_CATALOG) {
+            val viewModel: ProfileViewModel = viewModel(
+                factory = profileViewModelFactory(container)
+            )
+            OilCatalogScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.TIRE_INFORMATION) {
+            val viewModel: ProfileViewModel = viewModel(
+                factory = profileViewModelFactory(container)
+            )
+            TireInformationScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
     }
 }
+
+private fun profileViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    simpleFactory {
+        ProfileViewModel(
+            garageRepository = container.garageRepository,
+            oilProductDao = container.database.oilProductDao(),
+            motorcycleModelDao = container.database.motorcycleModelDao(),
+            tireRepository = container.tireRepository,
+            resetProfile = { id -> container.resetSeededModelProfile(id) }
+        )
+    }
 
 private inline fun <reified T : ViewModel> simpleFactory(
     crossinline creator: () -> T
