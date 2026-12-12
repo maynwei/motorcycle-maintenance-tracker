@@ -2,7 +2,7 @@
 
 ## Posisi Terkini
 
-- M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; Tahap 0–3 sudah di-commit. Tiga tes UI fokus Tahap 4 sudah lulus; gerbang penuh dan penutupan docs/merge/tag masih menunggu.
+- M25 sedang dalam status WIP pada branch `milestone/25-tiered-status`; Tahap 0–3 sudah di-commit. Tiga tes UI fokus Tahap 4 dan tes integrasi M5 yang terdampak sudah lulus sendiri-sendiri; gerbang penuh perlu diulang setelah perbaikan layout.
 - Sisa M25: jalankan `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` penuh; bila lulus, tutup dokumen lalu merge/tag sesuai workflow.
 
 ## Catatan Sesi M25 — Diagnosis UI
@@ -43,12 +43,13 @@
 
 - Tiga tes fokus (`tieredTemplateDialog_savesValuesAndShowsValidation`, `tieredComponentUi_showsTiersInCardAndPanelWithUniqueStatusTag`, dan `tieredTemplateStatusChangesAfterReplacementAndKeepsTagUnique`) lulus satu per satu di `emulator-5554`.
 - Tes status memakai odometer motor hasil DAO untuk replacement, tidak menulis baseline manual, memastikan dialog tertutup dan satu record tersimpan, lalu memajukan odometer lewat UI untuk Good → Due Soon → Need Attention → Overdue.
-- Gerbang penuh `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` belum dijalankan pada perubahan terakhir.
+- Tes integrasi `MaintenanceAndExpensesUiTest.inspectionReplaceRequired_doesNotResetSchedule_thenSeparateReplacementAndExpensesWork` juga lulus setelah selector More memakai pohon unmerged dan tes menggulir daftar ke kartu yang sedang di luar viewport.
+- Gerbang penuh pertama: `testDebugUnitTest` 133/133 lulus dan `assembleDebug` lulus; instrumentation 54/55. Satu kegagalan M5 berlanjut ke panel oli: teks “Next due: 42,500 km” ada, tetapi bounds-nya lebar 0 px dan tinggi 793 px.
+- Akar masalah layout: baris tombol aksi di `ScheduleRuleCard` meminta `fillMaxWidth()` di samping kolom teks berbobot. Baris tombol kini memakai lebar kontennya (`wrapContentWidth()`); tes M5 fokus lulus. Gerbang penuh perlu diulang.
 - Bukti dump sebelumnya menemukan tangga di layar:
   - `text=Personal target: 5,000 km · Custom, tag=tier_personal_km_164`
   - `text=Maximum limit: 12,000 km · Custom, tag=tier_limit_km_164`
   - `tag=component_status_164`
-- Tes status masih perlu memakai odometer hasil DAO, menghapus penulisan baseline langsung, memastikan dialog tertutup dan record tersimpan, lalu menguji keempat tingkat status dengan odometer yang dimajukan lewat UI.
 - Repository: `maynwei/motorcycle-maintenance-tracker`.
 - Branch M24: `milestone/24-schema-v5-docs`, dibuat dari `main` `42a1aab`; tag lokal target `milestone-24-verified`.
 - M1–M22.1 sudah terintegrasi; M24 telah lulus gerbang lengkap pada branch milestone.

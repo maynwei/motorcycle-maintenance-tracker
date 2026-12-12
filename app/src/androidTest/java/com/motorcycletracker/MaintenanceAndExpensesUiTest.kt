@@ -3,6 +3,7 @@ package com.motorcycletracker
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -110,10 +111,10 @@ class MaintenanceAndExpensesUiTest {
             context.getString(R.string.dashboard_oil_personal_target, 2_000)
         ).assertIsDisplayed()
 
-        composeTestRule
-            .onNodeWithTag("main_component_more_oil_filter")
-            .performScrollTo()
-            .performClick()
+        composeTestRule.onNodeWithTag(
+            "main_component_more_oil_filter",
+            useUnmergedTree = true
+        ).performClick()
         composeTestRule.onNodeWithText(context.getString(R.string.action_collapse)).assertIsDisplayed()
         composeTestRule
             .onNodeWithTag("main_component_details_oil_filter")
@@ -125,10 +126,12 @@ class MaintenanceAndExpensesUiTest {
                 .fetchSemanticsNodes()
                 .isEmpty()
         )
-        composeTestRule
-            .onNodeWithTag("main_component_more_oil_filter")
-            .performScrollTo()
-            .performClick()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasTestTag("main_component_card_oil_filter"))
+        composeTestRule.onNodeWithTag(
+            "main_component_more_oil_filter",
+            useUnmergedTree = true
+        ).performClick()
         assertTrue(
             composeTestRule.onAllNodesWithTag("main_component_details_oil_filter")
                 .fetchSemanticsNodes().isEmpty()
@@ -211,7 +214,9 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(nextDueLabel).fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText(nextDueLabel).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+            .performScrollToNode(hasText(nextDueLabel))
+        composeTestRule.onNodeWithText(nextDueLabel).assertIsDisplayed()
         composeTestRule
             .onNodeWithContentDescription(selectedOilName)
             .performScrollTo()
