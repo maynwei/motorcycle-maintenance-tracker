@@ -80,7 +80,8 @@ fun AppNavGraph(container: AppContainer) {
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
-                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        tireRepository = container.tireRepository
                     )
                 }
             )
@@ -106,7 +107,8 @@ fun AppNavGraph(container: AppContainer) {
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
-                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        tireRepository = container.tireRepository
                     )
                 }
             )
@@ -130,7 +132,8 @@ fun AppNavGraph(container: AppContainer) {
                         garageRepository = container.garageRepository,
                         maintenanceRepository = container.maintenanceRepository,
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
-                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll()
+                        motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        tireRepository = container.tireRepository
                     )
                 }
             )

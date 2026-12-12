@@ -95,7 +95,6 @@ import com.motorcycletracker.domain.oil.OilFilterStatusEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
-import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -173,12 +172,9 @@ fun MotorcycleDetailScreen(
         it.rule.componentName.equals(TIRE_PRESSURE_COMPONENT_NAME, ignoreCase = true) &&
             it.rule.activityType == ActivityType.INSPECTION
     }
-    val tireEvaluation = bike?.let {
-        TireScheduleEvaluator.evaluate(
-            tires = uiState.motorcycleTires,
-            currentOdometerKm = it.currentOdometerKm,
-            today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
-        )
+    val tireEvaluation = uiState.schedules.firstOrNull {
+        it.rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true) &&
+            it.rule.activityType == ActivityType.REPLACEMENT
     }
     val otherComponents = uiState.schedules.filterNot {
         isEngineOil(it.rule) || it.rule.id == secondaryComponentItem?.rule?.id
@@ -395,13 +391,13 @@ fun MotorcycleDetailScreen(
                         }
                     tireEvaluation
                         ?.takeIf {
-                            it.status == ScheduleStatus.DUE_SOON ||
-                                it.status == ScheduleStatus.OVERDUE
+                            it.evaluation.status == ScheduleStatus.DUE_SOON ||
+                                it.evaluation.status == ScheduleStatus.OVERDUE
                         }
                         ?.let { evaluation ->
                             item {
                                 TireScheduleWarning(
-                                    status = evaluation.status,
+                                    status = evaluation.evaluation.status,
                                     onLogTireChange = viewModel::openTireChangeDialog
                                 )
                             }
