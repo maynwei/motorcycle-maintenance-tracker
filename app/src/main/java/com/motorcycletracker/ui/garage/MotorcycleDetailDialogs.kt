@@ -51,6 +51,8 @@ import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.domain.oil.OilCompatibilityEvaluator
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.tire.TirePressureConverter
+import com.motorcycletracker.ui.education.EducationArticleIds
+import com.motorcycletracker.ui.education.EducationArticleLink
 
 @Composable
 fun OdometerUpdateDialog(
@@ -162,6 +164,7 @@ fun LogMaintenanceDialog(
     onOilProductChange: (String?) -> Unit,
     onExpenseChange: (String) -> Unit,
     onNotesChange: (String) -> Unit,
+    onOpenEducationArticle: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -178,6 +181,17 @@ fun LogMaintenanceDialog(
     val selectedOil = categoryOils.firstOrNull { it.id == state.oilProductId }
     val selectedCompatibility = categoryCompatibility.firstOrNull {
         it.oilProductId == selectedOil?.id
+    }
+    val educationLink = if (isInspection) {
+        null
+    } else {
+        when (oilCategory) {
+            OilCategory.ENGINE ->
+                EducationArticleIds.ENGINE_OIL to R.string.education_link_engine_oil
+            OilCategory.FINAL_DRIVE ->
+                EducationArticleIds.FINAL_DRIVE_OIL to R.string.education_link_final_drive_oil
+            null -> null
+        }
     }
     var oilMenuExpanded by remember(state.isOpen) { mutableStateOf(false) }
 
@@ -353,6 +367,14 @@ fun LogMaintenanceDialog(
                         text = stringResource(R.string.label_inspection_non_reset_note),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                educationLink?.let { (articleId, labelResource) ->
+                    EducationArticleLink(
+                        labelResource = labelResource,
+                        testTag = "maintenance_log_learn_$articleId",
+                        onClick = { onOpenEducationArticle(articleId) }
                     )
                 }
 

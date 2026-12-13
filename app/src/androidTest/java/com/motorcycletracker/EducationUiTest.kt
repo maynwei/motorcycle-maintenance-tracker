@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.preferences.GenioSeedMarker
@@ -26,6 +27,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EducationUiTest {
+    private var seededBikeId: Long = 0L
+
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
 
@@ -38,6 +41,9 @@ class EducationUiTest {
                 (app.container.reminderPreferences as GenioSeedMarker).resetGenioSeeded()
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
+                seededBikeId = app.container.database.motorcycleDao().getAll()
+                    .single { it.modelId == "yamaha_vixion_3c1" }
+                    .id
             }
         }
     }
@@ -98,6 +104,7 @@ class EducationUiTest {
         )
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
+        composeTestRule.onNodeWithTag("btn_oil_catalog_learn").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_oil_catalog_learn").performClick()
         openGuideLink(
             "oil_catalog_learn_final_drive_oil",
@@ -105,6 +112,7 @@ class EducationUiTest {
         )
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
+        composeTestRule.onNodeWithTag("btn_oil_catalog_learn").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
 
@@ -113,14 +121,17 @@ class EducationUiTest {
         openGuideLink("tire_catalog_learn_compound", EducationArticleIds.TIRE_COMPOUND)
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
+        composeTestRule.onNodeWithTag("btn_tire_catalog_learn").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_tire_catalog_learn").performClick()
         openGuideLink("tire_catalog_learn_dot", EducationArticleIds.TIRE_DOT)
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
+        composeTestRule.onNodeWithTag("btn_tire_catalog_learn").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_tire_catalog_learn").performClick()
         openGuideLink("tire_catalog_learn_ratings", EducationArticleIds.TIRE_RATINGS)
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
+        composeTestRule.onNodeWithTag("btn_tire_catalog_learn").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_tire_catalog_learn").performClick()
         composeTestRule.onNodeWithTag("tire_catalog_learn_my_specs").performClick()
         composeTestRule.onNodeWithTag("profile_list").assertIsDisplayed()
@@ -168,6 +179,37 @@ class EducationUiTest {
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
         composeTestRule.onNodeWithTag("guide_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun maintenanceLogLearnLinksOpenCorrectGuideAndReturnToDialog() {
+        val context = composeTestRule.activity
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+        composeTestRule.onNodeWithTag("detail_action_1").performClick()
+        composeTestRule.onNodeWithTag("input_maint_component")
+            .performTextReplacement("Engine Oil")
+        composeTestRule.onNodeWithTag("maintenance_log_learn_${EducationArticleIds.ENGINE_OIL}")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(
+            "guide_article_title_${EducationArticleIds.ENGINE_OIL}"
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        composeTestRule.onNodeWithTag("input_maint_component")
+            .assertTextContains("Engine Oil")
+            .performTextReplacement("Final Drive Oil")
+        composeTestRule.onNodeWithTag(
+            "maintenance_log_learn_${EducationArticleIds.FINAL_DRIVE_OIL}"
+        ).performScrollTo().performClick()
+        composeTestRule.onNodeWithTag(
+            "guide_article_title_${EducationArticleIds.FINAL_DRIVE_OIL}"
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        composeTestRule.onNodeWithTag("input_maint_component")
+            .assertTextContains("Final Drive Oil")
     }
 
     private fun openGuideLink(linkTag: String, articleId: String) {

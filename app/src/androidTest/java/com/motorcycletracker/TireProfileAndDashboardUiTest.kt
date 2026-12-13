@@ -30,6 +30,7 @@ import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.GenioSeedMarker
 import com.motorcycletracker.domain.tire.TirePressureConverter
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
+import com.motorcycletracker.ui.education.EducationArticleIds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -283,8 +284,20 @@ class TireProfileAndDashboardUiTest {
             .performScrollToNode(hasTestTag("btn_profile_tire_learn_$seededBikeId"))
         composeTestRule.onNodeWithTag("btn_profile_tire_learn_$seededBikeId").performClick()
         composeTestRule.onNodeWithTag(
-            "profile_tire_learn_tire_ratings_$seededBikeId"
+            "profile_tire_learn_${EducationArticleIds.TIRE_RATINGS}_$seededBikeId"
         ).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            "profile_tire_learn_${EducationArticleIds.TIRE_RATINGS}_$seededBikeId"
+        ).performClick()
+        composeTestRule.onNodeWithTag(
+            "guide_article_title_${EducationArticleIds.TIRE_RATINGS}"
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(
+            context.getString(R.string.action_back)
+        ).performClick()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("profile_tire_specs_$seededBikeId"))
+        composeTestRule.onNodeWithTag("profile_tire_specs_$seededBikeId").assertIsDisplayed()
     }
 
     @Test

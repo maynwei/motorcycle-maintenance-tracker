@@ -115,6 +115,7 @@ fun MotorcycleDetailScreen(
     viewModel: MotorcycleDetailViewModel,
     onNavigateBack: () -> Unit,
     onEditMotorcycle: (Long) -> Unit,
+    onOpenEducationArticle: (String) -> Unit,
     openTireChangeOnLoad: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -739,6 +740,7 @@ fun MotorcycleDetailScreen(
             onOilProductChange = viewModel::onMaintenanceOilProductChange,
             onExpenseChange = viewModel::onMaintenanceExpenseChange,
             onNotesChange = viewModel::onMaintenanceNotesChange,
+            onOpenEducationArticle = onOpenEducationArticle,
             onDismiss = viewModel::dismissMaintenanceDialog,
             onConfirm = viewModel::submitMaintenanceDialog
         )
