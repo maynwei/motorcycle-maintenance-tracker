@@ -34,17 +34,17 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Ban bawaan pabrik Genio terpasang sejak 0 km; baseline 0 km benar. |
 | L-03 | PDF manual dan aset sumber di `docs/` belum terlacak Git; pemilik memutuskan menyimpan di luar repo atau meng-commit-nya. | P2 | S | — | Planned | — |
-| U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | M28 | Planned | — |
+| U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | M28 | In progress | Branch `milestone/28-tire-catalog` |
 | U-02 | Rating ban diambil dari ban terpasang. | P1 | M | Setelah M24 | Planned | — |
-| U-03 | Isi katalog ban konsisten antar ban. | P2 | M | M28 | Planned | — |
-| U-04 | Isi informasi ban konsisten. | P2 | M | M28 | Planned | — |
+| U-03 | Isi katalog ban konsisten antar ban. | P2 | M | M28 | In progress | Branch `milestone/28-tire-catalog` |
+| U-04 | Isi informasi ban konsisten. | P2 | M | M28 | In progress | Branch `milestone/28-tire-catalog` |
 | U-05 | Kartu Tires menampilkan gambar ban terpasang dan bisa memilih ban. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a` |
 | U-06 | Kartu Final Drive Oil bergambar dan bisa memilih oli per motor. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1` |
 | U-07 | Oil Filter bergambar, bawaan pabrik, dan tidak bisa dipilih. | P2 | M | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a`, `c8e3bcc` |
-| U-08 | Ganti nama Education dan perkaya artikel. | P2 | M | M29 | Planned | — |
+| U-08 | Ganti nama Education menjadi Panduan dan perkaya artikel. | P2 | M | M29 | Planned | — |
 | U-09 | Atur penempatan Learn about di katalog oli. | P2 | S | M27 | Done | `1e22529`, `86bf9dd` |
 | U-10 | Katalog oli berdiri sendiri, dikelompokkan menurut viskositas/jenis dengan fitur compare. | P2 | L | M27 | Done | `8fcf271`, `b308a0e`, `1e22529` |
-| U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | M28 | Planned | — |
+| U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | M28 | In progress | Branch `milestone/28-tire-catalog` |
 | U-12 | Expenses ditampilkan per motor (sekarang hanya motor pertama). | P2 | M | M26 | Done | `b912968`, `cfb78b1` |
 | U-13 | Tambahkan gambar untuk aplikasi. | P3 | M | M30 | Planned | — |
 | U-14 | Pelaksanaan setelah M22–M24. | P2 | S | Setelah M24 | Planned | — |
@@ -54,3 +54,15 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
+- Kartu Status dashboard mengagregasi "main maintenance" dengan aturan apa, dan mengapa status Vixion dapat tetap Good saat ada komponen Overdue? Temuan M28: [diisi setelah verifikasi kode/status data].
+
+## Blueprint M28 — Katalog ban dan informasi ban
+
+Branch: `milestone/28-tire-catalog`, dimulai dari `main`. Tidak mengubah Room schema atau format backup.
+
+- Pakai tabel perbandingan bersama dengan label kolom tetap dan gulir horizontal; pertahankan isi compare oli.
+- Jadikan More > Katalog ban layar mandiri: grup ukuran velg, kartu ban seragam, compare maksimal tiga, dan sheet Pelajari untuk artikel yang sudah ada serta spesifikasi ban motor.
+- Tambahkan spesifikasi ban per posisi di profil motor tanpa mengubah data pemilik; rapikan kartu Tires tanpa mengubah logika status.
+- Form tambah SIM default ke A; jenis kustom hanya untuk pilihan Other.
+- Tes unit pengelompokan/pemilihan compare; tes UI compare oli layar sempit, alur katalog/profil/kartu ban, dan pilihan SIM.
+- Verifikasi `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di emulator Pixel8_API36.
