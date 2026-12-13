@@ -34,19 +34,19 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Ban bawaan pabrik Genio terpasang sejak 0 km; baseline 0 km benar. |
 | L-03 | PDF manual dan aset sumber di `docs/` belum terlacak Git; pemilik memutuskan menyimpan di luar repo atau meng-commit-nya. | P2 | S | — | Planned | — |
-| U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | Setelah M24 | Planned | — |
+| U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | M28 | Planned | — |
 | U-02 | Rating ban diambil dari ban terpasang. | P1 | M | Setelah M24 | Planned | — |
-| U-03 | Isi katalog ban konsisten antar ban. | P2 | M | Setelah M24 | Planned | — |
-| U-04 | Isi informasi ban konsisten. | P2 | M | Setelah M24 | Planned | — |
+| U-03 | Isi katalog ban konsisten antar ban. | P2 | M | M28 | Planned | — |
+| U-04 | Isi informasi ban konsisten. | P2 | M | M28 | Planned | — |
 | U-05 | Kartu Tires menampilkan gambar ban terpasang dan bisa memilih ban. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a` |
 | U-06 | Kartu Final Drive Oil bergambar dan bisa memilih oli per motor. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1` |
-| U-07 | Oil Filter bergambar, bawaan pabrik, dan tidak bisa dipilih. | P2 | M | M26 | Done | `3a51eef`, `cfb78b1`; menunggu aset pemilik L-04 |
-| U-08 | Ganti nama Education dan perkaya artikel. | P2 | M | Setelah M24 | Planned | — |
-| U-09 | Atur penempatan Learn about di katalog oli. | P2 | S | Setelah M24 | Planned | — |
-| U-10 | Katalog oli berdiri sendiri, dikelompokkan menurut viskositas/jenis (10W-40, 20W-40, 10W-30, oli gardan), dengan fitur compare. | P2 | L | Setelah M24 | Planned | — |
-| U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | Setelah M24 | Planned | — |
+| U-07 | Oil Filter bergambar, bawaan pabrik, dan tidak bisa dipilih. | P2 | M | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a`, `c8e3bcc` |
+| U-08 | Ganti nama Education dan perkaya artikel. | P2 | M | M29 | Planned | — |
+| U-09 | Atur penempatan Learn about di katalog oli. | P2 | S | M27 | Done | `1e22529`, `86bf9dd` |
+| U-10 | Katalog oli berdiri sendiri, dikelompokkan menurut viskositas/jenis dengan fitur compare. | P2 | L | M27 | Done | `8fcf271`, `b308a0e`, `1e22529` |
+| U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | M28 | Planned | — |
 | U-12 | Expenses ditampilkan per motor (sekarang hanya motor pertama). | P2 | M | M26 | Done | `b912968`, `cfb78b1` |
-| U-13 | Tambahkan gambar untuk aplikasi. | P3 | M | Setelah M24 | Planned | — |
+| U-13 | Tambahkan gambar untuk aplikasi. | P3 | M | M30 | Planned | — |
 | U-14 | Pelaksanaan setelah M22–M24. | P2 | S | Setelah M24 | Planned | — |
 | L-04 | Pemilik menyediakan gambar chibi filter oli: `res/drawable-nodpi/component_oil_filter.webp`, 512 px. | P2 | S | — | Done | `c8e3bcc` |
 

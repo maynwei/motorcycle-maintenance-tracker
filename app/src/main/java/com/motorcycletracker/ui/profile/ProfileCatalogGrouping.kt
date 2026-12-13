@@ -20,6 +20,20 @@ data class ProfileOilProductGroup(
     val products: List<OilProductEntity>
 )
 
+enum class OilBaseType {
+    MINERAL,
+    SEMI_SYNTHETIC,
+    FULL_SYNTHETIC,
+    OTHER
+}
+
+enum class OilCatalogTypeFilter {
+    ALL,
+    MINERAL,
+    SEMI_SYNTHETIC,
+    FULL_SYNTHETIC
+}
+
 data class ProfileTireGroup(
     val rimSizeInches: Int,
     val products: List<TireCatalogProduct>
@@ -32,24 +46,21 @@ data class MotorcycleTireSizes(
 
 object ProfileCatalogGrouping {
     fun generalOilGroups(oils: List<OilProductEntity>): List<ProfileOilProductGroup> =
-        oils.groupBy { product ->
-            product.category to if (product.category == OilCategory.ENGINE) {
-                product.sae
-            } else {
-                null
-            }
+        oilProductGroups(oils)
+
+    fun filteredOilGroups(
+        groups: List<ProfileOilProductGroup>,
+        typeFilter: OilCatalogTypeFilter,
+        categoryFilter: OilCategory?
+    ): List<ProfileOilProductGroup> = groups.asSequence()
+        .filter { categoryFilter == null || it.category == categoryFilter }
+        .mapNotNull { group ->
+            val products = group.products
+                .filter { matchesTypeFilter(it, typeFilter) }
+                .sortedWith(oilProductOrder)
+            products.takeIf { it.isNotEmpty() }?.let { group.copy(products = it) }
         }
-            .map { (key, products) ->
-                ProfileOilProductGroup(
-                    category = key.first,
-                    sae = key.second,
-                    products = products
-                )
-            }
-            .sortedWith(
-                compareBy<ProfileOilProductGroup> { it.category != OilCategory.ENGINE }
-                    .thenBy { it.sae.orEmpty() }
-            )
+        .toList()
 
     fun oilGroups(
         modelIds: List<String?>,
@@ -69,25 +80,7 @@ object ProfileCatalogGrouping {
                         ?.takeIf { it.category == row.category }
                 }
                 .toList()
-            val productGroups = compatibleProducts
-                .groupBy { product ->
-                    product.category to if (product.category == OilCategory.ENGINE) {
-                        product.sae
-                    } else {
-                        null
-                    }
-                }
-                .map { (key, products) ->
-                    ProfileOilProductGroup(
-                        category = key.first,
-                        sae = key.second,
-                        products = products
-                    )
-                }
-                .sortedWith(
-                    compareBy<ProfileOilProductGroup> { it.category != OilCategory.ENGINE }
-                        .thenBy { it.sae.orEmpty() }
-                )
+            val productGroups = oilProductGroups(compatibleProducts)
 
             productGroups.takeIf { it.isNotEmpty() }?.let {
                 ProfileOilModelGroup(model = model, groups = it)
@@ -140,4 +133,74 @@ object ProfileCatalogGrouping {
         tireSize
             ?.let { Regex("""-(\d+)(?=\s|$)""").find(it)?.groupValues?.get(1) }
             ?.toIntOrNull()
+
+    fun oilBaseType(baseOil: String): OilBaseType = when {
+        baseOil.contains("mineral", ignoreCase = true) -> OilBaseType.MINERAL
+        baseOil.contains("semi", ignoreCase = true) -> OilBaseType.SEMI_SYNTHETIC
+        baseOil.contains("full", ignoreCase = true) -> OilBaseType.FULL_SYNTHETIC
+        else -> OilBaseType.OTHER
+    }
+
+    private fun oilProductGroups(oils: List<OilProductEntity>): List<ProfileOilProductGroup> =
+        oils.groupBy { product ->
+            product.category to if (product.category == OilCategory.ENGINE) {
+                product.sae
+            } else {
+                null
+            }
+        }
+            .map { (key, products) ->
+                ProfileOilProductGroup(
+                    category = key.first,
+                    sae = key.second,
+                    products = products.sortedWith(oilProductOrder)
+                )
+            }
+            .sortedWith { first, second ->
+                val categoryOrder = categoryOrder(first.category)
+                    .compareTo(categoryOrder(second.category))
+                if (categoryOrder != 0) categoryOrder else compareSae(first.sae, second.sae)
+            }
+
+    private fun matchesTypeFilter(
+        product: OilProductEntity,
+        filter: OilCatalogTypeFilter
+    ): Boolean = when (filter) {
+        OilCatalogTypeFilter.ALL -> true
+        OilCatalogTypeFilter.MINERAL -> oilBaseType(product.baseOil) == OilBaseType.MINERAL
+        OilCatalogTypeFilter.SEMI_SYNTHETIC ->
+            oilBaseType(product.baseOil) == OilBaseType.SEMI_SYNTHETIC
+        OilCatalogTypeFilter.FULL_SYNTHETIC ->
+            oilBaseType(product.baseOil) == OilBaseType.FULL_SYNTHETIC
+    }
+
+    private val oilProductOrder = compareBy<OilProductEntity> { oilBaseType(it.baseOil).ordinal }
+        .thenBy { it.brand.lowercase() }
+        .thenBy { it.productName.lowercase() }
+
+    private fun categoryOrder(category: OilCategory): Int =
+        if (category == OilCategory.ENGINE) 0 else 1
+
+    private val saePattern = Regex("""^\s*(\d+)\s*W\s*-\s*(\d+)\s*$""", RegexOption.IGNORE_CASE)
+
+    private fun compareSae(left: String?, right: String?): Int {
+        if (left == null || right == null) {
+            return when {
+                left == right -> 0
+                left == null -> 1
+                else -> -1
+            }
+        }
+        val leftNumbers = saePattern.matchEntire(left)?.groupValues?.drop(1)?.map(String::toInt)
+        val rightNumbers = saePattern.matchEntire(right)?.groupValues?.drop(1)?.map(String::toInt)
+        if (leftNumbers != null && rightNumbers != null) {
+            return compareValuesBy(leftNumbers, rightNumbers) { it[0] }
+                .takeIf { it != 0 }
+                ?: leftNumbers[1].compareTo(rightNumbers[1]).takeIf { it != 0 }
+                ?: left.compareTo(right, ignoreCase = true)
+        }
+        if (leftNumbers != null) return -1
+        if (rightNumbers != null) return 1
+        return left.compareTo(right, ignoreCase = true)
+    }
 }

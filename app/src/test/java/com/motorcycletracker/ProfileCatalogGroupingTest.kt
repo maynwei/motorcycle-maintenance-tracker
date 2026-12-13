@@ -8,6 +8,8 @@ import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.OilProductCatalog
 import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.ui.profile.OilBaseType
+import com.motorcycletracker.ui.profile.OilCatalogTypeFilter
 import com.motorcycletracker.ui.profile.ProfileCatalogGrouping
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,10 +22,24 @@ class ProfileCatalogGroupingTest {
         val groups = ProfileCatalogGrouping.generalOilGroups(OilProductCatalog.products)
 
         assertEquals(4, groups.size)
+        assertEquals(listOf("10W-30", "10W-40", "20W-40", null), groups.map { it.sae })
         val tenW40 = groups.single { it.category == OilCategory.ENGINE && it.sae == "10W-40" }
         assertEquals(
             listOf("MA", "MA2"),
             tenW40.products.map { it.jaso }.distinct().sorted()
+        )
+        assertEquals(
+            listOf(
+                OilBaseType.SEMI_SYNTHETIC,
+                OilBaseType.SEMI_SYNTHETIC,
+                OilBaseType.SEMI_SYNTHETIC,
+                OilBaseType.FULL_SYNTHETIC,
+                OilBaseType.FULL_SYNTHETIC,
+                OilBaseType.FULL_SYNTHETIC,
+                OilBaseType.FULL_SYNTHETIC,
+                OilBaseType.FULL_SYNTHETIC
+            ),
+            tenW40.products.map { ProfileCatalogGrouping.oilBaseType(it.baseOil) }
         )
         val twentyW40 = groups.single { it.category == OilCategory.ENGINE && it.sae == "20W-40" }
         assertEquals(listOf("total_hiperf_700"), twentyW40.products.map { it.id })
@@ -31,6 +47,47 @@ class ProfileCatalogGroupingTest {
         assertTrue(scooterOil.products.all { it.jaso.startsWith("MB") })
         val finalDrive = groups.single { it.category == OilCategory.FINAL_DRIVE }
         assertEquals(listOf("castrol_scooter_gear_oil"), finalDrive.products.map { it.id })
+    }
+
+    @Test
+    fun additionalSaeGradesSortNumerically() {
+        val sample = OilProductCatalog.products.first()
+        val groups = ProfileCatalogGrouping.generalOilGroups(
+            listOf(
+                sample.copy(id = "sae_20w40", sae = "20W-40"),
+                sample.copy(id = "sae_5w50", sae = "5W-50"),
+                sample.copy(id = "sae_10w30", sae = "10W-30"),
+                sample.copy(id = "sae_10w40", sae = "10W-40")
+            )
+        )
+
+        assertEquals(
+            listOf("5W-50", "10W-30", "10W-40", "20W-40"),
+            groups.map { it.sae }
+        )
+    }
+
+    @Test
+    fun oilTypeAndCategoryFiltersCombineAndHideEmptyGroups() {
+        val groups = ProfileCatalogGrouping.generalOilGroups(OilProductCatalog.products)
+        val semiSyntheticEngineOils = ProfileCatalogGrouping.filteredOilGroups(
+            groups = groups,
+            typeFilter = OilCatalogTypeFilter.SEMI_SYNTHETIC,
+            categoryFilter = OilCategory.ENGINE
+        )
+
+        assertEquals(listOf("10W-40", "20W-40"), semiSyntheticEngineOils.map { it.sae })
+        assertTrue(
+            semiSyntheticEngineOils.flatMap { it.products }
+                .all { ProfileCatalogGrouping.oilBaseType(it.baseOil) == OilBaseType.SEMI_SYNTHETIC }
+        )
+        assertTrue(
+            ProfileCatalogGrouping.filteredOilGroups(
+                groups = groups,
+                typeFilter = OilCatalogTypeFilter.FULL_SYNTHETIC,
+                categoryFilter = OilCategory.FINAL_DRIVE
+            ).isEmpty()
+        )
     }
 
     @Test

@@ -279,21 +279,9 @@ class TireProfileAndDashboardUiTest {
     @Test
     fun profileGroupsOilAndTireCatalogByCompatibleModelAndRimSize() {
         val context = composeTestRule.activity
-        val vixionOilGroup = context.getString(
-            R.string.label_oil_catalog_engine_group,
-            "10W-40",
-            "MA/MA2"
-        )
-        val twentyW40Group = context.getString(
-            R.string.label_oil_catalog_engine_group,
-            "20W-40",
-            "MA2"
-        )
-        val genioOilGroup = context.getString(
-            R.string.label_oil_catalog_engine_group_matic,
-            "10W-30",
-            "MB"
-        )
+        val vixionOilGroup = "10W-40"
+        val twentyW40Group = "20W-40"
+        val genioOilGroup = "10W-30"
         val finalDriveGroup = context.getString(R.string.label_oil_category_final_drive)
         val genioTireGroup = context.getString(R.string.label_tire_catalog_rim_size, 12)
         val vixionTireGroup = context.getString(R.string.label_tire_catalog_rim_size, 17)

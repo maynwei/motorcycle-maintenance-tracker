@@ -8,7 +8,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.motorcycletracker.data.preferences.GenioSeedMarker
 import com.motorcycletracker.ui.education.EducationArticleIds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +23,19 @@ import org.junit.runner.RunWith
 class EducationUiTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun seedOilCatalog() {
+        val app = InstrumentationRegistry.getInstrumentation()
+            .targetContext.applicationContext as MotorcycleTrackerApp
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                (app.container.reminderPreferences as GenioSeedMarker).resetGenioSeeded()
+                app.container.database.clearAllTables()
+                app.container.initializeM8Data()
+            }
+        }
+    }
 
     @Test
     fun educationArticlesAndCatalogLinksOpenTheirDetails() {
@@ -56,14 +75,24 @@ class EducationUiTest {
             .performClick()
 
         composeTestRule.onNodeWithTag("more_oil_catalog").performClick()
+        composeTestRule.onNodeWithTag("oil_catalog_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_info_all_engine_10w30"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_info_all_engine_10w30")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("oil_catalog_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_info_all_final_drive"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_info_all_final_drive")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_oil_catalog_learn").performClick()
         openEducationLink(
-            "oil_catalog_education_engine_oil",
+            "oil_catalog_learn_engine_oil",
             EducationArticleIds.ENGINE_OIL
         )
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
+        composeTestRule.onNodeWithTag("btn_oil_catalog_learn").performClick()
         openEducationLink(
-            "oil_catalog_education_final_drive_oil",
+            "oil_catalog_learn_final_drive_oil",
             EducationArticleIds.FINAL_DRIVE_OIL
         )
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
