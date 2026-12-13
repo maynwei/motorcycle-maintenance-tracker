@@ -2000,16 +2000,7 @@ private fun ComponentSummaryCard(
                 )
             }
             when {
-                isTires -> {
-                    Button(
-                        onClick = { onSelectTire(TirePosition.FRONT) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("component_card_btn_select_tire")
-                    ) {
-                        Text(stringResource(R.string.action_choose_tire))
-                    }
-                }
+                isTires -> Unit
                 isFinalDriveOil -> FinalDriveOilCardContent(
                     selectedOil = selectedFinalDriveOil,
                     options = finalDriveOptions,
@@ -2115,7 +2106,7 @@ private fun ScheduleRuleCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                ScheduleSourceBadge(source = rule.source)
+                if (!isTires) ScheduleSourceBadge(source = rule.source)
                 StatusBadge(
                     text = stringResource(
                         if (rule.activityType == ActivityType.REPLACEMENT) {
@@ -2264,7 +2255,7 @@ private fun ScheduleRuleCard(
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (!isEngineOil(rule)) {
                         TextButton(

@@ -277,7 +277,7 @@
     <string name="label_rear_tire_size">Ukuran belakang: %1$s</string>
     <string name="label_select_engine_oil">Pilih oli mesin</string>
     <string name="rear_tire_size_note">Catatan pemilik: ukuran maksimal ban belakang yang direkomendasikan 110/70-17.</string>
-    <string name="section_oil_catalog">Katalog oli</string>
+    <string name="section_oil_catalog">Katalog Oli</string>
     <string name="label_no_selected_oil">Belum memilih oli</string>
     <string name="label_oil_spec">%1$s • API %2$s • JASO %3$s</string>
     <string name="label_oil_base">%1$s • kemasan %2$s</string>
@@ -373,7 +373,7 @@
     <string name="title_more">Lainnya</string>
     <string name="more_guide">Panduan</string>
     <string name="more_documents">Dokumen</string>
-    <string name="more_oil_catalog">Katalog oli dan detail produk</string>
+    <string name="more_oil_catalog">Katalog Oli</string>
     <string name="more_tire_info">Katalog ban</string>
     <string name="title_license_documents">Dokumen SIM</string>
     <string name="empty_license_documents">Belum ada dokumen SIM.</string>

@@ -263,7 +263,12 @@ class M8PersonalizationUiTest {
             .performScrollTo()
             .assertIsDisplayed()
         val initialStatus = componentStatusLabel(rule.id)
-        composeTestRule.onNodeWithTag("component_card_btn_select_tire")
+        composeTestRule.onAllNodesWithTag("component_card_btn_select_tire").assertCountEquals(0)
+        composeTestRule.onNodeWithTag(
+            "component_more_${rule.id}",
+            useUnmergedTree = true
+        ).performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("component_panel_btn_select_tire")
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithTag("option_tire_position_front").assertIsSelected()
@@ -282,7 +287,7 @@ class M8PersonalizationUiTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("component_card_btn_select_tire")
+        composeTestRule.onNodeWithTag("component_panel_btn_select_tire")
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithTag("option_tire_position_front").performClick()
@@ -322,12 +327,6 @@ class M8PersonalizationUiTest {
         assertEquals(123L, corrected.installedAtEpochMillis)
 
         composeTestRule.onNodeWithTag(
-            "component_more_${rule.id}",
-            useUnmergedTree = true
-        )
-            .performScrollTo()
-            .performClick()
-        composeTestRule.onNodeWithTag(
             "component_panel_tire_image_front",
             useUnmergedTree = true
         )
@@ -336,6 +335,8 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("component_panel_btn_select_tire")
             .performScrollTo()
             .assertIsDisplayed()
+        composeTestRule.onAllNodesWithTag("component_specification").assertCountEquals(1)
+        composeTestRule.onAllNodesWithTag("component_specification_source").assertCountEquals(1)
     }
 
     @Test
