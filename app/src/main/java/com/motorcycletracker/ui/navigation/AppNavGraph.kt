@@ -363,7 +363,8 @@ fun AppNavGraph(container: AppContainer) {
                 onNavigateBack = { navController.popBackStack() },
                 onOpenEducationArticle = { articleId ->
                     navController.navigate(Routes.educationArticle(articleId))
-                }
+                },
+                onOpenMotorcycleProfile = { navController.navigate(Routes.PROFILE) }
             )
         }
 

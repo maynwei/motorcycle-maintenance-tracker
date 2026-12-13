@@ -2,29 +2,40 @@ package com.motorcycletracker.ui.profile
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -36,13 +47,13 @@ import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
-import com.motorcycletracker.data.seed.TireFitmentRatingSource
-import com.motorcycletracker.data.model.TirePosition
-import com.motorcycletracker.domain.tire.TireFitmentRatingMatch
-import com.motorcycletracker.domain.tire.TireFitmentRatingMatcher
 import com.motorcycletracker.domain.tire.TireRatingCodeParser
+import com.motorcycletracker.ui.common.CompareTable
+import com.motorcycletracker.ui.common.CompareTableColumn
+import com.motorcycletracker.ui.common.CompareTableRow
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,27 +61,90 @@ fun TireInformationScreen(
     viewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
     onOpenEducationArticle: (String) -> Unit,
+    onOpenMotorcycleProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val availableModelIds = state.motorcycles.mapNotNull { it.modelId }.toSet()
     val groups = ProfileCatalogGrouping.tireGroups(
         products = TireCatalog.products,
-        availableModelIds = availableModelIds,
+        availableModelIds = state.motorcycles.mapNotNull { it.modelId }.toSet(),
         models = state.motorcycleModels
     )
+    val productsById = remember(groups) {
+        groups.flatMap { it.products }.associateBy { it.id }
+    }
+    val rimSizeByProductId = remember(groups) {
+        groups.flatMap { group -> group.products.map { it.id to group.rimSizeInches } }.toMap()
+    }
+    var compareMode by remember { mutableStateOf(false) }
+    var selectedProductIds by remember { mutableStateOf(emptyList<String>()) }
+    var showComparison by remember { mutableStateOf(false) }
+    var showLearnSheet by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val selectedProducts = selectedProductIds.mapNotNull(productsById::get)
+
+    fun toggleCompareSelection(productId: String) {
+        val update = TireCatalogCompareSelection.toggle(selectedProductIds, productId)
+        selectedProductIds = update.selectedProductIds
+        if (update.limitReached) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.tire_catalog_compare_limit_reached)
+                )
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.title_tire_information)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    androidx.compose.material3.IconButton(onClick = onNavigateBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back)
                         )
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = { showLearnSheet = true },
+                        modifier = Modifier.testTag("btn_tire_catalog_learn")
+                    ) {
+                        Text(stringResource(R.string.tire_catalog_learn_action))
+                    }
+                    TextButton(
+                        onClick = {
+                            compareMode = !compareMode
+                            if (!compareMode) selectedProductIds = emptyList()
+                        },
+                        modifier = Modifier.testTag("btn_tire_catalog_compare_mode")
+                    ) {
+                        Text(
+                            stringResource(
+                                if (compareMode) R.string.tire_catalog_compare_done
+                                else R.string.tire_catalog_compare_mode
+                            )
+                        )
+                    }
+                    if (compareMode) {
+                        TextButton(
+                            onClick = { showComparison = true },
+                            enabled = selectedProducts.size in 2..TireCatalogCompareSelection.MAX_SELECTION_COUNT,
+                            modifier = Modifier.testTag("btn_tire_compare")
+                        ) {
+                            Text(
+                                stringResource(
+                                    R.string.tire_catalog_compare_button,
+                                    selectedProducts.size
+                                )
+                            )
+                        }
                     }
                 }
             )
@@ -84,96 +158,20 @@ fun TireInformationScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Column {
-                    EducationArticleLink(
-                        labelResource = R.string.education_link_tire_compound,
-                        testTag = "tire_information_education_compound",
-                        onClick = {
-                            onOpenEducationArticle(EducationArticleIds.TIRE_COMPOUND)
-                        }
-                    )
-                    EducationArticleLink(
-                        labelResource = R.string.education_link_tire_dot,
-                        testTag = "tire_information_education_dot",
-                        onClick = {
-                            onOpenEducationArticle(EducationArticleIds.TIRE_DOT)
-                        }
-                    )
-                }
-            }
-            items(state.motorcycles, key = { "tire_info_bike_${it.id}" }) { bike ->
-                val sizes = ProfileCatalogGrouping.tireSizesForMotorcycle(
-                    motorcycle = bike,
-                    tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
-                    models = state.motorcycleModels
-                )
-                val installedTires =
-                    state.motorcycleTires.filter { it.motorcycleId == bike.id }
-                val frontRating = TireFitmentRatingMatcher.match(
-                    bike,
-                    TirePosition.FRONT,
-                    installedTires
-                )
-                val rearRating = TireFitmentRatingMatcher.match(
-                    bike,
-                    TirePosition.REAR,
-                    installedTires
-                )
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("tire_info_bike_${bike.id}")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(bike.name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(
-                                R.string.label_front_tire_size,
-                                sizes.front ?: stringResource(R.string.label_unknown)
-                            ),
-                            modifier = Modifier.testTag("tire_info_front_size_${bike.id}")
-                        )
-                        frontRating?.let { match ->
-                            TireFitmentRatingDetails(
-                                match = match,
-                                modifier = Modifier.testTag("tire_info_front_rating_${bike.id}")
-                            )
-                        }
-                        Text(
-                            stringResource(
-                                R.string.label_rear_tire_size,
-                                sizes.rear ?: stringResource(R.string.label_unknown)
-                            ),
-                            modifier = Modifier.testTag("tire_info_rear_size_${bike.id}")
-                        )
-                        rearRating?.let { match ->
-                            TireFitmentRatingDetails(
-                                match = match,
-                                modifier = Modifier.testTag("tire_info_rear_rating_${bike.id}")
-                            )
-                        }
-                        val specificationReference = state.motorcycleModels
-                            .firstOrNull { it.id == bike.modelId }
-                            ?.specificationReference
-                        if (!specificationReference.isNullOrBlank()) {
-                            Text(
-                                stringResource(R.string.label_source, specificationReference),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-            if (groups.isNotEmpty()) {
+            if (compareMode) {
                 item {
                     Text(
-                        stringResource(R.string.section_tire_catalog),
-                        style = MaterialTheme.typography.titleLarge
+                        stringResource(R.string.tire_catalog_compare_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("tire_compare_hint")
+                    )
+                }
+            }
+            if (groups.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.tire_catalog_empty),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -184,12 +182,79 @@ fun TireInformationScreen(
                             R.string.label_tire_catalog_rim_size,
                             group.rimSizeInches
                         ),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.testTag("tire_catalog_rim_${group.rimSizeInches}")
                     )
                 }
                 items(group.products, key = { "tire_${it.id}" }) { product ->
-                    TireCatalogCard(product, group.rimSizeInches)
+                    TireCatalogCard(
+                        product = product,
+                        rimSizeInches = group.rimSizeInches,
+                        compareMode = compareMode,
+                        isSelectedForComparison = product.id in selectedProductIds,
+                        onToggleCompare = { toggleCompareSelection(product.id) }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showComparison && selectedProducts.size in 2..TireCatalogCompareSelection.MAX_SELECTION_COUNT) {
+        ModalBottomSheet(
+            onDismissRequest = { showComparison = false },
+            modifier = Modifier.testTag("tire_compare_sheet")
+        ) {
+            TireComparisonTable(
+                products = selectedProducts,
+                rimSizeByProductId = rimSizeByProductId
+            )
+        }
+    }
+
+    if (showLearnSheet) {
+        ModalBottomSheet(onDismissRequest = { showLearnSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.tire_catalog_learn_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                EducationArticleLink(
+                    labelResource = R.string.education_link_tire_compound,
+                    testTag = "tire_catalog_learn_compound",
+                    onClick = {
+                        showLearnSheet = false
+                        onOpenEducationArticle(EducationArticleIds.TIRE_COMPOUND)
+                    }
+                )
+                EducationArticleLink(
+                    labelResource = R.string.education_link_tire_dot,
+                    testTag = "tire_catalog_learn_dot",
+                    onClick = {
+                        showLearnSheet = false
+                        onOpenEducationArticle(EducationArticleIds.TIRE_DOT)
+                    }
+                )
+                EducationArticleLink(
+                    labelResource = R.string.education_link_tire_ratings,
+                    testTag = "tire_catalog_learn_ratings",
+                    onClick = {
+                        showLearnSheet = false
+                        onOpenEducationArticle(EducationArticleIds.TIRE_RATINGS)
+                    }
+                )
+                TextButton(
+                    onClick = {
+                        showLearnSheet = false
+                        onOpenMotorcycleProfile()
+                    },
+                    modifier = Modifier.testTag("tire_catalog_learn_my_specs")
+                ) {
+                    Text(stringResource(R.string.tire_catalog_my_specs))
                 }
             }
         }
@@ -197,68 +262,31 @@ fun TireInformationScreen(
 }
 
 @Composable
-private fun TireFitmentRatingDetails(
-    match: TireFitmentRatingMatch,
-    modifier: Modifier = Modifier
+private fun TireCatalogCard(
+    product: TireCatalogProduct,
+    rimSizeInches: Int,
+    compareMode: Boolean,
+    isSelectedForComparison: Boolean,
+    onToggleCompare: () -> Unit
 ) {
-    val source = stringResource(
-        when (match.fitment.ratingSource) {
-            TireFitmentRatingSource.OWNER_CONFIRMED ->
-                R.string.label_tire_fitment_source_owner_confirmed
-            TireFitmentRatingSource.PRODUCT_LISTING ->
-                R.string.label_tire_fitment_source_product_listing
-            TireFitmentRatingSource.OWNER_MANUAL ->
-                R.string.label_tire_fitment_source_owner_manual
-        }
-    )
-    Text(
-        stringResource(
-            R.string.label_tire_rating_details,
-            match.rating.code,
-            match.rating.maxLoadKg,
-            match.rating.maxSpeedKmh,
-            source
-        ),
-        modifier = modifier
-    )
-    match.fitment.noteResourceName?.let { note ->
-        Text(
-            stringResource(tireFitmentNoteStringId(note)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-private fun tireFitmentNoteStringId(resourceName: String): Int = when (resourceName) {
-    "tire_fitment_check_sidewall" -> R.string.tire_fitment_check_sidewall
-    else -> R.string.label_unknown
-}
-
-@Composable
-private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
     val context = LocalContext.current
     val drawableId = remember(product.imageResourceName) {
         context.resources.getIdentifier(product.imageResourceName, "drawable", context.packageName)
     }
-    val confidenceText = stringResource(
+    val origin = stringResource(
         when (product.confidence) {
             TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_owner_recorded
             TireCatalogConfidence.OEM_CONFIRMED -> R.string.label_tire_oem_confirmed
             TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
         }
     )
-    val sourceText = stringResource(
-        when (product.confidence) {
-            TireCatalogConfidence.OWNER_RECORDED -> R.string.source_pirelli_listing
-            TireCatalogConfidence.OEM_CONFIRMED -> R.string.source_owner_manual_genio
-            TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
-        }
-    )
-    val compoundText = stringResource(tireCompoundStringId(product.compound))
-    val speedRatings = product.fitments.mapNotNull {
-        TireRatingCodeParser.fromTireSize(it.sizeWithRating)
-    }.distinctBy { it.code.last() }
+    val compound = stringResource(tireCompoundStringId(product.compound))
+    val description = tireCatalogString(product.descriptionResourceName)
+    val fitmentNote = tireCatalogString(product.fitmentNoteResourceName)
+    val ratings = product.fitments.mapNotNull { fitment ->
+        TireRatingCodeParser.fromTireSize(fitment.sizeWithRating)
+    }.distinctBy { it.code }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -266,66 +294,178 @@ private fun TireCatalogCard(product: TireCatalogProduct, rimSizeInches: Int) {
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            if (drawableId != 0) {
-                Image(
-                    painter = painterResource(drawableId),
-                    contentDescription = "${product.brand} ${product.model}",
-                    modifier = Modifier.height(96.dp)
+            if (compareMode) {
+                Checkbox(
+                    checked = isSelectedForComparison,
+                    onCheckedChange = { onToggleCompare() },
+                    modifier = Modifier.testTag("tire_compare_checkbox_${product.id}")
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${product.brand} ${product.model}", style = MaterialTheme.typography.titleSmall)
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .testTag("tire_catalog_image_${product.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                if (drawableId != 0) {
+                    Image(
+                        painter = painterResource(drawableId),
+                        contentDescription = "${product.brand} ${product.model}",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Circle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
-                    stringResource(R.string.label_tire_catalog_rim_size, rimSizeInches),
-                    style = MaterialTheme.typography.labelMedium
+                    "${product.brand} ${product.model}".ifBlank { "-" },
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(stringResource(R.string.label_tire_catalog_rim_size, rimSizeInches))
+                Text(
+                    stringResource(R.string.label_tire_catalog_type, origin),
+                    modifier = Modifier.testTag("tire_catalog_origin_${product.id}")
                 )
                 Text(
-                    stringResource(R.string.label_tire_catalog_type, confidenceText),
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    stringResource(R.string.label_tire_compound, compoundText),
-                    style = MaterialTheme.typography.labelMedium,
+                    stringResource(R.string.label_tire_compound, compound),
                     modifier = Modifier.testTag("tire_catalog_compound_${product.id}")
                 )
-                speedRatings.forEach { rating ->
+                if (ratings.isEmpty()) {
                     Text(
-                        stringResource(
-                            R.string.label_tire_speed_rating,
-                            rating.code.last().toString(),
-                            rating.maxSpeedKmh
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
+                        stringResource(R.string.label_tire_speed_rating_unknown),
                         modifier = Modifier.testTag("tire_catalog_speed_rating_${product.id}")
+                    )
+                } else {
+                    ratings.forEachIndexed { index, rating ->
+                        Text(
+                            stringResource(
+                                R.string.label_tire_speed_rating,
+                                rating.code,
+                                rating.maxSpeedKmh
+                            ),
+                            modifier = Modifier.testTag(
+                                "tire_catalog_speed_rating_${product.id}_$index"
+                            )
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.label_tire_catalog_description, description),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                if (fitmentNote != "-") {
+                    Text(
+                        stringResource(R.string.label_tire_catalog_fitment_note, fitmentNote),
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
                 Text(
-                    stringResource(tireCatalogStringId(product.descriptionResourceName)),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    stringResource(tireCatalogStringId(product.fitmentNoteResourceName)),
+                    stringResource(
+                        R.string.label_tire_catalog_source,
+                        product.sourceReference.takeIf(String::isNotBlank) ?: "-"
+                    ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    stringResource(R.string.label_source, sourceText),
-                    style = MaterialTheme.typography.bodySmall
+                    modifier = Modifier.testTag("tire_catalog_source_${product.id}")
                 )
             }
         }
     }
 }
 
-private fun tireCatalogStringId(resourceName: String): Int = when (resourceName) {
-    "tire_catalog_pirelli_description" -> R.string.tire_catalog_pirelli_description
-    "tire_catalog_pirelli_fitment" -> R.string.tire_catalog_pirelli_fitment
-    "tire_catalog_federal_description" -> R.string.tire_catalog_federal_description
-    "tire_catalog_federal_fitment" -> R.string.tire_catalog_federal_fitment
-    else -> R.string.label_unknown
+@Composable
+private fun TireComparisonTable(
+    products: List<TireCatalogProduct>,
+    rimSizeByProductId: Map<String, Int>
+) {
+    val columns = products.map { product ->
+        CompareTableColumn(product.id, "${product.brand} ${product.model}".ifBlank { "-" })
+    }
+    val rows = listOf(
+        TireCompareRow("brand_model", stringResource(R.string.tire_catalog_compare_brand_model)),
+        TireCompareRow("rim", stringResource(R.string.tire_catalog_compare_rim)),
+        TireCompareRow("compound", stringResource(R.string.tire_catalog_compare_compound)),
+        TireCompareRow("limit", stringResource(R.string.tire_catalog_compare_compound_limit)),
+        TireCompareRow("speed", stringResource(R.string.tire_catalog_compare_speed)),
+        TireCompareRow("origin", stringResource(R.string.tire_catalog_compare_origin)),
+        TireCompareRow("source", stringResource(R.string.tire_catalog_compare_source))
+    )
+    CompareTable(
+        columns = columns,
+        rows = rows.map { row ->
+            CompareTableRow(
+                id = row.id,
+                label = row.label,
+                values = products.map { product ->
+                    when (row.id) {
+                        "brand_model" -> "${product.brand} ${product.model}".ifBlank { "-" }
+                        "rim" -> rimSizeByProductId[product.id]?.let {
+                            stringResource(R.string.label_tire_catalog_rim_size, it)
+                        } ?: "-"
+                        "compound" -> stringResource(tireCompoundStringId(product.compound))
+                        "limit" -> product.compound.defaultIntervalKm?.let {
+                            stringResource(R.string.tire_catalog_compound_limit_value, it)
+                        } ?: "-"
+                        "speed" -> tireSpeedRatingSummary(product)
+                        "origin" -> stringResource(
+                            when (product.confidence) {
+                                TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_owner_recorded
+                                TireCatalogConfidence.OEM_CONFIRMED -> R.string.label_tire_oem_confirmed
+                                TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
+                            }
+                        )
+                        "source" -> product.sourceReference
+                            .takeIf(String::isNotBlank) ?: "-"
+                        else -> "-"
+                    }
+                }
+            )
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        testTag = "tire_compare_table"
+    )
 }
+
+@Composable
+private fun tireSpeedRatingSummary(product: TireCatalogProduct): String =
+    product.fitments.mapNotNull { fitment ->
+        TireRatingCodeParser.fromTireSize(fitment.sizeWithRating)?.let { rating ->
+            stringResource(
+                R.string.tire_catalog_compare_speed_value,
+                rating.code,
+                rating.maxSpeedKmh
+            )
+        }
+    }.distinct().joinToString().ifBlank { "-" }
+
+private data class TireCompareRow(
+    val id: String,
+    val label: String
+)
+
+@Composable
+private fun tireCatalogString(resourceName: String): String =
+    when (resourceName) {
+        "tire_catalog_pirelli_description" -> stringResource(R.string.tire_catalog_pirelli_description)
+        "tire_catalog_pirelli_fitment" -> stringResource(R.string.tire_catalog_pirelli_fitment)
+        "tire_catalog_federal_description" -> stringResource(R.string.tire_catalog_federal_description)
+        "tire_catalog_federal_fitment" -> stringResource(R.string.tire_catalog_federal_fitment)
+        else -> "-"
+    }
 
 private fun tireCompoundStringId(compound: TireCompound): Int = when (compound) {
     TireCompound.SOFT -> R.string.tire_compound_soft

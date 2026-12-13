@@ -366,7 +366,7 @@
     <string name="more_education">Edukasi</string>
     <string name="more_documents">Dokumen</string>
     <string name="more_oil_catalog">Katalog oli dan detail produk</string>
-    <string name="more_tire_info">Informasi ban</string>
+    <string name="more_tire_info">Katalog ban</string>
     <string name="title_license_documents">Dokumen SIM</string>
     <string name="empty_license_documents">Belum ada dokumen SIM.</string>
     <string name="action_add_license">Tambah SIM</string>
@@ -420,7 +420,7 @@
     <string name="section_tire_pressure">Tekanan ban</string>
     <string name="section_tires">Ban</string>
     <string name="section_tire_catalog">Katalog ban</string>
-    <string name="title_tire_information">Informasi ban</string>
+    <string name="title_tire_information">Katalog ban</string>
     <string name="label_component_specification">Spesifikasi</string>
     <string name="source_owner_data">Data pemilik</string>
     <string name="source_owner_manual_genio">Manual pemilik · hlm. 105</string>
@@ -431,6 +431,7 @@
     <string name="label_tire_catalog_rim_size">R%1$d</string>
     <string name="label_tire_compound">Kompon: %1$s (klasifikasi pemilik)</string>
     <string name="label_tire_speed_rating">Indeks kecepatan: %1$s - maks. %2$d km/jam</string>
+    <string name="label_tire_speed_rating_unknown">Indeks kecepatan: -</string>
     <string name="label_tire_rating_details">%1$s: beban maks. %2$d kg, kecepatan maks. %3$d km/jam · Sumber: %4$s</string>
     <string name="label_tire_fitment_source_owner_confirmed">dikonfirmasi pemilik</string>
     <string name="label_tire_fitment_source_product_listing">listing produk</string>
@@ -492,6 +493,29 @@
     <string name="tire_catalog_pirelli_fitment">Rating kecepatan depan dikonfirmasi pemilik; rating belakang mengikuti listing produk.</string>
     <string name="tire_catalog_federal_description">Data produsen belum tersedia; tercantum di buku manual Genio (hlm. 105).</string>
     <string name="tire_catalog_federal_fitment">Bawaan pabrik, dikonfirmasi pemilik; sesuai manual hal. 105.</string>
+    <string name="label_tire_catalog_description">Deskripsi: %1$s</string>
+    <string name="label_tire_catalog_fitment_note">Catatan kecocokan: %1$s</string>
+    <string name="label_tire_catalog_source">Sumber: %1$s</string>
+    <string name="tire_catalog_empty">Tidak ada ban katalog yang cocok dengan motor.</string>
+    <string name="tire_catalog_learn_action">Pelajari</string>
+    <string name="tire_catalog_learn_title">Pelajari tentang ban</string>
+    <string name="education_link_tire_ratings">Pelajari rating ban</string>
+    <string name="tire_catalog_my_specs">Spesifikasi ban motor saya</string>
+    <string name="tire_catalog_compare_mode">Bandingkan</string>
+    <string name="tire_catalog_compare_done">Selesai</string>
+    <string name="tire_catalog_compare_button">Bandingkan (%1$d)</string>
+    <string name="tire_catalog_compare_hint">Pilih 2 atau 3 ban untuk dibandingkan.</string>
+    <string name="tire_catalog_compare_limit_reached">Bandingkan maksimal 3 ban.</string>
+    <string name="tire_catalog_compare_title">Bandingkan ban</string>
+    <string name="tire_catalog_compare_brand_model">Merek dan model</string>
+    <string name="tire_catalog_compare_rim">Ukuran velg</string>
+    <string name="tire_catalog_compare_compound">Kompon</string>
+    <string name="tire_catalog_compare_compound_limit">Batas jarak kompon</string>
+    <string name="tire_catalog_compare_speed">Rating kecepatan</string>
+    <string name="tire_catalog_compare_origin">Asal</string>
+    <string name="tire_catalog_compare_source">Sumber</string>
+    <string name="tire_catalog_compound_limit_value">%1$,d km</string>
+    <string name="tire_catalog_compare_speed_value">%1$s (maks. %2$d km/jam)</string>
     <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
     <string name="action_collapse">Tutup</string>
 </resources>
