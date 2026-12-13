@@ -48,7 +48,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | U-12 | Expenses ditampilkan per motor (sekarang hanya motor pertama). | P2 | M | M26 | Done | `b912968`, `cfb78b1` |
 | U-13 | Tambahkan gambar untuk aplikasi. | P3 | M | Setelah M24 | Planned | — |
 | U-14 | Pelaksanaan setelah M22–M24. | P2 | S | Setelah M24 | Planned | — |
-| L-04 | Pemilik menyediakan gambar chibi filter oli: `res/drawable-nodpi/component_oil_filter.webp`, 512 px. | P2 | S | — | Planned | — |
+| L-04 | Pemilik menyediakan gambar chibi filter oli: `res/drawable-nodpi/component_oil_filter.webp`, 512 px. | P2 | S | — | Done | `c8e3bcc` |
 
 ## Perlu diputuskan
 
