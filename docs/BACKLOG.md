@@ -41,7 +41,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | U-05 | Kartu Tires menampilkan gambar ban terpasang dan bisa memilih ban. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a` |
 | U-06 | Kartu Final Drive Oil bergambar dan bisa memilih oli per motor. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1` |
 | U-07 | Oil Filter bergambar, bawaan pabrik, dan tidak bisa dipilih. | P2 | M | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a`, `c8e3bcc` |
-| U-08 | Ganti nama Education menjadi Panduan dan perkaya artikel. | P2 | M | M29 | Done | `2240a88`, `835d169`, `153634b`, `9a5301a`, `de65dd2`, `09d85db` |
+| U-08 | Ganti nama Education menjadi Panduan dan perkaya artikel. | P2 | M | M29 | Done | `2240a88`, `835d169`, `153634b`, `9a5301a`, `de65dd2`, `09d85db`, `e96dcd6` |
 | U-09 | Atur penempatan Learn about di katalog oli. | P2 | S | M27 | Done | `1e22529`, `86bf9dd` |
 | U-10 | Katalog oli berdiri sendiri, dikelompokkan menurut viskositas/jenis dengan fitur compare. | P2 | L | M27 | Done | `8fcf271`, `b308a0e`, `1e22529` |
 | U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | M28 | Done | `16c0296`, `8c185b9` |
