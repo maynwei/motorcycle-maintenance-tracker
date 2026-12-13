@@ -382,7 +382,7 @@
     <string name="title_log_history">Log History</string>
     <string name="history_choose_motorcycle">Choose a motorcycle to view its service history.</string>
     <string name="title_more">More</string>
-    <string name="more_education">Education</string>
+    <string name="more_guide">Guide</string>
     <string name="more_documents">Documents</string>
     <string name="more_oil_catalog">Oil catalog and product details</string>
     <string name="more_tire_info">Tire catalog</string>
@@ -413,7 +413,7 @@
     <string name="dialog_renew_license_message">Confirm %1$s license %2$s expiry from %3$s to %4$s?</string>
     <string name="error_license_holder_required">Enter a holder name.</string>
     <string name="error_license_type_required">Choose or enter a license type.</string>
-    <string name="education_article_not_found">This education article is unavailable.</string>
+    <string name="guide_article_not_found">This guide article is unavailable.</string>
     <string name="education_link_tire_compound">Learn about tire compounds</string>
     <string name="education_link_tire_dot">Learn about tire DOT and age</string>
     <string name="education_link_engine_oil">Learn about engine oil specifications</string>

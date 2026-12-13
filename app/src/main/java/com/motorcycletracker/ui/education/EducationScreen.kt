@@ -82,7 +82,7 @@ fun EducationScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.more_education)) },
+                title = { Text(stringResource(R.string.more_guide)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -98,7 +98,7 @@ fun EducationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .testTag("education_list"),
+                .testTag("guide_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -107,7 +107,7 @@ fun EducationScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onOpenArticle(article.id) }
-                        .testTag("education_item_${article.id}")
+                        .testTag("guide_item_${article.id}")
                 ) {
                     Text(
                         text = stringResource(article.titleResource),
@@ -132,7 +132,7 @@ fun EducationArticleScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.more_education)) },
+                title = { Text(stringResource(R.string.more_guide)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -146,11 +146,11 @@ fun EducationArticleScreen(
     ) { padding ->
         if (article == null) {
             Text(
-                text = stringResource(R.string.education_article_not_found),
+                text = stringResource(R.string.guide_article_not_found),
                 modifier = Modifier
                     .padding(padding)
                     .padding(16.dp)
-                    .testTag("education_article_not_found")
+                    .testTag("guide_article_not_found")
             )
         } else {
             Column(
@@ -164,12 +164,12 @@ fun EducationArticleScreen(
                 Text(
                     text = stringResource(article.titleResource),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.testTag("education_article_title_${article.id}")
+                    modifier = Modifier.testTag("guide_article_title_${article.id}")
                 )
                 Text(
                     text = stringResource(article.contentResource),
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.testTag("education_article_content_${article.id}")
+                    modifier = Modifier.testTag("guide_article_content_${article.id}")
                 )
             }
         }
