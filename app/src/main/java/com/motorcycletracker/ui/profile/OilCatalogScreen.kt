@@ -11,11 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
@@ -23,7 +20,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +51,9 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
+import com.motorcycletracker.ui.common.CompareTable
+import com.motorcycletracker.ui.common.CompareTableColumn
+import com.motorcycletracker.ui.common.CompareTableRow
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -442,22 +441,33 @@ private fun OilProductCard(
     }
 }
 
-private data class OilComparisonRow(
-    val key: String,
-    val label: String,
-    val value: String
-)
-
 @Composable
 private fun OilComparisonTable(
     products: List<OilProductEntity>,
     compatibility: List<MotorcycleModelOilCompatibilityEntity>,
     models: List<MotorcycleModelEntity>
 ) {
+    val columns = products.map { oil ->
+        CompareTableColumn(
+            id = oil.id,
+            title = "${oil.brand} ${oil.productName}"
+        )
+    }
+    val rows = listOf(
+        OilComparisonRow("brand_product", stringResource(R.string.oil_catalog_compare_brand_product)),
+        OilComparisonRow("sae", stringResource(R.string.oil_catalog_compare_sae)),
+        OilComparisonRow("type", stringResource(R.string.oil_catalog_compare_type)),
+        OilComparisonRow("jaso", stringResource(R.string.oil_catalog_compare_jaso)),
+        OilComparisonRow("category", stringResource(R.string.oil_catalog_compare_category)),
+        OilComparisonRow("limit", stringResource(R.string.oil_catalog_compare_oil_limit)),
+        OilComparisonRow("packaging", stringResource(R.string.oil_catalog_compare_packaging)),
+        OilComparisonRow("wet_clutch", stringResource(R.string.oil_catalog_compare_wet_clutch)),
+        OilComparisonRow("models", stringResource(R.string.oil_catalog_compare_models))
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
             .testTag("oil_compare_table"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -466,96 +476,58 @@ private fun OilComparisonTable(
             stringResource(R.string.oil_catalog_compare_title),
             style = MaterialTheme.typography.titleLarge
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            products.forEach { oil ->
-                OilComparisonProductColumn(oil, compatibility, models)
-            }
-        }
-    }
-}
-
-@Composable
-private fun OilComparisonProductColumn(
-    oil: OilProductEntity,
-    compatibility: List<MotorcycleModelOilCompatibilityEntity>,
-    models: List<MotorcycleModelEntity>
-) {
-    val categoryLabel = stringResource(
-        if (oil.category == OilCategory.ENGINE) R.string.label_oil_category_engine
-        else R.string.label_oil_category_final_drive
-    )
-    val baseOilLabel = localizedOilBaseType(oil)
-    val compatibleModels = compatibility.asSequence()
-        .filter { it.oilProductId == oil.id && it.category == oil.category }
-        .mapNotNull { row -> models.firstOrNull { it.id == row.modelId }?.modelName }
-        .distinct()
-        .sorted()
-        .joinToString()
-        .ifBlank { "-" }
-    val rows = listOf(
-        OilComparisonRow(
-            "brand_product",
-            stringResource(R.string.oil_catalog_compare_brand_product),
-            "${oil.brand} ${oil.productName}"
-        ),
-        OilComparisonRow("sae", stringResource(R.string.oil_catalog_compare_sae), compareValue(oil.sae)),
-        OilComparisonRow("type", stringResource(R.string.oil_catalog_compare_type), compareValue(baseOilLabel)),
-        OilComparisonRow("jaso", stringResource(R.string.oil_catalog_compare_jaso), compareValue(oil.jaso)),
-        OilComparisonRow("category", stringResource(R.string.oil_catalog_compare_category), categoryLabel),
-        OilComparisonRow(
-            "limit",
-            stringResource(R.string.oil_catalog_compare_oil_limit),
-            oil.oilMaxKm?.let { stringResource(R.string.oil_catalog_compare_limit_value, it) } ?: "-"
-        ),
-        OilComparisonRow("packaging", stringResource(R.string.oil_catalog_compare_packaging), compareValue(oil.packaging)),
-        OilComparisonRow(
-            "wet_clutch",
-            stringResource(R.string.oil_catalog_compare_wet_clutch),
-            stringResource(
-                if (oil.wetClutchCompatible) R.string.oil_catalog_compare_yes
-                else R.string.oil_catalog_compare_no
-            )
-        ),
-        OilComparisonRow(
-            "models",
-            stringResource(R.string.oil_catalog_compare_models),
-            compatibleModels
+        CompareTable(
+            columns = columns,
+            rows = rows.map { row ->
+                CompareTableRow(
+                    id = row.key,
+                    label = row.label,
+                    values = products.map { oil ->
+                        when (row.key) {
+                            "brand_product" -> "${oil.brand} ${oil.productName}"
+                            "sae" -> compareValue(oil.sae)
+                            "type" -> compareValue(localizedOilBaseType(oil))
+                            "jaso" -> compareValue(oil.jaso)
+                            "category" -> stringResource(
+                                if (oil.category == OilCategory.ENGINE) {
+                                    R.string.label_oil_category_engine
+                                } else {
+                                    R.string.label_oil_category_final_drive
+                                }
+                            )
+                            "limit" -> oil.oilMaxKm?.let {
+                                stringResource(R.string.oil_catalog_compare_limit_value, it)
+                            } ?: "-"
+                            "packaging" -> compareValue(oil.packaging)
+                            "wet_clutch" -> stringResource(
+                                if (oil.wetClutchCompatible) R.string.oil_catalog_compare_yes
+                                else R.string.oil_catalog_compare_no
+                            )
+                            "models" -> compatibility.asSequence()
+                                .filter {
+                                    it.oilProductId == oil.id && it.category == oil.category
+                                }
+                                .mapNotNull { row ->
+                                    models.firstOrNull { it.id == row.modelId }?.modelName
+                                }
+                                .distinct()
+                                .sorted()
+                                .joinToString()
+                                .ifBlank { "-" }
+                            else -> "-"
+                        }
+                    }
+                )
+            },
+            testTag = "oil_compare"
         )
-    )
-
-    Column(
-        modifier = Modifier
-            .width(240.dp)
-            .testTag("oil_compare_product_${oil.id}"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        rows.forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    row.label,
-                    modifier = Modifier.width(92.dp),
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    row.value,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("oil_compare_value_${row.key}_${oil.id}"),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            HorizontalDivider()
-        }
     }
 }
+
+private data class OilComparisonRow(
+    val key: String,
+    val label: String
+)
 
 @Composable
 private fun localizedOilBaseType(oil: OilProductEntity): String =

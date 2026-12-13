@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -18,9 +20,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -46,14 +50,24 @@ import com.motorcycletracker.ui.common.finalDriveOilOptions
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.seed.TireCompound
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
+import com.motorcycletracker.domain.tire.TireFitmentRatingMatch
+import com.motorcycletracker.domain.tire.TireFitmentRatingMatcher
+import com.motorcycletracker.domain.tire.TirePressureConverter
+import com.motorcycletracker.domain.tire.TireScheduleEvaluator
+import com.motorcycletracker.ui.education.EducationArticleIds
+import com.motorcycletracker.ui.education.EducationArticleLink
+import java.time.LocalDate
+import java.time.Period
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +78,7 @@ fun ProfileScreen(
     onAddMotorcycle: () -> Unit,
     onOpenOilCatalog: (String?) -> Unit,
     onLogTireChange: (Long) -> Unit,
+    onOpenEducationArticle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -129,6 +144,8 @@ fun ProfileScreen(
                     motorcycleModels = state.motorcycleModels,
                     oilCompatibility = state.oilCompatibility,
                     tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
+                    tirePressureSpecifications = state.tirePressureSpecifications
+                        .filter { it.modelId == bike.modelId },
                     onOpenOilCatalog = { onOpenOilCatalog(bike.modelId) },
                     onEdit = { onEditMotorcycle(bike.id) },
                     onSelectOil = { viewModel.selectOil(bike, it) },
@@ -142,7 +159,8 @@ fun ProfileScreen(
                     onUpdateTireDotCode = { position, dotCode ->
                         viewModel.updateTireDotCode(bike.id, position, dotCode)
                     },
-                    onLogTireChange = { onLogTireChange(bike.id) }
+                    onLogTireChange = { onLogTireChange(bike.id) },
+                    onOpenEducationArticle = onOpenEducationArticle
                 )
             }
             if (resetBike != null) {
@@ -183,12 +201,14 @@ fun ProfileScreen(
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun MotorcycleProfileCard(
     motorcycle: MotorcycleEntity,
     oils: List<OilProductEntity>,
     motorcycleModels: List<MotorcycleModelEntity>,
     oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
     tires: List<MotorcycleTireEntity>,
+    tirePressureSpecifications: List<MotorcycleModelTirePressureEntity>,
     onOpenOilCatalog: () -> Unit,
     onEdit: () -> Unit,
     onSelectOil: (String?) -> Unit,
@@ -196,7 +216,8 @@ private fun MotorcycleProfileCard(
     onUpdateRegistrationExpiry: (String) -> Unit,
     onUpdatePlateExpiry: (String) -> Unit,
     onUpdateTireDotCode: (TirePosition, TireDotCode?) -> Unit,
-    onLogTireChange: () -> Unit
+    onLogTireChange: () -> Unit,
+    onOpenEducationArticle: (String) -> Unit
 ) {
     val selectedOil = oils.firstOrNull {
         it.id == motorcycle.selectedOilProductId && it.category == OilCategory.ENGINE
@@ -227,6 +248,7 @@ private fun MotorcycleProfileCard(
     var oilMenuExpanded by remember { mutableStateOf(false) }
     var showRegistrationDialog by remember { mutableStateOf(false) }
     var showPlateDialog by remember { mutableStateOf(false) }
+    var showTireLearnSheet by remember { mutableStateOf(false) }
     var editingTirePosition by remember { mutableStateOf<TirePosition?>(null) }
     val frontTire = tires.firstOrNull { it.position == TirePosition.FRONT }
     val rearTire = tires.firstOrNull { it.position == TirePosition.REAR }
@@ -290,46 +312,14 @@ private fun MotorcycleProfileCard(
             motorcycle.annualTaxIdr?.let {
                 Text(stringResource(R.string.label_annual_tax, formatIdrProfile(it)))
             }
-            Text(
-                stringResource(
-                    R.string.label_front_tire_size,
-                    tireSizes.front ?: stringResource(R.string.label_unknown)
-                )
+            TireSpecificationsBlock(
+                motorcycle = motorcycle,
+                tires = tires,
+                tireSizes = tireSizes,
+                pressureSpecifications = tirePressureSpecifications,
+                onEditDot = { editingTirePosition = it },
+                onLearn = { showTireLearnSheet = true }
             )
-            Text(
-                stringResource(
-                    R.string.label_rear_tire_size,
-                    tireSizes.rear ?: stringResource(R.string.label_unknown)
-                )
-            )
-            Text(
-                stringResource(
-                    R.string.label_front_tire_dot,
-                    TireDotCodeParser.format(frontTire?.dotWeek, frontTire?.dotYear)
-                        .ifEmpty { stringResource(R.string.label_unknown) }
-                ),
-                style = MaterialTheme.typography.bodySmall
-            )
-            TextButton(
-                onClick = { editingTirePosition = TirePosition.FRONT },
-                modifier = Modifier.testTag("btn_update_tire_dot_front_${motorcycle.id}")
-            ) {
-                Text(stringResource(R.string.action_update_tire_dot_front))
-            }
-            Text(
-                stringResource(
-                    R.string.label_rear_tire_dot,
-                    TireDotCodeParser.format(rearTire?.dotWeek, rearTire?.dotYear)
-                        .ifEmpty { stringResource(R.string.label_unknown) }
-                ),
-                style = MaterialTheme.typography.bodySmall
-            )
-            TextButton(
-                onClick = { editingTirePosition = TirePosition.REAR },
-                modifier = Modifier.testTag("btn_update_tire_dot_rear_${motorcycle.id}")
-            ) {
-                Text(stringResource(R.string.action_update_tire_dot_rear))
-            }
             Text(stringResource(R.string.label_oil_category_engine), style = MaterialTheme.typography.labelLarge)
             Button(
                 onClick = { oilMenuExpanded = true },
@@ -453,6 +443,291 @@ private fun MotorcycleProfileCard(
             }
         }
     }
+
+    if (showTireLearnSheet) {
+        ModalBottomSheet(onDismissRequest = { showTireLearnSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.tire_catalog_learn_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                listOf(
+                    EducationArticleIds.TIRE_COMPOUND to R.string.education_link_tire_compound,
+                    EducationArticleIds.TIRE_DOT to R.string.education_link_tire_dot,
+                    EducationArticleIds.TIRE_RATINGS to R.string.education_link_tire_ratings
+                ).forEach { (articleId, labelResource) ->
+                    EducationArticleLink(
+                        labelResource = labelResource,
+                        testTag = "profile_tire_learn_${articleId}_${motorcycle.id}",
+                        onClick = {
+                            showTireLearnSheet = false
+                            onOpenEducationArticle(articleId)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TireSpecificationsBlock(
+    motorcycle: MotorcycleEntity,
+    tires: List<MotorcycleTireEntity>,
+    tireSizes: MotorcycleTireSizes,
+    pressureSpecifications: List<MotorcycleModelTirePressureEntity>,
+    onEditDot: (TirePosition) -> Unit,
+    onLearn: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("profile_tire_specs_${motorcycle.id}"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            stringResource(R.string.profile_tire_specifications_title),
+            style = MaterialTheme.typography.titleSmall
+        )
+        TirePosition.entries.forEach { position ->
+            val isFront = position == TirePosition.FRONT
+            val tire = tires.firstOrNull { it.position == position }
+            val size = if (isFront) tireSizes.front else tireSizes.rear
+            val ratingMatch = TireFitmentRatingMatcher.match(motorcycle, position, tires)
+            val catalogProduct = TireFitmentRatingMatcher.matchProduct(motorcycle, position, tires)
+            val productName = catalogProduct?.let { "${it.brand} ${it.model}" }
+                ?: listOfNotNull(
+                    tire?.brand?.takeIf(String::isNotBlank),
+                    tire?.model?.takeIf(String::isNotBlank)
+                ).joinToString(" ").ifBlank { "-" }
+            val dotCode = TireDotCodeParser.format(tire?.dotWeek, tire?.dotYear).ifBlank { "-" }
+            val age = tireDotAge(tire?.dotWeek, tire?.dotYear)
+            val positionName = stringResource(
+                if (isFront) R.string.section_front_tire else R.string.section_rear_tire
+            )
+            val compound = catalogProduct?.let {
+                stringResource(tireCompoundStringId(it.compound))
+            } ?: "-"
+            val compoundLimit = catalogProduct?.compound?.defaultIntervalKm?.let {
+                stringResource(R.string.profile_tire_distance_value, it)
+            } ?: "-"
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_tire_${position.name.lowercase()}_${motorcycle.id}"),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(positionName, style = MaterialTheme.typography.labelLarge)
+                Text(
+                    stringResource(
+                        if (isFront) R.string.label_front_tire_size
+                        else R.string.label_rear_tire_size,
+                        size ?: "-"
+                    ),
+                    modifier = Modifier.testTag(
+                        "profile_tire_${position.name.lowercase()}_size_${motorcycle.id}"
+                    )
+                )
+                Text(
+                    stringResource(R.string.profile_tire_product, productName),
+                    modifier = Modifier.testTag(
+                        "profile_tire_${position.name.lowercase()}_product_${motorcycle.id}"
+                    )
+                )
+                Text(
+                    stringResource(R.string.profile_tire_dot_age, dotCode, age),
+                    modifier = Modifier.testTag(
+                        "profile_tire_${position.name.lowercase()}_dot_${motorcycle.id}"
+                    )
+                )
+                Text(
+                    stringResource(
+                        R.string.profile_tire_installed_odometer,
+                        tire?.installedAtOdometerKm?.let {
+                            stringResource(R.string.profile_tire_distance_value, it)
+                        } ?: "-"
+                    ),
+                    modifier = Modifier.testTag(
+                        "profile_tire_${position.name.lowercase()}_installed_odometer_${motorcycle.id}"
+                    )
+                )
+                Text(
+                    stringResource(
+                        R.string.label_tire_compound,
+                        compound
+                    ),
+                    modifier = Modifier.testTag(
+                        "profile_tire_${position.name.lowercase()}_compound_${motorcycle.id}"
+                    )
+                )
+                Text(
+                    stringResource(R.string.profile_tire_compound_limit, compoundLimit),
+                    modifier = Modifier.testTag(
+                        "profile_tire_${position.name.lowercase()}_compound_limit_${motorcycle.id}"
+                    )
+                )
+                ratingMatch?.let { match ->
+                    TireProfileRatingDetails(
+                        match = match,
+                        modifier = Modifier.testTag(
+                            "profile_tire_${position.name.lowercase()}_rating_${motorcycle.id}"
+                        )
+                    )
+                } ?: Text(
+                    "-",
+                    modifier = Modifier.testTag(
+                        "profile_tire_${position.name.lowercase()}_rating_${motorcycle.id}"
+                    )
+                )
+                if (pressureSpecifications.isEmpty()) {
+                    Text(
+                        stringResource(R.string.profile_tire_pressure, positionName, "-"),
+                        modifier = Modifier.testTag(
+                            "profile_tire_${position.name.lowercase()}_pressure_${motorcycle.id}"
+                        )
+                    )
+                } else {
+                    pressureSpecifications.forEach { pressure ->
+                        val kpa = if (isFront) {
+                            pressure.frontPressureKpa
+                        } else {
+                            pressure.rearPressureKpa
+                        }
+                        Text(
+                            stringResource(
+                                R.string.profile_tire_pressure,
+                                tirePressureLoadLabel(pressure),
+                                stringResource(
+                                    R.string.label_tire_pressure_kpa_psi,
+                                    kpa,
+                                    TirePressureConverter.psiFromKpa(kpa)
+                                )
+                            ),
+                            modifier = Modifier.testTag(
+                                "profile_tire_${position.name.lowercase()}_pressure_${motorcycle.id}_${pressure.id}"
+                            )
+                        )
+                        Text(
+                            stringResource(R.string.label_source, pressure.sourceReference),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag(
+                                "profile_tire_${position.name.lowercase()}_pressure_source_${motorcycle.id}_${pressure.id}"
+                            )
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = { onEditDot(position) },
+                    modifier = Modifier.testTag(
+                        "btn_update_tire_dot_${position.name.lowercase()}_${motorcycle.id}"
+                    )
+                ) {
+                    Text(
+                        stringResource(
+                            if (isFront) R.string.action_update_tire_dot_front
+                            else R.string.action_update_tire_dot_rear
+                        )
+                    )
+                }
+            }
+            if (position == TirePosition.FRONT) HorizontalDivider()
+        }
+        TextButton(
+            onClick = onLearn,
+            modifier = Modifier.testTag("btn_profile_tire_learn_${motorcycle.id}")
+        ) {
+            Text(stringResource(R.string.tire_catalog_learn_action))
+        }
+    }
+}
+
+@Composable
+private fun TireProfileRatingDetails(
+    match: TireFitmentRatingMatch,
+    modifier: Modifier = Modifier
+) {
+    val source = stringResource(
+        when (match.fitment.ratingSource) {
+            com.motorcycletracker.data.seed.TireFitmentRatingSource.OWNER_CONFIRMED ->
+                R.string.label_tire_fitment_source_owner_confirmed
+            com.motorcycletracker.data.seed.TireFitmentRatingSource.PRODUCT_LISTING ->
+                R.string.label_tire_fitment_source_product_listing
+            com.motorcycletracker.data.seed.TireFitmentRatingSource.OWNER_MANUAL ->
+                R.string.label_tire_fitment_source_owner_manual
+        }
+    )
+    Text(
+        stringResource(
+            R.string.label_tire_rating_details,
+            match.rating.code,
+            match.rating.maxLoadKg,
+            match.rating.maxSpeedKmh,
+            source
+        ),
+        modifier = modifier
+    )
+    match.fitment.noteResourceName?.let { note ->
+        Text(
+            stringResource(
+                if (note == "tire_fitment_check_sidewall") {
+                    R.string.tire_fitment_check_sidewall
+                } else {
+                    R.string.label_unknown
+                }
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun tireDotAge(week: Int?, year: Int?): String {
+    val dotWeekStart = if (week != null && year != null) {
+        TireScheduleEvaluator.dotWeekStartDate(week, year)
+    } else {
+        null
+    }
+    val today = LocalDate.now()
+    val age = dotWeekStart
+        ?.takeIf { !it.isAfter(today) }
+        ?.let { Period.between(it, today) }
+        ?: return "-"
+    return stringResource(R.string.profile_tire_age, age.years, age.months)
+}
+
+@Composable
+private fun tirePressureLoadLabel(
+    pressure: MotorcycleModelTirePressureEntity
+): String = when {
+    pressure.sameForSoloAndPassenger ||
+        (pressure.loadMinKg == null && pressure.loadMaxKg == null) ->
+        stringResource(R.string.profile_tire_pressure_all_loads)
+    pressure.loadMinKg != null && pressure.loadMaxKg != null ->
+        stringResource(
+            R.string.profile_tire_pressure_load_range,
+            pressure.loadMinKg,
+            pressure.loadMaxKg
+        )
+    pressure.loadMinKg != null ->
+        stringResource(R.string.profile_tire_pressure_load_min, pressure.loadMinKg)
+    else ->
+        stringResource(R.string.profile_tire_pressure_load_max, pressure.loadMaxKg ?: 0)
+}
+
+private fun tireCompoundStringId(compound: TireCompound): Int = when (compound) {
+    TireCompound.SOFT -> R.string.tire_compound_soft
+    TireCompound.MEDIUM -> R.string.tire_compound_medium
+    TireCompound.HARD -> R.string.tire_compound_hard
+    TireCompound.UNKNOWN -> R.string.tire_compound_unknown
 }
 
 @Composable

@@ -6,7 +6,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -38,7 +40,7 @@ class OilCatalogUiTest {
     }
 
     @Test
-    fun compareTwoOilsShowsSideBySideProductDetails() {
+    fun compareThreeOilsShowsReadableProductDetailsOnNarrowScreen() {
         composeTestRule.onNodeWithTag("tab_more").performClick()
         composeTestRule.onNodeWithTag("more_oil_catalog").performClick()
         composeTestRule.onNodeWithTag("btn_oil_catalog_compare_mode").performClick()
@@ -48,6 +50,8 @@ class OilCatalogUiTest {
         composeTestRule.onNodeWithTag("oil_compare_checkbox_castrol_power1").performClick()
         catalogList.performScrollToNode(hasTestTag("oil_product_card_yamalube_super_sport"))
         composeTestRule.onNodeWithTag("oil_compare_checkbox_yamalube_super_sport").performClick()
+        catalogList.performScrollToNode(hasTestTag("oil_product_card_castrol_power1_ultimate"))
+        composeTestRule.onNodeWithTag("oil_compare_checkbox_castrol_power1_ultimate").performClick()
         composeTestRule.onNodeWithTag("btn_oil_compare").performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -61,5 +65,30 @@ class OilCatalogUiTest {
             .assertTextContains("10W-40")
         composeTestRule.onNodeWithTag("oil_compare_value_brand_product_yamalube_super_sport")
             .assertTextContains("Yamalube Super Sport")
+        composeTestRule.onNodeWithTag("oil_compare_value_brand_product_castrol_power1_ultimate")
+            .assertTextContains("Castrol POWER1 Ultimate 4T")
+        composeTestRule.onNodeWithTag("oil_compare_column_castrol_power1")
+            .assertTextContains("Castrol POWER1 4T")
+        composeTestRule.onNodeWithTag("oil_compare_column_yamalube_super_sport")
+            .assertTextContains("Yamalube Super Sport")
+        composeTestRule.onNodeWithTag("oil_compare_column_castrol_power1_ultimate")
+            .assertTextContains("Castrol POWER1 Ultimate 4T")
+        composeTestRule.onNodeWithText(
+            composeTestRule.activity.getString(R.string.oil_catalog_compare_sae),
+            useUnmergedTree = true
+        ).assertIsDisplayed()
+
+        listOf(
+            "castrol_power1",
+            "yamalube_super_sport",
+            "castrol_power1_ultimate"
+        ).forEach { productId ->
+            composeTestRule.onNodeWithTag("oil_compare_column_$productId")
+                .performScrollTo()
+                .assertIsDisplayed()
+            composeTestRule.onNodeWithTag("oil_compare_value_brand_product_$productId")
+                .performScrollTo()
+                .assertIsDisplayed()
+        }
     }
 }

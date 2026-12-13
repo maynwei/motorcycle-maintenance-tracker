@@ -101,16 +101,21 @@ class EducationUiTest {
             .performClick()
 
         composeTestRule.onNodeWithTag("more_tire_info").performClick()
-        openEducationLink(
-            "tire_information_education_compound",
-            EducationArticleIds.TIRE_COMPOUND
-        )
+        composeTestRule.onNodeWithTag("btn_tire_catalog_learn").performClick()
+        openEducationLink("tire_catalog_learn_compound", EducationArticleIds.TIRE_COMPOUND)
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
-        openEducationLink(
-            "tire_information_education_dot",
-            EducationArticleIds.TIRE_DOT
-        )
+        composeTestRule.onNodeWithTag("btn_tire_catalog_learn").performClick()
+        openEducationLink("tire_catalog_learn_dot", EducationArticleIds.TIRE_DOT)
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_tire_catalog_learn").performClick()
+        openEducationLink("tire_catalog_learn_ratings", EducationArticleIds.TIRE_RATINGS)
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
+            .performClick()
+        composeTestRule.onNodeWithTag("btn_tire_catalog_learn").performClick()
+        composeTestRule.onNodeWithTag("tire_catalog_learn_my_specs").performClick()
+        composeTestRule.onNodeWithTag("profile_list").assertIsDisplayed()
     }
 
     private fun openEducationLink(linkTag: String, articleId: String) {

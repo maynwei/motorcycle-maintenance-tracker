@@ -320,6 +320,9 @@ fun AppNavGraph(container: AppContainer) {
                 },
                 onLogTireChange = { id ->
                     navController.navigate(Routes.motorcycleDetail(id, logTireChange = true))
+                },
+                onOpenEducationArticle = { articleId ->
+                    navController.navigate(Routes.educationArticle(articleId))
                 }
             )
         }
@@ -363,7 +366,8 @@ fun AppNavGraph(container: AppContainer) {
                 onNavigateBack = { navController.popBackStack() },
                 onOpenEducationArticle = { articleId ->
                     navController.navigate(Routes.educationArticle(articleId))
-                }
+                },
+                onOpenMotorcycleProfile = { navController.navigate(Routes.PROFILE) }
             )
         }
 
