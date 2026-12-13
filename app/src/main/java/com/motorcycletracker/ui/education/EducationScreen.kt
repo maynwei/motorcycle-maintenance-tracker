@@ -29,48 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 
-object EducationArticleIds {
-    const val TIRE_RATINGS = "tire_ratings"
-    const val TIRE_DOT = "tire_dot"
-    const val TIRE_COMPOUND = "tire_compound"
-    const val ENGINE_OIL = "engine_oil"
-    const val FINAL_DRIVE_OIL = "final_drive_oil"
-}
-
-private data class EducationArticle(
-    val id: String,
-    val titleResource: Int,
-    val contentResource: Int
-)
-
-private val educationArticles = listOf(
-    EducationArticle(
-        EducationArticleIds.TIRE_RATINGS,
-        R.string.education_article_tire_ratings_title,
-        R.string.education_article_tire_ratings_content
-    ),
-    EducationArticle(
-        EducationArticleIds.TIRE_DOT,
-        R.string.education_article_tire_dot_title,
-        R.string.education_article_tire_dot_content
-    ),
-    EducationArticle(
-        EducationArticleIds.TIRE_COMPOUND,
-        R.string.education_article_tire_compound_title,
-        R.string.education_article_tire_compound_content
-    ),
-    EducationArticle(
-        EducationArticleIds.ENGINE_OIL,
-        R.string.education_article_engine_oil_title,
-        R.string.education_article_engine_oil_content
-    ),
-    EducationArticle(
-        EducationArticleIds.FINAL_DRIVE_OIL,
-        R.string.education_article_final_drive_oil_title,
-        R.string.education_article_final_drive_oil_content
-    )
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EducationScreen(
@@ -166,11 +124,42 @@ fun EducationArticleScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.testTag("guide_article_title_${article.id}")
                 )
-                Text(
-                    text = stringResource(article.contentResource),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.testTag("guide_article_content_${article.id}")
-                )
+                Column(
+                    modifier = Modifier.testTag("guide_article_content_${article.id}"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(article.summaryResource),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    article.sections.forEachIndexed { index, section ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(section.titleResource),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.testTag(
+                                    "guide_article_section_${article.id}_$index"
+                                )
+                            )
+                            Text(
+                                text = stringResource(section.textResource),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            section.bulletResources.forEach { bulletResource ->
+                                Text(
+                                    text = "• ${stringResource(bulletResource)}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = stringResource(article.generalInformationNoteResource),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("guide_article_note_${article.id}")
+                    )
+                }
             }
         }
     }
