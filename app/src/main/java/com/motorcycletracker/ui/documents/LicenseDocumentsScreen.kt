@@ -267,9 +267,10 @@ private fun LicenseEditorDialog(
     var holderName by remember(license?.id) { mutableStateOf(license?.holderName.orEmpty()) }
     var presetType by remember(license?.id) {
         mutableStateOf(
-            when (license?.licenseType) {
-                "A" -> "A"
-                "C" -> "C"
+            when {
+                license == null -> "A"
+                license.licenseType == "A" -> "A"
+                license.licenseType == "C" -> "C"
                 else -> "OTHER"
             }
         )

@@ -54,7 +54,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
-- Kartu Status dashboard mengagregasi "main maintenance" dengan aturan apa, dan mengapa status Vixion dapat tetap Good saat ada komponen Overdue? Temuan M28: [diisi setelah verifikasi kode/status data].
+- Kartu "Maintenance Status" di layar detail menggabungkan hanya Engine Oil dan satu komponen sekunder model (Vixion: Oil Filter Element; Genio: Final Drive Oil). Status keseluruhan menjadi Overdue jika salah satu dari keduanya Overdue; menjadi Due Soon jika oli Need Attention/Need Change atau komponen sekunder Due Soon; Good hanya bila oli Good dan komponen sekunder OK; selain itu Unknown Baseline. Status komponen lain, seperti Spark Plug atau Air Filter, tidak ikut dihitung. Karena itu Vixion dapat menampilkan Good saat komponen lain Overdue jika Engine Oil dan Oil Filter Element masih Good/OK. Di daftar garasi tidak ada status keseluruhan tunggal: badge Engine Oil dan komponen sekunder ditampilkan terpisah; hitungan status semua aturan memang dihitung ViewModel tetapi tidak dirender oleh layar garasi. Perlu diputuskan apakah kartu detail sebaiknya mengagregasi semua komponen aktif.
 
 ## Blueprint M28 — Katalog ban dan informasi ban
 

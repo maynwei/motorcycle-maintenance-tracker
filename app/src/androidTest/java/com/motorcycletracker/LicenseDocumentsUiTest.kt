@@ -1,6 +1,8 @@
 package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -81,5 +83,20 @@ class LicenseDocumentsUiTest {
         composeTestRule.onNodeWithTag("btn_delete_license_${savedLicense.id}").performClick()
         composeTestRule.onNodeWithTag("btn_confirm_delete_license").performClick()
         composeTestRule.onNodeWithTag("empty_license_documents").assertIsDisplayed()
+    }
+
+    @Test
+    fun newLicenseDefaultsToAAndOnlyShowsCustomTypeForOther() {
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_documents").performClick()
+        composeTestRule.onNodeWithTag("btn_add_license").performClick()
+
+        composeTestRule.onNodeWithTag("license_type_chip_A").assertIsSelected()
+        composeTestRule.onAllNodesWithTag("license_custom_type_input").assertCountEquals(0)
+
+        composeTestRule.onNodeWithTag("license_type_chip_OTHER").performClick()
+        composeTestRule.onNodeWithTag("license_custom_type_input").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("license_type_chip_A").performClick()
+        composeTestRule.onAllNodesWithTag("license_custom_type_input").assertCountEquals(0)
     }
 }
