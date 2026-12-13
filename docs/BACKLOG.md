@@ -41,7 +41,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | U-05 | Kartu Tires menampilkan gambar ban terpasang dan bisa memilih ban. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a` |
 | U-06 | Kartu Final Drive Oil bergambar dan bisa memilih oli per motor. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1` |
 | U-07 | Oil Filter bergambar, bawaan pabrik, dan tidak bisa dipilih. | P2 | M | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a`, `c8e3bcc` |
-| U-08 | Ganti nama Education menjadi Panduan dan perkaya artikel. | P2 | M | M29 | Planned | — |
+| U-08 | Ganti nama Education menjadi Panduan dan perkaya artikel. | P2 | M | M29 | Done | `2240a88`, `835d169`, `153634b`, `9a5301a`, `de65dd2`, `09d85db` |
 | U-09 | Atur penempatan Learn about di katalog oli. | P2 | S | M27 | Done | `1e22529`, `86bf9dd` |
 | U-10 | Katalog oli berdiri sendiri, dikelompokkan menurut viskositas/jenis dengan fitur compare. | P2 | L | M27 | Done | `8fcf271`, `b308a0e`, `1e22529` |
 | U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | M28 | Done | `16c0296`, `8c185b9` |
@@ -49,9 +49,16 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | U-13 | Tambahkan gambar untuk aplikasi. | P3 | M | M30 | Planned | — |
 | U-14 | Pelaksanaan setelah M22–M24. | P2 | S | Setelah M24 | Planned | — |
 | L-04 | Pemilik menyediakan gambar chibi filter oli: `res/drawable-nodpi/component_oil_filter.webp`, 512 px. | P2 | S | — | Done | `c8e3bcc` |
+| L-05 | Tambahkan catatan netral bila SAE oli terpilih berbeda dari SAE di manual Vixion (manual 20W-40 atau 20W-50; oli terpilih 10W-40). | P2 | S | — | Planned | — |
 
 ## Perlu diputuskan
 
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
-- Kartu "Maintenance Status" di layar detail menggabungkan hanya Engine Oil dan satu komponen sekunder model (Vixion: Oil Filter Element; Genio: Final Drive Oil). Status keseluruhan menjadi Overdue jika salah satu dari keduanya Overdue; menjadi Due Soon jika oli Need Attention/Need Change atau komponen sekunder Due Soon; Good hanya bila oli Good dan komponen sekunder OK; selain itu Unknown Baseline. Status komponen lain, seperti Spark Plug atau Air Filter, tidak ikut dihitung. Karena itu Vixion dapat menampilkan Good saat komponen lain Overdue jika Engine Oil dan Oil Filter Element masih Good/OK. Di daftar garasi tidak ada status keseluruhan tunggal: badge Engine Oil dan komponen sekunder ditampilkan terpisah; hitungan status semua aturan memang dihitung ViewModel tetapi tidak dirender oleh layar garasi. Perlu diputuskan apakah kartu detail sebaiknya mengagregasi semua komponen aktif.
+- Kartu "Maintenance Status" di layar detail menggabungkan hanya Engine Oil dan satu komponen sekunder model (Vixion: Oil Filter Element; Genio: Final Drive Oil). Status keseluruhan menjadi Overdue jika salah satu dari keduanya Overdue; menjadi Due Soon jika oli Need Attention/Need Change atau komponen sekunder Due Soon; Good hanya bila oli Good dan komponen sekunder OK; selain itu Unknown Baseline. Status komponen lain, seperti Spark Plug atau Air Filter, tidak mengubah status keseluruhan; karena itu Vixion dapat tetap Good saat komponen lain Overdue. M29 menambahkan ringkasan tertaut untuk komponen lain yang Overdue atau Need Attention. Keputusan apakah status keseluruhan kelak harus mengagregasi semua komponen aktif tetap terbuka. Di daftar garasi tidak ada status keseluruhan tunggal: badge Engine Oil dan komponen sekunder ditampilkan terpisah; hitungan status semua aturan memang dihitung ViewModel tetapi tidak dirender oleh layar garasi.
+
+## Blueprint Berikutnya — M30: Gambar untuk Aplikasi
+
+- Status: Planned; U-13.
+- Cakupan yang sudah diketahui: menambahkan gambar untuk aplikasi. Sumber aset dan layar/penempatan yang dituju belum ditentukan; konfirmasikan dengan pemilik sebelum menetapkan berkas, aturan gambar, atau tes.
+- Jangan mengarang atau membuat aset. Setelah sumber, penggunaan, dan hak pakai aset disepakati, catat daftar berkas, tes, dan kriteria selesai sebelum implementasi.

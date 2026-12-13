@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,6 +96,7 @@ import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.domain.schedule.DueTrigger
+import com.motorcycletracker.domain.schedule.OtherComponentStatusSummary
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
 import com.motorcycletracker.domain.oil.OilChangeStatus
@@ -115,6 +117,7 @@ fun MotorcycleDetailScreen(
     viewModel: MotorcycleDetailViewModel,
     onNavigateBack: () -> Unit,
     onEditMotorcycle: (Long) -> Unit,
+    onOpenEducationArticle: (String) -> Unit,
     openTireChangeOnLoad: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -193,6 +196,9 @@ fun MotorcycleDetailScreen(
     val otherComponents = uiState.schedules.filterNot {
         isEngineOil(it.rule) || it.rule.id == secondaryComponentItem?.rule?.id
     }
+    val otherComponentStatusSummary = OtherComponentStatusSummary.from(
+        otherComponents.map { it.evaluation.status }
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -376,7 +382,9 @@ fun MotorcycleDetailScreen(
                             secondaryStatus = secondaryStatus,
                             oilComponentName = engineOilItem?.rule?.componentName,
                             secondaryComponentName = secondaryComponentName,
-                            onNormalUpdate = viewModel::openNormalUpdateDialog
+                            otherComponentStatusSummary = otherComponentStatusSummary,
+                            onNormalUpdate = viewModel::openNormalUpdateDialog,
+                            onOpenComponents = { viewModel.selectTab(DetailTab.COMPONENTS) }
                         )
                     }
                     registrationExpiry
@@ -739,6 +747,7 @@ fun MotorcycleDetailScreen(
             onOilProductChange = viewModel::onMaintenanceOilProductChange,
             onExpenseChange = viewModel::onMaintenanceExpenseChange,
             onNotesChange = viewModel::onMaintenanceNotesChange,
+            onOpenEducationArticle = onOpenEducationArticle,
             onDismiss = viewModel::dismissMaintenanceDialog,
             onConfirm = viewModel::submitMaintenanceDialog
         )
@@ -897,7 +906,9 @@ private fun BikeStatusCard(
     secondaryStatus: ScheduleStatus?,
     oilComponentName: String?,
     secondaryComponentName: String?,
-    onNormalUpdate: () -> Unit
+    otherComponentStatusSummary: OtherComponentStatusSummary,
+    onNormalUpdate: () -> Unit,
+    onOpenComponents: () -> Unit
 ) {
     val overallStatus = when {
         oilStatus == OilChangeStatus.OVERDUE || secondaryStatus == ScheduleStatus.OVERDUE ->
@@ -971,6 +982,38 @@ private fun BikeStatusCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            val componentAlerts = buildList {
+                if (otherComponentStatusSummary.overdueCount > 0) {
+                    add(
+                        pluralStringResource(
+                            R.plurals.dashboard_other_components_overdue,
+                            otherComponentStatusSummary.overdueCount,
+                            otherComponentStatusSummary.overdueCount,
+                            stringResource(R.string.status_overdue)
+                        )
+                    )
+                }
+                if (otherComponentStatusSummary.needAttentionCount > 0) {
+                    add(
+                        pluralStringResource(
+                            R.plurals.dashboard_other_components_need_attention,
+                            otherComponentStatusSummary.needAttentionCount,
+                            otherComponentStatusSummary.needAttentionCount,
+                            stringResource(R.string.oil_status_need_attention)
+                        )
+                    )
+                }
+            }
+            if (componentAlerts.isNotEmpty()) {
+                TextButton(
+                    onClick = onOpenComponents,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dashboard_other_components_summary")
+                ) {
+                    Text(componentAlerts.joinToString(separator = " · "))
+                }
+            }
             Button(
                 onClick = onNormalUpdate,
                 modifier = Modifier

@@ -31,6 +31,7 @@ import com.motorcycletracker.ui.profile.OilCatalogScreen
 import com.motorcycletracker.ui.profile.TireInformationScreen
 import com.motorcycletracker.ui.garage.DetailTab
 import com.motorcycletracker.ui.education.EducationArticleScreen
+import com.motorcycletracker.ui.education.EducationRelatedScreen
 import com.motorcycletracker.ui.education.EducationScreen
 import com.motorcycletracker.ui.documents.LicenseDocumentsScreen
 import com.motorcycletracker.ui.documents.LicenseDocumentsViewModel
@@ -256,6 +257,9 @@ fun AppNavGraph(container: AppContainer) {
                 onEditMotorcycle = { id ->
                     navController.navigate(Routes.editMotorcycle(id))
                 },
+                onOpenEducationArticle = { articleId ->
+                    navController.navigate(Routes.educationArticle(articleId))
+                },
                 openTireChangeOnLoad = logTireChange
             )
         }
@@ -386,7 +390,15 @@ fun AppNavGraph(container: AppContainer) {
         ) { entry ->
             EducationArticleScreen(
                 articleId = entry.arguments?.getString("articleId").orEmpty(),
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onOpenRelatedScreen = { destination ->
+                    val route = when (destination) {
+                        EducationRelatedScreen.OIL_CATALOG -> Routes.OIL_CATALOG
+                        EducationRelatedScreen.TIRE_CATALOG -> Routes.TIRE_INFORMATION
+                        EducationRelatedScreen.MOTORCYCLE_PROFILE -> Routes.PROFILE
+                    }
+                    navController.navigate(route)
+                }
             )
         }
     }

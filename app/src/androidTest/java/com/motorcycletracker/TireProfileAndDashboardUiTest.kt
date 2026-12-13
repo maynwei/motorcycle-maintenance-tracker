@@ -30,6 +30,7 @@ import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.GenioSeedMarker
 import com.motorcycletracker.domain.tire.TirePressureConverter
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
+import com.motorcycletracker.ui.education.EducationArticleIds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -283,8 +284,20 @@ class TireProfileAndDashboardUiTest {
             .performScrollToNode(hasTestTag("btn_profile_tire_learn_$seededBikeId"))
         composeTestRule.onNodeWithTag("btn_profile_tire_learn_$seededBikeId").performClick()
         composeTestRule.onNodeWithTag(
-            "profile_tire_learn_tire_ratings_$seededBikeId"
+            "profile_tire_learn_${EducationArticleIds.TIRE_RATINGS}_$seededBikeId"
         ).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            "profile_tire_learn_${EducationArticleIds.TIRE_RATINGS}_$seededBikeId"
+        ).performClick()
+        composeTestRule.onNodeWithTag(
+            "guide_article_title_${EducationArticleIds.TIRE_RATINGS}"
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(
+            context.getString(R.string.action_back)
+        ).performClick()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("profile_tire_specs_$seededBikeId"))
+        composeTestRule.onNodeWithTag("profile_tire_specs_$seededBikeId").assertIsDisplayed()
     }
 
     @Test
@@ -530,6 +543,49 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithText(
             "NGK CR8E / DENSO U24ESR-N; spark plug gap 0.7-0.8 mm."
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun dashboardSummarizesOtherOverdueComponentsAndOpensComponents() {
+        val context = composeTestRule.activity
+        val app = app()
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val database = app.container.database
+                val bike = database.motorcycleDao().getAll().single { it.id == seededBikeId }
+                val ruleDao = database.maintenanceDao()
+                val rules = ruleDao.getRulesForMotorcycle(seededBikeId)
+                val engineOil = rules.single { it.componentName == "Engine Oil" }
+                val oilFilter = rules.single { it.componentName == "Oil Filter Element" }
+                val sparkPlug = rules.single { it.componentName == "Spark Plug" }
+                val overdueElapsedKm = maxOf(
+                    sparkPlug.intervalKm ?: 0,
+                    sparkPlug.limitKm ?: 0
+                ) + 1
+
+                ruleDao.updateRule(
+                    engineOil.copy(
+                        baselineOdometerKm = bike.currentOdometerKm,
+                        baselineDateEpochMillis = System.currentTimeMillis()
+                    )
+                )
+                ruleDao.updateRule(
+                    oilFilter.copy(baselineOdometerKm = bike.currentOdometerKm)
+                )
+                ruleDao.updateRule(
+                    sparkPlug.copy(
+                        baselineOdometerKm = bike.currentOdometerKm - overdueElapsedKm
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("dashboard_other_components_summary")
+            .assertIsDisplayed()
+            .assertTextContains(context.getString(R.string.status_overdue), substring = true)
+            .performClick()
+        composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
     }
 
     private fun app(): MotorcycleTrackerApp =

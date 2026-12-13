@@ -226,8 +226,8 @@ fun GarageMoreScreen(
             }
             item {
                 PrimaryActionRow(
-                    title = stringResource(R.string.more_education),
-                    testTag = "more_education",
+                    title = stringResource(R.string.more_guide),
+                    testTag = "more_guide",
                     onClick = onOpenEducation
                 )
             }
