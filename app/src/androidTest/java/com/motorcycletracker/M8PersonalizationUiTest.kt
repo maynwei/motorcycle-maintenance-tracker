@@ -103,12 +103,18 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithText(
             context.getString(R.string.label_registration, "B 3515 TDL")
         ).assertIsDisplayed()
-        composeTestRule.onNodeWithText(
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("profile_tire_rear_size_$seededBikeId"))
+        composeTestRule.onNodeWithTag(
+            "profile_tire_rear_size_$seededBikeId"
+        ).assertTextEquals(
             context.getString(
                 R.string.label_rear_tire_size,
                 "130/70-17 62S"
             )
         ).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("oil_selector_$seededBikeId"))
         composeTestRule.onNodeWithTag("oil_selector_$seededBikeId").performClick()
         composeTestRule.onNodeWithText("Yamalube Super Sport (10W-40, MA)").performClick()
         composeTestRule.onNodeWithText("Super Sport").assertIsDisplayed()
