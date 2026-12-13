@@ -320,6 +320,9 @@ fun AppNavGraph(container: AppContainer) {
                 },
                 onLogTireChange = { id ->
                     navController.navigate(Routes.motorcycleDetail(id, logTireChange = true))
+                },
+                onOpenEducationArticle = { articleId ->
+                    navController.navigate(Routes.educationArticle(articleId))
                 }
             )
         }

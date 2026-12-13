@@ -8,6 +8,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.repository.EditMotorcycleInput
@@ -30,6 +31,7 @@ data class ProfileUiState(
     val motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
+    val tirePressureSpecifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
     val isLoading: Boolean = true,
     val showResetConfirmation: Boolean = false,
     val message: String? = null
@@ -54,13 +56,18 @@ class ProfileViewModel(
         ProfileDataSnapshot(motorcycles, oils, models, compatibility, tires)
     }
 
-    val uiState: StateFlow<ProfileUiState> = combine(profileData, actions) { data, current ->
+    val uiState: StateFlow<ProfileUiState> = combine(
+        profileData,
+        motorcycleModelDao.observeAllTirePressures(),
+        actions
+    ) { data, tirePressureSpecifications, current ->
         current.copy(
             motorcycles = data.motorcycles,
             oilProducts = data.oils,
             motorcycleModels = data.models,
             oilCompatibility = data.oilCompatibility,
             motorcycleTires = data.tires,
+            tirePressureSpecifications = tirePressureSpecifications,
             isLoading = false
         )
     }.stateIn(
