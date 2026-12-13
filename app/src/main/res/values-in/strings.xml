@@ -355,6 +355,14 @@
     <string name="garage_status_not_available">Belum tersedia</string>
     <string name="garage_genio_title">Genio</string>
     <string name="garage_registration_unavailable">Nomor polisi belum dicatat</string>
+    <plurals name="dashboard_other_components_overdue">
+        <item quantity="one">%1$d komponen lain %2$s</item>
+        <item quantity="other">%1$d komponen lain %2$s</item>
+    </plurals>
+    <plurals name="dashboard_other_components_need_attention">
+        <item quantity="one">%1$d komponen lain %2$s</item>
+        <item quantity="other">%1$d komponen lain %2$s</item>
+    </plurals>
     <string name="desc_vixion_photo">Foto motor Vixion</string>
     <string name="desc_genio_photo">Ilustrasi motor Honda Genio</string>
     <string name="hint_tire_dot_format">Masukkan empat digit minggu dan tahun, contoh 3525.</string>

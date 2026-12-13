@@ -545,6 +545,49 @@ class TireProfileAndDashboardUiTest {
         ).assertIsDisplayed()
     }
 
+    @Test
+    fun dashboardSummarizesOtherOverdueComponentsAndOpensComponents() {
+        val context = composeTestRule.activity
+        val app = app()
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val database = app.container.database
+                val bike = database.motorcycleDao().getAll().single { it.id == seededBikeId }
+                val ruleDao = database.maintenanceDao()
+                val rules = ruleDao.getRulesForMotorcycle(seededBikeId)
+                val engineOil = rules.single { it.componentName == "Engine Oil" }
+                val oilFilter = rules.single { it.componentName == "Oil Filter Element" }
+                val sparkPlug = rules.single { it.componentName == "Spark Plug" }
+                val overdueElapsedKm = maxOf(
+                    sparkPlug.intervalKm ?: 0,
+                    sparkPlug.limitKm ?: 0
+                ) + 1
+
+                ruleDao.updateRule(
+                    engineOil.copy(
+                        baselineOdometerKm = bike.currentOdometerKm,
+                        baselineDateEpochMillis = System.currentTimeMillis()
+                    )
+                )
+                ruleDao.updateRule(
+                    oilFilter.copy(baselineOdometerKm = bike.currentOdometerKm)
+                )
+                ruleDao.updateRule(
+                    sparkPlug.copy(
+                        baselineOdometerKm = bike.currentOdometerKm - overdueElapsedKm
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("dashboard_other_components_summary")
+            .assertIsDisplayed()
+            .assertTextContains(context.getString(R.string.status_overdue), substring = true)
+            .performClick()
+        composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
+    }
+
     private fun app(): MotorcycleTrackerApp =
         composeTestRule.activity.applicationContext as MotorcycleTrackerApp
 }
