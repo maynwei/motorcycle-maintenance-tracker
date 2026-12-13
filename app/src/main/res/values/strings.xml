@@ -297,7 +297,7 @@
     <string name="label_rear_tire_size">Rear size: %1$s</string>
     <string name="label_select_engine_oil">Select engine oil</string>
     <string name="rear_tire_size_note">Owner note: maximum rear size recommended is 110/70-17.</string>
-    <string name="section_oil_catalog">Oil catalog</string>
+    <string name="section_oil_catalog">Oil Catalog</string>
     <string name="label_no_selected_oil">No oil selected</string>
     <string name="label_oil_spec">%1$s • API %2$s • JASO %3$s</string>
     <string name="label_oil_base">%1$s • pack %2$s</string>
@@ -392,7 +392,7 @@
     <string name="title_more">More</string>
     <string name="more_guide">Guide</string>
     <string name="more_documents">Documents</string>
-    <string name="more_oil_catalog">Oil catalog and product details</string>
+    <string name="more_oil_catalog">Oil Catalog</string>
     <string name="more_tire_info">Tire catalog</string>
     <string name="title_license_documents">License documents</string>
     <string name="empty_license_documents">No license documents saved.</string>

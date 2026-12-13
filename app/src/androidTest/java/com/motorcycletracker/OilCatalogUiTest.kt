@@ -41,8 +41,16 @@ class OilCatalogUiTest {
 
     @Test
     fun compareThreeOilsShowsReadableProductDetailsOnNarrowScreen() {
+        val context = composeTestRule.activity
         composeTestRule.onNodeWithTag("tab_more").performClick()
-        composeTestRule.onNodeWithTag("more_oil_catalog").performClick()
+        composeTestRule.onNodeWithTag("more_oil_catalog")
+            .assertTextContains(
+                context.getString(R.string.more_oil_catalog),
+                substring = true
+            )
+            .performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.section_oil_catalog))
+            .assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_oil_catalog_compare_mode").performClick()
 
         val catalogList = composeTestRule.onNodeWithTag("oil_catalog_list")
