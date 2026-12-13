@@ -292,6 +292,7 @@
     <string name="oil_catalog_category_all">Semua kategori</string>
     <string name="oil_catalog_category_engine">Mesin</string>
     <string name="oil_catalog_category_final_drive">Gardan</string>
+    <string name="oil_catalog_empty_filter">Tidak ada oli yang sesuai dengan filter ini.</string>
     <string name="oil_catalog_base_mineral">Mineral</string>
     <string name="oil_catalog_base_semi_synthetic">Semi sintetis</string>
     <string name="oil_catalog_base_full_synthetic">Sintetis penuh</string>
@@ -313,6 +314,8 @@
     <string name="oil_catalog_compare_yes">Ya</string>
     <string name="oil_catalog_compare_no">Tidak</string>
     <string name="oil_catalog_compare_models">Model yang cocok</string>
+    <string name="oil_catalog_learn_action">Pelajari</string>
+    <string name="oil_catalog_learn_title">Pelajari tentang oli</string>
     <string name="label_no_compatible_oils">Belum ada oli yang tercatat untuk model ini.</string>
     <string name="section_oil_status">Status oli mesin</string>
     <string name="oil_status_good">Baik</string>

@@ -56,14 +56,24 @@ class EducationUiTest {
             .performClick()
 
         composeTestRule.onNodeWithTag("more_oil_catalog").performClick()
+        composeTestRule.onNodeWithTag("oil_catalog_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_info_all_engine_10w30"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_info_all_engine_10w30")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("oil_catalog_list")
+            .performScrollToNode(hasTestTag("oil_catalog_group_info_all_final_drive"))
+        composeTestRule.onNodeWithTag("oil_catalog_group_info_all_final_drive")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_oil_catalog_learn").performClick()
         openEducationLink(
-            "oil_catalog_education_engine_oil",
+            "oil_catalog_learn_engine_oil",
             EducationArticleIds.ENGINE_OIL
         )
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
+        composeTestRule.onNodeWithTag("btn_oil_catalog_learn").performClick()
         openEducationLink(
-            "oil_catalog_education_final_drive_oil",
+            "oil_catalog_learn_final_drive_oil",
             EducationArticleIds.FINAL_DRIVE_OIL
         )
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))

@@ -312,6 +312,7 @@
     <string name="oil_catalog_category_all">All categories</string>
     <string name="oil_catalog_category_engine">Engine</string>
     <string name="oil_catalog_category_final_drive">Gear</string>
+    <string name="oil_catalog_empty_filter">No oils match these filters.</string>
     <string name="oil_catalog_base_mineral">Mineral</string>
     <string name="oil_catalog_base_semi_synthetic">Semi-synthetic</string>
     <string name="oil_catalog_base_full_synthetic">Full synthetic</string>
@@ -333,6 +334,8 @@
     <string name="oil_catalog_compare_yes">Yes</string>
     <string name="oil_catalog_compare_no">No</string>
     <string name="oil_catalog_compare_models">Compatible models</string>
+    <string name="oil_catalog_learn_action">Learn</string>
+    <string name="oil_catalog_learn_title">Learn about oil</string>
     <string name="section_oil_status">Engine oil status</string>
     <string name="oil_status_good">Good</string>
     <string name="oil_status_need_change">Need change</string>

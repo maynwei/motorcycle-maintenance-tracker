@@ -1,23 +1,24 @@
 package com.motorcycletracker.ui.profile
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -86,6 +88,7 @@ fun OilCatalogScreen(
     var compareMode by remember { mutableStateOf(false) }
     var selectedProductIds by remember { mutableStateOf(emptyList<String>()) }
     var showComparison by remember { mutableStateOf(false) }
+    var showLearnSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -122,9 +125,16 @@ fun OilCatalogScreen(
                 },
                 actions = {
                     TextButton(
+                        onClick = { showLearnSheet = true },
+                        modifier = Modifier.testTag("btn_oil_catalog_learn")
+                    ) {
+                        Text(stringResource(R.string.oil_catalog_learn_action))
+                    }
+                    TextButton(
                         onClick = {
-                            compareMode = !compareMode
-                            if (!compareMode) selectedProductIds = emptyList()
+                            val enabled = !compareMode
+                            compareMode = enabled
+                            if (!enabled) selectedProductIds = emptyList()
                         },
                         modifier = Modifier.testTag("btn_oil_catalog_compare_mode")
                     ) {
@@ -178,28 +188,19 @@ fun OilCatalogScreen(
                     )
                 }
             }
-            item {
-                Column {
-                    EducationArticleLink(
-                        labelResource = R.string.education_link_engine_oil,
-                        testTag = "oil_catalog_education_engine_oil",
-                        onClick = {
-                            onOpenEducationArticle(EducationArticleIds.ENGINE_OIL)
-                        }
-                    )
-                    EducationArticleLink(
-                        labelResource = R.string.education_link_final_drive_oil,
-                        testTag = "oil_catalog_education_final_drive_oil",
-                        onClick = {
-                            onOpenEducationArticle(EducationArticleIds.FINAL_DRIVE_OIL)
-                        }
-                    )
-                }
-            }
             if (groups.isEmpty()) {
                 item {
                     Text(
-                        stringResource(R.string.label_no_compatible_oils),
+                        stringResource(
+                            if (modelId != null &&
+                                selectedType == OilCatalogTypeFilter.ALL &&
+                                selectedCategory == null
+                            ) {
+                                R.string.label_no_compatible_oils
+                            } else {
+                                R.string.oil_catalog_empty_filter
+                            }
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -216,13 +217,44 @@ fun OilCatalogScreen(
                     .orEmpty()
                 val modelTag = modelId ?: "all"
                 item(key = "oil_group_${modelTag}_${group.category}_${group.sae}") {
-                    Text(
-                        text = oilGroupLabel(group),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.testTag(
-                            "oil_catalog_group_${modelTag}_${categoryTag}$saeTag"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = oilGroupLabel(group),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("oil_catalog_group_${modelTag}_${categoryTag}$saeTag")
                         )
-                    )
+                        IconButton(
+                            onClick = {
+                                onOpenEducationArticle(
+                                    if (group.category == OilCategory.ENGINE) {
+                                        EducationArticleIds.ENGINE_OIL
+                                    } else {
+                                        EducationArticleIds.FINAL_DRIVE_OIL
+                                    }
+                                )
+                            },
+                            modifier = Modifier.testTag(
+                                "oil_catalog_group_info_${modelTag}_${categoryTag}$saeTag"
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = stringResource(
+                                    if (group.category == OilCategory.ENGINE) {
+                                        R.string.education_link_engine_oil
+                                    } else {
+                                        R.string.education_link_final_drive_oil
+                                    }
+                                )
+                            )
+                        }
+                    }
                 }
                 items(group.products, key = { "oil_${it.id}" }) { oil ->
                     OilProductCard(
@@ -247,6 +279,38 @@ fun OilCatalogScreen(
                 compatibility = state.oilCompatibility,
                 models = state.motorcycleModels
             )
+        }
+    }
+
+    if (showLearnSheet) {
+        ModalBottomSheet(onDismissRequest = { showLearnSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.oil_catalog_learn_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                EducationArticleLink(
+                    labelResource = R.string.education_link_engine_oil,
+                    testTag = "oil_catalog_learn_engine_oil",
+                    onClick = {
+                        showLearnSheet = false
+                        onOpenEducationArticle(EducationArticleIds.ENGINE_OIL)
+                    }
+                )
+                EducationArticleLink(
+                    labelResource = R.string.education_link_final_drive_oil,
+                    testTag = "oil_catalog_learn_final_drive_oil",
+                    onClick = {
+                        showLearnSheet = false
+                        onOpenEducationArticle(EducationArticleIds.FINAL_DRIVE_OIL)
+                    }
+                )
+            }
         }
     }
 }
