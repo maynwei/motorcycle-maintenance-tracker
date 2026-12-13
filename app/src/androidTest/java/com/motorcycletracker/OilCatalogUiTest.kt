@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,7 +40,7 @@ class OilCatalogUiTest {
     }
 
     @Test
-    fun compareTwoOilsShowsSideBySideProductDetails() {
+    fun compareThreeOilsShowsReadableProductDetailsOnNarrowScreen() {
         composeTestRule.onNodeWithTag("tab_more").performClick()
         composeTestRule.onNodeWithTag("more_oil_catalog").performClick()
         composeTestRule.onNodeWithTag("btn_oil_catalog_compare_mode").performClick()
@@ -76,5 +77,18 @@ class OilCatalogUiTest {
             composeTestRule.activity.getString(R.string.oil_catalog_compare_sae),
             useUnmergedTree = true
         ).assertIsDisplayed()
+
+        listOf(
+            "castrol_power1",
+            "yamalube_super_sport",
+            "castrol_power1_ultimate"
+        ).forEach { productId ->
+            composeTestRule.onNodeWithTag("oil_compare_column_$productId")
+                .performScrollTo()
+                .assertIsDisplayed()
+            composeTestRule.onNodeWithTag("oil_compare_value_brand_product_$productId")
+                .performScrollTo()
+                .assertIsDisplayed()
+        }
     }
 }
