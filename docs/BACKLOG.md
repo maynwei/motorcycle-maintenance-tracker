@@ -31,6 +31,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M24-01 | Oli gardan terpilih per motor + Dokumen SIM. | P1 | L | M24 | Done | `05fd334`, `c8c13be`, `0ce2c71`, `f93b9fe`, `9e1fa3e`, `6ae3355`, `4064a2b` |
 | M25-01 | Rancangan dan implementasi peringatan bertingkat komponen lain. | P2 | L | M25 | Done | `20f7acc`, `b5bbdc8`, `ec444e2`, `57b6866`, `55d6d58`, `25bbeec`, `933fe99`, `90aad38`, `12739a6`, `efbc8cd`, `0fb7475`, `adedf4d` |
 | M25.1-01 | Restore dokumen SIM dari backup v5 serta pertahankan data perangkat untuk backup v4 tanpa SIM. | P1 | S | M25.1 | Done | `0d85f1a` |
+| M29.1-01 | Ringkas kartu Tires di Components dan sederhanakan label menu/katalog oli. | P2 | S | M29.1 | In progress | — |
 | L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Ban bawaan pabrik Genio terpasang sejak 0 km; baseline 0 km benar. |
 | L-03 | PDF manual dan aset sumber di `docs/` belum terlacak Git; pemilik memutuskan menyimpan di luar repo atau meng-commit-nya. | P2 | S | — | Planned | — |
@@ -57,8 +58,11 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
 - Kartu "Maintenance Status" di layar detail menggabungkan hanya Engine Oil dan satu komponen sekunder model (Vixion: Oil Filter Element; Genio: Final Drive Oil). Status keseluruhan menjadi Overdue jika salah satu dari keduanya Overdue; menjadi Due Soon jika oli Need Attention/Need Change atau komponen sekunder Due Soon; Good hanya bila oli Good dan komponen sekunder OK; selain itu Unknown Baseline. Status komponen lain, seperti Spark Plug atau Air Filter, tidak mengubah status keseluruhan; karena itu Vixion dapat tetap Good saat komponen lain Overdue. M29 menambahkan ringkasan tertaut untuk komponen lain yang Overdue atau Need Attention. Keputusan apakah status keseluruhan kelak harus mengagregasi semua komponen aktif tetap terbuka. Di daftar garasi tidak ada status keseluruhan tunggal: badge Engine Oil dan komponen sekunder ditampilkan terpisah; hitungan status semua aturan memang dihitung ViewModel tetapi tidak dirender oleh layar garasi.
 
-## Blueprint Berikutnya — M30: Gambar untuk Aplikasi
+## Blueprint Berikutnya — M29.1: Kartu Tires dan Menu Katalog Oli
 
-- Status: Planned; U-13.
-- Cakupan yang sudah diketahui: menambahkan gambar untuk aplikasi. Sumber aset dan layar/penempatan yang dituju belum ditentukan; konfirmasikan dengan pemilik sebelum menetapkan berkas, aturan gambar, atau tes.
-- Jangan mengarang atau membuat aset. Setelah sumber, penggunaan, dan hak pakai aset disepakati, catat daftar berkas, tes, dan kriteria selesai sebelum implementasi.
+- Status: In progress pada branch `fix/tire-card-and-menu`; M29.1-01.
+- Tanpa perubahan skema Room atau format backup.
+- Commit 1 — hapus aksi pilih ban dari kartu ringkas, pertahankan di panel More, hilangkan sumber ganda pada panel Tires, dan beri jarak vertikal antaraksi tier/log. Berkas: `app/src/main/java/com/motorcycletracker/ui/garage/MotorcycleDetailScreen.kt`, `app/src/androidTest/java/com/motorcycletracker/M8PersonalizationUiTest.kt`.
+- Commit 2 — ubah label menu dan judul katalog oli ke `Oil Catalog`/`Katalog Oli`, perbarui tes, dan tutup catatan milestone. Berkas: `app/src/main/res/values/strings.xml`, `app/src/main/res/values-in/strings.xml`, `app/src/androidTest/java/com/motorcycletracker/OilCatalogUiTest.kt`, `PROGRESS.md`, dan berkas ini.
+- Tes: pertahankan assertion koreksi ban/baseline/status, pastikan tombol hanya ada di panel More dan sumber panel Tires tampil sekali; uji label menu dan judul katalog. Gerbang akhir: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` di `emulator-5554` (Pixel8_API36).
+- Setelah lulus: status Done; merge `--no-ff` ke `main` (`merge: M29.1 verified`), buat tag lokal `milestone-29.1-verified`, jangan push.
