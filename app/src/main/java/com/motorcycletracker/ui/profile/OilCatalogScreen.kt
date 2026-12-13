@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -48,10 +52,7 @@ fun OilCatalogScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val selectedModel = modelId?.let { id ->
-        state.motorcycleModels.firstOrNull { it.id == id }
-    }
-    val groups = if (modelId == null) {
+    val baseGroups = if (modelId == null) {
         ProfileCatalogGrouping.generalOilGroups(state.oilProducts)
     } else {
         ProfileCatalogGrouping.oilGroups(
@@ -61,6 +62,13 @@ fun OilCatalogScreen(
             oils = state.oilProducts
         ).singleOrNull()?.groups.orEmpty()
     }
+    var selectedType by remember { mutableStateOf(OilCatalogTypeFilter.ALL) }
+    var selectedCategory by remember { mutableStateOf<OilCategory?>(null) }
+    val groups = ProfileCatalogGrouping.filteredOilGroups(
+        groups = baseGroups,
+        typeFilter = selectedType,
+        categoryFilter = selectedCategory
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -86,6 +94,14 @@ fun OilCatalogScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                OilCatalogFilters(
+                    selectedType = selectedType,
+                    selectedCategory = selectedCategory,
+                    onTypeSelected = { selectedType = it },
+                    onCategorySelected = { selectedCategory = it }
+                )
+            }
             item {
                 Column {
                     EducationArticleLink(
@@ -125,11 +141,7 @@ fun OilCatalogScreen(
                 val modelTag = modelId ?: "all"
                 item(key = "oil_group_${modelTag}_${group.category}_${group.sae}") {
                     Text(
-                        text = oilGroupLabel(
-                            vehicleType = selectedModel?.vehicleType.orEmpty(),
-                            modelEngineOilJaso = selectedModel?.engineOilJaso,
-                            group = group
-                        ),
+                        text = oilGroupLabel(group),
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.testTag(
                             "oil_catalog_group_${modelTag}_${categoryTag}$saeTag"
@@ -137,7 +149,10 @@ fun OilCatalogScreen(
                     )
                 }
                 items(group.products, key = { "oil_${it.id}" }) { oil ->
-                    OilProductCard(oil)
+                    OilProductCard(
+                        oil = oil,
+                        cardTag = "oil_product_card_${oil.id}"
+                    )
                 }
             }
         }
@@ -145,12 +160,87 @@ fun OilCatalogScreen(
 }
 
 @Composable
-private fun OilProductCard(oil: OilProductEntity) {
+private fun OilCatalogFilters(
+    selectedType: OilCatalogTypeFilter,
+    selectedCategory: OilCategory?,
+    onTypeSelected: (OilCatalogTypeFilter) -> Unit,
+    onCategorySelected: (OilCategory?) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.oil_catalog_filter_type), style = MaterialTheme.typography.labelMedium)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OilCatalogTypeFilter.entries.forEach { filter ->
+                val label = when (filter) {
+                    OilCatalogTypeFilter.ALL -> R.string.oil_catalog_type_all
+                    OilCatalogTypeFilter.MINERAL -> R.string.oil_catalog_type_mineral
+                    OilCatalogTypeFilter.SEMI_SYNTHETIC -> R.string.oil_catalog_type_semi
+                    OilCatalogTypeFilter.FULL_SYNTHETIC -> R.string.oil_catalog_type_full
+                }
+                FilterChip(
+                    selected = selectedType == filter,
+                    onClick = { onTypeSelected(filter) },
+                    label = { Text(stringResource(label)) },
+                    modifier = Modifier.testTag("oil_catalog_filter_type_${filter.name.lowercase()}")
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.oil_catalog_filter_category),
+            style = MaterialTheme.typography.labelMedium
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = selectedCategory == null,
+                onClick = { onCategorySelected(null) },
+                label = { Text(stringResource(R.string.oil_catalog_category_all)) },
+                modifier = Modifier.testTag("oil_catalog_filter_category_all")
+            )
+            FilterChip(
+                selected = selectedCategory == OilCategory.ENGINE,
+                onClick = {
+                    onCategorySelected(
+                        if (selectedCategory == OilCategory.ENGINE) null else OilCategory.ENGINE
+                    )
+                },
+                label = { Text(stringResource(R.string.oil_catalog_category_engine)) },
+                modifier = Modifier.testTag("oil_catalog_filter_category_engine")
+            )
+            FilterChip(
+                selected = selectedCategory == OilCategory.FINAL_DRIVE,
+                onClick = {
+                    onCategorySelected(
+                        if (selectedCategory == OilCategory.FINAL_DRIVE) null
+                        else OilCategory.FINAL_DRIVE
+                    )
+                },
+                label = { Text(stringResource(R.string.oil_catalog_category_final_drive)) },
+                modifier = Modifier.testTag("oil_catalog_filter_category_final_drive")
+            )
+        }
+    }
+}
+
+@Composable
+private fun OilProductCard(oil: OilProductEntity, cardTag: String) {
     val context = LocalContext.current
     val drawableId = remember(oil.imageResourceName) {
         context.resources.getIdentifier(oil.imageResourceName, "drawable", context.packageName)
     }
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(cardTag)
+    ) {
         Row(
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -175,39 +265,23 @@ private fun OilProductCard(oil: OilProductEntity) {
                     style = MaterialTheme.typography.labelMedium
                 )
                 Text(stringResource(R.string.label_oil_spec, oil.sae, oil.api, oil.jaso))
-                Text(stringResource(R.string.label_oil_base, oil.baseOil, oil.packaging))
+                val baseOilLabel = when (ProfileCatalogGrouping.oilBaseType(oil.baseOil)) {
+                    OilBaseType.MINERAL -> stringResource(R.string.oil_catalog_base_mineral)
+                    OilBaseType.SEMI_SYNTHETIC ->
+                        stringResource(R.string.oil_catalog_base_semi_synthetic)
+                    OilBaseType.FULL_SYNTHETIC ->
+                        stringResource(R.string.oil_catalog_base_full_synthetic)
+                    OilBaseType.OTHER -> oil.baseOil
+                }
+                Text(stringResource(R.string.label_oil_base, baseOilLabel, oil.packaging))
             }
         }
     }
 }
 
 @Composable
-private fun oilGroupLabel(
-    vehicleType: String,
-    modelEngineOilJaso: String?,
-    group: ProfileOilProductGroup
-): String = when (group.category) {
+private fun oilGroupLabel(group: ProfileOilProductGroup): String = when (group.category) {
     OilCategory.FINAL_DRIVE ->
         stringResource(R.string.label_oil_category_final_drive)
-    OilCategory.ENGINE -> {
-        val jaso = modelEngineOilJaso
-            ?.removeSuffix(" compatible")
-            ?.takeIf { it.isNotBlank() }
-            ?: group.products.map { it.jaso.substringBefore(" (") }
-                .distinct()
-                .sorted()
-                .joinToString("/")
-        stringResource(
-            if (
-                vehicleType.equals("SCOOTER", ignoreCase = true) ||
-                jaso.split("/").any { it == "MB" }
-            ) {
-                R.string.label_oil_catalog_engine_group_matic
-            } else {
-                R.string.label_oil_catalog_engine_group
-            },
-            group.sae.orEmpty(),
-            jaso
-        )
-    }
+    OilCategory.ENGINE -> group.sae.orEmpty()
 }
