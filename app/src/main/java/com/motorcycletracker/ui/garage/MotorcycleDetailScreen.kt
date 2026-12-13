@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -763,10 +762,10 @@ fun MotorcycleDetailScreen(
     if (bike != null) {
         tirePickerPosition?.let { position ->
             TireProductPickerDialog(
-                position = position,
+                initialPosition = position,
                 catalog = TireCatalog.forModel(bike.modelId),
-                onSelectProduct = { productId ->
-                    viewModel.correctInstalledTireFromCatalog(position, productId) { saved ->
+                onSelectProduct = { selectedPosition, productId ->
+                    viewModel.correctInstalledTireFromCatalog(selectedPosition, productId) { saved ->
                         if (saved) {
                             tirePickerPosition = null
                             tireCorrectionFailed = false
@@ -775,9 +774,9 @@ fun MotorcycleDetailScreen(
                         }
                     }
                 },
-                onManualEntry = {
+                onManualEntry = { selectedPosition ->
                     tirePickerPosition = null
-                    manualTireCorrectionPosition = position
+                    manualTireCorrectionPosition = selectedPosition
                 },
                 onDismiss = { tirePickerPosition = null }
             )
@@ -1733,9 +1732,7 @@ private fun InstalledTirePositionSummary(
     bike: MotorcycleEntity,
     installedTires: List<MotorcycleTireEntity>,
     position: TirePosition,
-    tagPrefix: String,
-    compact: Boolean,
-    onSelect: (TirePosition) -> Unit
+    tagPrefix: String
 ) {
     val recordedTire = installedTires.singleOrNull {
         it.motorcycleId == bike.id && it.position == position
@@ -1782,34 +1779,7 @@ private fun InstalledTirePositionSummary(
             }
         }
     }
-    if (compact) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            content()
-            TextButton(
-                onClick = { onSelect(position) },
-                modifier = Modifier.testTag(
-                    "${tagPrefix}_btn_select_tire_${position.name.lowercase()}"
-                )
-            ) {
-                Text(stringResource(R.string.action_choose_tire))
-            }
-        }
-    } else {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            content()
-            TextButton(
-                onClick = { onSelect(position) },
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .testTag("${tagPrefix}_btn_select_tire_${position.name.lowercase()}")
-            ) {
-                Text(stringResource(R.string.action_choose_tire))
-            }
-        }
-    }
+    content()
 }
 
 @Composable
@@ -1960,30 +1930,42 @@ private fun ComponentSummaryCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = item.rule.componentName,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (isTires) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = item.rule.componentName,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ScheduleStatusBadge(
+                        status = item.evaluation.status,
+                        modifier = Modifier.testTag("component_status_${item.rule.id}")
+                    )
+                }
+            } else {
+                Text(
+                    text = item.rule.componentName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             when {
                 isTires -> {
-                    InstalledTirePositionSummary(
-                        bike = bike,
-                        installedTires = installedTires,
-                        position = TirePosition.FRONT,
-                        tagPrefix = "component_card",
-                        compact = true,
-                        onSelect = onSelectTire
-                    )
-                    InstalledTirePositionSummary(
-                        bike = bike,
-                        installedTires = installedTires,
-                        position = TirePosition.REAR,
-                        tagPrefix = "component_card",
-                        compact = true,
-                        onSelect = onSelectTire
-                    )
+                    Button(
+                        onClick = { onSelectTire(TirePosition.FRONT) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("component_card_btn_select_tire")
+                    ) {
+                        Text(stringResource(R.string.action_choose_tire))
+                    }
                 }
                 isFinalDriveOil -> FinalDriveOilCardContent(
                     selectedOil = selectedFinalDriveOil,
@@ -1993,16 +1975,19 @@ private fun ComponentSummaryCard(
                 )
                 isOilFilterComponent(componentKey) -> ComponentArtworkImage(componentKey, "component_card")
             }
-            ScheduleStatusBadge(
-                status = item.evaluation.status,
-                modifier = Modifier.testTag("component_status_${item.rule.id}")
-            )
+            if (!isTires) {
+                ScheduleStatusBadge(
+                    status = item.evaluation.status,
+                    modifier = Modifier.testTag("component_status_${item.rule.id}")
+                )
+            }
             Text(
                 stringResource(
                     if (expanded) R.string.action_collapse else R.string.title_more
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("component_more_${item.rule.id}")
             )
         }
     }
@@ -2122,18 +2107,22 @@ private fun ScheduleRuleCard(
                         bike = bike,
                         installedTires = installedTires,
                         position = TirePosition.FRONT,
-                        tagPrefix = "component_panel",
-                        compact = false,
-                        onSelect = onSelectTire
+                        tagPrefix = "component_panel"
                     )
                     InstalledTirePositionSummary(
                         bike = bike,
                         installedTires = installedTires,
                         position = TirePosition.REAR,
-                        tagPrefix = "component_panel",
-                        compact = false,
-                        onSelect = onSelectTire
+                        tagPrefix = "component_panel"
                     )
+                    Button(
+                        onClick = { onSelectTire(TirePosition.FRONT) },
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .testTag("component_panel_btn_select_tire")
+                    ) {
+                        Text(stringResource(R.string.action_choose_tire))
+                    }
                 }
                 isFinalDriveOil -> FinalDriveOilCardContent(
                     selectedOil = selectedFinalDriveOil,
@@ -2154,23 +2143,14 @@ private fun ScheduleRuleCard(
                         style = MaterialTheme.typography.labelLarge
                     )
                     Text(text, style = MaterialTheme.typography.bodySmall)
-                    specification.sourceReference?.let { reference ->
-                        Text(
-                            stringResource(R.string.label_source, reference),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.testTag("component_specification_source")
-                        )
-                    }
                 }
             }
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = intervalText,
                         style = MaterialTheme.typography.bodyMedium
@@ -2238,9 +2218,10 @@ private fun ScheduleRuleCard(
 
                 }
 
-                Row(
-                    modifier = Modifier.wrapContentWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     if (!isEngineOil(rule)) {
                         TextButton(
@@ -2259,11 +2240,14 @@ private fun ScheduleRuleCard(
                 }
             }
 
-            rule.sourceReference?.let { ref ->
+            (specification?.sourceReference ?: rule.sourceReference)
+                ?.takeIf(String::isNotBlank)
+                ?.let { ref ->
                 Text(
-                    text = ref,
+                    text = stringResource(R.string.label_source, ref),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("component_specification_source")
                 )
             }
         }

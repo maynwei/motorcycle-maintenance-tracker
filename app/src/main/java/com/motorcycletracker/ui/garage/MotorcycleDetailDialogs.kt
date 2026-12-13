@@ -403,13 +403,14 @@ fun LogMaintenanceDialog(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TireProductPickerDialog(
-    position: TirePosition,
+    initialPosition: TirePosition,
     catalog: List<TireCatalogProduct>,
-    onSelectProduct: (String) -> Unit,
-    onManualEntry: () -> Unit,
+    onSelectProduct: (TirePosition, String) -> Unit,
+    onManualEntry: (TirePosition) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    var position by remember { mutableStateOf(initialPosition) }
     val positionLabel = stringResource(
         if (position == TirePosition.FRONT) R.string.position_front else R.string.position_rear
     )
@@ -421,6 +422,20 @@ fun TireProductPickerDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = position == TirePosition.FRONT,
+                        onClick = { position = TirePosition.FRONT },
+                        label = { Text(stringResource(R.string.position_front)) },
+                        modifier = Modifier.testTag("option_tire_position_front")
+                    )
+                    FilterChip(
+                        selected = position == TirePosition.REAR,
+                        onClick = { position = TirePosition.REAR },
+                        label = { Text(stringResource(R.string.position_rear)) },
+                        modifier = Modifier.testTag("option_tire_position_rear")
+                    )
+                }
                 catalog.forEach { product ->
                     val fitment = product.fitments.singleOrNull { it.position == position }
                     val drawableId = remember(product.imageResourceName) {
@@ -431,7 +446,7 @@ fun TireProductPickerDialog(
                         )
                     }
                     TextButton(
-                        onClick = { onSelectProduct(product.id) },
+                        onClick = { onSelectProduct(position, product.id) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("option_tire_correction_${product.id}")
@@ -461,7 +476,7 @@ fun TireProductPickerDialog(
                     }
                 }
                 TextButton(
-                    onClick = onManualEntry,
+                    onClick = { onManualEntry(position) },
                     modifier = Modifier.testTag("option_tire_correction_manual")
                 ) {
                     Text(stringResource(R.string.action_other_tire_manual))

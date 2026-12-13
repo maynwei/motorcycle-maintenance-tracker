@@ -2,6 +2,7 @@ package com.motorcycletracker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -256,9 +257,29 @@ class M8PersonalizationUiTest {
             .performScrollTo()
             .assertIsDisplayed()
         val initialStatus = componentStatusLabel(rule.id)
-        composeTestRule.onNodeWithTag("component_card_btn_select_tire_front")
+        composeTestRule.onNodeWithTag("component_card_btn_select_tire")
             .performScrollTo()
             .performClick()
+        composeTestRule.onNodeWithTag("option_tire_position_front").assertIsSelected()
+        composeTestRule.onNodeWithTag("option_tire_position_rear").performClick()
+        composeTestRule.onNodeWithTag("option_tire_position_rear").assertIsSelected()
+        composeTestRule.onNodeWithTag(
+            "option_tire_correction_pirelli_diablo_rosso_sport_vixion"
+        ).performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    database.motorcycleTireDao().getForMotorcycle(seededBikeId)
+                        .singleOrNull { it.position == TirePosition.REAR }
+                        ?.brand == "Pirelli"
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithTag("component_card_btn_select_tire")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("option_tire_position_front").performClick()
         composeTestRule.onNodeWithTag(
             "option_tire_correction_pirelli_diablo_rosso_sport_vixion"
         ).performClick()
@@ -272,11 +293,6 @@ class M8PersonalizationUiTest {
                 }
             }
         }
-        composeTestRule.onNodeWithTag(
-            "component_card_tire_image_front",
-            useUnmergedTree = true
-        )
-            .assertIsDisplayed()
         val baselineAfterCorrection = runBlocking {
             withContext(Dispatchers.IO) {
                 database.maintenanceDao().getRuleById(rule.id)?.baselineOdometerKm
@@ -299,7 +315,10 @@ class M8PersonalizationUiTest {
         assertEquals(98_000, corrected.installedAtOdometerKm)
         assertEquals(123L, corrected.installedAtEpochMillis)
 
-        composeTestRule.onNodeWithTag("component_${rule.id}")
+        composeTestRule.onNodeWithTag(
+            "component_more_${rule.id}",
+            useUnmergedTree = true
+        )
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithTag(
@@ -308,7 +327,7 @@ class M8PersonalizationUiTest {
         )
             .performScrollTo()
             .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("component_panel_btn_select_tire_front")
+        composeTestRule.onNodeWithTag("component_panel_btn_select_tire")
             .performScrollTo()
             .assertIsDisplayed()
     }
