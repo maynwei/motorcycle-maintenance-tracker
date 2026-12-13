@@ -8,25 +8,36 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,11 +47,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,9 +83,32 @@ fun OilCatalogScreen(
         typeFilter = selectedType,
         categoryFilter = selectedCategory
     )
+    var compareMode by remember { mutableStateOf(false) }
+    var selectedProductIds by remember { mutableStateOf(emptyList<String>()) }
+    var showComparison by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val productsById = remember(baseGroups) {
+        baseGroups.flatMap { it.products }.associateBy { it.id }
+    }
+    val selectedProducts = selectedProductIds.mapNotNull(productsById::get)
+
+    fun toggleCompareSelection(productId: String) {
+        val update = OilCatalogCompareSelection.toggle(selectedProductIds, productId)
+        selectedProductIds = update.selectedProductIds
+        if (update.limitReached) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.oil_catalog_compare_limit_reached)
+                )
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.section_oil_catalog)) },
@@ -81,6 +118,36 @@ fun OilCatalogScreen(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back)
                         )
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            compareMode = !compareMode
+                            if (!compareMode) selectedProductIds = emptyList()
+                        },
+                        modifier = Modifier.testTag("btn_oil_catalog_compare_mode")
+                    ) {
+                        Text(
+                            stringResource(
+                                if (compareMode) R.string.oil_catalog_compare_done
+                                else R.string.oil_catalog_compare_mode
+                            )
+                        )
+                    }
+                    if (compareMode) {
+                        TextButton(
+                            onClick = { showComparison = true },
+                            enabled = selectedProducts.size in 2..OilCatalogCompareSelection.MAX_SELECTION_COUNT,
+                            modifier = Modifier.testTag("btn_oil_compare")
+                        ) {
+                            Text(
+                                stringResource(
+                                    R.string.oil_catalog_compare_button,
+                                    selectedProducts.size
+                                )
+                            )
+                        }
                     }
                 }
             )
@@ -101,6 +168,15 @@ fun OilCatalogScreen(
                     onTypeSelected = { selectedType = it },
                     onCategorySelected = { selectedCategory = it }
                 )
+            }
+            if (compareMode) {
+                item {
+                    Text(
+                        stringResource(R.string.oil_catalog_compare_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("oil_compare_hint")
+                    )
+                }
             }
             item {
                 Column {
@@ -151,10 +227,26 @@ fun OilCatalogScreen(
                 items(group.products, key = { "oil_${it.id}" }) { oil ->
                     OilProductCard(
                         oil = oil,
-                        cardTag = "oil_product_card_${oil.id}"
+                        cardTag = "oil_product_card_${oil.id}",
+                        compareMode = compareMode,
+                        isSelectedForComparison = oil.id in selectedProductIds,
+                        onToggleCompare = { toggleCompareSelection(oil.id) }
                     )
                 }
             }
+        }
+    }
+
+    if (showComparison && selectedProducts.size in 2..OilCatalogCompareSelection.MAX_SELECTION_COUNT) {
+        ModalBottomSheet(
+            onDismissRequest = { showComparison = false },
+            modifier = Modifier.testTag("oil_compare_sheet")
+        ) {
+            OilComparisonTable(
+                products = selectedProducts,
+                compatibility = state.oilCompatibility,
+                models = state.motorcycleModels
+            )
         }
     }
 }
@@ -231,7 +323,13 @@ private fun OilCatalogFilters(
 }
 
 @Composable
-private fun OilProductCard(oil: OilProductEntity, cardTag: String) {
+private fun OilProductCard(
+    oil: OilProductEntity,
+    cardTag: String,
+    compareMode: Boolean,
+    isSelectedForComparison: Boolean,
+    onToggleCompare: () -> Unit
+) {
     val context = LocalContext.current
     val drawableId = remember(oil.imageResourceName) {
         context.resources.getIdentifier(oil.imageResourceName, "drawable", context.packageName)
@@ -245,6 +343,15 @@ private fun OilProductCard(oil: OilProductEntity, cardTag: String) {
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (compareMode) {
+                Checkbox(
+                    checked = isSelectedForComparison,
+                    onCheckedChange = { onToggleCompare() },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("oil_compare_checkbox_${oil.id}")
+                )
+            }
             if (drawableId != 0) {
                 Image(
                     painter = painterResource(drawableId),
@@ -265,19 +372,138 @@ private fun OilProductCard(oil: OilProductEntity, cardTag: String) {
                     style = MaterialTheme.typography.labelMedium
                 )
                 Text(stringResource(R.string.label_oil_spec, oil.sae, oil.api, oil.jaso))
-                val baseOilLabel = when (ProfileCatalogGrouping.oilBaseType(oil.baseOil)) {
-                    OilBaseType.MINERAL -> stringResource(R.string.oil_catalog_base_mineral)
-                    OilBaseType.SEMI_SYNTHETIC ->
-                        stringResource(R.string.oil_catalog_base_semi_synthetic)
-                    OilBaseType.FULL_SYNTHETIC ->
-                        stringResource(R.string.oil_catalog_base_full_synthetic)
-                    OilBaseType.OTHER -> oil.baseOil
-                }
-                Text(stringResource(R.string.label_oil_base, baseOilLabel, oil.packaging))
+                Text(stringResource(R.string.label_oil_base, localizedOilBaseType(oil), oil.packaging))
             }
         }
     }
 }
+
+private data class OilComparisonRow(
+    val key: String,
+    val label: String,
+    val value: String
+)
+
+@Composable
+private fun OilComparisonTable(
+    products: List<OilProductEntity>,
+    compatibility: List<MotorcycleModelOilCompatibilityEntity>,
+    models: List<MotorcycleModelEntity>
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+            .testTag("oil_compare_table"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            stringResource(R.string.oil_catalog_compare_title),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            products.forEach { oil ->
+                OilComparisonProductColumn(oil, compatibility, models)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OilComparisonProductColumn(
+    oil: OilProductEntity,
+    compatibility: List<MotorcycleModelOilCompatibilityEntity>,
+    models: List<MotorcycleModelEntity>
+) {
+    val categoryLabel = stringResource(
+        if (oil.category == OilCategory.ENGINE) R.string.label_oil_category_engine
+        else R.string.label_oil_category_final_drive
+    )
+    val baseOilLabel = localizedOilBaseType(oil)
+    val compatibleModels = compatibility.asSequence()
+        .filter { it.oilProductId == oil.id && it.category == oil.category }
+        .mapNotNull { row -> models.firstOrNull { it.id == row.modelId }?.modelName }
+        .distinct()
+        .sorted()
+        .joinToString()
+        .ifBlank { "-" }
+    val rows = listOf(
+        OilComparisonRow(
+            "brand_product",
+            stringResource(R.string.oil_catalog_compare_brand_product),
+            "${oil.brand} ${oil.productName}"
+        ),
+        OilComparisonRow("sae", stringResource(R.string.oil_catalog_compare_sae), compareValue(oil.sae)),
+        OilComparisonRow("type", stringResource(R.string.oil_catalog_compare_type), compareValue(baseOilLabel)),
+        OilComparisonRow("jaso", stringResource(R.string.oil_catalog_compare_jaso), compareValue(oil.jaso)),
+        OilComparisonRow("category", stringResource(R.string.oil_catalog_compare_category), categoryLabel),
+        OilComparisonRow(
+            "limit",
+            stringResource(R.string.oil_catalog_compare_oil_limit),
+            oil.oilMaxKm?.let { stringResource(R.string.oil_catalog_compare_limit_value, it) } ?: "-"
+        ),
+        OilComparisonRow("packaging", stringResource(R.string.oil_catalog_compare_packaging), compareValue(oil.packaging)),
+        OilComparisonRow(
+            "wet_clutch",
+            stringResource(R.string.oil_catalog_compare_wet_clutch),
+            stringResource(
+                if (oil.wetClutchCompatible) R.string.oil_catalog_compare_yes
+                else R.string.oil_catalog_compare_no
+            )
+        ),
+        OilComparisonRow(
+            "models",
+            stringResource(R.string.oil_catalog_compare_models),
+            compatibleModels
+        )
+    )
+
+    Column(
+        modifier = Modifier
+            .width(240.dp)
+            .testTag("oil_compare_product_${oil.id}"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        rows.forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    row.label,
+                    modifier = Modifier.width(92.dp),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    row.value,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("oil_compare_value_${row.key}_${oil.id}"),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            HorizontalDivider()
+        }
+    }
+}
+
+@Composable
+private fun localizedOilBaseType(oil: OilProductEntity): String =
+    when (ProfileCatalogGrouping.oilBaseType(oil.baseOil)) {
+        OilBaseType.MINERAL -> stringResource(R.string.oil_catalog_base_mineral)
+        OilBaseType.SEMI_SYNTHETIC -> stringResource(R.string.oil_catalog_base_semi_synthetic)
+        OilBaseType.FULL_SYNTHETIC -> stringResource(R.string.oil_catalog_base_full_synthetic)
+        OilBaseType.OTHER -> oil.baseOil
+    }
+
+private fun compareValue(value: String): String =
+    value.takeIf { it.isNotBlank() && !it.equals("Not specified", ignoreCase = true) } ?: "-"
 
 @Composable
 private fun oilGroupLabel(group: ProfileOilProductGroup): String = when (group.category) {
