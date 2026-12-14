@@ -208,7 +208,7 @@ class TireRepositoryTest {
                     brand = "Pirelli",
                     model = "Diablo Rosso Sport",
                     tireSize = "90/80-17",
-                    dotCode = TireDotCode(35, 2025)
+                    dotCode = TireDotCode(18, 2023)
                 )
             ),
             odometerKm = 50_000,
@@ -219,14 +219,14 @@ class TireRepositoryTest {
         val tires = tireDao.getForMotorcycle(bike.id).associateBy { it.position }
         val front = tires.getValue(TirePosition.FRONT)
         assertEquals("Pirelli", front.brand)
-        assertEquals(35, front.dotWeek)
-        assertEquals(2025, front.dotYear)
+        assertEquals(18, front.dotWeek)
+        assertEquals(2023, front.dotYear)
         assertEquals(50_000, front.installedAtOdometerKm)
         assertEquals(oldRear, tires.getValue(TirePosition.REAR))
         assertEquals(2, maintenanceDao.getRecordsForMotorcycle(bike.id).size)
         assertEquals(oldHistory, maintenanceDao.getRecordsForMotorcycle(bike.id).first { it.id == oldHistory.id })
         assertEquals(50_000, maintenanceDao.getRuleById(tireRule.id)!!.baselineOdometerKm)
-        assertEquals(2025, motorcycleDao.getById(bike.id)!!.frontTireProductionYear)
+        assertEquals(2023, motorcycleDao.getById(bike.id)!!.frontTireProductionYear)
         assertEquals("Old Rear", motorcycleDao.getById(bike.id)!!.rearTireBrand)
     }
 

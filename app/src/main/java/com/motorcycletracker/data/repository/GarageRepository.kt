@@ -6,10 +6,12 @@ import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
+import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.domain.tire.TireDotCode
@@ -19,8 +21,6 @@ import com.motorcycletracker.domain.template.MaintenanceTemplateCatalog
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import kotlinx.coroutines.flow.Flow
-
-private const val DEFAULT_UNLINKED_PERSONAL_OIL_TARGET_KM = 2_000
 
 /**
  * Abstraction for executing database operations atomically, testable without Room runtime.
@@ -88,7 +88,7 @@ data class EditMotorcycleInput(
     val rearTireProductionYear: Int? = null,
     val selectedOilProductId: String? = null,
     val selectedFinalDriveOilProductId: String? = null,
-    val personalOilTargetKm: Int = 2_000,
+    val personalOilTargetKm: Int? = null,
     val modelId: String? = null
 )
 
@@ -98,6 +98,9 @@ interface GarageRepository {
     fun observeOdometerHistory(motorcycleId: Long): Flow<List<OdometerEntryEntity>>
 
     suspend fun getMotorcycle(motorcycleId: Long): MotorcycleEntity?
+    suspend fun getMotorcyclePreferences(
+        motorcycleId: Long
+    ): MotorcyclePreferencesEntity?
 
     suspend fun addMotorcycle(
         input: NewMotorcycleInput,
@@ -152,7 +155,8 @@ class LocalGarageRepository(
     private val transactionRunner: TransactionRunner,
     private val maintenanceDao: MaintenanceDao? = null,
     private val motorcycleModelDao: MotorcycleModelDao? = null,
-    private val motorcycleTireDao: MotorcycleTireDao? = null
+    private val motorcycleTireDao: MotorcycleTireDao? = null,
+    private val personalPreferencesDao: PersonalPreferencesDao? = null
 ) : GarageRepository {
 
     override fun observeMotorcycles(): Flow<List<MotorcycleEntity>> =
@@ -166,6 +170,11 @@ class LocalGarageRepository(
 
     override suspend fun getMotorcycle(motorcycleId: Long): MotorcycleEntity? =
         motorcycleDao.getById(motorcycleId)
+
+    override suspend fun getMotorcyclePreferences(
+        motorcycleId: Long
+    ): MotorcyclePreferencesEntity? =
+        personalPreferencesDao?.getMotorcyclePreferences(motorcycleId)
 
     override suspend fun addMotorcycle(
         input: NewMotorcycleInput,
@@ -199,9 +208,6 @@ class LocalGarageRepository(
                     "MotorcycleModelDao is required when selecting a model"
                 }.getById(modelId) ?: error("Unknown motorcycle model: $modelId")
             }
-            val personalOilTargetKm = input.personalOilTargetKm
-                ?: model?.defaultPersonalOilTargetKm
-                ?: DEFAULT_UNLINKED_PERSONAL_OIL_TARGET_KM
             val motorcycleId = motorcycleDao.insert(
                 MotorcycleEntity(
                     name = trimmedName,
@@ -226,9 +232,17 @@ class LocalGarageRepository(
                     selectedOilProductId = input.selectedOilProductId,
                     selectedFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
                     modelId = input.modelId,
-                    personalOilTargetKm = personalOilTargetKm,
+                    personalOilTargetKm = input.personalOilTargetKm ?: 0,
                     createdAtEpochMillis = recordedAtEpochMillis,
                     updatedAtEpochMillis = recordedAtEpochMillis
+                )
+            )
+            personalPreferencesDao?.saveMotorcyclePreferences(
+                MotorcyclePreferencesEntity(
+                    motorcycleId = motorcycleId,
+                    preferredOilProductId = input.selectedOilProductId,
+                    preferredFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
+                    personalOilTargetKm = input.personalOilTargetKm
                 )
             )
             odometerDao.insert(
@@ -330,7 +344,9 @@ class LocalGarageRepository(
         require(trimmedName.isNotEmpty()) { "Motorcycle name must not be blank" }
         require(trimmedBrand.isNotEmpty()) { "Motorcycle brand must not be blank" }
         require(trimmedModel.isNotEmpty()) { "Motorcycle model must not be blank" }
-        require(input.personalOilTargetKm > 0) { "Personal oil target must be positive" }
+        require(input.personalOilTargetKm == null || input.personalOilTargetKm > 0) {
+            "Personal oil target must be positive"
+        }
         require(input.annualTaxIdr == null || input.annualTaxIdr >= 0L) { "Annual tax must not be negative" }
 
         return transactionRunner.runInTransaction {
@@ -358,9 +374,17 @@ class LocalGarageRepository(
                     rearTireProductionYear = input.rearTireProductionYear,
                     selectedOilProductId = input.selectedOilProductId,
                     selectedFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
-                    personalOilTargetKm = input.personalOilTargetKm,
+                    personalOilTargetKm = input.personalOilTargetKm ?: 0,
                     modelId = input.modelId ?: existing.modelId,
                     updatedAtEpochMillis = updatedAtEpochMillis
+                )
+            )
+            personalPreferencesDao?.saveMotorcyclePreferences(
+                MotorcyclePreferencesEntity(
+                    motorcycleId = input.id,
+                    preferredOilProductId = input.selectedOilProductId,
+                    preferredFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
+                    personalOilTargetKm = input.personalOilTargetKm
                 )
             )
             true

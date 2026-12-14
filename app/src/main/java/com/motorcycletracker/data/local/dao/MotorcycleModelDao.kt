@@ -77,6 +77,7 @@ interface MotorcycleModelDao {
 
     @Query(
         "UPDATE maintenance_component_templates SET intervalKm = :newIntervalKm, " +
+            "source = 'GENERIC', " +
             "sourceReference = :newSourceReference " +
             "WHERE modelId = :modelId AND componentKey = 'tires' " +
             "AND intervalType = 'HYBRID' AND intervalKm = :oldIntervalKm " +

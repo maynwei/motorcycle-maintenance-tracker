@@ -49,8 +49,10 @@ object TireFitmentRatingMatcher {
         val brand = tire?.brand ?: if (tire == null) motorcycle.recordedTireBrand(position) else null
         if (brand.isNullOrBlank()) return null
 
+        val compatibleProductIds = TireCatalog.forModel(motorcycle.modelId)
+            .mapTo(mutableSetOf()) { it.id }
         return products.asSequence()
-            .filter { it.modelId == motorcycle.modelId }
+            .filter { it.id in compatibleProductIds }
             .singleOrNull { candidate ->
                 candidate.matchesRecordedProduct(brand, tire?.model)
             }

@@ -26,6 +26,10 @@ object TireCompoundScheduleDefaults {
         "Distance ${String.format(Locale.US, "%,d", intervalKm)} km since installation: " +
             "Custom; tire age 5 years from DOT week/year: Generic"
 
+    fun genericReference(intervalKm: Int): String =
+        "Generic tire replacement interval: ${String.format(Locale.US, "%,d", intervalKm)} km " +
+            "from installation; generic age interval: 5 years from DOT week/year"
+
     fun updateIfStillDefault(
         rule: MaintenanceRuleEntity,
         previousDefaultKm: Int?,

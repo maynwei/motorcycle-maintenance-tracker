@@ -14,9 +14,18 @@ import com.motorcycletracker.data.model.TirePosition
             parentColumns = ["id"],
             childColumns = ["motorcycleId"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = TireProductEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tireProductId"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index(value = ["motorcycleId", "position"], unique = true)]
+    indices = [
+        Index(value = ["motorcycleId", "position"], unique = true),
+        Index(value = ["tireProductId"])
+    ]
 )
 data class MotorcycleTireEntity(
     @PrimaryKey(autoGenerate = true)
@@ -29,5 +38,6 @@ data class MotorcycleTireEntity(
     val dotWeek: Int?,
     val dotYear: Int?,
     val installedAtOdometerKm: Int?,
-    val installedAtEpochMillis: Long?
+    val installedAtEpochMillis: Long?,
+    val tireProductId: String? = null
 )
