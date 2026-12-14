@@ -32,8 +32,8 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M25-01 | Rancangan dan implementasi peringatan bertingkat komponen lain. | P2 | L | M25 | Done | `20f7acc`, `b5bbdc8`, `ec444e2`, `57b6866`, `55d6d58`, `25bbeec`, `933fe99`, `90aad38`, `12739a6`, `efbc8cd`, `0fb7475`, `adedf4d` |
 | M25.1-01 | Restore dokumen SIM dari backup v5 serta pertahankan data perangkat untuk backup v4 tanpa SIM. | P1 | S | M25.1 | Done | `0d85f1a` |
 | M29.1-01 | Ringkas kartu Tires di Components dan sederhanakan label menu/katalog oli. | P2 | S | M29.1 | Done | `434f450`, `7fc3d12`, merge `1f91655` |
-| M31-DATA-V7 | Pisahkan domain referensi, katalog, data personal, dan preferensi; Room v7 serta Backup JSON v7 yang kompatibel mundur. | P1 | L | M31 | In progress | — |
-| L-01 | Pemilik mengisi masa berlaku plat Vixion (08.30). | P2 | S | — | Planned | — |
+| M31-DATA-V7 | Pisahkan domain referensi, katalog, data personal, dan preferensi; Room v7 serta Backup JSON v7 yang kompatibel mundur. | P1 | L | M31 | Done | `a750bcb`, `53b94eb`, `6b36abf` |
+| L-01 | Pemilik dapat mengisi masa berlaku plat secara lokal. | P2 | S | — | Planned | — |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Ban bawaan pabrik Genio terpasang sejak 0 km; baseline 0 km benar. |
 | L-03 | PDF manual dan aset sumber di `docs/` belum terlacak Git; pemilik memutuskan menyimpan di luar repo atau meng-commit-nya. | P2 | S | — | Planned | — |
 | U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | M28 | Done | `16c0296`, `8c185b9` |
@@ -58,14 +58,3 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
 - Kartu "Maintenance Status" di layar detail menggabungkan hanya Engine Oil dan satu komponen sekunder model (Vixion: Oil Filter Element; Genio: Final Drive Oil). Status keseluruhan menjadi Overdue jika salah satu dari keduanya Overdue; menjadi Due Soon jika oli Need Attention/Need Change atau komponen sekunder Due Soon; Good hanya bila oli Good dan komponen sekunder OK; selain itu Unknown Baseline. Status komponen lain, seperti Spark Plug atau Air Filter, tidak mengubah status keseluruhan; karena itu Vixion dapat tetap Good saat komponen lain Overdue. M29 menambahkan ringkasan tertaut untuk komponen lain yang Overdue atau Need Attention. Keputusan apakah status keseluruhan kelak harus mengagregasi semua komponen aktif tetap terbuka. Di daftar garasi tidak ada status keseluruhan tunggal: badge Engine Oil dan komponen sekunder ditampilkan terpisah; hitungan status semua aturan memang dihitung ViewModel tetapi tidak dirender oleh layar garasi.
-
-## Blueprint Berikutnya — M31: Pemisahan Domain Data dan Backup v7
-
-- Status: In progress; branch `refactor/data-domains-v7`; item `M31-DATA-V7`.
-- M30/U-13 tetap Planned dan tidak diubah atau dinomori ulang; M31 diprioritaskan sesuai permintaan eksplisit.
-- Keputusan dan daftar berkas awal: [ADR_DATA_DOMAINS_V7.md](ADR_DATA_DOMAINS_V7.md). Daftar kode final diumumkan sebelum edit kode.
-- Ruang lingkup: empat domain `REFERENCE_SPECS`, `PRODUCT_CATALOG`, `PERSONAL_DATA`, `PERSONAL_PREFERENCES`; fresh install kosong; katalog ban Room mandiri; Room 6→7; Backup JSON v7 dengan blok personal terpisah; import kompatibel v1–v6; aksi clear preference.
-- Privasi: jangan menyalin nilai dari backup lokal ke source, dokumentasi, atau fixture. Gunakan hanya data sintetis dalam tes; abaikan folder/file backup lokal.
-- Migrasi harus mempertahankan semua baris pemilik, baseline, riwayat, audit odometer, rule nonaktif, lisensi, dan preferensi. Kolom deprecated yang belum aman dihapus harus inert dan didokumentasikan.
-- Tes wajib: `MigrationTestHelper` v6→v7 sintetis; round-trip v7 dan import v1–v6; matcher/relasi katalog ban; clear preference tanpa menghapus baseline/jadwal/riwayat; privacy grep; unit, build, dan instrumentation penuh sesuai `docs/WORKFLOW.md`.
-- Selesai bila seluruh tes lulus pada emulator yang disetujui, hasil dan jumlah tes dicatat di `PROGRESS.md`, lalu dokumentasi penutupan dibuat sebelum merge `--no-ff` dan tag lokal M31. Jangan push.

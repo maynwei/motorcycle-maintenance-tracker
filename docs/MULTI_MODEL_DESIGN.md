@@ -33,21 +33,17 @@ Tambahkan katalog model dengan primary key string stabil serta field terstruktur
   manual untuk setiap angka.
 
 Interval penggantian engine oil pabrikan adalah data pada profil model, bukan konstanta
-global: Vixion `3C1` = **3.000 km**, Genio = **4.000 km**. `personalOilTargetKm` juga
-menjadi nilai awal per model/motor, bisa disunting pengguna, dan tetap berlabel
-`Personal`, bukan rekomendasi pabrikan. Pertahankan aturan status M11-G tanpa perubahan:
-`d < personal` = Good; personal sampai `min(manufacturer, oilLimit)` = Need Change;
-di atas manufacturer sampai oilLimit = Need Attention; dan `d > oilLimit` = Overdue.
-Hanya sumber angka manufacturer/personal yang berubah dari konstanta menjadi profil
-model dan preferensi per motor. Batas waktu dan batas produk tetap berasal dari sumber
-masing-masing di M11-G.
+global: Vixion `3C1` = **3.000 km**, Genio = **4.000 km**. `personalOilTargetKm` adalah
+preferensi opsional per motor; nilainya kosong secara bawaan dan hanya berasal dari
+input pemilik atau backup. Jika kosong, evaluator tidak boleh menyisipkan target
+personal. Batas dan target personal juga harus tetap terpisah dari spesifikasi pabrikan.
 
 Contoh profil yang perlu dimasukkan setelah verifikasi:
 
 | `modelId` | Profil dan data tervalidasi |
 |---|---|
-| `yamaha_vixion_3c1` | Vixion `3C1`; interval oli pabrikan 3.000 km dan personal target awal 2.000 km. Spesifikasi lain dari manual Vixion di `M8_SEED_CATALOG_AND_MANUAL.md`; kelas oli mesin MA/MA2 hanya berdasarkan manual tersebut. |
-| `honda_genio_110` | Genio matic; interval oli pabrikan 4.000 km dan sumber teknis pada [GENIO_DATA.md](./GENIO_DATA.md). Personal target awal 3.000 km adalah default personal yang dapat diubah, bukan nilai pabrikan. Manual yang tersedia belum memastikan tahun/varian unit, jadi profil harus menandai cakupan varian dan meminta konfirmasi sebelum disajikan sebagai spesifikasi pasti. Ban bawaan pabrik: merek Federal; model dugaan FT 293, belum dikonfirmasi. |
+| `yamaha_vixion_3c1` | Vixion `3C1`; interval oli pabrikan 3.000 km. Spesifikasi lain dari manual Vixion di `M8_SEED_CATALOG_AND_MANUAL.md`; kelas oli mesin MA/MA2 hanya berdasarkan manual tersebut. |
+| `honda_genio_110` | Genio matic; interval oli pabrikan 4.000 km dan sumber teknis pada [GENIO_DATA.md](./GENIO_DATA.md). Manual yang tersedia belum memastikan tahun/varian unit, jadi profil harus menandai cakupan varian dan meminta konfirmasi sebelum disajikan sebagai spesifikasi pasti. Ban bawaan pabrik: merek Federal; model FT 293 sesuai manual hlm. 105. |
 
 ### Tekanan ban menurut beban
 
@@ -129,8 +125,7 @@ mengarang minggu atau odometer pemasangan.
   dari plat.
 - Tambahkan `plateExpiryDate` nullable dan backup field yang sepadan. Input plat
   berbentuk `MM.YY`, divalidasi (bulan 01–12), lalu dinormalisasi ke hari terakhir
-  bulan dalam ISO `yyyy-MM-dd`. Contoh dari pemilik Genio `06.27` menjadi
-  `2027-06-30`.
+  bulan dalam ISO `yyyy-MM-dd`.
 - Pakai ulang `RegistrationExpiryEvaluator` dan jendela 30 hari. Evaluasi STNK dan
   plat sebagai dua jenis dokumen terpisah agar isi baris dashboard dan notifikasi
   tidak saling menimpa. Strip tetap ramping; tombol **Update STNK** dan **Update plat**
@@ -138,8 +133,8 @@ mengarang minggu atau odometer pemasangan.
 - Profil selalu menyediakan kedua tindakan. Untuk plat, prefill tanggal lama + 5
   tahun; bila belum ada tanggal lama, jangan mengarang nilai lama. Saat menyimpan,
   konversi kembali ke representasi input `MM.YY`.
-- `06.27` untuk Genio hanya diisi sebagai data pemilik saat onboarding M14, bukan
-  sebagai nilai default semua Genio.
+- Masa berlaku dokumen hanya diisi dari data lokal pemilik saat onboarding/edit;
+  tidak menjadi nilai default untuk model mana pun.
 
 ## Rencana satu migrasi Room v4 dan backup v4
 

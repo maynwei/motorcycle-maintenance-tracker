@@ -8,13 +8,11 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M26 terverifikasi.** Gerbang M26 lulus pada emulator Pixel8_API36; ringkasan integrasi dan hash tahap ada di [PROGRESS.md](PROGRESS.md).
+- **M1–M29.1 dan M31 terverifikasi**; ringkasan integrasi, hash tahap, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
-- Room schema v6 dan Backup JSON v6; backup JSON v1–v5 tetap didukung sesuai aturan migrasi.
-- Verifikasi M24: unit **125/125**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **51/51** pada emulator Pixel8_API36.
-- Aplikasi kini dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Data tersebut tersimpan lokal dan masuk ke Backup JSON v6; aplikasi tidak menyimpan nomor SIM atau foto.
+- Room schema v7 memisahkan referensi/katalog APK dari data personal dan preferensi pemilik. Backup JSON v7 mengekspor data personal dan preferensi dalam blok terpisah; restore backup v1–v6 tetap didukung.
+- Aplikasi dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Aplikasi tidak menyimpan nomor SIM atau foto; data SIM tetap termasuk dalam backup.
 - Peta ringkas milestone, hash, tag, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
-- Verifikasi M25: unit **133/133**, `assembleDebug` lulus, dan `connectedDebugAndroidTest` **55/55** pada emulator Pixel8_API36.
 - Environment, versi toolchain, dan perintah verifikasi ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Peta Dokumen
@@ -55,15 +53,13 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Detail Motor (Terkonfirmasi vs Belum Dikonfirmasi)
 
-- **Yamaha Vixion (Data STNK & Buku Petunjuk Pemilik `3C1-F8199-B3` Terkonfirmasi):**
-  - Nopol: plat Vixion, Merk: `Yamaha`, Tipe: `3C1 V-IXION 150`, Tahun Pembuatan: `2010`, Warna: `Merah`, STNK Berlaku s/d: `02-08-2027`, Pajak: `Rp 233.000`.
-  - Speedometer Vixion pernah diganti. Odometer yang ditampilkan aplikasi adalah pembacaan speedometer baru, bukan total jarak tempuh mesin; jangan menafsirkan atau memperkirakan angka itu sebagai kilometer total mesin.
-  - Ban terpasang: **Pirelli Diablo Rosso Sport** — Depan `90/80-17 46S` (rating depan dikonfirmasi pemilik), Belakang `130/70-17 62S` (listing produk Pirelli; cek pada sidewall); tahun produksi belum diketahui. Catatan batas rekomendasi maksimal belakang `110/70-17` masih perlu dikonfirmasi.
-  - Spesifikasi OEM terkonfirmasi dari `3C1-F8199-B3`: Ban Depan `2,75-17 41P` (`IRC/NF72` atau `DUNLOP/D102FA`), Ban Belakang `90/90-17M/C 49P` (`IRC/NR72` atau `DUNLOP/D102A`), Kapasitas Oli `0,95 L` / `1,00 L` (ganti filter), jadwal berkala KSG `1k / 4k / 7k / 10k / 13k km` (`3.000 km` rutin & tahunan) — detail lengkap tersimpan di [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md).
-- **Honda Genio:** Diperkirakan tahun `2022`, tetapi tahun dan varian spesifiknya **belum dikonfirmasi** (ditunda setelah Vixion). Jadwal Tires custom `20.000 km` dari odometer pemasangan dengan batas umur generik 5 tahun dari DOT; Roller Weight hybrid custom `25.000 km` atau 730 hari (keputusan pemilik; interval manual tidak ditemukan). Baseline dan riwayat yang tidak diketahui tetap kosong/tidak dikarang.
+- **Yamaha Vixion 3C1:** data registrasi, odometer, komponen terpasang, pilihan oli, dan catatan pemilik hanya berasal dari input lokal atau backup pribadi; jangan menyalinnya ke source, fixture, atau dokumentasi. Odometer yang dimasukkan pengguna tidak boleh ditafsirkan sebagai jarak tempuh total mesin bila riwayat perangkatnya tidak diketahui.
+  - Spesifikasi OEM terkonfirmasi dari buku petunjuk pemilik `3C1-F8199-B3`: ban depan `2,75-17 41P` (`IRC/NF72` atau `DUNLOP/D102FA`), ban belakang `90/90-17M/C 49P` (`IRC/NR72` atau `DUNLOP/D102A`), kapasitas oli `0,95 L` / `1,00 L` (ganti filter), jadwal berkala KSG `1k / 4k / 7k / 10k / 13k km` (`3.000 km` rutin & tahunan) — detail spesifikasi ada di [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md).
+- **Honda Genio:** Tahun dan varian spesifiknya **belum dikonfirmasi**. Interval Roller Weight tidak ditemukan pada manual; jangan membuat jadwal custom sebagai data referensi. Baseline dan riwayat yang tidak diketahui tetap kosong/tidak dikarang.
   - Ban bawaan pabrik Federal FT 293 dikonfirmasi pemilik dan tercantum di manual halaman 105: depan `100/90-12 59J`, belakang `110/90-12 64J`.
 - Jangan menyebut jadwal generik sebagai rekomendasi resmi produsen.
 - Setiap rekomendasi harus menyimpan sumber: `Manufacturer`, `Generic`, atau `Custom` beserta referensi bila ada.
+- Profil baru tidak menerima data personal atau preferensi bawaan dari katalog. Oli pilihan, target oli personal, dan override aturan bersifat opsional; pengguna dapat mengosongkannya tanpa menghapus baseline atau riwayat.
 
 ## Rekomendasi Teknis yang Disetujui
 
@@ -115,13 +111,13 @@ Ditunda ke luar MVP:
 - Inspeksi `Replace Required` tidak otomatis membuat penggantian; catatan penggantian harus dibuat terpisah.
 - Pembacaan odometer menurun harus ditolak oleh default, tetapi koreksi sah harus tercatat sebagai audit history.
 - Android dapat menunda pekerjaan WorkManager. Notifikasi tidak boleh dijanjikan tepat pada satu menit tertentu.
-- Status Engine Oil memakai empat tingkat dan menggabungkan jarak serta waktu: hijau (`Good`) sebelum target personal 2.000 km, kuning (`Need Change`) mulai target sampai interval pabrikan 3.000 km untuk Vixion, oranye (`Need Attention`) setelah interval pabrikan sampai batas oli, lalu merah (`Overdue`) setelah batas oli terlewati. Batas oli harus berasal dari informasi merek yang terverifikasi atau nilai generik sesuai jenis oli; `oilMaxKm` placeholder bukan rekomendasi merek. Garis merah generik saat ini adalah semi-sintetik 5.000 km/120 hari dan full-sintetik 10.000 km/180 hari. Tampilkan sumber interval pabrikan, target personal, dan batas merek/generik secara terpisah.
+- Status Engine Oil memakai empat tingkat berdasarkan waktu/jarak dan sumbernya: `Good`, `Need Change`, `Need Attention`, lalu `Overdue`. Target oli personal bersifat opsional; bila kosong, jangan membuat nilai personal default. Interval pabrikan tetap berasal dari spesifikasi model. Batas oli harus berasal dari informasi merek terverifikasi atau nilai generik yang jelas sumbernya; `oilMaxKm` placeholder bukan rekomendasi merek.
 - Komponen selain oli mendukung tangga status opsional `Good` → `Due Soon` → `Need Attention` → `Overdue`, berdasarkan target pribadi, interval aturan, dan batas maksimum. Sumbu jarak dan waktu dievaluasi terpisah; status terpenting berlaku. Nilai tier kosong secara default agar komponen tanpa personalisasi mempertahankan perilaku lama; baseline tidak diketahui tetap `Unknown Baseline`. Logika status oli tidak berubah.
 - Aksi `Pilih ban` pada kartu Tires mengoreksi produk ban terpasang, bukan mencatat penggantian: merek/model diperbarui, ukuran katalog hanya mengisi ukuran yang kosong, dan DOT, odometer pemasangan, baseline, serta riwayat tetap utuh. Hanya aksi `Catat ganti ban` yang mereset baseline.
 - Final Drive Oil terpilih dikelola per motor dan hanya menawarkan produk kategori yang cocok dengan model. Kartu Oil Filter tidak memiliki aksi pemilihan; aset visual pemilik bersifat opsional dan ikon netral menjadi fallback.
 - Expenses terikat ke motor; jika ada beberapa motor, pengguna memilih motor sebelum membuka daftar biayanya.
-- Status ban memakai `Tires.intervalKm` dan `Tires.intervalDays`; batas umur berasal dari DOT tertua. Klasifikasi kompon adalah keputusan pemilik, bukan data produsen: SOFT 10.000 km, MEDIUM 15.000 km, HARD 20.000 km. Jika kompon ban depan dan belakang berbeda, jadwal memakai interval yang lebih pendek; nilai pemilik yang bukan bawaan tidak ditimpa.
-- Klasifikasi katalog saat ini: Pirelli Diablo Rosso Sport = MEDIUM (klasifikasi pemilik); Federal FT 293 = HARD dan merupakan ban bawaan pabrik Genio yang dikonfirmasi pemilik serta tercantum di manual halaman 105. Rating kecepatan Vixion yang dicatat adalah S, maks. 180 km/jam; ukuran/rating posisi depan `90/80-17 46S` dan belakang `130/70-17 62S`. Federal FT 293 belum memiliki data produsen yang tersedia di katalog.
+- Status ban memakai aturan per motor dan data ban terpasang; batas umur dihitung dari DOT bila tersedia. Nilai klasifikasi/interval generik bukan jadwal pabrikan dan tidak boleh menimpa nilai aturan atau preferensi pemilik.
+- Katalog dapat menyimpan produk ban dan fitment model sebagai referensi, tetapi tidak menyimpan produk, DOT, rating, atau status pemasangan milik motor tertentu. Rating hanya dijelaskan bila produk, ukuran, posisi, dan sumber katalog cocok.
 - Penjelasan rating beban/kecepatan hanya ditampilkan jika produk, ukuran tercatat, dan posisi ban cocok persis dengan tabel fitment katalog. Sumber rating harus ditampilkan; jangan mengambil rating dari spesifikasi model atau mengubah data ban pemilik. Jika tidak cocok atau datanya tidak lengkap, jangan tampilkan penjelasan rating.
 - Spesifikasi tekanan ban ditampilkan dalam kPa dan psi; psi dibulatkan ke bilangan terdekat.
 

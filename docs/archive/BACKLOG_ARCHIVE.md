@@ -79,7 +79,7 @@ Sebelum mengedit, sebutkan daftar file konkret. Jangan jalankan tes instrumentat
 
 ### M11-E — Gambar dan dokumentasi (P1/P3)
 - Ubah 12 PNG di `app/src/main/res/drawable-nodpi/` menjadi 512×512 `.webp` (target < 300 KB), nama dasar sama agar kode tidak berubah.
-- Hapus salinan besar di `docs/assets/m8_seed/` (simpan satu referensi kecil bila perlu). `bike_genio_platunknown` belum dipakai di kode; boleh dipindah ke `docs/` saja.
+- Hapus salinan besar di `docs/assets/m8_seed/` (simpan satu referensi kecil bila perlu). Aset ilustrasi Genio lama belum dipakai di kode; boleh dipindah ke `docs/` saja.
 - Perbarui rujukan `.jpg`/`.avif` di `docs/M8_SEED_CATALOG_AND_MANUAL.md` dan catat di `PROGRESS.md` bahwa `installDebug` ke Galaxy S23 berhasil.
 
 ### M11-F — Peringatan STNK di dashboard motor (P2; boleh dipisah menjadi M11b)
@@ -99,7 +99,7 @@ Mengubah aturan M8/M9 ("merah setelah 3.000 km"). Perbarui `PROGRESS.md`/`HANDOV
   - `manufacturer < d ≤ oilLimit` → **Need Attention** (oranye, bobot lebih besar; hanya ada jika `oilLimit > manufacturer`).
   - `d > oilLimit` → **Overdue** (merah). Jika `oilLimit` lebih rendah dari 3.000, batas oli itu yang menjadi batas merah (lebih ketat).
   - Baseline tidak ada → **Unknown Baseline** (tidak berubah).
-- Batas generik (sumber `Generic`, dari catatan pengguna): semi-sintetik 5.000–7.500 km atau 4–6 bulan; full sintetik 10.000–15.000 km atau 6–12 bulan. **DISETUJUI (2026-12-09): batas bawah rentang dipakai sebagai garis merah**, yaitu semi-sintetik **5.000 km / 4 bulan (120 hari)** dan full sintetik **10.000 km / 6 bulan (180 hari)**. Alasan: mesin sekitar 100.000 km dan pabrikan menetapkan 3.000 km.
+- Batas generik (sumber `Generic`, dari catatan pengguna): semi-sintetik 5.000–7.500 km atau 4–6 bulan; full sintetik 10.000–15.000 km atau 6–12 bulan. **DISETUJUI (2026-12-09): batas bawah rentang dipakai sebagai garis merah**, yaitu semi-sintetik **5.000 km / 4 bulan (120 hari)** dan full sintetik **10.000 km / 6 bulan (180 hari)**. Jadwal dan status kendaraan tidak boleh disimpulkan dari odometer contoh.
 - Jenis oli dibaca dari kolom `baseOil` di katalog. `oilMaxKm` hanya diisi bila merek benar-benar menerbitkan batas; selain itu `null` dan dipakai batas generik.
 - UI: tiap oli menampilkan baris ringkas "Pabrikan 3.000 · Personal 2.000 · Merek/Generik N km" dengan label sumber masing-masing, tanpa mencampur sumber.
 - Sumbu waktu (disetujui diterapkan): `OilChangeEvaluator` juga menerima hari sejak penggantian (dari `baselineDateEpochMillis` aturan). Garis merah waktu = batas bawah rentang bulan di atas (120 hari semi, 180 hari full) atau batas merek bila ada. Status akhir = yang terburuk dari sumbu jarak dan waktu. Menjelang garis merah memakai ambang "mendekati" hari yang sudah ada (`dueSoonDaysThreshold`).
@@ -121,7 +121,7 @@ Tulis `docs/MULTI_MODEL_DESIGN.md` dulu dan setujui bersama. Yang perlu diputusk
 - **Oil Catalog** dan **Tire Catalog** terpisah, dengan kompatibilitas per model (misalnya filter oli berdasarkan kelas JASO).
 - Hapus asumsi Vixion dari kode: `OilChangeEvaluator.isVixionModel(...)`, konstanta interval Vixion, katalog oli statis di dalam kode.
 - Satu migrasi saja: Room v4 dan backup v4 (kompatibel mundur v1–v3).
-- **Masa berlaku plat nomor (TNKB):** tambah kolom tanggal nullable pada tabel motor, disertakan dalam migrasi Room v4 dan backup v4. Format input plat `MM.YY` disimpan sebagai tanggal ISO pada hari terakhir bulan tersebut. Peringatan menggunakan ulang `RegistrationExpiryEvaluator` (jendela 30 hari), berupa baris ramping di dashboard dan notifikasi. Sediakan tombol **Update plat** di baris peringatan dan di Profil, dengan tanggal awal = tanggal lama + 5 tahun. Isi masa berlaku plat Genio `06.27` saat M14. Ubah label **Registration expiry date** menjadi **STNK expiry date** agar tidak tertukar dengan tanggal berlaku plat.
+- **Masa berlaku plat nomor (TNKB):** tambah kolom tanggal nullable pada tabel motor, disertakan dalam migrasi Room v4 dan backup v4. Format input plat `MM.YY` disimpan sebagai tanggal ISO pada hari terakhir bulan tersebut. Peringatan menggunakan ulang `RegistrationExpiryEvaluator` (jendela 30 hari), berupa baris ramping di dashboard dan notifikasi. Sediakan tombol **Update plat** di baris peringatan dan di Profil, dengan tanggal awal = tanggal lama + 5 tahun. Data tanggal hanya diisi pengguna secara lokal, bukan sebagai nilai seed. Ubah label **Registration expiry date** menjadi **STNK expiry date** agar tidak tertukar dengan tanggal berlaku plat.
 
 ### M13 — Tires dan Tire Pressure
 - Dua aturan terpisah: **Tires** (hybrid KM + umur ban; umur dari tahun produksi ban, label `Generic`/`Custom`) dan **Tire Pressure** (KM saja).
