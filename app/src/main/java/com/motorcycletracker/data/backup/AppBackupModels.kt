@@ -14,25 +14,124 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.preferences.ReminderSettings
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 const val LICENSES_SINCE_SCHEMA_VERSION = 5
+const val CURRENT_APP_CATALOG_VERSION = 1
 
 @Serializable
 data class AppBackupSnapshot(
     val schemaVersion: Int,
     val exportedAtEpochMillis: Long,
-    val motorcycles: List<BackupMotorcycle>,
-    val odometerEntries: List<BackupOdometerEntry>,
-    val maintenanceRules: List<BackupMaintenanceRule>,
-    val maintenanceRecords: List<BackupMaintenanceRecord>,
-    val expenses: List<BackupExpense>,
-    val reminderSettings: BackupReminderSettings,
+    val personalData: BackupPersonalData,
+    val personalPreferences: BackupPersonalPreferences,
+    val appCatalogVersion: Int = CURRENT_APP_CATALOG_VERSION
+) {
+    val motorcycles: List<BackupMotorcycle> get() = personalData.motorcycles
+    val odometerEntries: List<BackupOdometerEntry> get() = personalData.odometerEntries
+    val maintenanceRules: List<BackupMaintenanceRule> get() = personalData.maintenanceRules
+    val maintenanceRecords: List<BackupMaintenanceRecord> get() = personalData.maintenanceRecords
+    val expenses: List<BackupExpense> get() = personalData.expenses
+    val licenses: List<BackupLicense> get() = personalData.licenses
+    val reminderSettings: BackupReminderSettings get() = personalPreferences.reminderSettings
+
+    companion object {
+        const val CURRENT_SCHEMA_VERSION = 7
+    }
+
+    constructor(
+        schemaVersion: Int,
+        exportedAtEpochMillis: Long,
+        motorcycles: List<BackupMotorcycle>,
+        odometerEntries: List<BackupOdometerEntry>,
+        maintenanceRules: List<BackupMaintenanceRule>,
+        maintenanceRecords: List<BackupMaintenanceRecord>,
+        expenses: List<BackupExpense>,
+        reminderSettings: BackupReminderSettings,
+        licenses: List<BackupLicense> = emptyList()
+    ) : this(
+        schemaVersion = schemaVersion,
+        exportedAtEpochMillis = exportedAtEpochMillis,
+        personalData = BackupPersonalData(
+            motorcycles = motorcycles,
+            odometerEntries = odometerEntries,
+            maintenanceRules = maintenanceRules,
+            maintenanceRecords = maintenanceRecords,
+            expenses = expenses,
+            licenses = licenses
+        ),
+        personalPreferences = BackupPersonalPreferences.fromLegacyFields(
+            motorcycles = motorcycles,
+            maintenanceRules = maintenanceRules,
+            reminderSettings = reminderSettings
+        )
+    )
+}
+
+@Serializable
+data class BackupPersonalData(
+    val motorcycles: List<BackupMotorcycle> = emptyList(),
+    val odometerEntries: List<BackupOdometerEntry> = emptyList(),
+    val maintenanceRules: List<BackupMaintenanceRule> = emptyList(),
+    val maintenanceRecords: List<BackupMaintenanceRecord> = emptyList(),
+    val expenses: List<BackupExpense> = emptyList(),
     val licenses: List<BackupLicense> = emptyList()
+)
+
+@Serializable
+data class BackupPersonalPreferences(
+    val motorcycles: List<BackupMotorcyclePreferences> = emptyList(),
+    val maintenanceRules: List<BackupRulePreferences> = emptyList(),
+    val reminderSettings: BackupReminderSettings = BackupReminderSettings()
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 6
+        fun fromLegacyFields(
+            motorcycles: List<BackupMotorcycle>,
+            maintenanceRules: List<BackupMaintenanceRule>,
+            reminderSettings: BackupReminderSettings
+        ) = BackupPersonalPreferences(
+            motorcycles = motorcycles.map { bike ->
+                BackupMotorcyclePreferences(
+                    motorcycleId = bike.id,
+                    preferredOilProductId = bike.selectedOilProductId,
+                    preferredFinalDriveOilProductId = bike.selectedFinalDriveOilProductId,
+                    personalOilTargetKm = bike.personalOilTargetKm
+                )
+            },
+            maintenanceRules = maintenanceRules.map { rule ->
+                BackupRulePreferences(
+                    ruleId = rule.id,
+                    personalTargetKm = rule.personalTargetKm,
+                    personalTargetDays = rule.personalTargetDays,
+                    personalLimitKm = rule.limitKm,
+                    personalLimitDays = rule.limitDays,
+                    personalLimitSource = rule.limitSource,
+                    personalLimitReference = rule.limitReference
+                )
+            },
+            reminderSettings = reminderSettings
+        )
     }
 }
+
+@Serializable
+data class BackupMotorcyclePreferences(
+    val motorcycleId: Long,
+    val preferredOilProductId: String? = null,
+    val preferredFinalDriveOilProductId: String? = null,
+    val personalOilTargetKm: Int? = null
+)
+
+@Serializable
+data class BackupRulePreferences(
+    val ruleId: Long,
+    val personalTargetKm: Int? = null,
+    val personalTargetDays: Int? = null,
+    val personalLimitKm: Int? = null,
+    val personalLimitDays: Int? = null,
+    val personalLimitSource: ScheduleSource? = null,
+    val personalLimitReference: String? = null
+)
 
 @Serializable
 data class BackupMotorcycle(
@@ -58,9 +157,9 @@ data class BackupMotorcycle(
     val rearTireSize: String? = null,
     val rearTireProductionYear: Int? = null,
     val tires: List<BackupMotorcycleTire> = emptyList(),
-    val selectedOilProductId: String? = null,
-    val selectedFinalDriveOilProductId: String? = null,
-    val personalOilTargetKm: Int = 2_000,
+    @Transient val selectedOilProductId: String? = null,
+    @Transient val selectedFinalDriveOilProductId: String? = null,
+    @Transient val personalOilTargetKm: Int? = null,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
 )
@@ -75,7 +174,8 @@ data class BackupMotorcycleTire(
     val dotWeek: Int? = null,
     val dotYear: Int? = null,
     val installedAtOdometerKm: Int? = null,
-    val installedAtEpochMillis: Long? = null
+    val installedAtEpochMillis: Long? = null,
+    val tireProductId: String? = null
 )
 
 @Serializable
@@ -102,12 +202,12 @@ data class BackupMaintenanceRule(
     val sourceReference: String? = null,
     val baselineOdometerKm: Int? = null,
     val baselineDateEpochMillis: Long? = null,
-    val personalTargetKm: Int? = null,
-    val personalTargetDays: Int? = null,
-    val limitKm: Int? = null,
-    val limitDays: Int? = null,
-    val limitSource: ScheduleSource? = null,
-    val limitReference: String? = null,
+    @Transient val personalTargetKm: Int? = null,
+    @Transient val personalTargetDays: Int? = null,
+    @Transient val limitKm: Int? = null,
+    @Transient val limitDays: Int? = null,
+    @Transient val limitSource: ScheduleSource? = null,
+    @Transient val limitReference: String? = null,
     val isActive: Boolean = true
 )
 
@@ -139,9 +239,12 @@ data class BackupExpense(
 
 @Serializable
 data class BackupReminderSettings(
-    val maintenanceRemindersEnabled: Boolean,
-    val odometerRemindersEnabled: Boolean,
-    val odometerReminderIntervalDays: Int
+    val maintenanceRemindersEnabled: Boolean? = null,
+    val odometerRemindersEnabled: Boolean? = null,
+    val odometerReminderIntervalDays: Int? = null,
+    val language: String? = null,
+    val dueSoonKmThreshold: Int? = null,
+    val dueSoonDaysThreshold: Int? = null
 )
 
 @Serializable
@@ -211,7 +314,7 @@ fun BackupMotorcycle.toEntity() = MotorcycleEntity(
     rearTireProductionYear = rearTireProductionYear,
     selectedOilProductId = selectedOilProductId?.trim()?.ifEmpty { null },
     selectedFinalDriveOilProductId = selectedFinalDriveOilProductId?.trim()?.ifEmpty { null },
-    personalOilTargetKm = personalOilTargetKm,
+    personalOilTargetKm = personalOilTargetKm ?: 0,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
 )
@@ -245,7 +348,8 @@ fun MotorcycleTireEntity.toBackup() = BackupMotorcycleTire(
     dotWeek = dotWeek,
     dotYear = dotYear,
     installedAtOdometerKm = installedAtOdometerKm,
-    installedAtEpochMillis = installedAtEpochMillis
+    installedAtEpochMillis = installedAtEpochMillis,
+    tireProductId = tireProductId
 )
 
 fun BackupMotorcycle.toTireEntities(): List<MotorcycleTireEntity> {
@@ -285,7 +389,8 @@ private fun BackupMotorcycle.legacyTire(
         dotWeek = null,
         dotYear = dotYear,
         installedAtOdometerKm = null,
-        installedAtEpochMillis = null
+        installedAtEpochMillis = null,
+        tireProductId = null
     )
 }
 
@@ -299,7 +404,8 @@ fun BackupMotorcycleTire.toEntity(motorcycleId: Long) = MotorcycleTireEntity(
     dotWeek = dotWeek,
     dotYear = dotYear,
     installedAtOdometerKm = installedAtOdometerKm,
-    installedAtEpochMillis = installedAtEpochMillis
+    installedAtEpochMillis = installedAtEpochMillis,
+    tireProductId = tireProductId
 )
 
 fun OdometerEntryEntity.toBackup() = BackupOdometerEntry(
@@ -413,7 +519,10 @@ fun BackupExpense.toEntity() = ExpenseEntity(
 )
 
 fun ReminderSettings.toBackup() = BackupReminderSettings(
-    maintenanceRemindersEnabled = maintenanceRemindersEnabled,
-    odometerRemindersEnabled = odometerRemindersEnabled,
-    odometerReminderIntervalDays = odometerReminderIntervalDays
+    maintenanceRemindersEnabled = maintenanceRemindersPreference,
+    odometerRemindersEnabled = odometerRemindersPreference,
+    odometerReminderIntervalDays = odometerReminderIntervalPreference,
+    language = languagePreferenceTag,
+    dueSoonKmThreshold = dueSoonKmPreference,
+    dueSoonDaysThreshold = dueSoonDaysPreference
 )

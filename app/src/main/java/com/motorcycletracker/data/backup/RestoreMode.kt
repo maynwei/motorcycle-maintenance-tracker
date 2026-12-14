@@ -38,5 +38,5 @@ fun AppBackupSnapshot.withRestoreMode(
         )
     }
 
-    return copy(maintenanceRules = rulesWithLatestDefaults)
+    return copy(personalData = personalData.copy(maintenanceRules = rulesWithLatestDefaults))
 }

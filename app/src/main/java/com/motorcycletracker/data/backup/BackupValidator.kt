@@ -4,6 +4,9 @@ import com.motorcycletracker.domain.schedule.RuleValidationResult
 import com.motorcycletracker.domain.schedule.ScheduleSourcePolicy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -62,8 +65,40 @@ object BackupValidator {
         jsonCodec.encodeToString(AppBackupSnapshot.serializer(), snapshot)
 
     fun parseAndValidate(rawJson: String): BackupValidationResult {
+        val sourceVersion = try {
+            jsonCodec.parseToJsonElement(rawJson)
+                .jsonObject["schemaVersion"]
+                ?.jsonPrimitive
+                ?.intOrNull
+        } catch (_: SerializationException) {
+            return BackupValidationResult.Invalid(setOf(BackupValidationError.INVALID_JSON))
+        } catch (_: IllegalArgumentException) {
+            return BackupValidationResult.Invalid(setOf(BackupValidationError.INVALID_JSON))
+        }
+        if (sourceVersion == null) {
+            return BackupValidationResult.Invalid(setOf(BackupValidationError.INVALID_JSON))
+        }
+        if (sourceVersion < 1) {
+            return BackupValidationResult.Invalid(
+                setOf(BackupValidationError.UNSUPPORTED_SCHEMA_VERSION)
+            )
+        }
         val snapshot = try {
-            jsonCodec.decodeFromString(AppBackupSnapshot.serializer(), rawJson)
+            when {
+                sourceVersion in 1 until AppBackupSnapshot.CURRENT_SCHEMA_VERSION ->
+                    jsonCodec.decodeFromString(LegacyBackupSnapshot.serializer(), rawJson)
+                        .toCurrentSnapshot()
+                sourceVersion == AppBackupSnapshot.CURRENT_SCHEMA_VERSION ->
+                    jsonCodec.decodeFromString(AppBackupSnapshot.serializer(), rawJson)
+                else -> {
+                    try {
+                        jsonCodec.decodeFromString(AppBackupSnapshot.serializer(), rawJson)
+                    } catch (_: SerializationException) {
+                        jsonCodec.decodeFromString(LegacyBackupSnapshot.serializer(), rawJson)
+                            .toCurrentSnapshot()
+                    }
+                }
+            }
         } catch (_: SerializationException) {
             return BackupValidationResult.Invalid(setOf(BackupValidationError.INVALID_JSON))
         } catch (_: IllegalArgumentException) {
@@ -81,7 +116,7 @@ object BackupValidator {
         if (snapshot.exportedAtEpochMillis < 0L) {
             errors += BackupValidationError.NEGATIVE_TIMESTAMP
         }
-        if (snapshot.reminderSettings.odometerReminderIntervalDays < 1) {
+        if (snapshot.reminderSettings.odometerReminderIntervalDays?.let { it < 1 } == true) {
             errors += BackupValidationError.INVALID_REMINDER_INTERVAL
         }
 
@@ -109,7 +144,6 @@ object BackupValidator {
                 errors += BackupValidationError.NEGATIVE_VALUE
             }
             if ((bike.annualTaxIdr != null && bike.annualTaxIdr < 0L) ||
-                bike.personalOilTargetKm < 1 ||
                 listOfNotNull(bike.frontTireProductionYear, bike.rearTireProductionYear)
                     .any { it !in 1900..2100 }
             ) {
@@ -238,6 +272,63 @@ object BackupValidator {
         snapshot.licenses.forEach { license ->
             if (license.holderName.isBlank() || license.licenseType.isBlank()) {
                 errors += BackupValidationError.BLANK_REQUIRED_FIELD
+            }
+
+            val motorcyclePreferenceIds = collectUniquePositiveIds(
+                snapshot.personalPreferences.motorcycles.map { it.motorcycleId },
+                errors
+            )
+            snapshot.personalPreferences.motorcycles.forEach { preferences ->
+                if (preferences.motorcycleId !in bikeIds) {
+                    errors += BackupValidationError.BROKEN_MOTORCYCLE_REFERENCE
+                }
+                if (preferences.preferredOilProductId?.isBlank() == true ||
+                    preferences.preferredFinalDriveOilProductId?.isBlank() == true
+                ) {
+                    errors += BackupValidationError.BLANK_REQUIRED_FIELD
+                }
+                if (preferences.personalOilTargetKm != null && preferences.personalOilTargetKm < 1) {
+                    errors += BackupValidationError.NEGATIVE_VALUE
+                }
+            }
+            val rulePreferenceIds = collectUniquePositiveIds(
+                snapshot.personalPreferences.maintenanceRules.map { it.ruleId },
+                errors
+            )
+            snapshot.personalPreferences.maintenanceRules.forEach { preferences ->
+                if (preferences.ruleId !in ruleIds) {
+                    errors += BackupValidationError.BROKEN_RULE_REFERENCE
+                }
+                if (listOfNotNull(
+                        preferences.personalTargetKm,
+                        preferences.personalTargetDays,
+                        preferences.personalLimitKm,
+                        preferences.personalLimitDays
+                    ).any { it <= 0 }
+                ) {
+                    errors += BackupValidationError.NEGATIVE_VALUE
+                }
+                if (preferences.personalLimitSource != null &&
+                    preferences.personalLimitSource !in setOf(
+                        com.motorcycletracker.data.model.ScheduleSource.MANUFACTURER,
+                        com.motorcycletracker.data.model.ScheduleSource.GENERIC,
+                        com.motorcycletracker.data.model.ScheduleSource.CUSTOM
+                    )
+                ) {
+                    errors += BackupValidationError.INVALID_RULE_DEFINITION
+                }
+            }
+            if (snapshot.personalPreferences.reminderSettings.odometerReminderIntervalDays != null &&
+                snapshot.personalPreferences.reminderSettings.odometerReminderIntervalDays < 1
+            ) {
+                errors += BackupValidationError.INVALID_REMINDER_INTERVAL
+            }
+            if (listOfNotNull(
+                    snapshot.personalPreferences.reminderSettings.dueSoonKmThreshold,
+                    snapshot.personalPreferences.reminderSettings.dueSoonDaysThreshold
+                ).any { it < 0 }
+            ) {
+                errors += BackupValidationError.INVALID_REMINDER_INTERVAL
             }
             if (license.expiryDate.isBlank() || !isValidIsoDate(license.expiryDate)) {
                 errors += BackupValidationError.INVALID_LICENSE_DATE

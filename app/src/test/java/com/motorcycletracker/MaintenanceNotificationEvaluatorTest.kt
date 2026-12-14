@@ -487,6 +487,39 @@ private class FakeReminderSettingsSource : ReminderSettingsSource {
     override fun setOdometerReminderIntervalDays(days: Int) {
         _flow.value = _flow.value.copy(odometerReminderIntervalDays = days)
     }
+    override fun setMaintenanceRemindersPreference(enabled: Boolean?) {
+        _flow.value = _flow.value.copy(
+            maintenanceRemindersEnabled = enabled ?: true,
+            maintenanceRemindersPreference = enabled
+        )
+    }
+    override fun setOdometerRemindersPreference(enabled: Boolean?) {
+        _flow.value = _flow.value.copy(
+            odometerRemindersEnabled = enabled ?: true,
+            odometerRemindersPreference = enabled
+        )
+    }
+    override fun setOdometerReminderIntervalPreference(days: Int?) {
+        _flow.value = _flow.value.copy(
+            odometerReminderIntervalDays = days ?: ReminderSettings.DEFAULT_ODOMETER_INTERVAL_DAYS,
+            odometerReminderIntervalPreference = days
+        )
+    }
+    override fun setDueSoonKmThreshold(km: Int?) {
+        _flow.value = _flow.value.copy(
+            dueSoonKmThreshold = km ?: ReminderSettings().dueSoonKmThreshold,
+            dueSoonKmPreference = km
+        )
+    }
+    override fun setDueSoonDaysThreshold(days: Int?) {
+        _flow.value = _flow.value.copy(
+            dueSoonDaysThreshold = days ?: ReminderSettings().dueSoonDaysThreshold,
+            dueSoonDaysPreference = days
+        )
+    }
+    override fun setLanguage(languageTag: String?) {
+        _flow.value = _flow.value.copy(languagePreferenceTag = languageTag)
+    }
 }
 
 private class FakeReadMotorcycleDao(private val bikes: List<MotorcycleEntity>) : MotorcycleDao {
