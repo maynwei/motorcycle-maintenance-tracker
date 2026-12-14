@@ -64,8 +64,8 @@ class TireScheduleEvaluatorTest {
 
         val vixion = TireScheduleEvaluator.evaluate(
             tires = listOf(
-                tire(TirePosition.FRONT, dotWeek = 35, dotYear = 2025, installedAtOdometerKm = 10_000),
-                tire(TirePosition.REAR, dotWeek = 52, dotYear = 2024, installedAtOdometerKm = 10_000)
+                tire(TirePosition.FRONT, dotWeek = 18, dotYear = 2023, installedAtOdometerKm = 10_000),
+                tire(TirePosition.REAR, dotWeek = 19, dotYear = 2023, installedAtOdometerKm = 10_000)
             ),
             currentOdometerKm = 15_547,
             today = today,

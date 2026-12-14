@@ -21,18 +21,18 @@ class CsvReportExporterTest {
     fun export_combinesLinkedExpensesWithoutDoubleCountingAndEscapesRfc4180() {
         val bike = MotorcycleEntity(
             id = 1L,
-            name = "Vixion, \"Red\" 3C1",
-            brand = "Yamaha",
-            model = "Vixion",
-            year = 2010,
+            name = "Synthetic, \"Bike\"",
+            brand = "Test Brand",
+            model = "Test Model",
+            year = 2021,
             variant = null,
             isVariantConfirmed = false,
-            currentOdometerKm = 45_000,
+            currentOdometerKm = 12_500,
             hasUnknownServiceHistory = false,
             notes = null,
-            registrationExpiryDate = "2027-08-02",
-            plateExpiryDate = "2027-06-30",
-            modelId = "yamaha_vixion_3c1",
+            registrationExpiryDate = "2031-04-30",
+            plateExpiryDate = "2031-03-31",
+            modelId = "synthetic_model",
             createdAtEpochMillis = 1_000L,
             updatedAtEpochMillis = 1_000L
         )
@@ -46,12 +46,12 @@ class CsvReportExporterTest {
             odometerKm = 44_000,
             inspectionOutcome = InspectionOutcome.GOOD,
             notes = "Full synthetic\nChecked drain bolt",
-            oilProductId = "yamalube-super-sport"
+            oilProductId = "synthetic-oil"
         )
         val oil = OilProductEntity(
-            id = "yamalube-super-sport",
-            brand = "Yamalube",
-            productName = "Super Sport",
+            id = "synthetic-oil",
+            brand = "Test Brand",
+            productName = "Synthetic Test Oil",
             sae = "10W-40",
             baseOil = "Full Synthetic",
             api = "SL",
@@ -65,7 +65,7 @@ class CsvReportExporterTest {
             id = 100L,
             motorcycleId = 1L,
             maintenanceRecordId = 10L,
-            title = "Yamahalube Super Sport",
+            title = "Synthetic Expense",
             amountIdr = 90_000L,
             incurredAtEpochMillis = 1_704_067_200_000L,
             category = "Maintenance",
@@ -92,24 +92,24 @@ class CsvReportExporterTest {
                     id = 1L,
                     motorcycleId = 1L,
                     position = TirePosition.FRONT,
-                    brand = "Federal",
-                    model = "FT 293",
-                    tireSize = "100/90-12",
-                    dotWeek = 17,
-                    dotYear = 2022,
-                    installedAtOdometerKm = 30_000,
+                    brand = "Test Tire",
+                    model = "Front",
+                    tireSize = "90/90-12",
+                    dotWeek = 18,
+                    dotYear = 2023,
+                    installedAtOdometerKm = 12_000,
                     installedAtEpochMillis = 1_704_067_200_000L
                 ),
                 MotorcycleTireEntity(
                     id = 2L,
                     motorcycleId = 1L,
                     position = TirePosition.REAR,
-                    brand = "Federal",
-                    model = "FT 293",
-                    tireSize = "110/90-12",
-                    dotWeek = 16,
-                    dotYear = 2022,
-                    installedAtOdometerKm = 31_000,
+                    brand = "Test Tire",
+                    model = "Rear",
+                    tireSize = "100/80-12",
+                    dotWeek = 19,
+                    dotYear = 2023,
+                    installedAtOdometerKm = 13_000,
                     installedAtEpochMillis = 1_704_067_200_000L
                 )
             ),
@@ -118,12 +118,12 @@ class CsvReportExporterTest {
 
         val expected = listOf(
             "RecordType,MotorcycleName,BrandModel,ModelId,STNKExpiryDate,PlateExpiryDate,FrontTire,RearTire,DateTime,OdometerKm,ComponentOrTitle,Oil,ActivityOrCategory,InspectionOutcome,AmountIdr,Notes",
-            "EXPENSE,\"Vixion, \"\"Red\"\" 3C1\",Yamaha Vixion,yamaha_vixion_3c1,2027-08-02,2027-06-30,Federal FT 293 100/90-12; DOT 17/2022; installed at 30000 km installed 2024-01-01,Federal FT 293 110/90-12; DOT 16/2022; installed at 31000 km installed 2024-01-01,2024-01-02 07:00,,Front Tire Valve,,Tire,,25000,Quick stop",
-            "MAINTENANCE,\"Vixion, \"\"Red\"\" 3C1\",Yamaha Vixion,yamaha_vixion_3c1,2027-08-02,2027-06-30,Federal FT 293 100/90-12; DOT 17/2022; installed at 30000 km installed 2024-01-01,Federal FT 293 110/90-12; DOT 16/2022; installed at 31000 km installed 2024-01-01,2024-01-01 07:00,44000,Engine Oil,Yamalube Super Sport,REPLACEMENT,GOOD,90000,\"Full synthetic\nChecked drain bolt\""
+            "EXPENSE,\"Synthetic, \"\"Bike\"\"\",Test Brand Test Model,synthetic_model,2031-04-30,2031-03-31,Test Tire Front 90/90-12; DOT 18/2023; installed at 12000 km installed 2024-01-01,Test Tire Rear 100/80-12; DOT 19/2023; installed at 13000 km installed 2024-01-01,2024-01-02 07:00,,Front Tire Valve,,Tire,,25000,Quick stop",
+            "MAINTENANCE,\"Synthetic, \"\"Bike\"\"\",Test Brand Test Model,synthetic_model,2031-04-30,2031-03-31,Test Tire Front 90/90-12; DOT 18/2023; installed at 12000 km installed 2024-01-01,Test Tire Rear 100/80-12; DOT 19/2023; installed at 13000 km installed 2024-01-01,2024-01-01 07:00,44000,Engine Oil,Test Brand Synthetic Test Oil,REPLACEMENT,GOOD,90000,\"Full synthetic\nChecked drain bolt\""
         ).joinToString("\n")
 
         assertEquals(expected, csv)
-        assertFalse(csv.contains("Yamahalube Super Sport"))
+        assertFalse(csv.contains("Synthetic Expense"))
         assertTrue(csv.contains("2024-01-01 07:00"))
     }
 }

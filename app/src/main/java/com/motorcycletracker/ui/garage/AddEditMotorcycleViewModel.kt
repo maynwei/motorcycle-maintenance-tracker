@@ -58,7 +58,7 @@ data class AddEditMotorcycleUiState(
     val selectedFinalDriveOilProductId: String? = null,
     val oilProducts: List<OilProductEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
-    val personalOilTargetText: String = "2000",
+    val personalOilTargetText: String = "",
     val selectedModelId: String? = null,
     val motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
     val selectedPreset: MotorcycleTemplatePreset = MotorcycleTemplatePreset.GENERIC_COMMUTER,
@@ -111,6 +111,8 @@ class AddEditMotorcycleViewModel(
             viewModelScope.launch {
                 val existing = garageRepository.getMotorcycle(motorcycleId)
                 if (existing != null) {
+                    val preferences =
+                        garageRepository.getMotorcyclePreferences(existing.id)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -133,10 +135,22 @@ class AddEditMotorcycleViewModel(
                             rearTireBrand = existing.rearTireBrand.orEmpty(),
                             rearTireSize = existing.rearTireSize.orEmpty(),
                             rearTireProductionYear = existing.rearTireProductionYear?.toString().orEmpty(),
-                            selectedOilProductId = existing.selectedOilProductId,
-                            selectedFinalDriveOilProductId = existing.selectedFinalDriveOilProductId,
+                            selectedOilProductId = if (preferences != null) {
+                                preferences.preferredOilProductId
+                            } else {
+                                null
+                            },
+                            selectedFinalDriveOilProductId = if (preferences != null) {
+                                preferences.preferredFinalDriveOilProductId
+                            } else {
+                                null
+                            },
                             selectedModelId = existing.modelId,
-                            personalOilTargetText = existing.personalOilTargetKm.toString()
+                            personalOilTargetText = if (preferences != null) {
+                                preferences.personalOilTargetKm?.toString().orEmpty()
+                            } else {
+                                ""
+                            }
                         )
                     }
                 } else {
@@ -214,7 +228,7 @@ class AddEditMotorcycleViewModel(
                     rearTireProductionYear = "",
                     rearTireDotText = "",
                     selectedOilProductId = null,
-                    personalOilTargetText = "2000"
+                    personalOilTargetText = ""
                 )
             }
         } else {
@@ -236,9 +250,7 @@ class AddEditMotorcycleViewModel(
                 rearTireProductionYear = "",
                 rearTireDotText = "",
                 selectedOilProductId = null,
-                personalOilTargetText = selected.defaultPersonalOilTargetKm
-                    ?.toString()
-                    ?: current.personalOilTargetText
+                personalOilTargetText = current.personalOilTargetText
             )
         }
     }
@@ -282,7 +294,9 @@ class AddEditMotorcycleViewModel(
             ?.let(TireDotCodeParser::parse)
         val frontDotError = current.frontTireDotText.isNotBlank() && frontDotCode == null
         val rearDotError = current.rearTireDotText.isNotBlank() && rearDotCode == null
-        val personalOilTarget = current.personalOilTargetText.trim().toIntOrNull()
+        val personalOilTargetText = current.personalOilTargetText.trim()
+        val personalOilTarget = personalOilTargetText.takeIf(String::isNotEmpty)
+            ?.toIntOrNull()
         val registrationDateError = current.registrationExpiryDate.isNotBlank() &&
             !RegistrationExpiryEvaluator.isValidIsoDate(current.registrationExpiryDate.trim())
         val plateExpiryDate = current.plateExpiryText.trim()
@@ -293,7 +307,9 @@ class AddEditMotorcycleViewModel(
             (current.annualTaxText.isNotBlank() && (annualTax == null || annualTax < 0L)) ||
             (current.frontTireProductionYear.isNotBlank() && frontYear?.let { it !in 1900..2100 } != false) ||
             (current.rearTireProductionYear.isNotBlank() && rearYear?.let { it !in 1900..2100 } != false) ||
-            personalOilTarget == null || personalOilTarget < 1 || registrationDateError
+            (personalOilTargetText.isNotEmpty() &&
+                (personalOilTarget == null || personalOilTarget < 1)) ||
+                registrationDateError
         ) AddEditFieldError.INVALID_METADATA else null
 
         if (nameErr != null || brandErr != null || modelErr != null || yearErr != null ||
@@ -354,7 +370,7 @@ class AddEditMotorcycleViewModel(
                         selectedOilProductId = current.selectedOilProductId,
                         selectedFinalDriveOilProductId = current.selectedFinalDriveOilProductId,
                         modelId = current.selectedModelId,
-                        personalOilTargetKm = personalOilTarget!!
+                        personalOilTargetKm = personalOilTarget
                     ),
                     preset = current.selectedPreset
                 )
@@ -384,7 +400,7 @@ class AddEditMotorcycleViewModel(
                         rearTireProductionYear = rearYear,
                         selectedOilProductId = current.selectedOilProductId,
                         selectedFinalDriveOilProductId = current.selectedFinalDriveOilProductId,
-                        personalOilTargetKm = personalOilTarget!!
+                        personalOilTargetKm = personalOilTarget
                     )
                 )
                 _uiState.update { it.copy(isSaving = false) }

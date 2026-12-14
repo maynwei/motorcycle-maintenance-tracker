@@ -17,6 +17,7 @@ import com.motorcycletracker.notifications.AndroidNotificationPoster
 import com.motorcycletracker.notifications.NotificationPoster
 import com.motorcycletracker.notifications.ReminderCheckRunner
 import com.motorcycletracker.notifications.ReminderScheduler
+import com.motorcycletracker.ui.AppLanguageManager
 
 /**
  * Manual dependency container for the single-user local-first MVP.
@@ -34,13 +35,12 @@ class AppContainer(context: Context) {
     private val m8DataInitializer: M8DataInitializer by lazy {
         M8DataInitializer(
             motorcycleDao = database.motorcycleDao(),
-            odometerDao = database.odometerDao(),
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
             motorcycleModelDao = database.motorcycleModelDao(),
-            transactionRunner = transactionRunner,
-            garageRepository = garageRepository,
-            genioSeedMarker = reminderPreferencesImpl
+            motorcycleTireDao = database.motorcycleTireDao(),
+            tireCatalogDao = database.tireCatalogDao(),
+            transactionRunner = transactionRunner
         )
     }
 
@@ -51,7 +51,8 @@ class AppContainer(context: Context) {
             transactionRunner = transactionRunner,
             maintenanceDao = database.maintenanceDao(),
             motorcycleModelDao = database.motorcycleModelDao(),
-            motorcycleTireDao = database.motorcycleTireDao()
+            motorcycleTireDao = database.motorcycleTireDao(),
+            personalPreferencesDao = database.personalPreferencesDao()
         )
     }
 
@@ -108,6 +109,7 @@ class AppContainer(context: Context) {
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
             licenseDao = database.licenseDao(),
+            personalPreferencesDao = database.personalPreferencesDao(),
             templatesForModel = { modelId ->
                 database.motorcycleModelDao().getTemplates(modelId)
             },
@@ -116,15 +118,10 @@ class AppContainer(context: Context) {
             onReminderSettingsRestored = { restoredSettings ->
                 reminderScheduler.syncPeriodicSchedule(restoredSettings)
             },
-            onAfterRestore = { m8DataInitializer.seedGenioAfterRestore() }
+            onLanguageRestored = AppLanguageManager::setLanguageTag
         )
     }
 
-    suspend fun initializeM8Data(nowEpochMillis: Long = System.currentTimeMillis()) {
+    suspend fun initializeM8Data(nowEpochMillis: Long = System.currentTimeMillis()) =
         m8DataInitializer.initialize(nowEpochMillis)
-    }
-
-    suspend fun resetSeededModelProfile(motorcycleId: Long, nowEpochMillis: Long = System.currentTimeMillis()) {
-        m8DataInitializer.resetSeededModelProfile(motorcycleId, nowEpochMillis)
-    }
 }

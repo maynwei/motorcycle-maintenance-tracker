@@ -298,7 +298,7 @@ git checkout -b milestone/07-backup-csv
 
 ### M8A — Data Foundation, Vixion `3C1` Pre-Seed, Oil Database & Aturan Oli (Aturan Awal M8)
 1. **My-Bike First & Pre-seeded Vixion (`3C1 V-IXION 150` 2010):**
-   - Profil awal Yamaha `3C1 V-IXION 150` (2010, Merah; data plat disebut sebagai plat Vixion; metadata STNK/pajak dan odometer awal mengikuti data pemilik; ban terpasang **Pirelli Diablo Rosso Sport** Depan `90/80-17` / Belakang `130/70-17` dengan catatan max belakang `110/70-17` dan OEM resmi `2,75-17 41P` / `90/90-17M/C 49P`) + foto WebP motor Vixion + jadwal resmi `Manufacturer` dari `3C1-F8199-B3`.
+   - Profil contoh Yamaha `3C1 V-IXION 150` pernah direncanakan dengan metadata pemilik; data tersebut tidak dipaketkan dan kini tidak disimpan dalam seed. Spesifikasi OEM serta jadwal resmi tetap dirujuk ke `3C1-F8199-B3`.
    - Tombol **"Reset ke Profil Awal Vixion"** untuk *trial error*, tetap mempertahankan `+ Tambah Motor` (untuk Genio nanti).
 2. **Data STNK/Pajak, Ban & Migrasi Room v1→v2 / JSON v1→v2:**
    - Field STNK, pajak, ban depan/belakang (merek, ukuran, tahun produksi bila diketahui), serta pengingat tahunan STNK via `NotificationManager` M6; backup JSON `schemaVersion = 2` tetap kompatibel mundur untuk file M7 `schemaVersion = 1`.

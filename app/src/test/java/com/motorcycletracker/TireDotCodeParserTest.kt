@@ -9,12 +9,12 @@ import org.junit.Test
 class TireDotCodeParserTest {
     @Test
     fun parsesCompactAndSeparatedWeekYearFormats() {
-        val expected = TireDotCode(week = 35, year = 2025)
+        val expected = TireDotCode(week = 18, year = 2023)
 
-        assertEquals(expected, TireDotCodeParser.parse("3525"))
-        assertEquals(expected, TireDotCodeParser.parse("35/25"))
-        assertEquals(expected, TireDotCodeParser.parse("35-25"))
-        assertEquals(expected, TireDotCodeParser.parse("35/2025"))
+        assertEquals(expected, TireDotCodeParser.parse("1823"))
+        assertEquals(expected, TireDotCodeParser.parse("18/23"))
+        assertEquals(expected, TireDotCodeParser.parse("18-23"))
+        assertEquals(expected, TireDotCodeParser.parse("18/2023"))
     }
 
     @Test
@@ -26,7 +26,7 @@ class TireDotCodeParserTest {
 
     @Test
     fun rejectsInvalidWeeksAndYears() {
-        listOf("0025", "5425", "35/1999", "35/2100", "352", "35/2").forEach {
+        listOf("0023", "5423", "18/1999", "18/2100", "182", "18/2").forEach {
             assertNull("Expected invalid DOT code: $it", TireDotCodeParser.parse(it))
         }
     }

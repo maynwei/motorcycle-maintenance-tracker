@@ -22,6 +22,7 @@ import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
+import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
@@ -30,6 +31,8 @@ import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ActivityType
@@ -50,6 +53,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -76,14 +80,14 @@ class BackupSerializerAndValidatorTest {
                         BackupMotorcycleTire(
                             id = 71L,
                             position = TirePosition.FRONT,
-                            dotWeek = 35,
-                            dotYear = 2025
+                            dotWeek = 18,
+                            dotYear = 2023
                         ),
                         BackupMotorcycleTire(
                             id = 72L,
                             position = TirePosition.REAR,
-                            dotWeek = 52,
-                            dotYear = 2024
+                            dotWeek = 19,
+                            dotYear = 2023
                         )
                     )
                 )
@@ -166,10 +170,10 @@ class BackupSerializerAndValidatorTest {
         assertEquals(20_000, tires.limitKm)
         assertEquals(ScheduleSource.CUSTOM, tires.limitSource)
         assertEquals("Owner-entered tire limit", tires.limitReference)
-        assertEquals(25_000, roller.intervalKm)
-        assertEquals(730, roller.intervalDays)
-        assertEquals(IntervalType.HYBRID, roller.intervalType)
-        assertEquals(ScheduleSource.CUSTOM, roller.source)
+        assertNull(roller.intervalKm)
+        assertNull(roller.intervalDays)
+        assertEquals(IntervalType.DISTANCE, roller.intervalType)
+        assertEquals(ScheduleSource.GENERIC, roller.source)
         assertEquals(456, roller.baselineOdometerKm)
         assertEquals(789L, roller.baselineDateEpochMillis)
         assertEquals(83L, dataMode.maintenanceRules.last().id)
@@ -177,6 +181,7 @@ class BackupSerializerAndValidatorTest {
         assertTrue(!dataMode.maintenanceRules.last().isActive)
         assertEquals(82L, dataMode.maintenanceRecords.single().ruleId)
         assertEquals(listOf(81L, 82L, 83L), dataMode.maintenanceRules.map { it.id })
+        assertEquals(backup.personalPreferences, dataMode.personalPreferences)
         assertEquals(
             backup,
             backup.withRestoreMode(RestoreMode.COMPLETE, mapOf(genioId to templates))
@@ -194,7 +199,7 @@ class BackupSerializerAndValidatorTest {
             listOf(
                 MotorcycleEntity(
                     id = 1L,
-                    name = "Vixion Merah",
+                    name = "Synthetic Bike",
                     brand = "Yamaha",
                     model = "Vixion 150",
                     year = 2010,
@@ -203,8 +208,8 @@ class BackupSerializerAndValidatorTest {
                     currentOdometerKm = 42_500,
                     hasUnknownServiceHistory = false,
                     notes = "Primary bike",
-                    registrationExpiryDate = "2027-08-02",
-                    plateExpiryDate = "2027-06-30",
+                    registrationExpiryDate = "2031-04-30",
+                    plateExpiryDate = "2031-03-31",
                     modelId = "yamaha_vixion_3c1",
                     selectedFinalDriveOilProductId = "owner-product-not-in-catalog",
                     createdAtEpochMillis = 1_000L,
@@ -218,12 +223,12 @@ class BackupSerializerAndValidatorTest {
                     id = 1L,
                     motorcycleId = 1L,
                     position = TirePosition.FRONT,
-                    brand = "Pirelli",
-                    model = "Diablo Rosso Sport",
-                    tireSize = "90/80-17",
-                    dotWeek = 35,
-                    dotYear = 2025,
-                    installedAtOdometerKm = 40_000,
+                    brand = "Synthetic Tire",
+                    model = "Front Model",
+                    tireSize = "90/90-17",
+                    dotWeek = 18,
+                    dotYear = 2023,
+                    installedAtOdometerKm = 12_000,
                     installedAtEpochMillis = 900L
                 )
             )
@@ -301,12 +306,24 @@ class BackupSerializerAndValidatorTest {
                 )
             )
 
+        sourceStore.reminderSettingsSource.setMaintenanceRemindersPreference(false)
+        sourceStore.reminderSettingsSource.setOdometerRemindersPreference(true)
+        sourceStore.reminderSettingsSource.setOdometerReminderIntervalPreference(7)
+        sourceStore.reminderSettingsSource.setDueSoonKmThreshold(750)
+        sourceStore.reminderSettingsSource.setDueSoonDaysThreshold(21)
+        sourceStore.reminderSettingsSource.setLanguage("id")
         val json = sourceStore.repository.exportBackupJson(nowEpochMillis = 99_999L)
+        assertTrue("\"personalData\"" in json)
+        assertTrue("\"personalPreferences\"" in json)
+        assertTrue("\"appCatalogVersion\"" in json)
+        assertTrue(json, "\"selectedOilProductId\"" !in json)
+        assertTrue("\"personalTargetKm\"" !in json.substringAfter("\"personalData\"")
+            .substringBefore("\"personalPreferences\""))
         val validation = sourceStore.repository.validateBackupJson(json)
-        assertTrue(validation is BackupValidationResult.Valid)
+        assertTrue(validation.toString(), validation is BackupValidationResult.Valid)
         val valid = validation as BackupValidationResult.Valid
         assertEquals(99_999L, valid.summary.exportedAtEpochMillis)
-        assertEquals(6, valid.snapshot.schemaVersion)
+        assertEquals(AppBackupSnapshot.CURRENT_SCHEMA_VERSION, valid.snapshot.schemaVersion)
         assertEquals(1, valid.summary.motorcycleCount)
         assertEquals(1, valid.summary.odometerEntryCount)
         assertEquals(1, valid.summary.ruleCount)
@@ -317,14 +334,26 @@ class BackupSerializerAndValidatorTest {
             valid.snapshot.maintenanceRecords.single().oilProductId
         )
         assertEquals("yamaha_vixion_3c1", valid.snapshot.motorcycles.single().modelId)
-        assertEquals("2027-06-30", valid.snapshot.motorcycles.single().plateExpiryDate)
+        assertEquals("2031-03-31", valid.snapshot.motorcycles.single().plateExpiryDate)
         assertEquals(
             "owner-product-not-in-catalog",
-            valid.snapshot.motorcycles.single().selectedFinalDriveOilProductId
+            valid.snapshot.personalPreferences.motorcycles.single()
+                .preferredFinalDriveOilProductId
+        )
+        assertEquals(
+            BackupReminderSettings(
+                maintenanceRemindersEnabled = false,
+                odometerRemindersEnabled = true,
+                odometerReminderIntervalDays = 7,
+                language = "id",
+                dueSoonKmThreshold = 750,
+                dueSoonDaysThreshold = 21
+            ),
+            valid.snapshot.reminderSettings
         )
         assertEquals("Test Holder", valid.snapshot.licenses.single().holderName)
-        assertEquals(35, valid.snapshot.motorcycles.single().tires.single().dotWeek)
-        assertEquals(40_000, valid.snapshot.motorcycles.single().tires.single().installedAtOdometerKm)
+        assertEquals(18, valid.snapshot.motorcycles.single().tires.single().dotWeek)
+        assertEquals(12_000, valid.snapshot.motorcycles.single().tires.single().installedAtOdometerKm)
 
         // Pre-populate destination store with unrelated data that MUST NOT merge on restore.
         val targetStore = InMemoryBackupStore()
@@ -367,9 +396,9 @@ class BackupSerializerAndValidatorTest {
         val restoredBikes = targetStore.motorcycleDao.getAll()
         assertEquals(1, restoredBikes.size)
         assertEquals(1L, restoredBikes.single().id)
-        assertEquals("Vixion Merah", restoredBikes.single().name)
+        assertEquals("Synthetic Bike", restoredBikes.single().name)
         assertEquals("yamaha_vixion_3c1", restoredBikes.single().modelId)
-        assertEquals("2027-06-30", restoredBikes.single().plateExpiryDate)
+        assertEquals("2031-03-31", restoredBikes.single().plateExpiryDate)
         assertEquals("owner-product-not-in-catalog", restoredBikes.single().selectedFinalDriveOilProductId)
         assertEquals(
             listOf(
@@ -401,9 +430,28 @@ class BackupSerializerAndValidatorTest {
             ReminderSettings(
                 maintenanceRemindersEnabled = false,
                 odometerRemindersEnabled = true,
-                odometerReminderIntervalDays = 7
+                odometerReminderIntervalDays = 7,
+                dueSoonKmThreshold = 750,
+                dueSoonDaysThreshold = 21,
+                maintenanceRemindersPreference = false,
+                odometerRemindersPreference = true,
+                odometerReminderIntervalPreference = 7,
+                dueSoonKmPreference = 750,
+                dueSoonDaysPreference = 21,
+                languagePreferenceTag = "id"
             ),
             targetStore.restoredSettingsCallbackValue
+        )
+
+        val clearedReminderSettingsSnapshot = valid.snapshot.copy(
+            personalPreferences = valid.snapshot.personalPreferences.copy(
+                reminderSettings = BackupReminderSettings()
+            )
+        )
+        targetStore.repository.restoreFromSnapshot(clearedReminderSettingsSnapshot)
+        assertEquals(
+            ReminderSettings(),
+            targetStore.reminderSettingsSource.currentSettings()
         )
     }
 
@@ -453,7 +501,7 @@ class BackupSerializerAndValidatorTest {
                 "brand": "Yamaha",
                 "model": "Vixion",
                 "year": 2010,
-                "currentOdometerKm": 100000,
+                "currentOdometerKm": 12345,
                 "createdAtEpochMillis": 100,
                 "updatedAtEpochMillis": 100
               }],
@@ -470,11 +518,113 @@ class BackupSerializerAndValidatorTest {
         """.trimIndent()
 
         val result = BackupValidator.parseAndValidate(m7Backup)
-        assertTrue(result is BackupValidationResult.Valid)
+        assertTrue(result.toString(), result is BackupValidationResult.Valid)
         val restored = (result as BackupValidationResult.Valid).snapshot.motorcycles.single()
         assertEquals(null, restored.registrationNumber)
         assertEquals(null, restored.selectedOilProductId)
-        assertEquals(2_000, restored.personalOilTargetKm)
+        assertEquals(
+            null,
+            (result as BackupValidationResult.Valid).snapshot
+                .personalPreferences.motorcycles.single().personalOilTargetKm
+        )
+    }
+
+    @Test
+    fun m25SchemaV6_backupMapsLegacyPreferencesAndHistoryIntoSeparateV7Blocks() {
+        val legacyBackup = """
+            {
+              "schemaVersion": 6,
+              "exportedAtEpochMillis": 1200,
+              "motorcycles": [{
+                "id": 7,
+                "name": "Synthetic Bike",
+                "brand": "Yamaha",
+                "model": "Vixion",
+                "currentOdometerKm": 12000,
+                "modelId": "yamaha_vixion_3c1",
+                "selectedOilProductId": "synthetic-oil-id",
+                "selectedFinalDriveOilProductId": "synthetic-final-drive-id",
+                "personalOilTargetKm": 2300,
+                "tires": [{
+                  "position": "FRONT",
+                  "tireSize": "90/90-17",
+                  "dotWeek": 18,
+                  "dotYear": 2023,
+                  "installedAtOdometerKm": 11000
+                }],
+                "createdAtEpochMillis": 100,
+                "updatedAtEpochMillis": 200
+              }],
+              "odometerEntries": [{
+                "id": 8,
+                "motorcycleId": 7,
+                "readingKm": 12000,
+                "recordedAtEpochMillis": 1200,
+                "isCorrection": true,
+                "previousReadingKm": 11900,
+                "correctionReason": "Synthetic correction"
+              }],
+              "maintenanceRules": [{
+                "id": 9,
+                "motorcycleId": 7,
+                "componentName": "Engine Oil",
+                "activityType": "REPLACEMENT",
+                "intervalType": "DISTANCE",
+                "intervalKm": 3000,
+                "source": "MANUFACTURER",
+                "sourceReference": "Synthetic manual interval",
+                "baselineOdometerKm": 9000,
+                "baselineDateEpochMillis": 900,
+                "personalTargetKm": 2200,
+                "limitKm": 3500,
+                "limitSource": "CUSTOM",
+                "limitReference": "Synthetic limit",
+                "isActive": false
+              }],
+              "maintenanceRecords": [{
+                "id": 10,
+                "motorcycleId": 7,
+                "ruleId": 9,
+                "componentName": "Engine Oil",
+                "activityType": "REPLACEMENT",
+                "performedAtEpochMillis": 900,
+                "odometerKm": 9000,
+                "oilProductId": "historical-oil-id"
+              }],
+              "expenses": [],
+              "reminderSettings": {
+                "maintenanceRemindersEnabled": false,
+                "odometerRemindersEnabled": true,
+                "odometerReminderIntervalDays": 10
+              },
+              "licenses": []
+            }
+        """.trimIndent()
+
+        val result = BackupValidator.parseAndValidate(legacyBackup)
+        assertTrue(result.toString(), result is BackupValidationResult.Valid)
+        val snapshot = (result as BackupValidationResult.Valid).snapshot
+        assertEquals(6, snapshot.schemaVersion)
+        assertEquals(18, snapshot.motorcycles.single().tires.single().dotWeek)
+        assertEquals(11900, snapshot.odometerEntries.single().previousReadingKm)
+        assertEquals("historical-oil-id", snapshot.maintenanceRecords.single().oilProductId)
+        assertFalse(snapshot.maintenanceRules.single().isActive)
+        assertEquals(
+            "synthetic-oil-id",
+            snapshot.personalPreferences.motorcycles.single().preferredOilProductId
+        )
+        assertEquals(
+            2300,
+            snapshot.personalPreferences.motorcycles.single().personalOilTargetKm
+        )
+        assertEquals(
+            2200,
+            snapshot.personalPreferences.maintenanceRules.single().personalTargetKm
+        )
+        assertEquals(
+            "Synthetic limit",
+            snapshot.personalPreferences.maintenanceRules.single().personalLimitReference
+        )
     }
 
     @Test
@@ -488,7 +638,7 @@ class BackupSerializerAndValidatorTest {
                 "name": "Vixion",
                 "brand": "Yamaha",
                 "model": "Vixion",
-                "currentOdometerKm": 100000,
+                "currentOdometerKm": 12345,
                 "createdAtEpochMillis": 100,
                 "updatedAtEpochMillis": 100
               }],
@@ -694,8 +844,10 @@ class BackupSerializerAndValidatorTest {
 
         val invalid = BackupValidator.validateSnapshot(
             base.copy(
-                maintenanceRecords = listOf(
+                personalData = base.personalData.copy(
+                    maintenanceRecords = listOf(
                     base.maintenanceRecords.single().copy(oilProductId = "   ")
+                    )
                 )
             )
         )
@@ -717,7 +869,7 @@ class BackupSerializerAndValidatorTest {
                 "name": "Vixion",
                 "brand": "Yamaha",
                 "model": "Vixion",
-                "currentOdometerKm": 100000,
+                "currentOdometerKm": 12345,
                 "createdAtEpochMillis": 100,
                 "updatedAtEpochMillis": 100
               }],
@@ -808,7 +960,7 @@ class BackupSerializerAndValidatorTest {
     }
 
     @Test
-    fun m25BackupV6_roundTripsTieredStatusFieldsAndLegacyFixturesDefaultNull() {
+    fun m25BackupV7_roundTripsTieredStatusFieldsInPreferences() {
         val rule = BackupMaintenanceRule(
             id = 1L,
             motorcycleId = 2L,
@@ -825,7 +977,7 @@ class BackupSerializerAndValidatorTest {
             limitReference = "Owner-entered limit"
         )
         val snapshot = AppBackupSnapshot(
-            schemaVersion = 6,
+            schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
             exportedAtEpochMillis = 1_000L,
             motorcycles = listOf(
                 BackupMotorcycle(
@@ -848,14 +1000,13 @@ class BackupSerializerAndValidatorTest {
         val json = BackupValidator.encode(snapshot)
         val result = BackupValidator.parseAndValidate(json)
         assertTrue(result is BackupValidationResult.Valid)
-        val restoredRule = (result as BackupValidationResult.Valid).snapshot
-            .maintenanceRules.single()
-        assertEquals(300, restoredRule.personalTargetKm)
-        assertNull(restoredRule.personalTargetDays)
-        assertEquals(1_000, restoredRule.limitKm)
-        assertEquals(ScheduleSource.CUSTOM, restoredRule.limitSource)
-        assertEquals("Owner-entered limit", restoredRule.limitReference)
-        assertEquals(snapshot, result.snapshot)
+        val restoredPreferences = (result as BackupValidationResult.Valid).snapshot
+            .personalPreferences.maintenanceRules.single()
+        assertEquals(300, restoredPreferences.personalTargetKm)
+        assertNull(restoredPreferences.personalTargetDays)
+        assertEquals(1_000, restoredPreferences.personalLimitKm)
+        assertEquals(ScheduleSource.CUSTOM, restoredPreferences.personalLimitSource)
+        assertEquals("Owner-entered limit", restoredPreferences.personalLimitReference)
     }
 
     @Test
@@ -937,8 +1088,10 @@ class BackupSerializerAndValidatorTest {
         assertTrue(BackupValidator.validateSnapshot(base) is BackupValidationResult.Valid)
 
         val invalidLicense = base.copy(
-            licenses = listOf(
+            personalData = base.personalData.copy(
+                licenses = listOf(
                 base.licenses.single().copy(holderName = " ", licenseType = "", expiryDate = "2030-02-30")
+                )
             )
         )
         val invalidLicenseResult =
@@ -947,8 +1100,12 @@ class BackupSerializerAndValidatorTest {
         assertTrue(BackupValidationError.INVALID_LICENSE_DATE in invalidLicenseResult.errors)
 
         val blankSelection = base.copy(
-            motorcycles = listOf(
-                base.motorcycles.single().copy(selectedFinalDriveOilProductId = "   ")
+            personalPreferences = base.personalPreferences.copy(
+                motorcycles = listOf(
+                    base.personalPreferences.motorcycles.single().copy(
+                        preferredFinalDriveOilProductId = "   "
+                    )
+                )
             )
         )
         val blankSelectionResult =
@@ -1234,6 +1391,40 @@ private class InMemoryBackupStore {
         override fun setOdometerReminderIntervalDays(days: Int) {
             flow.value = flow.value.copy(odometerReminderIntervalDays = days)
         }
+        override fun setMaintenanceRemindersPreference(enabled: Boolean?) {
+            flow.value = flow.value.copy(
+                maintenanceRemindersEnabled = enabled ?: true,
+                maintenanceRemindersPreference = enabled
+            )
+        }
+        override fun setOdometerRemindersPreference(enabled: Boolean?) {
+            flow.value = flow.value.copy(
+                odometerRemindersEnabled = enabled ?: true,
+                odometerRemindersPreference = enabled
+            )
+        }
+        override fun setOdometerReminderIntervalPreference(days: Int?) {
+            flow.value = flow.value.copy(
+                odometerReminderIntervalDays =
+                    days ?: ReminderSettings.DEFAULT_ODOMETER_INTERVAL_DAYS,
+                odometerReminderIntervalPreference = days
+            )
+        }
+        override fun setDueSoonKmThreshold(km: Int?) {
+            flow.value = flow.value.copy(
+                dueSoonKmThreshold = km ?: ReminderSettings().dueSoonKmThreshold,
+                dueSoonKmPreference = km
+            )
+        }
+        override fun setDueSoonDaysThreshold(days: Int?) {
+            flow.value = flow.value.copy(
+                dueSoonDaysThreshold = days ?: ReminderSettings().dueSoonDaysThreshold,
+                dueSoonDaysPreference = days
+            )
+        }
+        override fun setLanguage(languageTag: String?) {
+            flow.value = flow.value.copy(languagePreferenceTag = languageTag)
+        }
     }
 
     val oilProductDao = object : OilProductDao {
@@ -1290,6 +1481,50 @@ private class InMemoryBackupStore {
         }
     }
 
+    val personalPreferencesDao = object : PersonalPreferencesDao {
+        private val motorcycles = MutableStateFlow<List<MotorcyclePreferencesEntity>>(emptyList())
+        private val rules = MutableStateFlow<List<RulePreferencesEntity>>(emptyList())
+
+        override fun observeMotorcyclePreferences(): Flow<List<MotorcyclePreferencesEntity>> =
+            motorcycles
+        override suspend fun getAllMotorcyclePreferences(): List<MotorcyclePreferencesEntity> =
+            motorcycles.value
+        override suspend fun getMotorcyclePreferences(motorcycleId: Long) =
+            motorcycles.value.firstOrNull { it.motorcycleId == motorcycleId }
+        override suspend fun saveMotorcyclePreferences(preferences: MotorcyclePreferencesEntity) {
+            motorcycles.value = motorcycles.value.filterNot {
+                it.motorcycleId == preferences.motorcycleId
+            } + preferences
+        }
+        override suspend fun saveAllMotorcyclePreferences(
+            preferences: List<MotorcyclePreferencesEntity>
+        ) {
+            preferences.forEach { saveMotorcyclePreferences(it) }
+        }
+        override suspend fun clearMotorcyclePreferences(motorcycleId: Long) {
+            motorcycles.value = motorcycles.value.filterNot { it.motorcycleId == motorcycleId }
+        }
+        override fun observeRulePreferences(): Flow<List<RulePreferencesEntity>> = rules
+        override suspend fun getAllRulePreferences(): List<RulePreferencesEntity> = rules.value
+        override suspend fun getRulePreferences(ruleId: Long) =
+            rules.value.firstOrNull { it.ruleId == ruleId }
+        override suspend fun saveRulePreferences(preferences: RulePreferencesEntity) {
+            rules.value = rules.value.filterNot { it.ruleId == preferences.ruleId } + preferences
+        }
+        override suspend fun saveAllRulePreferences(preferences: List<RulePreferencesEntity>) {
+            preferences.forEach { saveRulePreferences(it) }
+        }
+        override suspend fun clearRulePreferences(ruleId: Long) {
+            rules.value = rules.value.filterNot { it.ruleId == ruleId }
+        }
+        override suspend fun clearAllMotorcyclePreferences() {
+            motorcycles.value = emptyList()
+        }
+        override suspend fun clearAllRulePreferences() {
+            rules.value = emptyList()
+        }
+    }
+
     val repository = LocalBackupRepository(
         motorcycleDao = motorcycleDao,
         motorcycleTireDao = motorcycleTireDao,
@@ -1297,6 +1532,7 @@ private class InMemoryBackupStore {
         maintenanceDao = maintenanceDao,
         oilProductDao = oilProductDao,
         licenseDao = licenseDao,
+        personalPreferencesDao = personalPreferencesDao,
         transactionRunner = object : TransactionRunner {
             override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
         },

@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.motorcycletracker.data.preferences.GenioSeedMarker
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -33,9 +33,10 @@ class TireCatalogUiTest {
             .targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
-                (app.container.reminderPreferences as GenioSeedMarker).resetGenioSeeded()
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
+                createTestVixion(app)
+                createTestMotorcycle(app, MotorcycleModelIds.HONDA_GENIO_110)
             }
         }
     }
@@ -47,11 +48,11 @@ class TireCatalogUiTest {
         composeTestRule.onNodeWithTag("btn_tire_catalog_compare_mode").performClick()
 
         val catalog = composeTestRule.onNodeWithTag("tire_information_list")
-        catalog.performScrollToNode(hasTestTag("tire_catalog_federal_ft_293_genio"))
-        composeTestRule.onNodeWithTag("tire_compare_checkbox_federal_ft_293_genio")
+        catalog.performScrollToNode(hasTestTag("tire_catalog_federal_ft_293"))
+        composeTestRule.onNodeWithTag("tire_compare_checkbox_federal_ft_293")
             .performClick()
-        catalog.performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport_vixion"))
-        composeTestRule.onNodeWithTag("tire_compare_checkbox_pirelli_diablo_rosso_sport_vixion")
+        catalog.performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport"))
+        composeTestRule.onNodeWithTag("tire_compare_checkbox_pirelli_diablo_rosso_sport")
             .performClick()
         composeTestRule.onNodeWithTag("btn_tire_compare").performClick()
 
@@ -61,14 +62,16 @@ class TireCatalogUiTest {
         }
         composeTestRule.onNodeWithTag("tire_compare_table").assertIsDisplayed()
         composeTestRule.onNodeWithTag(
-            "tire_compare_table_value_brand_model_federal_ft_293_genio"
+            "tire_compare_table_value_brand_model_federal_ft_293"
         ).assertTextContains("Federal FT 293")
         composeTestRule.onNodeWithTag(
-            "tire_compare_table_value_speed_pirelli_diablo_rosso_sport_vixion"
+            "tire_compare_table_value_speed_pirelli_diablo_rosso_sport"
         ).assertTextEquals("46S (max. 180 km/h), 62S (max. 180 km/h)")
         composeTestRule.onNodeWithTag(
-            "tire_compare_table_value_source_federal_ft_293_genio"
-        ).assertTextEquals("Owner-confirmed factory fitment; Honda Genio Owner Manual p. 105")
+            "tire_compare_table_value_source_federal_ft_293"
+        ).assertTextEquals(
+            "Honda Genio Owner Manual p. 105; factory fitment is owner-confirmed"
+        )
         composeTestRule.onAllNodesWithText(
             composeTestRule.activity.getString(R.string.tire_catalog_compare_brand_model),
             useUnmergedTree = true

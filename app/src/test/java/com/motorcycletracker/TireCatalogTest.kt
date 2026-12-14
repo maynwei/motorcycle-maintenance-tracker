@@ -14,7 +14,7 @@ import org.junit.Test
 
 class TireCatalogTest {
     @Test
-    fun catalogContainsOwnerRecordedVixionAndOwnerConfirmedGenioFitment() {
+    fun catalogContainsStandaloneProductsAndCompatibleFitments() {
         assertEquals(2, TireCatalog.products.size)
         val pirelli = TireCatalog.forModel(MotorcycleModelIds.YAMAHA_VIXION_3C1).single()
         assertEquals("Pirelli", pirelli.brand)
@@ -26,13 +26,15 @@ class TireCatalogTest {
                 TireCatalogFitment(
                     TirePosition.FRONT,
                     "90/80-17 46S",
-                    TireFitmentRatingSource.OWNER_CONFIRMED
+                    TireFitmentRatingSource.OWNER_CONFIRMED,
+                    id = "pirelli_diablo_rosso_sport_front"
                 ),
                 TireCatalogFitment(
                     TirePosition.REAR,
                     "130/70-17 62S",
                     TireFitmentRatingSource.PRODUCT_LISTING,
-                    "tire_fitment_check_sidewall"
+                    "tire_fitment_check_sidewall",
+                    "pirelli_diablo_rosso_sport_rear"
                 )
             ),
             pirelli.fitments
@@ -50,12 +52,14 @@ class TireCatalogTest {
                 TireCatalogFitment(
                     TirePosition.FRONT,
                     "100/90-12 59J",
-                    TireFitmentRatingSource.OWNER_MANUAL
+                    TireFitmentRatingSource.OWNER_MANUAL,
+                    id = "federal_ft_293_front"
                 ),
                 TireCatalogFitment(
                     TirePosition.REAR,
                     "110/90-12 64J",
-                    TireFitmentRatingSource.OWNER_MANUAL
+                    TireFitmentRatingSource.OWNER_MANUAL,
+                    id = "federal_ft_293_rear"
                 )
             ),
             federal.fitments

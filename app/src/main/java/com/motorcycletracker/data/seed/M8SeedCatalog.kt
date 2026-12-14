@@ -1,20 +1,17 @@
 package com.motorcycletracker.data.seed
 
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
-import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.ActivityType
-import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.ScheduleSource
-import com.motorcycletracker.domain.tire.TireDotCode
 
 object OilProductCatalog {
     val products = listOf(
@@ -118,12 +115,12 @@ object MotorcycleModelCatalog {
         "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
     const val GENIO_TIRE_SPECIFICATION =
         "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Factory-fitted, owner-confirmed; matches the manual, p. 105."
-    private val VIXION_TIRES_REFERENCE = TireCompoundScheduleDefaults.sourceReference(
+    private val VIXION_TIRES_REFERENCE = TireCompoundScheduleDefaults.genericReference(
         TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
             ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM
     )
     private const val TIRE_PRESSURE_REFERENCE =
-        "Check every 1,000 km from the last recorded pressure check: Custom"
+        "Generic reminder to check pressure every 1,000 km; follow the owner's manual."
 
     val models = listOf(
         MotorcycleModelEntity(
@@ -134,7 +131,6 @@ object MotorcycleModelCatalog {
             vehicleType = "SPORT",
             manufacturerEngineOilIntervalKm = 3_000,
             manufacturerEngineOilIntervalDays = 365,
-            defaultPersonalOilTargetKm = 2_000,
             engineOilChangeCapacityMl = 950,
             engineOilCapacityWithFilterChangeMl = 1_000,
             engineOilCapacityAfterDisassemblyMl = null,
@@ -156,7 +152,6 @@ object MotorcycleModelCatalog {
             vehicleType = "SCOOTER",
             manufacturerEngineOilIntervalKm = GENIO_ENGINE_OIL_INTERVAL_KM,
             manufacturerEngineOilIntervalDays = GENIO_ENGINE_OIL_INTERVAL_DAYS,
-            defaultPersonalOilTargetKm = 2_000,
             engineOilChangeCapacityMl = 650,
             engineOilCapacityWithFilterChangeMl = null,
             engineOilCapacityAfterDisassemblyMl = 800,
@@ -215,7 +210,7 @@ object MotorcycleModelCatalog {
                 ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
             TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             VIXION_TIRES_REFERENCE,
-            ScheduleSource.CUSTOM,
+            ScheduleSource.GENERIC,
             "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year."
         ),
         template(
@@ -227,7 +222,7 @@ object MotorcycleModelCatalog {
             1_000,
             null,
             TIRE_PRESSURE_REFERENCE,
-            ScheduleSource.CUSTOM
+            ScheduleSource.GENERIC
         ),
         template(
             MotorcycleModelIds.HONDA_GENIO_110,
@@ -330,17 +325,6 @@ object MotorcycleModelCatalog {
         ),
         template(
             MotorcycleModelIds.HONDA_GENIO_110,
-            "roller_weight",
-            "Roller Weight",
-            ActivityType.INSPECTION,
-            IntervalType.HYBRID,
-            25_000,
-            730,
-            GenioScheduleRuleDefaults.GENIO_ROLLER_SOURCE_REFERENCE,
-            ScheduleSource.CUSTOM
-        ),
-        template(
-            MotorcycleModelIds.HONDA_GENIO_110,
             "tires",
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
@@ -348,8 +332,11 @@ object MotorcycleModelCatalog {
             TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
                 ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
             TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
-            GenioScheduleRuleDefaults.GENIO_TIRES_SOURCE_REFERENCE,
-            ScheduleSource.CUSTOM,
+            TireCompoundScheduleDefaults.genericReference(
+                TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
+                    ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM
+            ),
+            ScheduleSource.GENERIC,
             GENIO_TIRE_SPECIFICATION
         ),
         template(
@@ -361,7 +348,7 @@ object MotorcycleModelCatalog {
             1_000,
             null,
             TIRE_PRESSURE_REFERENCE,
-            ScheduleSource.CUSTOM
+            ScheduleSource.GENERIC
         )
     )
 
@@ -473,63 +460,6 @@ object MotorcycleModelCatalog {
 }
 
 object M8SeedCatalog {
-    const val GENIO_SEED_NAME = "Genio Hitam Coklat (C1M02N41L1)"
-
-    fun initialGenioInput(): NewMotorcycleInput {
-        val model = MotorcycleModelCatalog.models.single {
-            it.id == MotorcycleModelIds.HONDA_GENIO_110
-        }
-        return NewMotorcycleInput(
-            name = GENIO_SEED_NAME,
-            brand = model.manufacturer,
-            model = model.modelName,
-            year = 2022,
-            variant = "C1M02N41L1 AT",
-            isVariantConfirmed = true,
-            initialOdometerKm = 0,
-            hasUnknownServiceHistory = true,
-            notes = "110 cc; warna hitam coklat; tahun registrasi 2025 (catatan); Odometer belum diisi.",
-            registrationNumber = "B 5124 TKV",
-            registrationExpiryDate = "2027-06-13",
-            plateExpiryDate = "2027-06-30",
-            annualTaxIdr = 263_000L,
-            frontTireBrand = "Federal",
-            frontTireSize = model.frontTireSize,
-            frontTireDotCode = TireDotCode(week = 17, year = 2022),
-            rearTireBrand = "Federal",
-            rearTireSize = model.rearTireSize,
-            rearTireDotCode = TireDotCode(week = 16, year = 2022),
-            selectedOilProductId = "castrol_power1_matic_10w30",
-            selectedFinalDriveOilProductId = "castrol_scooter_gear_oil",
-            modelId = model.id
-        )
-    }
-
-    fun initialVixion(nowEpochMillis: Long) = MotorcycleEntity(
-        name = "Vixion Merah (3C1)",
-        brand = "Yamaha",
-        model = "3C1 V-IXION 150",
-        modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
-        year = 2010,
-        variant = "3C1",
-        isVariantConfirmed = true,
-        currentOdometerKm = 100_000,
-        hasUnknownServiceHistory = true,
-        notes = "Merah; STNK dan buku petunjuk pemilik 3C1-F8199-B3 terkonfirmasi.",
-        registrationNumber = "B 3515 TDL",
-        registrationExpiryDate = "2027-08-02",
-        annualTaxIdr = 233_000L,
-        frontTireBrand = "Pirelli Diablo Rosso Sport",
-        frontTireSize = "90/80-17 46S",
-        rearTireBrand = "Pirelli Diablo Rosso Sport",
-        rearTireSize = "130/70-17 62S",
-        createdAtEpochMillis = nowEpochMillis,
-        updatedAtEpochMillis = nowEpochMillis,
-        personalOilTargetKm = requireNotNull(MotorcycleModelCatalog.models
-            .first { it.id == MotorcycleModelIds.YAMAHA_VIXION_3C1 }
-            .defaultPersonalOilTargetKm)
-    )
-
     fun modelRules(motorcycleId: Long, modelId: String): List<MaintenanceRuleEntity> =
         MotorcycleModelCatalog.templates
             .filter { it.modelId == modelId }

@@ -213,7 +213,7 @@ fun MotorcycleDetailScreen(
                         ) {
                             when (motorcycle.modelId) {
                                 MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
-                                    painter = painterResource(R.drawable.bike_vixion_b3515tdl),
+                                    painter = painterResource(R.drawable.bike_vixion_model),
                                     contentDescription = stringResource(R.string.desc_vixion_photo),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
@@ -221,7 +221,7 @@ fun MotorcycleDetailScreen(
                                         .clip(RoundedCornerShape(8.dp))
                                 )
                                 MotorcycleModelIds.HONDA_GENIO_110 -> Image(
-                                    painter = painterResource(R.drawable.bike_genio_platunknown),
+                                    painter = painterResource(R.drawable.bike_genio_model),
                                     contentDescription = stringResource(R.string.desc_genio_photo),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
@@ -876,6 +876,7 @@ fun MotorcycleDetailScreen(
             onLimitKmChange = viewModel::onRuleTierLimitKmChange,
             onLimitDaysChange = viewModel::onRuleTierLimitDaysChange,
             onDismiss = viewModel::dismissRuleTierDialog,
+            onClear = viewModel::clearRuleTierPreferences,
             onConfirm = viewModel::submitRuleTierDialog
         )
     }
@@ -1319,13 +1320,12 @@ private fun MainMaintenanceDetailsPanel(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (isEngineOil) {
-                Text(
-                    stringResource(
-                        R.string.dashboard_oil_personal_target,
-                        bike.personalOilTargetKm
-                    ),
-                    style = MaterialTheme.typography.bodySmall
-                )
+                bike.personalOilTargetKm.takeIf { it > 0 }?.let { targetKm ->
+                    Text(
+                        stringResource(R.string.dashboard_oil_personal_target, targetKm),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 selectedOil?.let {
                     OilProductDetails(it)
                     OilChangeRecommendations(
@@ -1423,16 +1423,27 @@ private fun OilChangeRecommendations(
             stringResource(R.string.source_generic)
         }
         val limitKm = oil.oilMaxKm ?: genericLimit?.maximumKm ?: manufacturerKm
+        val personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 }
         Text(
-            stringResource(
-                R.string.dashboard_oil_recommendations,
-                stringResource(R.string.source_manufacturer),
-                manufacturerKm,
-                stringResource(R.string.source_personal),
-                bike.personalOilTargetKm,
-                limitSource,
-                limitKm
-            ),
+            if (personalTargetKm == null) {
+                stringResource(
+                    R.string.dashboard_oil_recommendations_without_personal,
+                    stringResource(R.string.source_manufacturer),
+                    manufacturerKm,
+                    limitSource,
+                    limitKm
+                )
+            } else {
+                stringResource(
+                    R.string.dashboard_oil_recommendations,
+                    stringResource(R.string.source_manufacturer),
+                    manufacturerKm,
+                    stringResource(R.string.source_personal),
+                    personalTargetKm,
+                    limitSource,
+                    limitKm
+                )
+            },
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -1647,7 +1658,7 @@ private fun evaluateEngineOil(
     OilChangeEvaluator.evaluate(
         currentOdometerKm = bike.currentOdometerKm,
         lastChangeOdometerKm = item.rule.baselineOdometerKm,
-        personalTargetKm = bike.personalOilTargetKm,
+        personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 },
         manufacturerIntervalKm = manufacturerIntervalKm,
         manufacturerIntervalDays = manufacturerIntervalDays,
         productMaximumKm = oil?.oilMaxKm,

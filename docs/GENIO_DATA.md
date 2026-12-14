@@ -1,38 +1,15 @@
-# Data Honda Genio — sumber pemilik dan manual
+# Referensi Honda Genio — spesifikasi manual
 
-Dokumen ini memisahkan data yang disampaikan pemilik dari data yang diekstrak dari
-manual. Manual yang tersedia adalah **Buku Pedoman Pemilik Genio** (`BPP_Genio.pdf`)
-dan **Buku Servis dan Garansi Genio** (`service-honda-genio.pdf`). Nomor halaman di
-bawah adalah nomor tercetak pada buku, bukan urutan halaman PDF. PDF sumber tetap
-berada di folder kerja dan tidak disalin ke commit ini.
+Dokumen ini merangkum spesifikasi dan jadwal dari **Buku Pedoman Pemilik Genio**
+(`BPP_Genio.pdf`) dan **Buku Servis dan Garansi Genio** (`service-honda-genio.pdf`).
+Nomor halaman di bawah adalah nomor tercetak pada buku, bukan urutan halaman PDF.
+Data profil, ban terpasang, DOT, oli pilihan, dokumen kendaraan, dan preferensi
+pemilik tidak disimpan dalam dokumen ini.
 
 > **Cakupan manual:** Buku Servis dan Garansi yang tersedia adalah buku jadwal servis,
 > bukan Buku Pedoman Reparasi/workshop manual. Jadwal dan angka teknis di sini berlaku
 > sejauh manual tersebut cocok dengan varian Genio yang dimiliki. Tahun/varian unit
 > belum dikonfirmasi.
-
-## Data dari pemilik
-
-| Data | Nilai | Catatan |
-|---|---|---|
-| Plat nomor | plat Genio | dari pemilik |
-| Masa berlaku plat | 06.27 | dari pemilik; berarti bulan Juni 2027, bukan tanggal STNK |
-| Ban Genio | Federal FT 293 | dikonfirmasi pemilik; dipakai sejak baru dan model yang sama tercantum di manual halaman 105 |
-| DOT ban depan Genio | 17/22 | dari pemilik (minggu 17, tahun 2022) |
-| DOT ban belakang Genio | 16/22 | dari pemilik (minggu 16, tahun 2022) |
-| Oli mesin yang dipakai | Castrol POWER1 Matic 10W-30; kemasan 0,8 L | dari pemilik |
-| Oli mesin alternatif | AHM MPX2 10W-30 Matic; kemasan 0,65 L | dari pemilik |
-| Oli transmisi/gardan yang dipakai | Castrol Scooter Gear Oil; kemasan 0,12 L | dari pemilik |
-| Tekanan ban | 29/33 psi | dari pemilik; pemilik belum memastikan angka depan/belakang |
-
-### Catatan ban Vixion dari pemilik
-
-Informasi ini bukan spesifikasi Genio dan tidak diambil dari manual Genio.
-
-| Posisi | Kode DOT | Sumber |
-|---|---|---|
-| Depan | 35/25 (minggu 35, tahun 2025) | dari pemilik |
-| Belakang | 52/24 (minggu 52, tahun 2024) | dari pemilik |
 
 ## Data dari manual
 
@@ -94,19 +71,17 @@ bersihkan.
 | Minyak rem | Ganti setiap 2 tahun (catatan `*4`; Buku Pedoman Pemilik, hlm. 50); pemeriksaan kondisi/level mengikuti prosedur manual |
 | Item pemeriksaan umum lain | Jadwal berkala mencakup saluran bahan bakar, gas tangan, pernapasan bak mesin, jarak renggang klep, putaran stasioner, sistem rem, roda/ban, suspensi, standar samping, mur/baut/pengencang, dan bantalan kepala kemudi. Rincian tanda P/G/B per KPB ada pada tabel sumber hlm. 49–50 (Buku Pedoman Pemilik) dan hlm. 12–15 (Buku Servis). |
 
-## Ketidaksesuaian dan hal yang perlu diperhatikan
+## Catatan interpretasi spesifikasi
 
-1. **Isi oli mesin vs kemasan:** kemasan Castrol yang dipakai pemilik berisi 0,8 L, sedangkan manual menentukan 0,65 L setelah penggantian rutin dan 0,8 L setelah pembongkaran mesin. Volume kemasan bukan jumlah yang harus dituangkan; untuk servis rutin ikuti kapasitas manual 0,65 L, lalu periksa level oli sesuai prosedur manual. Kemasan AHM MPX2 0,65 L sama dengan kapasitas penggantian rutin.
-2. **Isi oli transmisi/gardan vs kemasan:** kemasan Castrol Scooter Gear Oil berisi 0,12 L, sedangkan manual mencantumkan 0,07 L setelah penggantian dan 0,09 L setelah pembongkaran. Selisih kemasan masing-masing 0,05 L dan 0,03 L; jangan menganggap seluruh isi botol sebagai takaran pengisian.
-3. **Penempatan angka tekanan:** pasangan 29/33 psi dari pemilik belum dipetakan ke posisi ban. Manual menetapkan 29 psi depan dan 33 psi belakang, tanpa perubahan angka untuk solo atau berboncengan.
-4. **Identitas produk ban:** pemilik mengonfirmasi Federal FT 293 adalah ban bawaan pabrik yang dipakai sejak baru; model ini juga tercantum sebagai ban yang dianjurkan di manual halaman 105.
-5. **Kelas oli produk:** SAE 10W-30 pada kedua produk oli mesin yang disebut pemilik sesuai dengan SAE manual. Data pemilik belum menyertakan bukti label JASO/API produk; manual mensyaratkan JASO MB dan API SJ atau lebih tinggi. Verifikasi label produk sebelum menganggap semua spesifikasi terpenuhi. Manual tidak menyebut merek Castrol atau AHM secara khusus.
-6. **DOT:** manual memberikan ukuran/tipe ban dan tekanan, tetapi **tidak ditemukan** angka DOT minggu/tahun ban yang terpasang. Kode DOT di atas hanya berasal dari pemilik.
-7. **Plat vs STNK:** masa berlaku plat `06.27` berasal dari pemilik. Manual yang diperiksa tidak mencatat tanggal tersebut; jangan samakan dengan tanggal berlaku STNK.
+1. Kapasitas pengisian manual berbeda menurut pekerjaan (penggantian rutin vs pembongkaran). Jangan menyamakan ukuran kemasan produk dengan volume yang harus dituangkan.
+2. Manual menetapkan tekanan depan dan belakang secara terpisah; UI harus menjaga pemetaan posisi sesuai sumber, bukan menafsirkan pasangan angka tanpa konteks.
+3. Manual mencantumkan beberapa pilihan ban yang dianjurkan. Ini adalah data katalog/fitment model, bukan bukti produk yang sedang terpasang pada motor pengguna.
+4. Manual mensyaratkan SAE, JASO, dan API tertentu. Cocokkan dengan label produk; manual tidak merekomendasikan merek produk tertentu.
+5. DOT dan masa berlaku dokumen kendaraan tidak ditetapkan oleh manual sebagai nilai milik pengguna. Nilai tersebut hanya boleh berasal dari input lokal atau backup pemilik.
 
 ## Angka yang tidak ditemukan di manual
 
 - Interval pemeriksaan atau penggantian roller weight.
-- Kode DOT minggu/tahun untuk ban Genio atau Vixion milik pemilik.
-- Masa berlaku plat Genio.
-- Produk oli Castrol/AHM yang dipilih pemilik sebagai rekomendasi merek tertentu, termasuk grade khusus oli gear selain kapasitasnya.
+- Kode DOT minggu/tahun ban yang terpasang.
+- Masa berlaku dokumen kendaraan milik pengguna.
+- Rekomendasi merek produk atau grade khusus oli gear di luar spesifikasi yang tercantum.

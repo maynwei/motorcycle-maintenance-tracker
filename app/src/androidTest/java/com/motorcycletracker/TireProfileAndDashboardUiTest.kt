@@ -27,7 +27,8 @@ import com.motorcycletracker.data.backup.RestoreMode
 import com.motorcycletracker.data.backup.RestoreOutcome
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.model.TirePosition
-import com.motorcycletracker.data.preferences.GenioSeedMarker
+import com.motorcycletracker.data.repository.OdometerUpdateOutcome
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.domain.tire.TirePressureConverter
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import com.motorcycletracker.ui.education.EducationArticleIds
@@ -55,15 +56,10 @@ class TireProfileAndDashboardUiTest {
             .targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
-                (app.container.reminderPreferences as GenioSeedMarker).resetGenioSeeded()
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
-                seededBikeId = app.container.database.motorcycleDao().getAll()
-                    .single { it.modelId == "yamaha_vixion_3c1" }
-                    .id
-                genioBikeId = app.container.database.motorcycleDao().getAll()
-                    .single { it.modelId == "honda_genio_110" }
-                    .id
+                seededBikeId = createTestVixion(app)
+                genioBikeId = createTestMotorcycle(app, MotorcycleModelIds.HONDA_GENIO_110)
                 sparkPlugRuleId = app.container.database.maintenanceDao()
                     .getRulesForMotorcycle(seededBikeId)
                     .single { it.componentName == "Spark Plug" }
@@ -82,7 +78,7 @@ class TireProfileAndDashboardUiTest {
             .performScrollToNode(hasTestTag("btn_update_tire_dot_front_$seededBikeId"))
         composeTestRule.onNodeWithTag("btn_update_tire_dot_front_$seededBikeId").performClick()
         composeTestRule.onNodeWithTag("input_tire_dot_profile_front")
-            .performTextReplacement("35/25")
+            .performTextReplacement("18/23")
         composeTestRule.onNodeWithTag("btn_save_tire_dot_front").performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -90,7 +86,7 @@ class TireProfileAndDashboardUiTest {
                 withContext(Dispatchers.IO) {
                     app().container.database.motorcycleTireDao()
                         .getForMotorcycle(seededBikeId)
-                        .any { it.position.name == "FRONT" && it.dotWeek == 35 && it.dotYear == 2025 }
+                        .any { it.position.name == "FRONT" && it.dotWeek == 18 && it.dotYear == 2023 }
                 }
             }
         }
@@ -198,10 +194,10 @@ class TireProfileAndDashboardUiTest {
             position = TirePosition.FRONT,
             brand = "Pirelli",
             model = "Diablo Rosso Sport",
-            tireSize = "90/80-17 46S",
-            dotWeek = 35,
-            dotYear = 2025,
-            installedAtOdometerKm = 80_000,
+            tireSize = "90/90-17",
+            dotWeek = 18,
+            dotYear = 2023,
+            installedAtOdometerKm = 12_000,
             installedAtEpochMillis = 1L
         )
         val rear = MotorcycleTireEntity(
@@ -209,10 +205,10 @@ class TireProfileAndDashboardUiTest {
             position = TirePosition.REAR,
             brand = "Pirelli",
             model = "Diablo Rosso Sport",
-            tireSize = "130/70-17 62S",
-            dotWeek = 40,
-            dotYear = 2025,
-            installedAtOdometerKm = 81_000,
+            tireSize = "100/80-17",
+            dotWeek = 19,
+            dotYear = 2023,
+            installedAtOdometerKm = 13_000,
             installedAtEpochMillis = 2L
         )
         runBlocking {
@@ -230,13 +226,13 @@ class TireProfileAndDashboardUiTest {
             .assertTextEquals(
                 context.getString(R.string.profile_tire_product, "Pirelli Diablo Rosso Sport")
             )
-        val dotStart = TireScheduleEvaluator.dotWeekStartDate(35, 2025)!!
+        val dotStart = TireScheduleEvaluator.dotWeekStartDate(18, 2023)!!
         val dotAge = Period.between(dotStart, LocalDate.now())
         composeTestRule.onNodeWithTag("profile_tire_front_dot_$seededBikeId")
             .assertTextEquals(
                 context.getString(
                     R.string.profile_tire_dot_age,
-                    "35/25",
+                    "18/23",
                     context.getString(R.string.profile_tire_age, dotAge.years, dotAge.months)
                 )
             )
@@ -244,7 +240,7 @@ class TireProfileAndDashboardUiTest {
             .assertTextEquals(
                 context.getString(
                     R.string.profile_tire_installed_odometer,
-                    context.getString(R.string.profile_tire_distance_value, 80_000)
+                    context.getString(R.string.profile_tire_distance_value, 12_000)
                 )
             )
         composeTestRule.onNodeWithTag("profile_tire_front_compound_$seededBikeId")
@@ -339,6 +335,12 @@ class TireProfileAndDashboardUiTest {
         val app = app()
         runBlocking {
             withContext(Dispatchers.IO) {
+                val odometerUpdate = app.container.garageRepository.recordOdometerReading(
+                    motorcycleId = seededBikeId,
+                    newKm = 100_000,
+                    recordedAtEpochMillis = 1_000L
+                )
+                assertTrue(odometerUpdate is OdometerUpdateOutcome.Updated)
                 app.container.database.motorcycleTireDao().insertAll(
                     listOf(
                         MotorcycleTireEntity(
@@ -450,26 +452,26 @@ class TireProfileAndDashboardUiTest {
             .assertTextContains(vixionTireGroup)
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("tire_information_list")
-            .performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport_vixion"))
+            .performScrollToNode(hasTestTag("tire_catalog_pirelli_diablo_rosso_sport"))
         val mediumCompound = context.getString(
             R.string.label_tire_compound,
             context.getString(R.string.tire_compound_medium)
         )
         composeTestRule.onNodeWithTag(
-            "tire_catalog_compound_pirelli_diablo_rosso_sport_vixion"
+            "tire_catalog_compound_pirelli_diablo_rosso_sport"
         ).assertTextContains(mediumCompound)
         composeTestRule.onNodeWithTag(
-            "tire_catalog_speed_rating_pirelli_diablo_rosso_sport_vixion_0"
+            "tire_catalog_speed_rating_pirelli_diablo_rosso_sport_0"
         ).assertTextEquals(
             context.getString(R.string.label_tire_speed_rating, "46S", 180)
         )
         composeTestRule.onNodeWithTag(
-            "tire_catalog_speed_rating_pirelli_diablo_rosso_sport_vixion_1"
+            "tire_catalog_speed_rating_pirelli_diablo_rosso_sport_1"
         ).assertTextEquals(
             context.getString(R.string.label_tire_speed_rating, "62S", 180)
         )
         composeTestRule.onNodeWithTag(
-            "tire_catalog_source_pirelli_diablo_rosso_sport_vixion"
+            "tire_catalog_source_pirelli_diablo_rosso_sport"
         ).assertTextEquals(
             context.getString(
                 R.string.label_tire_catalog_source,
@@ -477,18 +479,18 @@ class TireProfileAndDashboardUiTest {
             )
         )
         composeTestRule.onNodeWithTag("tire_information_list")
-            .performScrollToNode(hasTestTag("tire_catalog_federal_ft_293_genio"))
+            .performScrollToNode(hasTestTag("tire_catalog_federal_ft_293"))
         val hardCompound = context.getString(
             R.string.label_tire_compound,
             context.getString(R.string.tire_compound_hard)
         )
-        composeTestRule.onNodeWithTag("tire_catalog_compound_federal_ft_293_genio")
+        composeTestRule.onNodeWithTag("tire_catalog_compound_federal_ft_293")
             .assertTextContains(hardCompound)
-        composeTestRule.onNodeWithTag("tire_catalog_speed_rating_federal_ft_293_genio_0")
+        composeTestRule.onNodeWithTag("tire_catalog_speed_rating_federal_ft_293_0")
             .assertTextEquals(
                 context.getString(R.string.label_tire_speed_rating, "59J", 100)
             )
-        composeTestRule.onNodeWithTag("tire_catalog_speed_rating_federal_ft_293_genio_1")
+        composeTestRule.onNodeWithTag("tire_catalog_speed_rating_federal_ft_293_1")
             .assertTextEquals(
                 context.getString(R.string.label_tire_speed_rating, "64J", 100)
             )

@@ -1,29 +1,18 @@
-# Milestone 8 / 9 — Seed Catalog, Aset Gambar & Data Resmi Yamaha V-IXION (`3C1`)
+# Referensi Katalog dan Spesifikasi Yamaha V-IXION (`3C1`)
 
-Dokumen ini menyimpan seluruh aset visual, data resmi **Buku Petunjuk Pemilik Yamaha V-IXION (`3C1-F8199-B3`)**, dan spesifikasi **Database Oli Awal (`oil_products`)** sebagai bahan seeding dan referensi **Milestone 8 (Personalization & Catalog Pack)**.
+Dokumen ini berisi spesifikasi model dari buku petunjuk pemilik Yamaha V-IXION (`3C1-F8199-B3`) dan catatan katalog produk. Dokumen ini bukan sumber profil pemilik atau default personalisasi. Data registrasi, odometer, ban terpasang, pilihan oli, riwayat, dan preferensi hanya boleh berasal dari input lokal pengguna atau backup pribadinya.
 
 ---
 
-## 1. Profil Motor Utama & Foto (plat Vixion)
+## 1. Pemisahan Data Pemilik
 
-- **Nama / Panggilan:** Vixion Merah (`3C1`)
-- **Merk / Tipe STNK:** Yamaha / `3C1 V-IXION 150`
-- **Tahun Pembuatan:** `2010`
-- **Warna:** `Merah`
-- **Nopol:** plat Vixion
-- **Odometer Awal Perkiraan (Pre-seed):** `100.000 km` *(wajib mudah diubah/dirapikan user lewat koreksi atau set baseline awal)*
-- **Masa Berlaku STNK:** `02-08-2027`
-- **Pajak Tahunan:** `Rp 233.000`
-- **Foto Motor Asli:** aset motor Vixion di `app/src/main/res/drawable-nodpi/`.
-- **Ban Terpasang Saat Ini (User):** **Pirelli Diablo Rosso Sport** — Depan `90/80-17 46S` (rating depan dikonfirmasi pemilik), Belakang `130/70-17 62S` (listing produk Pirelli); tahun produksi ban belum diketahui. Catatan lama menyebut batas rekomendasi maksimal belakang `110/70-17` dan perlu dikonfirmasi.
-- **Foto Ban Terpasang:** `../app/src/main/res/drawable-nodpi/tire_pirelli_diablo_rosso_sport.webp`
-- **Referensi Tampilan UI:** `docs/assets/m8_seed/ui_reference_concept.jpg`
+Fresh install hanya menyiapkan referensi model dan katalog produk. Jangan membuat profil motor, data ban terpasang, pilihan oli, masa berlaku dokumen, odometer, atau baseline contoh dari dokumen maupun aset lokal.
 
 ---
 
 ## 2. Ekstrak Resmi Buku Petunjuk Pemilik Yamaha V-IXION (`3C1-F8199-B3`, Edisi Mei 2011, PT YIMM)
 
-Data berikut valid dipakai sebagai `ScheduleSource.MANUFACTURER` dengan `sourceReference = "Yamaha V-IXION Owner Manual 3C1-F8199-B3 (p.6-2..6-4, 8-1..8-3)"`.
+Data spesifikasi dan jadwal berikut dapat dipakai sebagai referensi `ScheduleSource.MANUFACTURER` dengan sumber halaman yang dicantumkan.
 
 ### A. Spesifikasi Teknis Resmi (Halaman 6-10, 6-18, 6-22, 8-1 .. 8-3)
 - **Mesin:** 149,8 cm³, 4-langkah SOHC, pendinginan cairan, kopling basah manual 5-percepatan.
@@ -61,9 +50,9 @@ Data berikut valid dipakai sebagai `ScheduleSource.MANUFACTURER` dengan `sourceR
 
 ---
 
-## 3. Database Oli Motor Awal (`oil_products` — 9 Produk Tervalidasi dari Aset User & Sumber Resmi)
+## 3. Referensi Katalog Oli (`oil_products`)
 
-> **Catatan Audit Seeding & Validasi:**
+> **Catatan Audit Katalog & Validasi:**
 > 1. **Kopling Basah Vixion:** Wajib berstandar **`JASO MA` / `JASO MA2`** (jangan `JASO MB`, karena `JASO MB` khusus skuter matic seperti Honda Genio).
 > 2. **Koreksi Catatan Awal vs Kemasan & Spesifikasi Resmi:**
 >    - **TotalEnergies Hi-Perf 4T 700 (`oil_total_hiperf_4t_700_20w40.webp`):** Foto botol Anda tertulis **`20W-40`** `API SN JASO MA2` dan berstempel **`SEMI SYNTHETIC`** (*Synthetic Based*), **bukan** Full Synthetic (lini Full Synthetic TotalEnergies adalah seri **Hi-Perf 4T 900** `10W-50`).
@@ -87,36 +76,12 @@ Data berikut valid dipakai sebagai `ScheduleSource.MANUFACTURER` dengan `sourceR
 
 ---
 
-## 4. Ringkasan Konsultasi Oli untuk Vixion 2010 (`3C1`) vs Nanti (`Genio`)
+## 4. Catatan Netral Pemilihan Oli
 
-1. **JASO MA vs MA2 vs MB:**
-   - Untuk **Vixion (kopling basah)**, **JASO MA atau MA2 wajib** agar kopling tidak selip saat akselerasi. **`JASO MA2`** punya cengkeraman gesek kopling sedikit lebih tinggi daripada `MA`, sangat cocok untuk motor manual/sport.
-   - Jangan pernah memasukkan oli **`JASO MB`** ke Vixion (itu khusus matic kopling kering seperti Genio nanti).
-2. **Full Synthetic vs Semi-Synthetic vs Rutin Ganti Oli:**
-   - **Rutin ganti oli tepat waktu** (misalnya tiap `2.000–3.000 km` atau maksimal `2–3 bulan` sesuai kondisi macet/jarak tempuh) tetap **faktor paling menentukan** keawetan mesin dibanding memakai oli mahal tetapi telat ganti.
-   - **Full Synthetic** (`Castrol POWER1 Ultimate`, `Shell Advance Ultra`, `Yamahalube Super Sport`, `Motul GP Ultimate`) unggul dalam ketahanan panas macet (*thermal stability*), kestabilan viskositas (`shear stability`), dan menjaga ruang mesin lebih bersih di akhir interval.
-   - **Semi-Synthetic** (`Castrol POWER1`, `Motul 5100`, `Shell AX7`, `Total Hi-Perf 700`) tetap sangat aman dipakai harian asalkan rutin diganti di kisaran `2.000–2.500 km`.
-3. **Catatan Khusus Vixion 2010 & Konsumsi Oli:**
-   - Manual `3C1` 2011 mencantumkan `20W-40` / `20W-50`, sementara tren harian saat ini banyak memakai `10W-40` (seperti daftar oli favorit user). Untuk mesin tahun `2010` dengan odometer tinggi (`~100.000 km`), **pantau level oli lewat dipstick** saat ganti atau tiap 1.000 km—jika memakai `10W-40` terasa sedikit lebih boros penguapan atau mesin berisik saat panas, opsi `20W-40` (seperti `Total Hi-Perf 4T 700 20W-40`) sesuai manual bisa jadi pembanding yang bagus di aplikasi nanti!
+Periksa SAE, API, dan JASO pada manual model serta label produk. Untuk V-IXION 3C1, manual yang dirujuk mencantumkan SAE `20W-40` atau `20W-50`; aplikasi boleh menampilkan catatan informatif yang netral bila oli pilihan pengguna memiliki SAE berbeda. Jangan mengubah pilihan pengguna atau menyatakan pilihan tersebut sebagai rekomendasi produsen.
 
 ---
 
-## 5. Aturan Peringatan Oli 3-Tier & Spesifikasi Desain UI Referensi (Milestone 8)
+## 5. Status dan Personalisasi
 
-### A. Logika 3-Tier Status Oli & Komponen
-Berdasarkan kebutuhan user agar peringatan terasa akurat tanpa langsung berwarna merah pada `2.000 km`:
-- **Hijau (`GOOD` / Aman):** `0 km` s/d `personalTargetKm` (default user: **`2.000 km`**) dan belum melewati `oilMaxKm` maupun `manufacturerIntervalKm`.
-- **Kuning/Amber (`NEED_CHANGE` / Perlu Ganti):** sudah mencapai/melewati **`personalTargetKm` (`2.000 km`)** atau masuk jendela `DUE_SOON`, **tetapi belum melewati** `manufacturerIntervalKm` (`3.000 km` untuk Vixion `3C1`) maupun batas ketahanan oli (`oilMaxKm`, misal Full Synthetic `3.000 km`).
-- **Merah (`OVERDUE` / Kritis):** sudah melewati **`manufacturerIntervalKm` (`3.000 km`)** ATAU batas oli terkonfirmasi (`oilMaxKm`).
-
-### B. Peta Elemen UI Referensi (`docs/assets/m8_seed/ui_reference_concept.jpg`)
-1. **Hero Card Motor Utama (`My-Bike First`):** foto motor di kiri, angka odometer besar (`100.000 km`) + tombol cepat update/koreksi odometer di kanan, progress bar indeks kesehatan motor (`Optimal` → `Normal` → `Critical`), serta pesan status deterministik lokal (tanpa klaim AI).
-2. **Highlight Cards (`Engine & Tires`):**
-   - 2 kartu sejajar: **Engine Oil (%)** + hari sejak ganti terakhir, dan **Front Tire (%)** (`90/80-17`, Diablo Rosso Sport).
-   - 1 kartu horizontal lebar: **Rear Tire (%)** (`130/70-17`, Diablo Rosso Sport + pengingat rekomendasi max `110/70-17`).
-3. **Daftar Komponen Bergambar:** thumbnail foto/ikon komponen di kiri (foto botol oli aktif, ban Diablo Rosso Sport, ikon filter/busi/rantai/rem/coolant), sisa km, dan tombol lihat detail.
-4. **Bottom Navigation Bar (4 Tab):**
-   - `Components` (Dashboard motor aktif & komponen)
-   - `Expenses` (Pengeluaran IDR & histori biaya per motor)
-   - `Services` (Riwayat servis & jadwal perawatan)
-   - `Profile` (Ganti/Tambah Motor Vixion & Genio, STNK/Pajak, Oil & Tire Catalog, Backup/Restore/CSV, Bahasa EN/ID).
+Target personal, batas oli, oli pilihan, baseline, dan odometer bersifat opsional serta tidak boleh ditetapkan dari katalog atau dokumen ini. Saat preferensi tidak diisi, aplikasi mengikuti jadwal referensi yang tersedia; status ditampilkan sesuai logika produk pada [HANDOVER.md](../HANDOVER.md). Rancangan UI lama tidak menjadi spesifikasi onboarding atau profil baru.

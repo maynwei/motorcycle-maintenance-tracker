@@ -47,7 +47,7 @@ object OilChangeEvaluator {
     fun evaluate(
         currentOdometerKm: Int,
         lastChangeOdometerKm: Int?,
-        personalTargetKm: Int,
+        personalTargetKm: Int?,
         manufacturerIntervalKm: Int?,
         manufacturerIntervalDays: Int? = null,
         productMaximumKm: Int? = null,
@@ -57,7 +57,7 @@ object OilChangeEvaluator {
         dueSoonDaysThreshold: Int = 14
     ): OilChangeEvaluation {
         require(currentOdometerKm >= 0)
-        require(personalTargetKm > 0)
+        require(personalTargetKm == null || personalTargetKm > 0)
         require(manufacturerIntervalKm == null || manufacturerIntervalKm > 0)
         require(manufacturerIntervalDays == null || manufacturerIntervalDays > 0)
         require(productMaximumKm == null || productMaximumKm > 0)
@@ -75,7 +75,7 @@ object OilChangeEvaluator {
                 manufacturerIntervalKm != null && distance > manufacturerIntervalKm ->
                     OilChangeStatus.NEED_ATTENTION
                 distance >= minOf(
-                    personalTargetKm,
+                    personalTargetKm ?: Int.MAX_VALUE,
                     manufacturerIntervalKm ?: Int.MAX_VALUE,
                     maximumKm ?: Int.MAX_VALUE
                 ) ->

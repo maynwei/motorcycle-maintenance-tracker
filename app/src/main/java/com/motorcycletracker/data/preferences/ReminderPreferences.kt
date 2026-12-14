@@ -11,7 +11,13 @@ data class ReminderSettings(
     val odometerRemindersEnabled: Boolean = true,
     val odometerReminderIntervalDays: Int = DEFAULT_ODOMETER_INTERVAL_DAYS,
     val dueSoonKmThreshold: Int = ScheduleCalculator.DEFAULT_DUE_SOON_KM,
-    val dueSoonDaysThreshold: Int = ScheduleCalculator.DEFAULT_DUE_SOON_DAYS
+    val dueSoonDaysThreshold: Int = ScheduleCalculator.DEFAULT_DUE_SOON_DAYS,
+    val maintenanceRemindersPreference: Boolean? = null,
+    val odometerRemindersPreference: Boolean? = null,
+    val odometerReminderIntervalPreference: Int? = null,
+    val dueSoonKmPreference: Int? = null,
+    val dueSoonDaysPreference: Int? = null,
+    val languagePreferenceTag: String? = null
 ) {
     companion object {
         const val DEFAULT_ODOMETER_INTERVAL_DAYS = 14
@@ -24,18 +30,18 @@ interface ReminderSettingsSource {
     fun setMaintenanceRemindersEnabled(enabled: Boolean)
     fun setOdometerRemindersEnabled(enabled: Boolean)
     fun setOdometerReminderIntervalDays(days: Int)
-}
-
-interface GenioSeedMarker {
-    fun isGenioSeeded(): Boolean
-    fun markGenioSeeded()
-    fun resetGenioSeeded()
+    fun setMaintenanceRemindersPreference(enabled: Boolean?)
+    fun setOdometerRemindersPreference(enabled: Boolean?)
+    fun setOdometerReminderIntervalPreference(days: Int?)
+    fun setDueSoonKmThreshold(km: Int?)
+    fun setDueSoonDaysThreshold(days: Int?)
+    fun setLanguage(languageTag: String?)
 }
 
 /**
  * Persists local reminder preferences in SharedPreferences while exposing a reactive StateFlow.
  */
-class ReminderPreferences(context: Context) : ReminderSettingsSource, GenioSeedMarker {
+class ReminderPreferences(context: Context) : ReminderSettingsSource {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _settingsFlow = MutableStateFlow(readFromPrefs())
     override val settingsFlow: StateFlow<ReminderSettings> = _settingsFlow.asStateFlow()
@@ -43,45 +49,105 @@ class ReminderPreferences(context: Context) : ReminderSettingsSource, GenioSeedM
     override fun currentSettings(): ReminderSettings = _settingsFlow.value
 
     override fun setMaintenanceRemindersEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_MAINTENANCE_ENABLED, enabled).apply()
+        setMaintenanceRemindersPreference(enabled)
+    }
+
+    override fun setMaintenanceRemindersPreference(enabled: Boolean?) {
+        prefs.edit().apply {
+            if (enabled == null) remove(KEY_MAINTENANCE_ENABLED)
+            else putBoolean(KEY_MAINTENANCE_ENABLED, enabled)
+        }.apply()
         _settingsFlow.value = readFromPrefs()
     }
 
     override fun setOdometerRemindersEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_ODOMETER_ENABLED, enabled).apply()
+        setOdometerRemindersPreference(enabled)
+    }
+
+    override fun setOdometerRemindersPreference(enabled: Boolean?) {
+        prefs.edit().apply {
+            if (enabled == null) remove(KEY_ODOMETER_ENABLED)
+            else putBoolean(KEY_ODOMETER_ENABLED, enabled)
+        }.apply()
         _settingsFlow.value = readFromPrefs()
     }
 
     override fun setOdometerReminderIntervalDays(days: Int) {
-        val normalized = days.coerceAtLeast(1)
-        prefs.edit().putInt(KEY_ODOMETER_INTERVAL_DAYS, normalized).apply()
+        setOdometerReminderIntervalPreference(days)
+    }
+
+    override fun setOdometerReminderIntervalPreference(days: Int?) {
+        require(days == null || days >= 1) { "Reminder interval must be positive" }
+        prefs.edit().apply {
+            if (days == null) remove(KEY_ODOMETER_INTERVAL_DAYS)
+            else putInt(KEY_ODOMETER_INTERVAL_DAYS, days)
+        }.apply()
         _settingsFlow.value = readFromPrefs()
     }
 
-    override fun isGenioSeeded(): Boolean = prefs.getBoolean(KEY_GENIO_SEEDED, false)
-
-    override fun markGenioSeeded() {
-        prefs.edit().putBoolean(KEY_GENIO_SEEDED, true).apply()
+    override fun setDueSoonKmThreshold(km: Int?) {
+        require(km == null || km >= 0) { "Due-soon distance must not be negative" }
+        prefs.edit().apply {
+            if (km == null) remove(KEY_DUE_SOON_KM) else putInt(KEY_DUE_SOON_KM, km)
+        }.apply()
+        _settingsFlow.value = readFromPrefs()
     }
 
-    override fun resetGenioSeeded() {
-        prefs.edit().remove(KEY_GENIO_SEEDED).apply()
+    override fun setDueSoonDaysThreshold(days: Int?) {
+        require(days == null || days >= 0) { "Due-soon days must not be negative" }
+        prefs.edit().apply {
+            if (days == null) remove(KEY_DUE_SOON_DAYS) else putInt(KEY_DUE_SOON_DAYS, days)
+        }.apply()
+        _settingsFlow.value = readFromPrefs()
     }
 
-    private fun readFromPrefs(): ReminderSettings = ReminderSettings(
-        maintenanceRemindersEnabled = prefs.getBoolean(KEY_MAINTENANCE_ENABLED, true),
-        odometerRemindersEnabled = prefs.getBoolean(KEY_ODOMETER_ENABLED, true),
-        odometerReminderIntervalDays = prefs.getInt(
-            KEY_ODOMETER_INTERVAL_DAYS,
-            ReminderSettings.DEFAULT_ODOMETER_INTERVAL_DAYS
+    override fun setLanguage(languageTag: String?) {
+        require(languageTag == null || languageTag in setOf("en", "id")) {
+            "Unsupported language preference"
+        }
+        prefs.edit().apply {
+            if (languageTag == null) remove(KEY_LANGUAGE)
+            else putString(KEY_LANGUAGE, languageTag)
+        }.apply()
+        _settingsFlow.value = readFromPrefs()
+    }
+
+    private fun readFromPrefs(): ReminderSettings {
+        val maintenanceEnabled = prefs.getNullableBoolean(KEY_MAINTENANCE_ENABLED)
+        val odometerEnabled = prefs.getNullableBoolean(KEY_ODOMETER_ENABLED)
+        val odometerInterval = prefs.getNullableInt(KEY_ODOMETER_INTERVAL_DAYS)
+        val dueSoonKm = prefs.getNullableInt(KEY_DUE_SOON_KM)
+        val dueSoonDays = prefs.getNullableInt(KEY_DUE_SOON_DAYS)
+        val language = prefs.getString(KEY_LANGUAGE, null)
+        return ReminderSettings(
+            maintenanceRemindersEnabled = maintenanceEnabled ?: true,
+            odometerRemindersEnabled = odometerEnabled ?: true,
+            odometerReminderIntervalDays = odometerInterval
+                ?: ReminderSettings.DEFAULT_ODOMETER_INTERVAL_DAYS,
+            dueSoonKmThreshold = dueSoonKm ?: ScheduleCalculator.DEFAULT_DUE_SOON_KM,
+            dueSoonDaysThreshold = dueSoonDays ?: ScheduleCalculator.DEFAULT_DUE_SOON_DAYS,
+            maintenanceRemindersPreference = maintenanceEnabled,
+            odometerRemindersPreference = odometerEnabled,
+            odometerReminderIntervalPreference = odometerInterval,
+            dueSoonKmPreference = dueSoonKm,
+            dueSoonDaysPreference = dueSoonDays,
+            languagePreferenceTag = language
         )
-    )
+    }
+
+    private fun android.content.SharedPreferences.getNullableBoolean(key: String): Boolean? =
+        if (contains(key)) getBoolean(key, false) else null
+
+    private fun android.content.SharedPreferences.getNullableInt(key: String): Int? =
+        if (contains(key)) getInt(key, 0) else null
 
     private companion object {
         const val PREFS_NAME = "reminder_preferences"
         const val KEY_MAINTENANCE_ENABLED = "maintenance_enabled"
         const val KEY_ODOMETER_ENABLED = "odometer_enabled"
         const val KEY_ODOMETER_INTERVAL_DAYS = "odometer_interval_days"
-        const val KEY_GENIO_SEEDED = "genio_seeded_v2"
+        const val KEY_DUE_SOON_KM = "due_soon_km"
+        const val KEY_DUE_SOON_DAYS = "due_soon_days"
+        const val KEY_LANGUAGE = "language"
     }
 }

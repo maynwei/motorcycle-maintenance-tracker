@@ -249,7 +249,7 @@ class GarageOnboardingAndViewModelTest {
         assertEquals(2_022, bike.frontTireProductionYear)
         assertEquals(2_022, bike.rearTireProductionYear)
         val rules = maintenanceRepo.observeRules(bikeId).first()
-        assertEquals(12, rules.size)
+        assertEquals(11, rules.size)
         assertTrue(rules.all { it.baselineOdometerKm == null && it.baselineDateEpochMillis == null })
 
         val tires = store.motorcycleTireDao.getForMotorcycle(bikeId).associateBy { it.position }

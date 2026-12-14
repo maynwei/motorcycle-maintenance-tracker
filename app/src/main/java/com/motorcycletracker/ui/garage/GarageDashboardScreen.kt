@@ -218,7 +218,7 @@ private fun GarageMotorcycleCard(
         ) {
             when (bike.modelId) {
                 MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
-                    painter = painterResource(R.drawable.bike_vixion_b3515tdl),
+                    painter = painterResource(R.drawable.bike_vixion_model),
                     contentDescription = stringResource(R.string.desc_vixion_photo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -226,7 +226,7 @@ private fun GarageMotorcycleCard(
                         .clip(RoundedCornerShape(9.dp))
                 )
                 MotorcycleModelIds.HONDA_GENIO_110 -> Image(
-                    painter = painterResource(R.drawable.bike_genio_platunknown),
+                    painter = painterResource(R.drawable.bike_genio_model),
                     contentDescription = stringResource(R.string.desc_genio_photo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

@@ -20,11 +20,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
-import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.ScheduleSource
-import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -33,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -50,27 +52,22 @@ class M8PersonalizationUiTest {
             withContext(Dispatchers.IO) {
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
-                val database = app.container.database
-                val motorcycles = database.motorcycleDao().getAll()
-                seededBikeId = motorcycles.single { it.modelId == "yamaha_vixion_3c1" }.id
-                seededGenioId = motorcycles.singleOrNull {
-                    it.modelId == "honda_genio_110"
-                }?.id ?: app.container.garageRepository.addMotorcycleWithPreset(
-                    input = M8SeedCatalog.initialGenioInput().copy(name = "Genio M26 UI Test"),
-                    preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
-                    recordedAtEpochMillis = System.currentTimeMillis()
+                seededBikeId = createTestVixion(app)
+                seededGenioId = createTestMotorcycle(
+                    app,
+                    MotorcycleModelIds.HONDA_GENIO_110,
+                    "Test Genio"
                 )
-                if (database.maintenanceDao().getRulesForMotorcycle(seededGenioId).isEmpty()) {
-                    database.maintenanceDao().insertRules(
-                        M8SeedCatalog.modelRules(seededGenioId, "honda_genio_110")
-                    )
-                }
+                val motorcycle = app.container.database.motorcycleDao().getById(seededBikeId)!!
+                app.container.database.motorcycleDao().update(
+                    motorcycle.copy(registrationExpiryDate = "2031-02-15")
+                )
             }
         }
     }
 
     @Test
-    fun profileShowsRegistrationTiresAndOilCatalog_andConfirmsReset() {
+    fun profileShowsModelTireSpecificationAndOilCatalog() {
         val context = composeTestRule.activity
         composeTestRule
             .onNodeWithTag("bike_card_$seededBikeId")
@@ -100,9 +97,6 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("tab_more").performClick()
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
 
-        composeTestRule.onNodeWithText(
-            context.getString(R.string.label_registration, "B 3515 TDL")
-        ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("profile_list")
             .performScrollToNode(hasTestTag("profile_tire_rear_size_$seededBikeId"))
         composeTestRule.onNodeWithTag(
@@ -110,7 +104,7 @@ class M8PersonalizationUiTest {
         ).assertTextEquals(
             context.getString(
                 R.string.label_rear_tire_size,
-                "130/70-17 62S"
+                "90/90-17 49P"
             )
         ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("profile_list")
@@ -131,32 +125,164 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.action_back))
             .performClick()
 
-        composeTestRule.onNodeWithTag("profile_list")
-            .performScrollToNode(hasTestTag("btn_reset_vixion_profile"))
-        composeTestRule.onNodeWithTag("btn_reset_vixion_profile").performClick()
-        composeTestRule.onNodeWithTag("btn_confirm_reset_vixion").performClick()
-        composeTestRule.onNodeWithTag("profile_list")
-            .performScrollToNode(hasTestTag("msg_reset_vixion_success"))
-        composeTestRule.onNodeWithTag("msg_reset_vixion_success")
-            .assertIsDisplayed()
+    }
+
+    @Test
+    fun newModelProfileHasNoPersonalOilPreferenceOrMaintenanceBaseline() {
+        val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val preferences = app.container.database.personalPreferencesDao()
+                    .getMotorcyclePreferences(seededBikeId)
+                assertNull(preferences?.preferredOilProductId)
+                assertNull(preferences?.preferredFinalDriveOilProductId)
+                assertNull(preferences?.personalOilTargetKm)
+                assertTrue(
+                    app.container.database.maintenanceDao()
+                        .getRulesForMotorcycle(seededBikeId)
+                        .all {
+                            it.baselineOdometerKm == null &&
+                                it.baselineDateEpochMillis == null
+                        }
+                )
+            }
+        }
+    }
+
+    @Test
+    fun clearingMotorcyclePreferencesKeepsMaintenanceScheduleAndHistory() {
+        val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
+        val database = app.container.database
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                database.personalPreferencesDao().saveMotorcyclePreferences(
+                    MotorcyclePreferencesEntity(
+                        motorcycleId = seededBikeId,
+                        preferredOilProductId = "synthetic-oil",
+                        personalOilTargetKm = 2_300
+                    )
+                )
+            }
+
+            @Test
+            fun clearingRulePreferencesKeepsBaselineAndMaintenanceHistory() {
+                val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
+                val database = app.container.database
+                val rule = runBlocking {
+                    withContext(Dispatchers.IO) {
+                        database.maintenanceDao().getRulesForMotorcycle(seededBikeId)
+                            .single { it.componentName == "Oil Filter Element" }
+                            .also {
+                                database.personalPreferencesDao().saveRulePreferences(
+                                    RulePreferencesEntity(
+                                        ruleId = it.id,
+                                        personalTargetKm = 2_500,
+                                        personalLimitKm = 5_000
+                                    )
+                                )
+                            }
+                    }
+                }
+                val originalRecords = runBlocking {
+                    withContext(Dispatchers.IO) {
+                        database.maintenanceDao().getRecordsForMotorcycle(seededBikeId)
+                    }
+                }
+
+                composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+                composeTestRule.onNodeWithTag("main_component_more_oil_filter")
+                    .performScrollTo()
+                    .performClick()
+                composeTestRule.onNodeWithTag("btn_edit_tier_${rule.id}")
+                    .performScrollTo()
+                    .performClick()
+                composeTestRule.onNodeWithTag("dialog_rule_tier_clear").performClick()
+
+                composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+                    runBlocking {
+                        withContext(Dispatchers.IO) {
+                            database.personalPreferencesDao().getRulePreferences(rule.id)
+                                ?.let {
+                                    it.personalTargetKm == null && it.personalLimitKm == null
+                                } == true
+                        }
+                    }
+                }
+                val unchangedRule = runBlocking {
+                    withContext(Dispatchers.IO) {
+                        database.maintenanceDao().getRuleById(rule.id)
+                    }
+                }
+                assertEquals(rule.baselineOdometerKm, unchangedRule?.baselineOdometerKm)
+                assertEquals(rule.intervalKm, unchangedRule?.intervalKm)
+                assertEquals(
+                    originalRecords,
+                    runBlocking {
+                        withContext(Dispatchers.IO) {
+                            database.maintenanceDao().getRecordsForMotorcycle(seededBikeId)
+                        }
+                    }
+                )
+            }
+        }
+        val originalRules = runBlocking {
+            withContext(Dispatchers.IO) {
+                database.maintenanceDao().getRulesForMotorcycle(seededBikeId)
+            }
+        }
+        val originalRecords = runBlocking {
+            withContext(Dispatchers.IO) {
+                database.maintenanceDao().getRecordsForMotorcycle(seededBikeId)
+            }
+        }
+
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
+        composeTestRule.onNodeWithTag(
+            "btn_clear_motorcycle_preferences_$seededBikeId"
+        ).performScrollTo().performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    database.personalPreferencesDao()
+                        .getMotorcyclePreferences(seededBikeId)
+                        ?.let {
+                            it.personalOilTargetKm == null &&
+                                it.preferredOilProductId == null
+                        } == true
+                }
+            }
+        }
+        val restoredRules = runBlocking {
+            withContext(Dispatchers.IO) {
+                database.maintenanceDao().getRulesForMotorcycle(seededBikeId)
+            }
+        }
+        assertEquals(originalRules, restoredRules)
+        assertEquals(
+            originalRecords,
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    database.maintenanceDao().getRecordsForMotorcycle(seededBikeId)
+                }
+            }
+        )
+        assertNull(
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    database.personalPreferencesDao()
+                        .getMotorcyclePreferences(seededBikeId)?.preferredOilProductId
+                }
+            }
+        )
     }
 
     @Test
     fun profileFinalDriveOilSelectorAppearsOnlyForCompatibleModel() {
         val app = InstrumentationRegistry.getInstrumentation()
             .targetContext.applicationContext as MotorcycleTrackerApp
-        val genioId = runBlocking {
-            withContext(Dispatchers.IO) {
-                app.container.garageRepository.addMotorcycleWithPreset(
-                    input = M8SeedCatalog.initialGenioInput().copy(
-                        name = "Genio Profile Oil Test",
-                        selectedFinalDriveOilProductId = null
-                    ),
-                    preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
-                    recordedAtEpochMillis = System.currentTimeMillis()
-                )
-            }
-        }
+        val genioId = seededGenioId
         composeTestRule.onNodeWithTag("tab_more").performClick()
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
         assertTrue(
@@ -185,18 +311,7 @@ class M8PersonalizationUiTest {
         val context = composeTestRule.activity
         val app = InstrumentationRegistry.getInstrumentation()
             .targetContext.applicationContext as MotorcycleTrackerApp
-        val genioId = runBlocking {
-            withContext(Dispatchers.IO) {
-                app.container.database.motorcycleDao().getAll()
-                    .firstOrNull { it.modelId == "honda_genio_110" }
-                    ?.id
-                    ?: app.container.garageRepository.addMotorcycleWithPreset(
-                        input = M8SeedCatalog.initialGenioInput().copy(name = "Genio UI Test"),
-                        preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
-                        recordedAtEpochMillis = System.currentTimeMillis()
-                    )
-            }
-        }
+        val genioId = seededGenioId
 
         composeTestRule.onNodeWithTag("bike_card_$genioId").performScrollTo()
         composeTestRule.onNodeWithTag(
@@ -245,7 +360,7 @@ class M8PersonalizationUiTest {
                             tireSize = null,
                             dotWeek = 18,
                             dotYear = 2022,
-                            installedAtOdometerKm = 98_000,
+                            installedAtOdometerKm = 500,
                             installedAtEpochMillis = 123L
                         )
                     )
@@ -275,7 +390,7 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("option_tire_position_rear").performClick()
         composeTestRule.onNodeWithTag("option_tire_position_rear").assertIsSelected()
         composeTestRule.onNodeWithTag(
-            "option_tire_correction_pirelli_diablo_rosso_sport_vixion"
+            "option_tire_correction_pirelli_diablo_rosso_sport"
         ).performClick()
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             runBlocking {
@@ -292,7 +407,7 @@ class M8PersonalizationUiTest {
             .performClick()
         composeTestRule.onNodeWithTag("option_tire_position_front").performClick()
         composeTestRule.onNodeWithTag(
-            "option_tire_correction_pirelli_diablo_rosso_sport_vixion"
+            "option_tire_correction_pirelli_diablo_rosso_sport"
         ).performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -323,7 +438,7 @@ class M8PersonalizationUiTest {
         assertEquals("90/80-17 46S", corrected.tireSize)
         assertEquals(18, corrected.dotWeek)
         assertEquals(2022, corrected.dotYear)
-        assertEquals(98_000, corrected.installedAtOdometerKm)
+        assertEquals(500, corrected.installedAtOdometerKm)
         assertEquals(123L, corrected.installedAtEpochMillis)
 
         composeTestRule.onNodeWithTag(
@@ -346,11 +461,6 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("bike_card_$seededGenioId").performClick()
         composeTestRule.onNodeWithTag("main_component_card_final_drive_oil")
             .assertIsDisplayed()
-        composeTestRule.onNodeWithTag(
-            "main_card_final_drive_oil_selector_image",
-            useUnmergedTree = true
-        )
-            .assertIsDisplayed()
         composeTestRule.onNodeWithTag("main_card_final_drive_oil_selector")
             .performClick()
         assertTrue(
@@ -370,6 +480,10 @@ class M8PersonalizationUiTest {
                 }
             }
         }
+        composeTestRule.onNodeWithTag(
+            "main_card_final_drive_oil_selector_image",
+            useUnmergedTree = true
+        ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("main_component_more_final_drive_oil")
             .performScrollTo()
             .performClick()
@@ -475,9 +589,11 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
         composeTestRule.onNodeWithTag("btn_update_registration_$seededBikeId")
             .performClick()
+        composeTestRule.onNodeWithTag("registration_expiry_input")
+            .performTextReplacement("2031-02-15")
         composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_registration_expires, "2032-08-02")
+            context.getString(R.string.label_registration_expires, "2031-02-15")
         ).assertIsDisplayed()
     }
 
@@ -517,7 +633,7 @@ class M8PersonalizationUiTest {
         ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_update_plate").performClick()
         composeTestRule.onNodeWithTag("plate_expiry_input")
-            .performTextReplacement("06.27")
+            .performTextReplacement("09.31")
         composeTestRule.onNodeWithTag("btn_save_plate_expiry").performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -525,14 +641,14 @@ class M8PersonalizationUiTest {
                 withContext(Dispatchers.IO) {
                     app.container.database.motorcycleDao()
                         .getById(seededBikeId)
-                        ?.plateExpiryDate == "2027-06-30"
+                        ?.plateExpiryDate == "2031-09-30"
                 }
             }
         }
         runBlocking {
             withContext(Dispatchers.IO) {
                 assertEquals(
-                    "2027-06-30",
+                    "2031-09-30",
                     app.container.database.motorcycleDao().getById(seededBikeId)?.plateExpiryDate
                 )
             }
@@ -546,10 +662,10 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
         composeTestRule.onNodeWithTag("btn_update_plate_$seededBikeId").performClick()
         composeTestRule.onNodeWithTag("plate_expiry_input")
-            .performTextReplacement("06.27")
+            .performTextReplacement("09.31")
         composeTestRule.onNodeWithTag("btn_save_plate_expiry").performClick()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_plate_expires, "2027-06-30")
+            context.getString(R.string.label_plate_expires, "2031-09-30")
         ).assertIsDisplayed()
     }
 
@@ -580,13 +696,13 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("model_option_honda_genio_110").performClick()
         composeTestRule.onNodeWithTag("input_bike_name").performTextReplacement("Genio Test")
         composeTestRule.onNodeWithTag("input_initial_odometer")
-            .performTextReplacement("14000")
+            .performTextReplacement("1234")
         composeTestRule.onNodeWithTag("input_front_tire_dot")
             .performScrollTo()
-            .performTextReplacement("1722")
+            .performTextReplacement("1024")
         composeTestRule.onNodeWithTag("input_rear_tire_dot")
             .performScrollTo()
-            .performTextReplacement("1622")
+            .performTextReplacement("1124")
         composeTestRule.onNodeWithTag("input_engine_oil")
             .performScrollTo()
             .performClick()
@@ -617,9 +733,9 @@ class M8PersonalizationUiTest {
             withContext(Dispatchers.IO) {
                 val rules = app.container.database.maintenanceDao()
                     .getRulesForMotorcycle(genio.id)
-                assertEquals(12, rules.size)
+                assertEquals(11, rules.size)
                 assertEquals(
-                    12,
+                    11,
                     rules.count {
                         it.baselineOdometerKm == null && it.baselineDateEpochMillis == null
                     }
@@ -627,8 +743,8 @@ class M8PersonalizationUiTest {
                 val tires = app.container.database.motorcycleTireDao()
                     .getForMotorcycle(genio.id)
                     .associateBy { it.position }
-                assertEquals(17, tires[com.motorcycletracker.data.model.TirePosition.FRONT]?.dotWeek)
-                assertEquals(16, tires[com.motorcycletracker.data.model.TirePosition.REAR]?.dotWeek)
+                assertEquals(10, tires[com.motorcycletracker.data.model.TirePosition.FRONT]?.dotWeek)
+                assertEquals(11, tires[com.motorcycletracker.data.model.TirePosition.REAR]?.dotWeek)
                 assertEquals(null, tires[com.motorcycletracker.data.model.TirePosition.FRONT]?.installedAtOdometerKm)
                 assertEquals("ahm_mpx2_10w30", genio.selectedOilProductId)
                 assertEquals("100/90-12 59J", genio.frontTireSize)
