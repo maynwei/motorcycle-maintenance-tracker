@@ -14,8 +14,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +53,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEn
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.TirePosition
@@ -82,7 +83,6 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val resetBike = state.motorcycles.firstOrNull(viewModel::isSeededModelProfile)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -119,15 +119,6 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.titleLarge
                 )
             }
-            if (state.message == "profile_reset") {
-                item {
-                    Text(
-                        text = stringResource(R.string.msg_reset_vixion_success),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.testTag("msg_reset_vixion_success")
-                    )
-                }
-            }
             if (state.message == "profile_update_failed") {
                 item {
                     Text(
@@ -140,6 +131,8 @@ fun ProfileScreen(
             items(state.motorcycles, key = { "profile_bike_${it.id}" }) { bike ->
                 MotorcycleProfileCard(
                     motorcycle = bike,
+                    preferences = state.motorcyclePreferences
+                        .firstOrNull { it.motorcycleId == bike.id },
                     oils = state.oilProducts,
                     motorcycleModels = state.motorcycleModels,
                     oilCompatibility = state.oilCompatibility,
@@ -150,6 +143,9 @@ fun ProfileScreen(
                     onEdit = { onEditMotorcycle(bike.id) },
                     onSelectOil = { viewModel.selectOil(bike, it) },
                     onSelectFinalDriveOil = { viewModel.selectFinalDriveOil(bike, it) },
+                    onClearPersonalPreferences = {
+                        viewModel.clearPersonalPreferences(bike)
+                    },
                     onUpdateRegistrationExpiry = {
                         viewModel.updateRegistrationExpiry(bike.id, it)
                     },
@@ -163,40 +159,7 @@ fun ProfileScreen(
                     onOpenEducationArticle = onOpenEducationArticle
                 )
             }
-            if (resetBike != null) {
-                item {
-                    OutlinedButton(
-                        onClick = viewModel::requestReset,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("btn_reset_vixion_profile")
-                    ) {
-                        Text(stringResource(R.string.action_reset_vixion_profile))
-                    }
-                }
-            }
         }
-    }
-
-    if (state.showResetConfirmation && resetBike != null) {
-        AlertDialog(
-            onDismissRequest = viewModel::cancelReset,
-            title = { Text(stringResource(R.string.dialog_reset_vixion_title)) },
-            text = { Text(stringResource(R.string.dialog_reset_vixion_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.confirmReset(resetBike.id) },
-                    modifier = Modifier.testTag("btn_confirm_reset_vixion")
-                ) {
-                    Text(stringResource(R.string.action_reset_vixion_profile))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cancelReset) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
     }
 }
 
@@ -204,6 +167,7 @@ fun ProfileScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun MotorcycleProfileCard(
     motorcycle: MotorcycleEntity,
+    preferences: MotorcyclePreferencesEntity?,
     oils: List<OilProductEntity>,
     motorcycleModels: List<MotorcycleModelEntity>,
     oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
@@ -213,17 +177,28 @@ private fun MotorcycleProfileCard(
     onEdit: () -> Unit,
     onSelectOil: (String?) -> Unit,
     onSelectFinalDriveOil: (String?) -> Unit,
+    onClearPersonalPreferences: () -> Unit,
     onUpdateRegistrationExpiry: (String) -> Unit,
     onUpdatePlateExpiry: (String) -> Unit,
     onUpdateTireDotCode: (TirePosition, TireDotCode?) -> Unit,
     onLogTireChange: () -> Unit,
     onOpenEducationArticle: (String) -> Unit
 ) {
+    val selectedOilId = if (preferences != null) {
+        preferences.preferredOilProductId
+    } else {
+        motorcycle.selectedOilProductId
+    }
+    val selectedFinalDriveOilId = if (preferences != null) {
+        preferences.preferredFinalDriveOilProductId
+    } else {
+        motorcycle.selectedFinalDriveOilProductId
+    }
     val selectedOil = oils.firstOrNull {
-        it.id == motorcycle.selectedOilProductId && it.category == OilCategory.ENGINE
+        it.id == selectedOilId && it.category == OilCategory.ENGINE
     }
     val selectedFinalDriveOil = oils.firstOrNull {
-        it.id == motorcycle.selectedFinalDriveOilProductId &&
+        it.id == selectedFinalDriveOilId &&
             it.category == OilCategory.FINAL_DRIVE
     }
     val selectedModel = motorcycleModels.firstOrNull { it.id == motorcycle.modelId }
@@ -395,6 +370,12 @@ private fun MotorcycleProfileCard(
                     testTag = "final_drive_oil_selector_${motorcycle.id}",
                     onSelect = onSelectFinalDriveOil
                 )
+            }
+            TextButton(
+                onClick = onClearPersonalPreferences,
+                modifier = Modifier.testTag("btn_clear_motorcycle_preferences_${motorcycle.id}")
+            ) {
+                Text(stringResource(R.string.action_clear_personal_preferences))
             }
             TextButton(
                 onClick = onLogTireChange,

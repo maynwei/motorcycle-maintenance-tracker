@@ -89,7 +89,7 @@ class TireLoggingUiTest {
 
         composeTestRule.onNodeWithText(context.getString(R.string.dialog_log_tire_change)).assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_select_tire_catalog").performClick()
-        composeTestRule.onNodeWithTag("option_tire_catalog_pirelli_diablo_rosso_sport_vixion")
+        composeTestRule.onNodeWithTag("option_tire_catalog_pirelli_diablo_rosso_sport")
             .assertIsDisplayed()
             .performClick()
         composeTestRule.onNodeWithText(

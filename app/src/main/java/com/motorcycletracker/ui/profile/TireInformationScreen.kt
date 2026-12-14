@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
-import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
@@ -66,9 +65,7 @@ fun TireInformationScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val groups = ProfileCatalogGrouping.tireGroups(
-        products = TireCatalog.products,
-        availableModelIds = state.motorcycles.mapNotNull { it.modelId }.toSet(),
-        models = state.motorcycleModels
+        products = state.tireCatalogProducts
     )
     val productsById = remember(groups) {
         groups.flatMap { it.products }.associateBy { it.id }

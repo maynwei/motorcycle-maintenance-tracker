@@ -666,7 +666,7 @@ class MotorcycleDetailViewModel(
                         rearTireProductionYear = bike.rearTireProductionYear,
                         selectedOilProductId = bike.selectedOilProductId,
                         selectedFinalDriveOilProductId = oilProductId,
-                        personalOilTargetKm = bike.personalOilTargetKm,
+                        personalOilTargetKm = bike.personalOilTargetKm.takeIf { it > 0 },
                         modelId = bike.modelId
                     ),
                     updatedAtEpochMillis = clockMillis()
@@ -1159,6 +1159,30 @@ class MotorcycleDetailViewModel(
                 is UpdateTierOutcome.Updated -> dismissRuleTierDialog()
                 is UpdateTierOutcome.Rejected -> dialogBundle.update {
                     it.copy(ruleTierDialog = dlg.copy(errors = outcome.validationErrors))
+                }
+            }
+        }
+    }
+
+    fun clearRuleTierPreferences() {
+        val ruleId = dialogBundle.value.ruleTierDialog.ruleId ?: return
+        viewModelScope.launch {
+            when (
+                val outcome = maintenanceRepository.updateRuleTier(
+                    ruleId = ruleId,
+                    personalTargetKm = null,
+                    personalTargetDays = null,
+                    limitKm = null,
+                    limitDays = null
+                )
+            ) {
+                is UpdateTierOutcome.Updated -> dismissRuleTierDialog()
+                is UpdateTierOutcome.Rejected -> dialogBundle.update {
+                    it.copy(
+                        ruleTierDialog = it.ruleTierDialog.copy(
+                            errors = outcome.validationErrors
+                        )
+                    )
                 }
             }
         }

@@ -1050,6 +1050,7 @@ fun RuleTierDialog(
     onLimitKmChange: (String) -> Unit,
     onLimitDaysChange: (String) -> Unit,
     onDismiss: () -> Unit,
+    onClear: () -> Unit,
     onConfirm: () -> Unit
 ) {
     AlertDialog(
@@ -1110,6 +1111,12 @@ fun RuleTierDialog(
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.testTag("dialog_rule_tier_error")
                     )
+                }
+                TextButton(
+                    onClick = onClear,
+                    modifier = Modifier.testTag("dialog_rule_tier_clear")
+                ) {
+                    Text(stringResource(R.string.action_clear_personal_preferences))
                 }
             }
         },

@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.motorcycletracker.data.preferences.GenioSeedMarker
 import com.motorcycletracker.ui.education.EducationArticleIds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -38,12 +37,9 @@ class EducationUiTest {
             .targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
-                (app.container.reminderPreferences as GenioSeedMarker).resetGenioSeeded()
                 app.container.database.clearAllTables()
                 app.container.initializeM8Data()
-                seededBikeId = app.container.database.motorcycleDao().getAll()
-                    .single { it.modelId == "yamaha_vixion_3c1" }
-                    .id
+                seededBikeId = createTestVixion(app)
             }
         }
     }

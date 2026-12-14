@@ -4,19 +4,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
+import com.motorcycletracker.data.local.dao.TireCatalogDao
+import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.seed.TireCatalogProduct
+import com.motorcycletracker.data.seed.tireCatalogProducts
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.TireRepository
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.domain.tire.TireDotCode
-import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -30,10 +34,11 @@ data class ProfileUiState(
     val oilProducts: List<OilProductEntity> = emptyList(),
     val motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
+    val motorcyclePreferences: List<MotorcyclePreferencesEntity> = emptyList(),
+    val tireCatalogProducts: List<TireCatalogProduct> = emptyList(),
     val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
     val tirePressureSpecifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
     val isLoading: Boolean = true,
-    val showResetConfirmation: Boolean = false,
     val message: String? = null
 )
 
@@ -42,9 +47,17 @@ class ProfileViewModel(
     private val oilProductDao: OilProductDao,
     private val motorcycleModelDao: MotorcycleModelDao,
     private val tireRepository: TireRepository,
-    private val resetProfile: suspend (Long) -> Unit
+    private val tireCatalogDao: TireCatalogDao,
+    private val personalPreferencesDao: PersonalPreferencesDao
 ) : ViewModel() {
     private val actions = MutableStateFlow(ProfileUiState())
+
+    private val tireCatalog = combine(
+        tireCatalogDao.observeAllProducts(),
+        tireCatalogDao.observeAllFitments()
+    ) { products, fitments ->
+        tireCatalogProducts(products, fitments)
+    }
 
     private val profileData = combine(
         garageRepository.observeMotorcycles(),
@@ -54,6 +67,10 @@ class ProfileViewModel(
         tireRepository.observeAllTires()
     ) { motorcycles, oils, models, compatibility, tires ->
         ProfileDataSnapshot(motorcycles, oils, models, compatibility, tires)
+    }.combine(tireCatalog) { data, catalogProducts ->
+        data.copy(tireCatalogProducts = catalogProducts)
+    }.combine(personalPreferencesDao.observeMotorcyclePreferences()) { data, preferences ->
+        data.copy(motorcyclePreferences = preferences)
     }
 
     val uiState: StateFlow<ProfileUiState> = combine(
@@ -66,6 +83,8 @@ class ProfileViewModel(
             oilProducts = data.oils,
             motorcycleModels = data.models,
             oilCompatibility = data.oilCompatibility,
+            motorcyclePreferences = data.motorcyclePreferences,
+            tireCatalogProducts = data.tireCatalogProducts,
             motorcycleTires = data.tires,
             tirePressureSpecifications = tirePressureSpecifications,
             isLoading = false
@@ -81,20 +100,10 @@ class ProfileViewModel(
         val oils: List<OilProductEntity>,
         val models: List<MotorcycleModelEntity>,
         val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
-        val tires: List<MotorcycleTireEntity>
+        val tires: List<MotorcycleTireEntity>,
+        val tireCatalogProducts: List<TireCatalogProduct> = emptyList(),
+        val motorcyclePreferences: List<MotorcyclePreferencesEntity> = emptyList()
     )
-
-    fun requestReset() = actions.update { it.copy(showResetConfirmation = true) }
-    fun cancelReset() = actions.update { it.copy(showResetConfirmation = false) }
-
-    fun confirmReset(motorcycleId: Long) {
-        viewModelScope.launch {
-            resetProfile(motorcycleId)
-            actions.update {
-                it.copy(showResetConfirmation = false, message = "profile_reset")
-            }
-        }
-    }
 
     fun clearMessage() = actions.update { it.copy(message = null) }
 
@@ -129,6 +138,8 @@ class ProfileViewModel(
     }
 
     fun selectOil(motorcycle: MotorcycleEntity, oilProductId: String?) {
+        val preferences = uiState.value.motorcyclePreferences
+            .firstOrNull { it.motorcycleId == motorcycle.id }
         val validOilIds = if (motorcycle.modelId == null) {
             uiState.value.oilProducts
                 .filter { it.category == OilCategory.ENGINE }
@@ -166,8 +177,8 @@ class ProfileViewModel(
                     rearTireSize = motorcycle.rearTireSize,
                     rearTireProductionYear = motorcycle.rearTireProductionYear,
                     selectedOilProductId = oilProductId,
-                    selectedFinalDriveOilProductId = motorcycle.selectedFinalDriveOilProductId,
-                    personalOilTargetKm = motorcycle.personalOilTargetKm,
+                    selectedFinalDriveOilProductId = preferences?.preferredFinalDriveOilProductId,
+                    personalOilTargetKm = preferences?.personalOilTargetKm,
                     modelId = motorcycle.modelId
                 )
             )
@@ -175,6 +186,8 @@ class ProfileViewModel(
     }
 
     fun selectFinalDriveOil(motorcycle: MotorcycleEntity, oilProductId: String?) {
+        val preferences = uiState.value.motorcyclePreferences
+            .firstOrNull { it.motorcycleId == motorcycle.id }
         val validOilIds = if (motorcycle.modelId == null) {
             uiState.value.oilProducts
                 .filter { it.category == OilCategory.FINAL_DRIVE }
@@ -211,15 +224,48 @@ class ProfileViewModel(
                     rearTireBrand = motorcycle.rearTireBrand,
                     rearTireSize = motorcycle.rearTireSize,
                     rearTireProductionYear = motorcycle.rearTireProductionYear,
-                    selectedOilProductId = motorcycle.selectedOilProductId,
+                    selectedOilProductId = if (preferences != null) {
+                        preferences.preferredOilProductId
+                    } else {
+                        null
+                    },
                     selectedFinalDriveOilProductId = oilProductId,
-                    personalOilTargetKm = motorcycle.personalOilTargetKm,
+                    personalOilTargetKm = preferences?.personalOilTargetKm,
                     modelId = motorcycle.modelId
                 )
             )
         }
     }
 
-    fun isSeededModelProfile(motorcycle: MotorcycleEntity): Boolean =
-        motorcycle.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1
+    fun clearPersonalPreferences(motorcycle: MotorcycleEntity) {
+        viewModelScope.launch {
+            garageRepository.updateMotorcycleProfile(
+                EditMotorcycleInput(
+                    id = motorcycle.id,
+                    name = motorcycle.name,
+                    brand = motorcycle.brand,
+                    model = motorcycle.model,
+                    year = motorcycle.year,
+                    variant = motorcycle.variant,
+                    isVariantConfirmed = motorcycle.isVariantConfirmed,
+                    hasUnknownServiceHistory = motorcycle.hasUnknownServiceHistory,
+                    notes = motorcycle.notes,
+                    registrationNumber = motorcycle.registrationNumber,
+                    registrationExpiryDate = motorcycle.registrationExpiryDate,
+                    plateExpiryDate = motorcycle.plateExpiryDate,
+                    annualTaxIdr = motorcycle.annualTaxIdr,
+                    frontTireBrand = motorcycle.frontTireBrand,
+                    frontTireSize = motorcycle.frontTireSize,
+                    frontTireProductionYear = motorcycle.frontTireProductionYear,
+                    rearTireBrand = motorcycle.rearTireBrand,
+                    rearTireSize = motorcycle.rearTireSize,
+                    rearTireProductionYear = motorcycle.rearTireProductionYear,
+                    selectedOilProductId = null,
+                    selectedFinalDriveOilProductId = null,
+                    personalOilTargetKm = null,
+                    modelId = motorcycle.modelId
+                )
+            )
+        }
+    }
 }

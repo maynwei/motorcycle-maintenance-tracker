@@ -17,13 +17,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.seed.OilProductCatalog
-import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
-import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import com.motorcycletracker.ui.garage.DetailTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -62,6 +60,8 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
         composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2011")
         composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("40000")
+        composeTestRule.onNodeWithText(context.getString(R.string.field_personal_oil_target))
+            .performTextInput("2000")
 
         composeTestRule
             .onNodeWithText(context.getString(R.string.preset_vixion_generic))
@@ -359,17 +359,7 @@ class MaintenanceAndExpensesUiTest {
         val app = InstrumentationRegistry.getInstrumentation()
             .targetContext.applicationContext as MotorcycleTrackerApp
         val genioId = runBlocking {
-            val database = app.container.database
-            database.motorcycleModelDao().insertModels(MotorcycleModelCatalog.models)
-            database.motorcycleModelDao().insertTemplates(MotorcycleModelCatalog.templates)
-            database.motorcycleModelDao().insertOilCompatibility(MotorcycleModelCatalog.oilCompatibility)
-            app.container.garageRepository.addMotorcycleWithPreset(
-                input = M8SeedCatalog.initialGenioInput().copy(
-                    name = "Genio Final Drive UI Test"
-                ),
-                preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
-                recordedAtEpochMillis = System.currentTimeMillis()
-            )
+            createTestMotorcycle(app, "honda_genio_110", "Test Genio")
         }
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -380,7 +370,9 @@ class MaintenanceAndExpensesUiTest {
         composeTestRule.onNodeWithTag("btn_primary_replace_final_drive_oil").performClick()
         composeTestRule.onNodeWithTag("btn_select_oil_product")
             .assertIsDisplayed()
-            .assertTextContains("Castrol Scooter Gear Oil")
+            .assertTextContains(
+                composeTestRule.activity.getString(R.string.label_select_oil_product)
+            )
             .performClick()
 
         composeTestRule.onNodeWithTag("maintenance_oil_option_castrol_scooter_gear_oil")

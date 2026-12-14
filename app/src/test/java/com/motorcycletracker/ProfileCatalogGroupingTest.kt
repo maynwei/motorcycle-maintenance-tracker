@@ -129,31 +129,23 @@ class ProfileCatalogGroupingTest {
     }
 
     @Test
-    fun tireCatalogFiltersByAvailableModelsAndGroupsByRimSize() {
+    fun tireCatalogGroupsByRimSizeWithoutRequiringAnOwnedMotorcycle() {
         val groups = ProfileCatalogGrouping.tireGroups(
-            products = TireCatalog.products,
-            availableModelIds = setOf(
-                MotorcycleModelIds.YAMAHA_VIXION_3C1,
-                MotorcycleModelIds.HONDA_GENIO_110
-            ),
-            models = MotorcycleModelCatalog.models
+            products = TireCatalog.products
         )
 
         assertEquals(listOf(12, 17), groups.map { it.rimSizeInches })
         assertEquals(
-            listOf("federal_ft_293_genio"),
+            listOf("federal_ft_293"),
             groups.single { it.rimSizeInches == 12 }.products.map { it.id }
         )
         assertEquals(
-            listOf("pirelli_diablo_rosso_sport_vixion"),
+            listOf("pirelli_diablo_rosso_sport"),
             groups.single { it.rimSizeInches == 17 }.products.map { it.id }
         )
-        assertTrue(
-            ProfileCatalogGrouping.tireGroups(
-                TireCatalog.products,
-                emptySet(),
-                MotorcycleModelCatalog.models
-            ).isEmpty()
+        assertEquals(
+            listOf(12, 17),
+            ProfileCatalogGrouping.tireGroups(TireCatalog.products).map { it.rimSizeInches }
         )
     }
 

@@ -77,8 +77,8 @@ class OdometerAuditPolicyTest {
                 brand = "Yamaha",
                 model = "Vixion",
                 initialOdometerKm = 42_500,
-                registrationNumber = "B 1234 XYZ",
-                registrationExpiryDate = "2027-08-02"
+                registrationNumber = "TEST-PLATE",
+                registrationExpiryDate = "2031-04-30"
             ),
             recordedAtEpochMillis = 1_000L
         )
@@ -86,13 +86,13 @@ class OdometerAuditPolicyTest {
         assertTrue(
             repository.updateRegistrationExpiry(
                 motorcycleId = bikeId,
-                isoDate = "2032-08-02",
+                isoDate = "2036-04-30",
                 updatedAtEpochMillis = 2_000L
             )
         )
         val updated = repository.observeMotorcycle(bikeId).first()!!
-        assertEquals("2032-08-02", updated.registrationExpiryDate)
-        assertEquals("B 1234 XYZ", updated.registrationNumber)
+        assertEquals("2036-04-30", updated.registrationExpiryDate)
+        assertEquals("TEST-PLATE", updated.registrationNumber)
         assertEquals(42_500, updated.currentOdometerKm)
         assertEquals(2_000L, updated.updatedAtEpochMillis)
         assertFalse(repository.updateRegistrationExpiry(999L, "2032-08-02"))
@@ -117,11 +117,11 @@ class OdometerAuditPolicyTest {
         )
         val originalStnkDate = repository.getMotorcycle(bikeId)!!.registrationExpiryDate
 
-        assertTrue(repository.updatePlateExpiry(bikeId, "2027-06-30", updatedAtEpochMillis = 2_000L))
+        assertTrue(repository.updatePlateExpiry(bikeId, "2031-03-31", updatedAtEpochMillis = 2_000L))
         val updated = repository.getMotorcycle(bikeId)!!
-        assertEquals("2027-06-30", updated.plateExpiryDate)
+        assertEquals("2031-03-31", updated.plateExpiryDate)
         assertEquals(originalStnkDate, updated.registrationExpiryDate)
-        assertFalse(repository.updatePlateExpiry(999L, "2027-06-30"))
+        assertFalse(repository.updatePlateExpiry(999L, "2031-03-31"))
         assertTrue(
             runCatching {
                 repository.updatePlateExpiry(bikeId, "2027-02-29")

@@ -27,4 +27,14 @@ object AppLanguageManager {
             LocaleListCompat.forLanguageTags(language.tag)
         )
     }
+
+    fun setLanguageTag(languageTag: String?) {
+        require(languageTag == null || languageTag in setOf("en", "id")) {
+            "Unsupported language preference"
+        }
+        AppCompatDelegate.setApplicationLocales(
+            languageTag?.let(LocaleListCompat::forLanguageTags)
+                ?: LocaleListCompat.getEmptyLocaleList()
+        )
+    }
 }

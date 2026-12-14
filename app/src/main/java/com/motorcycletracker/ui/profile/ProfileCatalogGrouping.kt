@@ -88,23 +88,12 @@ object ProfileCatalogGrouping {
         }
     }
 
-    fun tireGroups(
-        products: List<TireCatalogProduct>,
-        availableModelIds: Set<String>,
-        models: List<MotorcycleModelEntity>
-    ): List<ProfileTireGroup> =
+    fun tireGroups(products: List<TireCatalogProduct>): List<ProfileTireGroup> =
         products.asSequence()
-            .filter { it.modelId in availableModelIds }
-            .mapNotNull { product ->
-                val model = models.firstOrNull { it.id == product.modelId }
-                    ?: return@mapNotNull null
-                val frontRim = rimSizeInches(model.frontTireSize)
-                val rearRim = rimSizeInches(model.rearTireSize)
-                val rimSize = when {
-                    frontRim != null && rearRim != null && frontRim != rearRim -> null
-                    else -> frontRim ?: rearRim
-                } ?: return@mapNotNull null
-                rimSize to product
+            .flatMap { product ->
+                product.fitments.mapNotNull { fitment ->
+                    rimSizeInches(fitment.sizeWithRating)?.let { it to product }
+                }.distinctBy { it.first }.asSequence()
             }
             .groupBy({ it.first }, { it.second })
             .toSortedMap()

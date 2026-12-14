@@ -11,12 +11,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumentation test verifying MainActivity launches with its pre-seeded Vixion profile.
+ * Instrumentation test verifying a fresh installation opens with an empty garage.
  */
 class AppLaunchTest {
     @get:Rule
@@ -34,18 +35,21 @@ class AppLaunchTest {
     }
 
     @Test
-    fun appShell_displaysTitleAndSeededGarage() {
+    fun appShell_displaysTitleAndEmptyGarage() {
         val context = composeTestRule.activity
+        val app = context.applicationContext as MotorcycleTrackerApp
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                assertTrue(app.container.database.motorcycleDao().getAll().isEmpty())
+                assertTrue(app.container.database.maintenanceDao().getAllRules().isEmpty())
+                assertTrue(app.container.database.maintenanceDao().getAllRecords().isEmpty())
+            }
+        }
         composeTestRule
             .onNodeWithText(context.getString(R.string.app_name))
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Vixion Merah (3C1)").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Vixion Merah (3C1)").performClick()
-        composeTestRule.onNodeWithTag("detail_current_odometer")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeTestRule
-            .onNodeWithTag("detail_current_odometer")
-            .assertTextEquals(context.getString(R.string.label_odometer_km, 100_000))
+        composeTestRule.onNodeWithText(
+            context.getString(R.string.empty_garage_description)
+        ).assertIsDisplayed()
     }
 }

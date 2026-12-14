@@ -80,8 +80,9 @@
     <string name="label_tire_legacy_year">Tahun produksi yang tercatat sebelumnya: %1$d</string>
     <string name="hint_tire_dot">Masukkan minggu/tahun produksi, misalnya 3525. Kosongkan untuk menghapus.</string>
     <string name="msg_profile_update_failed">Profil motor tidak dapat diperbarui. Coba lagi.</string>
-    <string name="field_personal_oil_target">Target pribadi ganti oli (km)</string>
-    <string name="error_invalid_profile_metadata">Masukkan tanggal, pajak, tahun produksi ban, dan target oli yang valid.</string>
+    <string name="field_personal_oil_target">Target pribadi ganti oli (km, opsional)</string>
+    <string name="action_clear_personal_preferences">Kosongkan preferensi pribadi</string>
+    <string name="error_invalid_profile_metadata">Masukkan tanggal, pajak, tahun produksi ban, dan target oli opsional yang valid.</string>
     <string name="notif_channel_registration_name">Pengingat Perpanjangan STNK</string>
     <string name="notif_channel_registration_desc">Pengingat saat STNK motor memasuki 30 hari sebelum habis atau sudah kedaluwarsa</string>
     <string name="notif_registration_expiry_title">Pengingat perpanjangan STNK</string>
@@ -328,6 +329,7 @@
     <string name="dashboard_distance_since_change">%1$,d km sejak ganti</string>
     <string name="dashboard_oil_personal_target">Target ganti oli pribadi: %1$,d km</string>
     <string name="dashboard_oil_recommendations">%1$s: %2$,d km · %3$s: %4$,d km · %5$s: %6$,d km</string>
+    <string name="dashboard_oil_recommendations_without_personal">%1$s: %2$,d km · %3$s: %4$,d km</string>
     <string name="dashboard_oil_time_limit">Batas waktu efektif (%1$s): %2$d hari</string>
     <string name="dashboard_service_overdue">%1$s sudah melewati jadwal</string>
     <string name="dashboard_service_attention">%1$s sudah melewati interval pabrikan</string>
@@ -341,7 +343,6 @@
     <string name="tab_profile">Profil</string>
     <string name="action_reset_vixion_profile">Reset ke Profil Awal Vixion</string>
     <string name="dialog_reset_vixion_title">Reset profil Vixion?</string>
-    <string name="dialog_reset_vixion_message">Profil Vixion akan kembali ke 100.000 km dan riwayat servis, biaya, serta odometernya dihapus. Motor lain tetap dipertahankan.</string>
     <string name="msg_reset_vixion_success">Profil Vixion berhasil direset.</string>
     <string name="title_garage">Garasi</string>
     <string name="tab_garage">Garasi</string>
@@ -420,7 +421,7 @@
     <string name="education_article_tire_dot_title">Kode DOT dan usia ban</string>
     <string name="guide_article_tire_dot_summary">Kode DOT tercetak pada dinding ban.</string>
     <string name="guide_tire_dot_read_title">Membaca kode DOT</string>
-    <string name="guide_tire_dot_read_text">Empat digit terakhir menunjukkan minggu dan tahun produksi. Contohnya, 3525 berarti ban dibuat pada minggu ke-35 tahun 2025. Baca digit tersebut sebagai petunjuk tanggal produksi, bukan tanggal ban dipasang pada motor. Catat kode untuk setiap ban agar dapat dibandingkan saat pemeriksaan berikutnya.</string>
+    <string name="guide_tire_dot_read_text">Empat digit terakhir menunjukkan minggu dan tahun produksi. Contohnya, 1823 berarti ban dibuat pada minggu ke-18 tahun 2023. Baca digit tersebut sebagai petunjuk tanggal produksi, bukan tanggal ban dipasang pada motor. Catat kode untuk setiap ban agar dapat dibandingkan saat pemeriksaan berikutnya.</string>
     <string name="guide_tire_dot_age_title">Panduan usia</string>
     <string name="guide_tire_dot_age_text">Periksa ban saat usianya mencapai 5 tahun. Jangan gunakan ban melebihi 10 tahun, meskipun tapaknya masih terlihat tebal. Aplikasi memberi pengingat pada usia 5 tahun sebagai ajakan untuk memeriksa; pengingat bukan jaminan ban aman, dan tidak adanya pengingat bukan pengganti pemeriksaan kondisi. Ketebalan tapak tidak mengubah batas usia tersebut.</string>
     <string name="guide_tire_dot_record_title">Simpan tanggal bersama ban</string>
@@ -477,7 +478,7 @@
     <string name="guide_example_week">Minggu produksi</string>
     <string name="guide_example_week_text">Ban dibuat pada minggu ke-35.</string>
     <string name="guide_example_year">Tahun produksi</string>
-    <string name="guide_example_year_text">Ban dibuat pada tahun 2025.</string>
+    <string name="guide_example_year_text">Ban dibuat pada tahun 2023.</string>
     <string name="guide_related_title">Terkait di aplikasi</string>
     <string name="guide_related_oil_catalog">Katalog oli</string>
     <string name="guide_related_tire_catalog">Katalog ban</string>

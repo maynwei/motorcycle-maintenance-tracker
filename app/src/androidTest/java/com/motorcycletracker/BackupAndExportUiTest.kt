@@ -35,9 +35,7 @@ import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.repository.RoomTransactionRunner
-import com.motorcycletracker.data.seed.M8DataInitializer
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
-import com.motorcycletracker.data.preferences.GenioSeedMarker
 import com.motorcycletracker.ui.backup.BackupAndExportScreen
 import com.motorcycletracker.ui.backup.BackupAndExportViewModel
 import com.motorcycletracker.ui.theme.MotorcycleMaintenanceTrackerTheme
@@ -61,7 +59,6 @@ class BackupAndExportUiTest {
     private lateinit var backupRepository: LocalBackupRepository
     private lateinit var garageRepository: LocalGarageRepository
     private lateinit var maintenanceRepository: LocalMaintenanceRepository
-    private lateinit var genioSeeded: TestGenioSeedMarker
 
     @Before
     fun setUp() {
@@ -88,7 +85,6 @@ class BackupAndExportUiTest {
             transactionRunner = txRunner
         )
         val settingsState = MutableStateFlow(ReminderSettings())
-        genioSeeded = TestGenioSeedMarker()
         val settingsSource = object : ReminderSettingsSource {
             override val settingsFlow: StateFlow<ReminderSettings> = settingsState.asStateFlow()
             override fun currentSettings(): ReminderSettings = settingsState.value
@@ -101,6 +97,40 @@ class BackupAndExportUiTest {
             override fun setOdometerReminderIntervalDays(days: Int) {
                 settingsState.value = settingsState.value.copy(odometerReminderIntervalDays = days)
             }
+            override fun setMaintenanceRemindersPreference(enabled: Boolean?) {
+                settingsState.value = settingsState.value.copy(
+                    maintenanceRemindersEnabled = enabled ?: true,
+                    maintenanceRemindersPreference = enabled
+                )
+            }
+            override fun setOdometerRemindersPreference(enabled: Boolean?) {
+                settingsState.value = settingsState.value.copy(
+                    odometerRemindersEnabled = enabled ?: true,
+                    odometerRemindersPreference = enabled
+                )
+            }
+            override fun setOdometerReminderIntervalPreference(days: Int?) {
+                settingsState.value = settingsState.value.copy(
+                    odometerReminderIntervalDays =
+                        days ?: ReminderSettings.DEFAULT_ODOMETER_INTERVAL_DAYS,
+                    odometerReminderIntervalPreference = days
+                )
+            }
+            override fun setDueSoonKmThreshold(km: Int?) {
+                settingsState.value = settingsState.value.copy(
+                    dueSoonKmThreshold = km ?: ReminderSettings().dueSoonKmThreshold,
+                    dueSoonKmPreference = km
+                )
+            }
+            override fun setDueSoonDaysThreshold(days: Int?) {
+                settingsState.value = settingsState.value.copy(
+                    dueSoonDaysThreshold = days ?: ReminderSettings().dueSoonDaysThreshold,
+                    dueSoonDaysPreference = days
+                )
+            }
+            override fun setLanguage(languageTag: String?) {
+                settingsState.value = settingsState.value.copy(languagePreferenceTag = languageTag)
+            }
         }
         backupRepository = LocalBackupRepository(
             motorcycleDao = database.motorcycleDao(),
@@ -109,23 +139,12 @@ class BackupAndExportUiTest {
             maintenanceDao = database.maintenanceDao(),
             oilProductDao = database.oilProductDao(),
             licenseDao = database.licenseDao(),
+            personalPreferencesDao = database.personalPreferencesDao(),
             templatesForModel = { modelId ->
                 database.motorcycleModelDao().getTemplates(modelId)
             },
             transactionRunner = txRunner,
-            reminderSettingsSource = settingsSource,
-            onAfterRestore = {
-                M8DataInitializer(
-                    motorcycleDao = database.motorcycleDao(),
-                    odometerDao = database.odometerDao(),
-                    maintenanceDao = database.maintenanceDao(),
-                    oilProductDao = database.oilProductDao(),
-                    motorcycleModelDao = database.motorcycleModelDao(),
-                    transactionRunner = txRunner,
-                    garageRepository = garageRepository,
-                    genioSeedMarker = genioSeeded
-                ).seedGenioAfterRestore()
-            }
+            reminderSettingsSource = settingsSource
         )
     }
 
@@ -260,9 +279,9 @@ class BackupAndExportUiTest {
 
         runBlocking {
             val bikes = database.motorcycleDao().getAll()
-            assertEquals(2, bikes.size)
+            assertEquals(1, bikes.size)
             assertTrue(bikes.any { it.name == "Vixion Lama" })
-            assertEquals(1, bikes.count { it.modelId == "honda_genio_110" })
+            assertEquals(0, bikes.count { it.modelId == "honda_genio_110" })
             assertFalse(bikes.any { it.name == "Motor Sementara" })
         }
 
@@ -298,8 +317,8 @@ class BackupAndExportUiTest {
                             brand = "Federal",
                             model = "FT 293",
                             tireSize = "100/90-12 59J",
-                            dotWeek = 35,
-                            dotYear = 2025
+                            dotWeek = 18,
+                            dotYear = 2023
                         ),
                         BackupMotorcycleTire(
                             id = 772L,
@@ -307,8 +326,8 @@ class BackupAndExportUiTest {
                             brand = "Federal",
                             model = "FT 293",
                             tireSize = "110/90-12 64J",
-                            dotWeek = 52,
-                            dotYear = 2024
+                            dotWeek = 19,
+                            dotYear = 2023
                         )
                     )
                 )
@@ -324,10 +343,10 @@ class BackupAndExportUiTest {
 
         assertTrue(outcome is RestoreOutcome.Restored)
         val restoredTires = database.motorcycleTireDao().getForMotorcycle(77L)
-        assertEquals(35, restoredTires.single { it.position == TirePosition.FRONT }.dotWeek)
-        assertEquals(2025, restoredTires.single { it.position == TirePosition.FRONT }.dotYear)
-        assertEquals(52, restoredTires.single { it.position == TirePosition.REAR }.dotWeek)
-        assertEquals(2024, restoredTires.single { it.position == TirePosition.REAR }.dotYear)
+        assertEquals(18, restoredTires.single { it.position == TirePosition.FRONT }.dotWeek)
+        assertEquals(2023, restoredTires.single { it.position == TirePosition.FRONT }.dotYear)
+        assertEquals(19, restoredTires.single { it.position == TirePosition.REAR }.dotWeek)
+        assertEquals(2023, restoredTires.single { it.position == TirePosition.REAR }.dotYear)
     }
 
     @Test
@@ -374,19 +393,5 @@ class BackupAndExportUiTest {
 
         assertTrue(restored is RestoreOutcome.Restored)
         assertEquals(listOf(existingLicense), database.licenseDao().getAll())
-    }
-
-    private class TestGenioSeedMarker : GenioSeedMarker {
-        private var seeded = false
-
-        override fun isGenioSeeded(): Boolean = seeded
-
-        override fun markGenioSeeded() {
-            seeded = true
-        }
-
-        override fun resetGenioSeeded() {
-            seeded = false
-        }
     }
 }

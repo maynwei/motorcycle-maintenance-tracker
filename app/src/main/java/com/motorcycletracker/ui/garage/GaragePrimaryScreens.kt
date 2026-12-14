@@ -176,7 +176,8 @@ fun GarageMoreScreen(
     onOpenReminders: () -> Unit,
     onOpenDocuments: () -> Unit,
     onOpenProfile: () -> Unit,
-    onSelectTab: (GaragePrimaryTab) -> Unit
+    onSelectTab: (GaragePrimaryTab) -> Unit,
+    onLanguagePreferenceChanged: (AppLanguage) -> Unit
 ) {
     var activeLanguage by remember { mutableStateOf(AppLanguageManager.currentLanguage()) }
     var showExpensesMotorcyclePicker by remember { mutableStateOf(false) }
@@ -209,6 +210,7 @@ fun GarageMoreScreen(
                         onClick = {
                             activeLanguage = AppLanguage.ENGLISH
                             AppLanguageManager.setLanguage(AppLanguage.ENGLISH)
+                            onLanguagePreferenceChanged(AppLanguage.ENGLISH)
                         },
                         label = { Text(stringResource(R.string.language_english_short)) },
                         modifier = Modifier.testTag("language_english")
@@ -218,6 +220,7 @@ fun GarageMoreScreen(
                         onClick = {
                             activeLanguage = AppLanguage.INDONESIAN
                             AppLanguageManager.setLanguage(AppLanguage.INDONESIAN)
+                            onLanguagePreferenceChanged(AppLanguage.INDONESIAN)
                         },
                         label = { Text(stringResource(R.string.language_indonesian_short)) },
                         modifier = Modifier.testTag("language_indonesian")
@@ -338,7 +341,7 @@ fun GarageMoreScreen(
 private fun MotorcyclePickerPhoto(modelId: String?, testTag: String) {
     when (modelId) {
         MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
-            painter = painterResource(R.drawable.bike_vixion_b3515tdl),
+            painter = painterResource(R.drawable.bike_vixion_model),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -347,7 +350,7 @@ private fun MotorcyclePickerPhoto(modelId: String?, testTag: String) {
                 .testTag(testTag)
         )
         MotorcycleModelIds.HONDA_GENIO_110 -> Image(
-            painter = painterResource(R.drawable.bike_genio_platunknown),
+            painter = painterResource(R.drawable.bike_genio_model),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier

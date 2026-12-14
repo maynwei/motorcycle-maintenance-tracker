@@ -54,7 +54,7 @@
     <string name="field_registration_expiry">STNK expiry date</string>
     <string name="field_plate_expiry">Plate expiry (MM.YY)</string>
     <string name="hint_iso_date">Use YYYY-MM-DD</string>
-    <string name="hint_plate_expiry">Enter month and two-digit year, e.g. 06.27</string>
+    <string name="hint_plate_expiry">Enter month and two-digit year</string>
     <string name="registration_expiry_soon">STNK expires in %1$d days</string>
     <string name="registration_expiry_overdue">STNK expired %1$d days ago</string>
     <string name="plate_expiry_soon">Plate expires in %1$d days</string>
@@ -87,8 +87,9 @@
     <string name="label_tire_legacy_year">Previously recorded production year: %1$d</string>
     <string name="hint_tire_dot">Enter manufacturing week/year, such as 3525. Leave blank to clear.</string>
     <string name="msg_profile_update_failed">Could not update this motorcycle profile. Try again.</string>
-    <string name="field_personal_oil_target">Personal oil change target (km)</string>
-    <string name="error_invalid_profile_metadata">Enter a valid date, tax amount, tire production year, and oil target.</string>
+    <string name="field_personal_oil_target">Personal oil change target (km, optional)</string>
+    <string name="action_clear_personal_preferences">Clear personal preferences</string>
+    <string name="error_invalid_profile_metadata">Enter a valid date, tax amount, tire production year, and optional oil target.</string>
 
     <string name="title_motorcycle_detail">Motorcycle Detail</string>
     <string name="section_current_odometer">Current Odometer</string>
@@ -347,6 +348,7 @@
     <string name="dashboard_distance_since_change">%1$,d km since change</string>
     <string name="dashboard_oil_personal_target">Personal oil change target: %1$,d km</string>
     <string name="dashboard_oil_recommendations">%1$s: %2$,d km · %3$s: %4$,d km · %5$s: %6$,d km</string>
+    <string name="dashboard_oil_recommendations_without_personal">%1$s: %2$,d km · %3$s: %4$,d km</string>
     <string name="dashboard_oil_time_limit">Effective time boundary (%1$s): %2$d days</string>
     <string name="dashboard_service_overdue">%1$s is overdue</string>
     <string name="dashboard_service_attention">%1$s has crossed the manufacturer interval</string>
@@ -368,7 +370,6 @@
     <string name="tab_profile">Profile</string>
     <string name="action_reset_vixion_profile">Reset to Original Vixion Profile</string>
     <string name="dialog_reset_vixion_title">Reset Vixion profile?</string>
-    <string name="dialog_reset_vixion_message">This resets the seeded Vixion to 100,000 km and deletes its service, expense, and odometer history. Other motorcycles are preserved.</string>
     <string name="msg_reset_vixion_success">Vixion profile reset.</string>
     <string name="title_garage">Garage</string>
     <string name="tab_garage">Garage</string>
@@ -439,7 +440,7 @@
     <string name="education_article_tire_dot_title">Tire DOT code and age</string>
     <string name="guide_article_tire_dot_summary">The DOT code is printed on a tire sidewall.</string>
     <string name="guide_tire_dot_read_title">Read the DOT code</string>
-    <string name="guide_tire_dot_read_text">Its final four digits show the production week and year. For example, 3525 means the tire was made in week 35 of year 2025. Read the digits as a date clue, not as the date the tire was installed on the motorcycle. Record the code for each tire so you can compare it with later checks.</string>
+    <string name="guide_tire_dot_read_text">Its final four digits show the production week and year. For example, 1823 means the tire was made in week 18 of year 2023. Read the digits as a date clue, not as the date the tire was installed on the motorcycle. Record the code for each tire so you can compare it with later checks.</string>
     <string name="guide_tire_dot_age_title">Age guidance</string>
     <string name="guide_tire_dot_age_text">Check a tire when it reaches 5 years of age. Do not use it beyond 10 years, even when the tread still looks thick. The application gives a reminder at 5 years to prompt an inspection; a reminder is not a guarantee that a tire is safe, and the absence of a reminder is not a substitute for checking its condition. Tread depth alone does not change the stated age limit.</string>
     <string name="guide_tire_dot_record_title">Keep the date with its tire</string>
@@ -496,7 +497,7 @@
     <string name="guide_example_week">Production week</string>
     <string name="guide_example_week_text">The tire was made in week 35.</string>
     <string name="guide_example_year">Production year</string>
-    <string name="guide_example_year_text">The tire was made in year 2025.</string>
+    <string name="guide_example_year_text">The tire was made in year 2023.</string>
     <string name="guide_related_title">Related in the app</string>
     <string name="guide_related_oil_catalog">Oil catalog</string>
     <string name="guide_related_tire_catalog">Tire catalog</string>

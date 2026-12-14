@@ -92,6 +92,9 @@ fun AppNavGraph(container: AppContainer) {
                         maintenanceRepository = container.maintenanceRepository,
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
                         motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        motorcyclePreferencesFlow =
+                            container.database.personalPreferencesDao()
+                                .observeMotorcyclePreferences(),
                         tireRepository = container.tireRepository
                     )
                 }
@@ -119,6 +122,9 @@ fun AppNavGraph(container: AppContainer) {
                         maintenanceRepository = container.maintenanceRepository,
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
                         motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        motorcyclePreferencesFlow =
+                            container.database.personalPreferencesDao()
+                                .observeMotorcyclePreferences(),
                         tireRepository = container.tireRepository
                     )
                 }
@@ -144,6 +150,9 @@ fun AppNavGraph(container: AppContainer) {
                         maintenanceRepository = container.maintenanceRepository,
                         oilProductsFlow = container.database.oilProductDao().observeAll(),
                         motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
+                        motorcyclePreferencesFlow =
+                            container.database.personalPreferencesDao()
+                                .observeMotorcyclePreferences(),
                         tireRepository = container.tireRepository
                     )
                 }
@@ -163,7 +172,10 @@ fun AppNavGraph(container: AppContainer) {
                 onOpenReminders = { navController.navigate(Routes.REMINDERS) },
                 onOpenDocuments = { navController.navigate(Routes.DOCUMENTS) },
                 onOpenProfile = { navController.navigate(Routes.PROFILE) },
-                onSelectTab = openPrimaryTab
+                onSelectTab = openPrimaryTab,
+                onLanguagePreferenceChanged = { language ->
+                    container.reminderPreferences.setLanguage(language.tag)
+                }
             )
         }
 
@@ -411,7 +423,8 @@ private fun profileViewModelFactory(container: AppContainer): ViewModelProvider.
             oilProductDao = container.database.oilProductDao(),
             motorcycleModelDao = container.database.motorcycleModelDao(),
             tireRepository = container.tireRepository,
-            resetProfile = { id -> container.resetSeededModelProfile(id) }
+            tireCatalogDao = container.database.tireCatalogDao(),
+            personalPreferencesDao = container.database.personalPreferencesDao()
         )
     }
 
