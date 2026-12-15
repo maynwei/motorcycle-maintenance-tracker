@@ -1,5 +1,6 @@
 package com.motorcycletracker
 
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertCountEquals
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 @RunWith(AndroidJUnit4::class)
@@ -52,7 +54,7 @@ class LicenseDocumentsUiTest {
             .performTextReplacement("Test License Holder")
         composeTestRule.onNodeWithTag("license_type_chip_C").performClick()
         composeTestRule.onNodeWithTag("btn_license_select_expiry").performClick()
-        chooseDate("license_expiry_date_input", today, expiry)
+        chooseDate("license_expiry_date_input", today.plusYears(5), expiry)
         composeTestRule.onNodeWithTag("btn_save_license_expiry").performClick()
         composeTestRule.onNodeWithTag("btn_license_save").performClick()
 
@@ -118,12 +120,36 @@ class LicenseDocumentsUiTest {
             YearMonth.from(displayedDate),
             YearMonth.from(targetDate)
         ).toInt()
-        repeat(monthCount.coerceAtLeast(0)) {
-            composeTestRule.onNodeWithContentDescription("Next month").performClick()
+        if (monthCount != 0) {
+            val resourceName = if (monthCount > 0) {
+                "m3c_date_picker_switch_to_next_month"
+            } else {
+                "m3c_date_picker_switch_to_previous_month"
+            }
+            val descriptionId = composeTestRule.activity.resources.getIdentifier(
+                resourceName,
+                "string",
+                composeTestRule.activity.packageName
+            )
+            val monthChangeDescription = composeTestRule.activity.getString(descriptionId)
+            repeat(kotlin.math.abs(monthCount)) {
+                composeTestRule.onNodeWithContentDescription(
+                    monthChangeDescription,
+                    useUnmergedTree = true
+                ).performClick()
+            }
         }
+        val targetDescription = checkNotNull(
+            DatePickerDefaults.dateFormatter().formatDate(
+                targetDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                composeTestRule.activity.resources.configuration.locales[0],
+                forContentDescription = true
+            )
+        )
         composeTestRule.onNodeWithText(
-            targetDate.dayOfMonth.toString(),
-            substring = false
+            targetDescription,
+            substring = true,
+            useUnmergedTree = true
         ).performClick()
         composeTestRule.onNodeWithTag("${fieldTag}_confirm").performClick()
     }

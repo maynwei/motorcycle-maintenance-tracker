@@ -579,7 +579,7 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+        composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("component_$sparkPlugRuleId"))
         composeTestRule.onNodeWithTag("component_$sparkPlugRuleId").performClick()
 

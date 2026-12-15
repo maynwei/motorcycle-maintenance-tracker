@@ -181,7 +181,13 @@ class EducationUiTest {
     fun maintenanceLogLearnLinksOpenCorrectGuideAndReturnToDialog() {
         val context = composeTestRule.activity
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag(
+                "btn_motorcycle_more",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("btn_motorcycle_more", useUnmergedTree = true).performClick()
         composeTestRule.onNodeWithTag("detail_action_1").performClick()
         composeTestRule.onNodeWithTag("input_maint_component")
             .performTextReplacement("Engine Oil")

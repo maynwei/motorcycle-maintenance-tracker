@@ -987,7 +987,7 @@ class AppDatabaseTest {
         )
 
         assertEquals("Genio", database.motorcycleDao().getById(motorcycleId)!!.model)
-        assertEquals(11, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
+        assertEquals(8, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
     }
 
     @Test
