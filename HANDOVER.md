@@ -8,7 +8,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M29.1 dan M31 terverifikasi**; ringkasan integrasi, hash tahap, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
+- **M1–M29.1 dan M31 terverifikasi**; ringkasan integrasi, hash tahap, dan hasil tes ada di [PROGRESS.md](PROGRESS.md). Rencana QC berikutnya dimulai dari M30; lihat [docs/BACKLOG.md](docs/BACKLOG.md).
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
 - Room schema v7 memisahkan referensi/katalog APK dari data personal dan preferensi pemilik. Backup JSON v7 mengekspor data personal dan preferensi dalam blok terpisah; restore backup v1–v6 tetap didukung.
 - Aplikasi dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Aplikasi tidak menyimpan nomor SIM atau foto; data SIM tetap termasuk dalam backup.
@@ -50,13 +50,17 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 - Restore harus memvalidasi backup, meminta konfirmasi, dan menawarkan backup data saat ini sebelum mengganti data.
 - Pemulihan tidak boleh menggabungkan data secara otomatis.
 - Dokumen SIM tidak memerlukan nomor atau foto; statusnya tidak ditampilkan di Garasi/dashboard motor. Pengingat kedaluwarsa menggunakan worker yang ada, dengan jendela 30 hari.
+- Pengingat pajak tahunan menggunakan jendela pengingat tahunan yang sama dengan pengingat menjelang jatuh tempo STNK.
+- Tombol "Reset ke Profil Awal Vixion" tidak boleh ada; tidak ada aksi reset profil bawaan yang dapat menimpa data atau riwayat pengguna.
+- Oli SAE 10W-40 tetap boleh dipilih untuk Vixion. Bila dipilih, tampilkan catatan netral bahwa buku manual `3C1-F8199-B3` mencantumkan SAE 20W-40 atau 20W-50; jangan menyebut SAE 10W-40 sesuai rekomendasi manual.
+- Data aplikasi dipisah ke empat domain: `REFERENCE_SPECS` dan `PRODUCT_CATALOG` adalah referensi read-only di APK dan tidak masuk backup; `PERSONAL_DATA` dan `PERSONAL_PREFERENCES` tidak di-hardcode ke source/APK/repo dan diekspor lengkap dalam blok JSON terpisah. Preferensi selalu opsional/nullable dan dapat dikosongkan dari UI.
 
 ## Detail Motor (Terkonfirmasi vs Belum Dikonfirmasi)
 
 - **Yamaha Vixion 3C1:** data registrasi, odometer, komponen terpasang, pilihan oli, dan catatan pemilik hanya berasal dari input lokal atau backup pribadi; jangan menyalinnya ke source, fixture, atau dokumentasi. Odometer yang dimasukkan pengguna tidak boleh ditafsirkan sebagai jarak tempuh total mesin bila riwayat perangkatnya tidak diketahui.
   - Spesifikasi OEM terkonfirmasi dari buku petunjuk pemilik `3C1-F8199-B3`: ban depan `2,75-17 41P` (`IRC/NF72` atau `DUNLOP/D102FA`), ban belakang `90/90-17M/C 49P` (`IRC/NR72` atau `DUNLOP/D102A`), kapasitas oli `0,95 L` / `1,00 L` (ganti filter), jadwal berkala KSG `1k / 4k / 7k / 10k / 13k km` (`3.000 km` rutin & tahunan) — detail spesifikasi ada di [M8_SEED_CATALOG_AND_MANUAL.md](docs/M8_SEED_CATALOG_AND_MANUAL.md).
 - **Honda Genio:** Tahun dan varian spesifiknya **belum dikonfirmasi**. Interval Roller Weight tidak ditemukan pada manual; jangan membuat jadwal custom sebagai data referensi. Baseline dan riwayat yang tidak diketahui tetap kosong/tidak dikarang.
-  - Ban bawaan pabrik Federal FT 293 dikonfirmasi pemilik dan tercantum di manual halaman 105: depan `100/90-12 59J`, belakang `110/90-12 64J`.
+  - Manual halaman 105 mencantumkan Federal FT 293: depan `100/90-12 59J`, belakang `110/90-12 64J`.
 - Jangan menyebut jadwal generik sebagai rekomendasi resmi produsen.
 - Setiap rekomendasi harus menyimpan sumber: `Manufacturer`, `Generic`, atau `Custom` beserta referensi bila ada.
 - Profil baru tidak menerima data personal atau preferensi bawaan dari katalog. Oli pilihan, target oli personal, dan override aturan bersifat opsional; pengguna dapat mengosongkannya tanpa menghapus baseline atau riwayat.
@@ -105,12 +109,13 @@ Ditunda ke luar MVP:
   - Waktu berikutnya = tanggal baseline + interval waktu.
   - Hybrid due berdasarkan kondisi jarak atau waktu yang tercapai lebih dahulu.
 - Riwayat yang tidak diketahui tidak boleh dianggap sebagai servis yang pernah dilakukan.
-- Baseline `0 km` pada beberapa aturan Vixion memang sengaja ditetapkan pemilik. Pertahankan nilai itu sebagai baseline aturan, bukan sebagai klaim total jarak tempuh mesin.
+- Baseline awal dapat bernilai `0 km` dan harus diperlakukan sebagai baseline aturan, bukan sebagai klaim total jarak tempuh mesin.
 - Penggantian komponen hanya mereset jadwal komponen/penggantian yang sesuai.
 - Inspeksi tidak boleh mereset jadwal penggantian.
 - Inspeksi `Replace Required` tidak otomatis membuat penggantian; catatan penggantian harus dibuat terpisah.
 - Pembacaan odometer menurun harus ditolak oleh default, tetapi koreksi sah harus tercatat sebagai audit history.
 - Android dapat menunda pekerjaan WorkManager. Notifikasi tidak boleh dijanjikan tepat pada satu menit tertentu.
+- Kartu status untuk motor generik mengagregasi semua aturan aktif dengan status terburuk sebagai hasil; "Belum ada data" hanya berlaku bila semua baseline aturan aktif kosong.
 - Status Engine Oil memakai empat tingkat berdasarkan waktu/jarak dan sumbernya: `Good`, `Need Change`, `Need Attention`, lalu `Overdue`. Target oli personal bersifat opsional; bila kosong, jangan membuat nilai personal default. Interval pabrikan tetap berasal dari spesifikasi model. Batas oli harus berasal dari informasi merek terverifikasi atau nilai generik yang jelas sumbernya; `oilMaxKm` placeholder bukan rekomendasi merek.
 - Komponen selain oli mendukung tangga status opsional `Good` → `Due Soon` → `Need Attention` → `Overdue`, berdasarkan target pribadi, interval aturan, dan batas maksimum. Sumbu jarak dan waktu dievaluasi terpisah; status terpenting berlaku. Nilai tier kosong secara default agar komponen tanpa personalisasi mempertahankan perilaku lama; baseline tidak diketahui tetap `Unknown Baseline`. Logika status oli tidak berubah.
 - Aksi `Pilih ban` pada kartu Tires mengoreksi produk ban terpasang, bukan mencatat penggantian: merek/model diperbarui, ukuran katalog hanya mengisi ukuran yang kosong, dan DOT, odometer pemasangan, baseline, serta riwayat tetap utuh. Hanya aksi `Catat ganti ban` yang mereset baseline.
