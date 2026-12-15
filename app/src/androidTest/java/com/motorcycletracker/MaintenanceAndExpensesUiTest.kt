@@ -142,10 +142,7 @@ class MaintenanceAndExpensesUiTest {
             .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("text_components_title").assertIsDisplayed()
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.action_back_to_dashboard))
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_header_back").performClick()
 
         // 1. Log Inspection (Replace Required) with Rp 25.000
         openMotorcycleActions()
@@ -381,7 +378,7 @@ class MaintenanceAndExpensesUiTest {
     private fun selectDetailSection(tab: DetailTab) {
         when (tab) {
             DetailTab.SCHEDULES -> {
-                composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+                composeTestRule.onNodeWithTag("btn_motorcycle_header_back").performClick()
             }
             DetailTab.COMPONENTS -> {
                 composeTestRule.onNodeWithTag("btn_open_components").performClick()

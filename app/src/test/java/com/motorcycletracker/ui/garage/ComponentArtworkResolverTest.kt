@@ -11,7 +11,11 @@ class ComponentArtworkResolverTest {
     }
 
     @Test
-    fun oilFilterElementUsesComponentOilFilterResourceName() {
-        assertEquals("component_oil_filter", componentArtworkResourceName("oil_filter_element"))
+    fun oilFilterElementUsesNeutralArtwork() {
+        assertEquals(null, componentArtworkResourceName("oil_filter_element"))
+        assertEquals(
+            ComponentArtwork.NeutralIcon,
+            resolveComponentArtwork("oil_filter_element", drawableId = 42)
+        )
     }
 }

@@ -71,7 +71,7 @@ class GarageFlowUiTest {
         composeTestRule
             .onNodeWithText(context.getString(R.string.badge_unknown_history))
             .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_header_back").performClick()
 
         // Attempt normal decreasing odometer reading (must be blocked).
         composeTestRule.onNodeWithTag("btn_update_odometer").performClick()

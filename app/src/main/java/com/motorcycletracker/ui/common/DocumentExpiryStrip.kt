@@ -18,10 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
-import com.motorcycletracker.ui.theme.StatusDueContent
-import com.motorcycletracker.ui.theme.StatusDueContainer
-import com.motorcycletracker.ui.theme.StatusOverdueContent
-import com.motorcycletracker.ui.theme.StatusOverdueContainer
+import com.motorcycletracker.ui.theme.statusDueColors
+import com.motorcycletracker.ui.theme.statusOverdueColors
 
 @Composable
 fun DocumentExpiryStrip(
@@ -35,11 +33,13 @@ fun DocumentExpiryStrip(
 ) {
     val isExpired = evaluation.status == RegistrationExpiryStatus.EXPIRED
     val days = evaluation.daysUntilExpiry ?: return
+    val (containerColor, contentColor) =
+        if (isExpired) statusOverdueColors() else statusDueColors()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                color = if (isExpired) StatusOverdueContainer else StatusDueContainer,
+                color = containerColor,
                 shape = RoundedCornerShape(8.dp)
             )
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -51,7 +51,7 @@ fun DocumentExpiryStrip(
                 if (isExpired) overdueMessage else soonMessage,
                 if (isExpired) -days else days
             ),
-            color = if (isExpired) StatusOverdueContent else StatusDueContent,
+            color = contentColor,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f)
         )

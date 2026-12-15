@@ -12,6 +12,14 @@
     <string name="action_delete">Hapus</string>
     <string name="action_cancel">Batal</string>
     <string name="action_clear">Kosongkan</string>
+    <string name="action_select_date">Pilih tanggal</string>
+    <string name="action_reorder_components">Atur urutan</string>
+    <string name="action_finish_reordering">Selesai</string>
+    <string name="action_reset_component_order">Reset</string>
+    <string name="action_move_up">Naik</string>
+    <string name="action_move_down">Turun</string>
+    <string name="label_application_rule_templates">Template komponen</string>
+    <string name="error_add_application_rule_template">Template tidak dapat ditambahkan. Periksa detail aturan lalu coba lagi.</string>
     <string name="dashboard_attention_summary">%1$d hal perlu perhatian</string>
     <string name="dashboard_stnk_summary">%1$d dokumen kendaraan perlu perhatian</string>
     <string name="dialog_delete_expense_title">Hapus biaya?</string>
@@ -615,7 +623,6 @@
     <string name="tire_catalog_compare_source">Sumber</string>
     <string name="tire_catalog_compound_limit_value">%1$,d km</string>
     <string name="tire_catalog_compare_speed_value">%1$s (maks. %2$d km/jam)</string>
-    <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
     <string name="action_collapse">Tutup</string>
     <string name="action_update_plate">Perbarui plat</string>
     <string name="dialog_update_plate_title">Perbarui masa berlaku plat</string>
@@ -626,7 +633,10 @@
     <string name="label_custom_model">Model custom</string>
     <string name="label_model_custom">Custom</string>
     <string name="label_model_specification">Spesifikasi model</string>
-    <string name="label_model_templates_applied">Template model diterapkan</string>
+    <string name="label_model_templates_applied">Komponen inti aktif; template komponen lain bisa ditambahkan nanti.</string>
+    <string name="template_sport_150">Sport 150cc</string>
+    <string name="template_matic_110">Matic 110cc</string>
+    <string name="template_custom_motorcycle">Custom / Motor Lain</string>
     <string name="label_oil_category_engine">Oli mesin</string>
     <string name="label_oil_category_final_drive">Oli gardan</string>
     <string name="label_plate_expires">Masa berlaku plat</string>

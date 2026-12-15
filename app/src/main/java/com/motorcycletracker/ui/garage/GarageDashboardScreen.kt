@@ -54,16 +54,11 @@ import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.ScheduleStatus
-import com.motorcycletracker.ui.theme.StatusAttentionContainer
-import com.motorcycletracker.ui.theme.StatusAttentionContent
-import com.motorcycletracker.ui.theme.StatusDueContainer
-import com.motorcycletracker.ui.theme.StatusDueContent
-import com.motorcycletracker.ui.theme.StatusOkContainer
-import com.motorcycletracker.ui.theme.StatusOkContent
-import com.motorcycletracker.ui.theme.StatusOverdueContainer
-import com.motorcycletracker.ui.theme.StatusOverdueContent
-import com.motorcycletracker.ui.theme.StatusUnknownContainer
-import com.motorcycletracker.ui.theme.StatusUnknownContent
+import com.motorcycletracker.ui.theme.statusAttentionColors
+import com.motorcycletracker.ui.theme.statusDueColors
+import com.motorcycletracker.ui.theme.statusOkColors
+import com.motorcycletracker.ui.theme.statusOverdueColors
+import com.motorcycletracker.ui.theme.statusUnknownColors
 import com.motorcycletracker.ui.common.DocumentExpiryStrip
 import com.motorcycletracker.ui.common.PlateExpiryDialog
 import java.time.LocalDate
@@ -366,11 +361,11 @@ private fun GarageStatusBadge(
     status: OilChangeStatus
 ) {
     val colors = when (status) {
-        OilChangeStatus.GOOD -> StatusOkContainer to StatusOkContent
-        OilChangeStatus.NEED_CHANGE -> StatusDueContainer to StatusDueContent
-        OilChangeStatus.NEED_ATTENTION -> StatusAttentionContainer to StatusAttentionContent
-        OilChangeStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
-        OilChangeStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
+        OilChangeStatus.GOOD -> statusOkColors()
+        OilChangeStatus.NEED_CHANGE -> statusDueColors()
+        OilChangeStatus.NEED_ATTENTION -> statusAttentionColors()
+        OilChangeStatus.OVERDUE -> statusOverdueColors()
+        OilChangeStatus.UNKNOWN_BASELINE -> statusUnknownColors()
     }
     GarageStatusBadgeSurface(label, colors.first, colors.second)
 }
@@ -382,11 +377,11 @@ private fun GarageStatusBadge(
     modifier: Modifier = Modifier
 ) {
     val colors = when (status) {
-        ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
-        ScheduleStatus.NEED_ATTENTION -> StatusAttentionContainer to StatusAttentionContent
-        ScheduleStatus.DUE_SOON -> StatusDueContainer to StatusDueContent
-        ScheduleStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
-        ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
+        ScheduleStatus.OK -> statusOkColors()
+        ScheduleStatus.NEED_ATTENTION -> statusAttentionColors()
+        ScheduleStatus.DUE_SOON -> statusDueColors()
+        ScheduleStatus.OVERDUE -> statusOverdueColors()
+        ScheduleStatus.UNKNOWN_BASELINE -> statusUnknownColors()
     }
     GarageStatusBadgeSurface(label, colors.first, colors.second, modifier)
 }

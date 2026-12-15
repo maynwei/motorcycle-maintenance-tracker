@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -74,6 +77,7 @@ fun LicenseDocumentsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .testTag("license_documents_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -147,6 +151,7 @@ fun LicenseDocumentsScreen(
 
     deletingLicense?.let { license ->
         AlertDialog(
+            modifier = Modifier.imePadding(),
             onDismissRequest = { deletingLicense = null },
             title = { Text(stringResource(R.string.dialog_delete_license_title)) },
             text = {
@@ -184,8 +189,7 @@ fun LicenseDocumentsScreen(
             invalidDateErrorResource = R.string.error_invalid_license_date,
             inputTestTag = "license_renewal_expiry_date_input",
             saveButtonTestTag = "btn_confirm_renew_license",
-            messageResource = R.string.dialog_renew_license_message,
-            suggestDefaultDate = false
+            messageResource = R.string.dialog_renew_license_message
         )
     }
 }
@@ -290,7 +294,10 @@ private fun LicenseEditorDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
                     value = holderName,
                     onValueChange = {
@@ -382,7 +389,9 @@ private fun LicenseEditorDialog(
                 Text(stringResource(R.string.action_cancel))
             }
         },
-        modifier = Modifier.testTag("dialog_license_editor")
+        modifier = Modifier
+            .imePadding()
+            .testTag("dialog_license_editor")
     )
 
     if (showDateDialog) {

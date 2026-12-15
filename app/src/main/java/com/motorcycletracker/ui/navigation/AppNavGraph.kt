@@ -262,9 +262,12 @@ fun AppNavGraph(container: AppContainer) {
                         motorcycleModelsFlow = container.database.motorcycleModelDao().observeAll(),
                         oilCompatibilityFlow = container.database.motorcycleModelDao()
                             .observeAllOilCompatibility(),
+                        componentTemplatesFlow = container.database.motorcycleModelDao()
+                            .observeAllTemplates(),
                         tireRepository = container.tireRepository,
                         tirePressureSpecificationsFlow = container.database.motorcycleModelDao()
-                            .observeAllTirePressures()
+                            .observeAllTirePressures(),
+                        personalPreferencesDao = container.database.personalPreferencesDao()
                     )
                 }
             )
