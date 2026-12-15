@@ -27,6 +27,8 @@ class AndroidTestDatabase(context: Context) {
 
     companion object {
         const val REMINDER_PREFERENCES_NAME = "android_test_reminder_preferences"
+        const val NOTIFICATION_STATUS_PREFERENCES_NAME =
+            "android_test_notification_status_preferences"
     }
 }
 

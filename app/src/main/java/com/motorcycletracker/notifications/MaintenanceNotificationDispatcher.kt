@@ -29,12 +29,17 @@ interface NotificationPoster {
  * Manages NotificationChannels and posts distance/time maintenance and odometer notifications.
  */
 class AndroidNotificationPoster(
-    private val context: Context
+    private val context: Context,
+    statusPreferencesName: String = DEFAULT_STATUS_PREFERENCES_NAME,
+    private val notificationPermissionCheck: (Context) -> Boolean =
+        AndroidNotificationPoster::canPostNotifications
 ) : NotificationPoster {
     private val maintenanceStatusPrefs = context.applicationContext
-        .getSharedPreferences(MAINTENANCE_STATUS_PREFS, Context.MODE_PRIVATE)
+        .getSharedPreferences(statusPreferencesName, Context.MODE_PRIVATE)
 
     override fun postReport(report: ReminderEvaluationReport): Int {
+        if (!notificationPermissionCheck(context)) return 0
+
         ensureChannels()
         val activeMaintenanceStatuses = report.maintenanceAlerts.associate {
             it.ruleId to it.status.name
@@ -57,8 +62,6 @@ class AndroidNotificationPoster(
             changed
         }
         editor.apply()
-
-        if (!canPostNotifications(context)) return 0
 
         val manager = NotificationManagerCompat.from(context)
         var postedCount = 0
@@ -245,8 +248,8 @@ class AndroidNotificationPoster(
         }
 
     companion object {
-        private const val MAINTENANCE_STATUS_PREFS = "maintenance_status_notifications"
         private const val MAINTENANCE_STATUS_PREFIX = "rule_status_"
+        const val DEFAULT_STATUS_PREFERENCES_NAME = "maintenance_status_notifications"
         const val CHANNEL_MAINTENANCE_DUE = "maintenance_due"
         const val CHANNEL_ODOMETER_REMINDER = "odometer_reminder"
         const val CHANNEL_REGISTRATION_EXPIRY = "registration_expiry"

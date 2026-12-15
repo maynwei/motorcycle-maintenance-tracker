@@ -14,6 +14,8 @@ class AndroidTestApplication : MotorcycleTrackerApp() {
         context = this,
         databaseFactory = { testDatabase.database },
         reminderPreferencesName = AndroidTestDatabase.REMINDER_PREFERENCES_NAME,
+        notificationStatusPreferencesName =
+            AndroidTestDatabase.NOTIFICATION_STATUS_PREFERENCES_NAME,
         scheduleRemindersOnRestore = false,
         onLanguageRestored = {}
     )
@@ -26,6 +28,10 @@ class AndroidTestApplication : MotorcycleTrackerApp() {
         container.reminderPreferences.setDueSoonKmThreshold(null)
         container.reminderPreferences.setDueSoonDaysThreshold(null)
         container.reminderPreferences.setLanguage(null)
+        getSharedPreferences(
+            AndroidTestDatabase.NOTIFICATION_STATUS_PREFERENCES_NAME,
+            MODE_PRIVATE
+        ).edit().clear().commit()
         runBlocking {
             withContext(Dispatchers.IO) {
                 container.initializeM8Data()

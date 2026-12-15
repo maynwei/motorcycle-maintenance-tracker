@@ -26,6 +26,8 @@ class AppContainer(
     context: Context,
     private val databaseFactory: (Context) -> AppDatabase = { AppDatabase.create(it) },
     private val reminderPreferencesName: String = ReminderPreferences.DEFAULT_PREFERENCES_NAME,
+    private val notificationStatusPreferencesName: String =
+        AndroidNotificationPoster.DEFAULT_STATUS_PREFERENCES_NAME,
     private val scheduleRemindersOnRestore: Boolean = true,
     private val onLanguageRestored: (String?) -> Unit = AppLanguageManager::setLanguageTag
 ) {
@@ -88,7 +90,7 @@ class AppContainer(
         get() = reminderPreferencesImpl
 
     val notificationPoster: NotificationPoster by lazy {
-        AndroidNotificationPoster(appContext)
+        AndroidNotificationPoster(appContext, notificationStatusPreferencesName)
     }
 
     val reminderCheckRunner: ReminderCheckRunner by lazy {
