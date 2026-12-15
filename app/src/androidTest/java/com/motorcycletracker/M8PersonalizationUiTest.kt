@@ -50,7 +50,7 @@ class M8PersonalizationUiTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
-                app.container.database.clearAllTables()
+                app.resetForAndroidTest()
                 app.container.initializeM8Data()
                 seededBikeId = createTestVixion(app)
                 seededGenioId = createTestMotorcycle(
@@ -64,6 +64,17 @@ class M8PersonalizationUiTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun profileDoesNotOfferResetToOriginalVixion() {
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
+
+        composeTestRule.onAllNodesWithText("Reset to Original Vixion Profile")
+            .assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Reset ke Profil Awal Vixion")
+            .assertCountEquals(0)
     }
 
     @Test

@@ -165,37 +165,20 @@ fun LicenseDocumentsScreen(
     }
 
     renewingLicense?.let { license ->
-        val renewedExpiry = LicenseExpiryEvaluator.renewalDateFiveYearsLater(license.expiryDate)
-        AlertDialog(
-            onDismissRequest = { renewingLicense = null },
-            title = { Text(stringResource(R.string.dialog_renew_license_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.dialog_renew_license_message,
-                        license.holderName,
-                        license.licenseType,
-                        license.expiryDate,
-                        renewedExpiry
-                    )
-                )
+        RegistrationExpiryDialog(
+            currentExpiryDate = license.expiryDate,
+            onDismiss = { renewingLicense = null },
+            onSave = { newExpiryDate ->
+                viewModel.renewLicense(license.id, newExpiryDate)
+                renewingLicense = null
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.renewLicense(license.id)
-                        renewingLicense = null
-                    },
-                    modifier = Modifier.testTag("btn_confirm_renew_license")
-                ) {
-                    Text(stringResource(R.string.action_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { renewingLicense = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
+            titleResource = R.string.dialog_renew_license_title,
+            fieldLabelResource = R.string.label_license_expiry,
+            invalidDateErrorResource = R.string.error_invalid_license_date,
+            inputTestTag = "license_renewal_expiry_date_input",
+            saveButtonTestTag = "btn_confirm_renew_license",
+            messageResource = R.string.dialog_renew_license_message,
+            suggestDefaultDate = false
         )
     }
 }

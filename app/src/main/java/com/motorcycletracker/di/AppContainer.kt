@@ -22,11 +22,19 @@ import com.motorcycletracker.ui.AppLanguageManager
 /**
  * Manual dependency container for the single-user local-first MVP.
  */
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    private val databaseFactory: (Context) -> AppDatabase = { AppDatabase.create(it) },
+    private val reminderPreferencesName: String = ReminderPreferences.DEFAULT_PREFERENCES_NAME,
+    private val notificationStatusPreferencesName: String =
+        AndroidNotificationPoster.DEFAULT_STATUS_PREFERENCES_NAME,
+    private val scheduleRemindersOnRestore: Boolean = true,
+    private val onLanguageRestored: (String?) -> Unit = AppLanguageManager::setLanguageTag
+) {
     private val appContext = context.applicationContext
 
     val database: AppDatabase by lazy {
-        AppDatabase.create(appContext)
+        databaseFactory(appContext)
     }
 
     private val transactionRunner: RoomTransactionRunner by lazy {
@@ -75,14 +83,14 @@ class AppContainer(context: Context) {
     }
 
     private val reminderPreferencesImpl: ReminderPreferences by lazy {
-        ReminderPreferences(appContext)
+        ReminderPreferences(appContext, reminderPreferencesName)
     }
 
     val reminderPreferences: ReminderSettingsSource
         get() = reminderPreferencesImpl
 
     val notificationPoster: NotificationPoster by lazy {
-        AndroidNotificationPoster(appContext)
+        AndroidNotificationPoster(appContext, notificationStatusPreferencesName)
     }
 
     val reminderCheckRunner: ReminderCheckRunner by lazy {
@@ -93,7 +101,9 @@ class AppContainer(context: Context) {
             motorcycleTireDao = database.motorcycleTireDao(),
             licenseDao = database.licenseDao(),
             settingsSource = reminderPreferences,
-            notificationPoster = notificationPoster
+            notificationPoster = notificationPoster,
+            oilProductsProvider = { database.oilProductDao().getAll() },
+            motorcycleModelsProvider = { database.motorcycleModelDao().getAll() }
         )
     }
 
@@ -116,9 +126,11 @@ class AppContainer(context: Context) {
             transactionRunner = transactionRunner,
             reminderSettingsSource = reminderPreferences,
             onReminderSettingsRestored = { restoredSettings ->
-                reminderScheduler.syncPeriodicSchedule(restoredSettings)
+                if (scheduleRemindersOnRestore) {
+                    reminderScheduler.syncPeriodicSchedule(restoredSettings)
+                }
             },
-            onLanguageRestored = AppLanguageManager::setLanguageTag
+            onLanguageRestored = onLanguageRestored
         )
     }
 

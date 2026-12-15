@@ -410,10 +410,12 @@ class LocalMaintenanceRepository(
                 )
             }
 
-            // Only a matching activity resets its rule baseline; older history cannot move it backward.
+            // Backfilled history is retained but cannot move either baseline dimension backward.
             if (linkedRule != null &&
                 linkedRule.activityType == activityType &&
-                (linkedRule.baselineDateEpochMillis == null || performedAtEpochMillis >= linkedRule.baselineDateEpochMillis)
+                (linkedRule.baselineOdometerKm == null || odometerKm > linkedRule.baselineOdometerKm) &&
+                (linkedRule.baselineDateEpochMillis == null ||
+                    performedAtEpochMillis > linkedRule.baselineDateEpochMillis)
             ) {
                 maintenanceDao.updateRuleBaseline(
                     ruleId = linkedRule.id,

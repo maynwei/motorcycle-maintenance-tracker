@@ -8,7 +8,7 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M29.1 dan M31 terverifikasi**; ringkasan integrasi, hash tahap, dan hasil tes ada di [PROGRESS.md](PROGRESS.md). Rencana QC berikutnya dimulai dari M30; lihat [docs/BACKLOG.md](docs/BACKLOG.md).
+- **M1–M31, termasuk M30, terverifikasi**; ringkasan integrasi, hash tahap, dan hasil tes ada di [PROGRESS.md](PROGRESS.md). QC M30 lulus seluruh gerbang unit/build/instrumentation; tindak lanjut berikutnya adalah ARCH-01–ARCH-04 di [docs/BACKLOG.md](docs/BACKLOG.md).
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
 - Room schema v7 memisahkan referensi/katalog APK dari data personal dan preferensi pemilik. Backup JSON v7 mengekspor data personal dan preferensi dalam blok terpisah; restore backup v1–v6 tetap didukung.
 - Aplikasi dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Aplikasi tidak menyimpan nomor SIM atau foto; data SIM tetap termasuk dalam backup.

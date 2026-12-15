@@ -28,7 +28,7 @@ class GarageFlowUiTest {
     @Before
     fun clearDatabase() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
-        app.container.database.clearAllTables()
+        app.resetForAndroidTest()
     }
 
     @Test
@@ -110,5 +110,32 @@ class GarageFlowUiTest {
         composeTestRule
             .onNodeWithTag("detail_current_odometer")
             .assertTextEquals(correctedLabel)
+    }
+
+    @Test
+    fun maintenanceDialogLetsUserChooseThePerformedDate() {
+        val context = composeTestRule.activity
+
+        composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
+        composeTestRule.onNodeWithTag("input_bike_name").performTextInput("Synthetic Vixion")
+        composeTestRule.onNodeWithTag("input_bike_brand").performTextInput("Yamaha")
+        composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
+        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2011")
+        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("40000")
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.preset_vixion_generic))
+            .performScrollTo()
+            .performClick()
+        Espresso.closeSoftKeyboard()
+        composeTestRule.onNodeWithTag("btn_save_motorcycle").performScrollTo().performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText("Engine Oil").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("btn_primary_replace_engine_oil").performClick()
+        composeTestRule.onNodeWithTag("btn_select_service_date").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag("picker_service_date").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_confirm_service_date").performClick()
+        composeTestRule.onNodeWithTag("btn_select_service_date").assertIsDisplayed()
     }
 }

@@ -99,6 +99,7 @@ import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.OtherComponentStatusSummary
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
+import com.motorcycletracker.domain.oil.toScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.oil.OilFilterStatusEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
@@ -369,6 +370,32 @@ fun MotorcycleDetailScreen(
                         ).status
                     } ?: OilChangeStatus.UNKNOWN_BASELINE
                     val secondaryStatus = secondaryComponentStatus
+                    val overallStatusDetails = uiState.schedules.map { scheduleItem ->
+                        val status = when {
+                            engineOilItem?.rule?.id == scheduleItem.rule.id ->
+                                oilStatus.toScheduleStatus(scheduleItem.evaluation.status)
+                            secondaryComponentItem?.rule?.id == scheduleItem.rule.id ->
+                                secondaryStatus ?: scheduleItem.evaluation.status
+                            else -> scheduleItem.evaluation.status
+                        }
+                        scheduleItem to status
+                    }
+                    val genericOverallStatus = evaluateNonCatalogOverallStatus(
+                        modelId = bike.modelId,
+                        activeRuleStatuses = overallStatusDetails.map { it.second }
+                    )
+                    val genericOverallComponent = if (genericOverallStatus != null) {
+                        overallStatusDetails.firstOrNull {
+                            it.second == genericOverallStatus
+                        }?.first
+                    } else {
+                        null
+                    }
+                    val genericOverallComponentKey = genericOverallComponent?.rule?.let { rule ->
+                        componentTemplate(rule, bike.modelId)?.componentKey ?: rule.componentName
+                    }
+                    val genericOverallComponentFallback =
+                        genericOverallComponent?.rule?.componentName
                     val expandedMainItem = when (expandedComponentId) {
                         engineOilItem?.rule?.id -> engineOilItem?.let { it to true }
                         secondaryComponentItem?.rule?.id ->
@@ -383,6 +410,9 @@ fun MotorcycleDetailScreen(
                             oilComponentName = engineOilItem?.rule?.componentName,
                             secondaryComponentName = secondaryComponentName,
                             otherComponentStatusSummary = otherComponentStatusSummary,
+                            overallStatusOverride = genericOverallStatus,
+                            overallStatusComponentKey = genericOverallComponentKey,
+                            overallStatusComponentFallback = genericOverallComponentFallback,
                             onNormalUpdate = viewModel::openNormalUpdateDialog,
                             onOpenComponents = { viewModel.selectTab(DetailTab.COMPONENTS) }
                         )
@@ -743,6 +773,7 @@ fun MotorcycleDetailScreen(
             oilCompatibility = uiState.oilCompatibility,
             onComponentChange = viewModel::onMaintenanceComponentChange,
             onOdometerChange = viewModel::onMaintenanceOdometerChange,
+            onPerformedAtChange = viewModel::onMaintenancePerformedAtChange,
             onOutcomeChange = viewModel::onInspectionOutcomeChange,
             onOilProductChange = viewModel::onMaintenanceOilProductChange,
             onExpenseChange = viewModel::onMaintenanceExpenseChange,
@@ -757,8 +788,6 @@ fun MotorcycleDetailScreen(
         LogTireChangeDialog(
             state = uiState.tireChangeDialog,
             catalog = com.motorcycletracker.data.seed.TireCatalog.forModel(bike.modelId),
-            frontTireSize = uiState.motorcycleModel?.frontTireSize ?: bike.frontTireSize,
-            rearTireSize = uiState.motorcycleModel?.rearTireSize ?: bike.rearTireSize,
             onPositionChange = viewModel::onTirePositionSelectionChange,
             onCatalogSelectionChange = viewModel::onTireCatalogSelectionChange,
             onManualInputChange = viewModel::onTireManualInputChange,
@@ -793,13 +822,11 @@ fun MotorcycleDetailScreen(
 
         manualTireCorrectionPosition?.let { position ->
             val tire = uiState.motorcycleTires.singleOrNull { it.position == position }
-            val legacyBrand = if (position == TirePosition.FRONT) bike.frontTireBrand else bike.rearTireBrand
-            val legacySize = if (position == TirePosition.FRONT) bike.frontTireSize else bike.rearTireSize
             ManualTireCorrectionDialog(
                 position = position,
-                initialBrand = tire?.brand ?: legacyBrand.orEmpty(),
+                initialBrand = tire?.brand.orEmpty(),
                 initialModel = tire?.model.orEmpty(),
-                initialSize = tire?.tireSize ?: legacySize.orEmpty(),
+                initialSize = tire?.tireSize.orEmpty(),
                 onSave = { brand, model, size ->
                     viewModel.correctInstalledTireManually(position, brand, model, size) { saved ->
                         if (saved) {
@@ -908,10 +935,23 @@ private fun BikeStatusCard(
     oilComponentName: String?,
     secondaryComponentName: String?,
     otherComponentStatusSummary: OtherComponentStatusSummary,
+    overallStatusOverride: ScheduleStatus?,
+    overallStatusComponentKey: String?,
+    overallStatusComponentFallback: String?,
     onNormalUpdate: () -> Unit,
     onOpenComponents: () -> Unit
 ) {
-    val overallStatus = when {
+    val overallStatusComponentName = if (
+        overallStatusOverride != null && overallStatusComponentKey != null
+    ) {
+        localizedComponentName(
+            overallStatusComponentKey,
+            overallStatusComponentFallback.orEmpty()
+        )
+    } else {
+        null
+    }
+    val legacyOverallStatus = when {
         oilStatus == OilChangeStatus.OVERDUE || secondaryStatus == ScheduleStatus.OVERDUE ->
             ScheduleStatus.OVERDUE
         oilStatus == OilChangeStatus.NEED_ATTENTION ->
@@ -922,7 +962,25 @@ private fun BikeStatusCard(
             ScheduleStatus.OK
         else -> ScheduleStatus.UNKNOWN_BASELINE
     }
-    val statusMessage = when {
+    val overallStatus = overallStatusOverride ?: legacyOverallStatus
+    val statusMessage = if (overallStatusOverride != null) {
+        when (overallStatus) {
+            ScheduleStatus.OVERDUE -> stringResource(
+                R.string.dashboard_service_overdue,
+                overallStatusComponentName.orEmpty()
+            )
+            ScheduleStatus.NEED_ATTENTION -> stringResource(
+                R.string.dashboard_service_attention,
+                overallStatusComponentName.orEmpty()
+            )
+            ScheduleStatus.DUE_SOON -> stringResource(
+                R.string.dashboard_service_due,
+                overallStatusComponentName.orEmpty()
+            )
+            ScheduleStatus.OK -> stringResource(R.string.dashboard_service_all_good)
+            ScheduleStatus.UNKNOWN_BASELINE -> stringResource(R.string.dashboard_service_unknown)
+        }
+    } else when {
         oilStatus == OilChangeStatus.OVERDUE -> stringResource(
             R.string.dashboard_service_overdue,
             oilComponentName.orEmpty()
@@ -965,12 +1023,16 @@ private fun BikeStatusCard(
                     stringResource(R.string.section_maintenance_status),
                     style = MaterialTheme.typography.titleMedium
                 )
-                if (oilStatus == OilChangeStatus.NEED_ATTENTION &&
+                if (overallStatusOverride == null &&
+                    oilStatus == OilChangeStatus.NEED_ATTENTION &&
                     secondaryStatus != ScheduleStatus.OVERDUE
                 ) {
                     OilChangeStatusBadge(OilChangeStatus.NEED_ATTENTION)
                 } else {
-                    ScheduleStatusBadge(status = overallStatus)
+                    ScheduleStatusBadge(
+                        status = overallStatus,
+                        modifier = Modifier.testTag("detail_overall_status")
+                    )
                 }
             }
             Text(
@@ -1068,21 +1130,16 @@ private fun MainMaintenanceCard(
         null
     }
     val componentTagSuffix = componentTestTagSuffix(componentKey)
-    val status = when (oilEvaluation?.status) {
-        OilChangeStatus.GOOD -> ScheduleStatus.OK
-        OilChangeStatus.NEED_CHANGE -> ScheduleStatus.DUE_SOON
-        OilChangeStatus.NEED_ATTENTION -> ScheduleStatus.DUE_SOON
-        OilChangeStatus.OVERDUE -> ScheduleStatus.OVERDUE
-        OilChangeStatus.UNKNOWN_BASELINE -> item.evaluation.status
-        null -> if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
-            OilFilterStatusEvaluator.evaluate(
-                bike.currentOdometerKm,
-                item.rule.baselineOdometerKm,
-                item.rule.intervalKm
-            )
-        } else {
-            item.evaluation.status
-        }
+    val status = if (oilEvaluation != null) {
+        oilEvaluation.status.toScheduleStatus(item.evaluation.status)
+    } else if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
+        OilFilterStatusEvaluator.evaluate(
+            bike.currentOdometerKm,
+            item.rule.baselineOdometerKm,
+            item.rule.intervalKm
+        )
+    } else {
+        item.evaluation.status
     }
     val distanceSinceChange = if (isEngineOil) {
         oilEvaluation?.kilometersSinceChange
@@ -1417,11 +1474,13 @@ private fun OilChangeRecommendations(
 ) {
     val genericLimit = OilChangeEvaluator.genericLimitFor(oil.baseOil)
     manufacturerIntervalKm?.let { manufacturerKm ->
-        val limitSource = if (oil.oilMaxKm != null) {
-            stringResource(R.string.source_brand)
-        } else {
-            stringResource(R.string.source_generic)
-        }
+        val limitSource = stringResource(
+            when {
+                oil.oilMaxKm != null -> R.string.source_brand
+                genericLimit != null -> R.string.source_generic
+                else -> R.string.source_manufacturer
+            }
+        )
         val limitKm = oil.oilMaxKm ?: genericLimit?.maximumKm ?: manufacturerKm
         val personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 }
         Text(
@@ -1796,11 +1855,7 @@ private fun InstalledTirePositionSummary(
         listOfNotNull(recordedTire.brand, recordedTire.model)
             .filter(String::isNotBlank)
             .joinToString(" ")
-    } else {
-        listOfNotNull(
-            if (position == TirePosition.FRONT) bike.frontTireBrand else bike.rearTireBrand
-        ).filter(String::isNotBlank).joinToString(" ")
-    }
+    } else ""
     val productName = product?.let { "${it.brand} ${it.model}" }
         ?: recordedName.ifBlank { stringResource(R.string.label_unknown) }
     val positionLabel = stringResource(

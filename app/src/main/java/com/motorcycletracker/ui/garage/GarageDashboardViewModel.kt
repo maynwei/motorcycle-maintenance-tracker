@@ -21,6 +21,7 @@ import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
+import com.motorcycletracker.data.seed.MotorcycleModelIds
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
@@ -40,7 +41,8 @@ data class MotorcycleDashboardItem(
     val totalRules: Int,
     val totalExpensesIdr: Long,
     val oilChange: OilChangeEvaluation,
-    val secondaryComponent: DashboardSecondaryComponent?
+    val secondaryComponent: DashboardSecondaryComponent?,
+    val overallStatus: ScheduleStatus?
 )
 
 data class DashboardSecondaryComponent(
@@ -156,7 +158,8 @@ class GarageDashboardViewModel(
                     baselineDateEpochMillis = oilRule?.baselineDateEpochMillis,
                     nowEpochMillis = now
                 ),
-                secondaryComponent = secondaryComponent
+                secondaryComponent = secondaryComponent,
+                overallStatus = evaluateNonCatalogOverallStatus(bike.modelId, statuses)
             )
 
         }
@@ -174,6 +177,19 @@ class GarageDashboardViewModel(
         }
     }
 
+}
+
+fun evaluateNonCatalogOverallStatus(
+    modelId: String?,
+    activeRuleStatuses: Iterable<ScheduleStatus>
+): ScheduleStatus? {
+    if (
+        modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 ||
+        modelId == MotorcycleModelIds.HONDA_GENIO_110
+    ) {
+        return null
+    }
+    return ScheduleStatus.worstOf(activeRuleStatuses)
 }
 
 private data class DashboardData(

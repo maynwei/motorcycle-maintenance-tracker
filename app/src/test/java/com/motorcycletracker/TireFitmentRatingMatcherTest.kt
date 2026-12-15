@@ -22,8 +22,32 @@ class TireFitmentRatingMatcherTest {
             rearBrand = "Pirelli Diablo Rosso Sport",
             rearSize = "130/70-17"
         )
-        val vixionFront = TireFitmentRatingMatcher.match(vixion, TirePosition.FRONT, emptyList())!!
-        val vixionRear = TireFitmentRatingMatcher.match(vixion, TirePosition.REAR, emptyList())!!
+        val vixionTires = listOf(
+            installedTire(
+                vixion.id,
+                TirePosition.FRONT,
+                "Pirelli",
+                "Diablo Rosso Sport",
+                "90/80-17"
+            ),
+            installedTire(
+                vixion.id,
+                TirePosition.REAR,
+                "Pirelli",
+                "Diablo Rosso Sport",
+                "130/70-17"
+            )
+        )
+        val vixionFront = TireFitmentRatingMatcher.match(
+            vixion,
+            TirePosition.FRONT,
+            vixionTires
+        )!!
+        val vixionRear = TireFitmentRatingMatcher.match(
+            vixion,
+            TirePosition.REAR,
+            vixionTires
+        )!!
         assertEquals("46S", vixionFront.rating.code)
         assertEquals(159, vixionFront.rating.maxLoadKg)
         assertEquals(TireFitmentRatingSource.OWNER_CONFIRMED, vixionFront.fitment.ratingSource)
@@ -39,8 +63,32 @@ class TireFitmentRatingMatcherTest {
             rearBrand = "Federal",
             rearSize = "110/90-12 64J"
         )
-        val genioFront = TireFitmentRatingMatcher.match(genio, TirePosition.FRONT, emptyList())!!
-        val genioRear = TireFitmentRatingMatcher.match(genio, TirePosition.REAR, emptyList())!!
+        val genioTires = listOf(
+            installedTire(
+                genio.id,
+                TirePosition.FRONT,
+                "Federal",
+                "FT 293",
+                "100/90-12 59J"
+            ),
+            installedTire(
+                genio.id,
+                TirePosition.REAR,
+                "Federal",
+                "FT 293",
+                "110/90-12 64J"
+            )
+        )
+        val genioFront = TireFitmentRatingMatcher.match(
+            genio,
+            TirePosition.FRONT,
+            genioTires
+        )!!
+        val genioRear = TireFitmentRatingMatcher.match(
+            genio,
+            TirePosition.REAR,
+            genioTires
+        )!!
         assertEquals("59J", genioFront.rating.code)
         assertEquals(243, genioFront.rating.maxLoadKg)
         assertEquals(TireFitmentRatingSource.OWNER_MANUAL, genioFront.fitment.ratingSource)

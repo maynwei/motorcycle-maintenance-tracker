@@ -25,7 +25,7 @@ class ReminderSettingsUiTest {
     @Before
     fun setUp() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
-        app.container.database.clearAllTables()
+        app.resetForAndroidTest()
         app.container.reminderPreferences.setMaintenanceRemindersEnabled(true)
         app.container.reminderPreferences.setOdometerRemindersEnabled(true)
         app.container.reminderPreferences.setOdometerReminderIntervalDays(14)

@@ -1,5 +1,7 @@
 package com.motorcycletracker.domain.oil
 
+import com.motorcycletracker.domain.schedule.ScheduleStatus
+
 enum class OilChangeStatus {
     GOOD,
     NEED_CHANGE,
@@ -17,7 +19,11 @@ data class OilChangeGenericLimit(
 data class OilChangeEvaluation(
     val status: OilChangeStatus,
     val kilometersSinceChange: Int?,
-    val effectiveMaximumKm: Int?
+    val effectiveMaximumKm: Int?,
+    val distanceStatus: OilChangeStatus,
+    val timeStatus: OilChangeStatus?,
+    val remainingKm: Int?,
+    val remainingDays: Long?
 )
 
 object OilChangeEvaluator {
@@ -69,7 +75,11 @@ object OilChangeEvaluator {
             require(it >= 0)
             (currentOdometerKm - it).coerceAtLeast(0)
         }
-        val distanceStatus = distanceSinceChange?.let { distance ->
+        val distanceStatus = distanceSinceChange
+            ?.takeIf {
+                personalTargetKm != null || manufacturerIntervalKm != null || maximumKm != null
+            }
+            ?.let { distance ->
             when {
                 maximumKm != null && distance > maximumKm -> OilChangeStatus.OVERDUE
                 manufacturerIntervalKm != null && distance > manufacturerIntervalKm ->
@@ -88,18 +98,31 @@ object OilChangeEvaluator {
             genericLimit?.maximumDays,
             manufacturerIntervalDays
         ).minOrNull()
-        val timeStatus = if (maximumDays == null) {
-            null
+        val daysSinceChange = baselineDateEpochMillis?.let { baselineDate ->
+            (nowEpochMillis - baselineDate).coerceAtLeast(0L) / MILLIS_PER_DAY
+        }
+        val timeStatus = when {
+            maximumDays == null -> null
+            daysSinceChange == null -> OilChangeStatus.UNKNOWN_BASELINE
+            daysSinceChange > maximumDays -> OilChangeStatus.OVERDUE
+            daysSinceChange >= (maximumDays - dueSoonDaysThreshold).coerceAtLeast(0) ->
+                OilChangeStatus.NEED_ATTENTION
+            else -> OilChangeStatus.GOOD
+        }
+        val distanceTargetKm = listOfNotNull(
+            personalTargetKm,
+            manufacturerIntervalKm,
+            maximumKm
+        ).minOrNull()
+        val remainingKm = if (distanceSinceChange != null && distanceTargetKm != null) {
+            distanceTargetKm - distanceSinceChange
         } else {
-            baselineDateEpochMillis?.let { baselineDate ->
-                val daysSinceChange = ((nowEpochMillis - baselineDate).coerceAtLeast(0L) / MILLIS_PER_DAY)
-                when {
-                    daysSinceChange > maximumDays -> OilChangeStatus.OVERDUE
-                    daysSinceChange >= (maximumDays - dueSoonDaysThreshold).coerceAtLeast(0) ->
-                        OilChangeStatus.NEED_ATTENTION
-                    else -> OilChangeStatus.GOOD
-                }
-            } ?: OilChangeStatus.UNKNOWN_BASELINE
+            null
+        }
+        val remainingDays = if (daysSinceChange != null && maximumDays != null) {
+            maximumDays.toLong() - daysSinceChange
+        } else {
+            null
         }
 
         val knownStatuses = listOfNotNull(distanceStatus, timeStatus)
@@ -116,7 +139,11 @@ object OilChangeEvaluator {
         return OilChangeEvaluation(
             status = status,
             kilometersSinceChange = distanceSinceChange,
-            effectiveMaximumKm = maximumKm
+            effectiveMaximumKm = maximumKm,
+            distanceStatus = distanceStatus,
+            timeStatus = timeStatus,
+            remainingKm = remainingKm,
+            remainingDays = remainingDays
         )
     }
 
@@ -127,4 +154,12 @@ object OilChangeEvaluator {
         OilChangeStatus.OVERDUE -> 3
         OilChangeStatus.UNKNOWN_BASELINE -> -1
     }
+}
+
+fun OilChangeStatus.toScheduleStatus(fallback: ScheduleStatus): ScheduleStatus = when (this) {
+    OilChangeStatus.GOOD -> ScheduleStatus.OK
+    OilChangeStatus.NEED_CHANGE,
+    OilChangeStatus.NEED_ATTENTION -> ScheduleStatus.DUE_SOON
+    OilChangeStatus.OVERDUE -> ScheduleStatus.OVERDUE
+    OilChangeStatus.UNKNOWN_BASELINE -> fallback
 }

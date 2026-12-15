@@ -13,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -21,11 +23,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,11 +52,33 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.seed.TireCatalogProduct
+import com.motorcycletracker.data.seed.fitmentSizeFor
 import com.motorcycletracker.domain.oil.OilCompatibilityEvaluator
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.tire.TirePressureConverter
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+private val SERVICE_DATE_ZONE = ZoneId.of("Asia/Jakarta")
+
+private fun serviceDatePickerMillis(epochMillis: Long): Long =
+    Instant.ofEpochMilli(epochMillis)
+        .atZone(SERVICE_DATE_ZONE)
+        .toLocalDate()
+        .atStartOfDay(ZoneOffset.UTC)
+        .toInstant()
+        .toEpochMilli()
+
+private fun serviceDateEpochMillis(datePickerMillis: Long): Long =
+    Instant.ofEpochMilli(datePickerMillis)
+        .atZone(ZoneOffset.UTC)
+        .toLocalDate()
+        .atStartOfDay(SERVICE_DATE_ZONE)
+        .toInstant()
+        .toEpochMilli()
 
 @Composable
 fun OdometerUpdateDialog(
@@ -160,6 +186,7 @@ fun LogMaintenanceDialog(
     oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
     onComponentChange: (String) -> Unit,
     onOdometerChange: (String) -> Unit,
+    onPerformedAtChange: (Long) -> Unit,
     onOutcomeChange: (InspectionOutcome) -> Unit,
     onOilProductChange: (String?) -> Unit,
     onExpenseChange: (String) -> Unit,
@@ -194,6 +221,12 @@ fun LogMaintenanceDialog(
         }
     }
     var oilMenuExpanded by remember(state.isOpen) { mutableStateOf(false) }
+    var showDatePicker by remember(state.isOpen) { mutableStateOf(false) }
+    val datePickerState = key(state.performedAtEpochMillis) {
+        rememberDatePickerState(
+            initialSelectedDateMillis = serviceDatePickerMillis(state.performedAtEpochMillis)
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -253,6 +286,20 @@ fun LogMaintenanceDialog(
                         .fillMaxWidth()
                         .testTag("input_maint_odometer")
                 )
+
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("btn_select_service_date")
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.field_service_date,
+                            formatEpochDateTime(state.performedAtEpochMillis).substringBefore(",")
+                        )
+                    )
+                }
 
                 if (isOilReplacement) {
                     Text(
@@ -420,6 +467,37 @@ fun LogMaintenanceDialog(
             }
         }
     )
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    enabled = datePickerState.selectedDateMillis != null,
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let {
+                            onPerformedAtChange(serviceDateEpochMillis(it))
+                        }
+                        showDatePicker = false
+                    },
+                    modifier = Modifier.testTag("btn_confirm_service_date")
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        ) {
+            DatePicker(
+                state = datePickerState,
+                showModeToggle = false,
+                modifier = Modifier.testTag("picker_service_date")
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -576,8 +654,6 @@ fun ManualTireCorrectionDialog(
 fun LogTireChangeDialog(
     state: TireChangeDialogState,
     catalog: List<TireCatalogProduct>,
-    frontTireSize: String? = null,
-    rearTireSize: String? = null,
     onPositionChange: (TireChangePositionSelection) -> Unit,
     onCatalogSelectionChange: (String?) -> Unit,
     onManualInputChange: (TirePosition, TireManualField, String) -> Unit,
@@ -745,7 +821,7 @@ fun LogTireChangeDialog(
                                 .testTag("input_tire_size_${position.name.lowercase()}")
                         )
                     } else {
-                        val size = if (isFront) frontTireSize else rearTireSize
+                        val size = selectedProduct.fitmentSizeFor(position)
                         Text(
                             stringResource(
                                 R.string.label_tire_size_for_position,

@@ -5,6 +5,8 @@ import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.LicenseDao
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
@@ -26,7 +28,11 @@ class ReminderCheckRunner(
     private val motorcycleTireDao: MotorcycleTireDao,
     private val licenseDao: LicenseDao,
     private val settingsSource: ReminderSettingsSource,
-    private val notificationPoster: NotificationPoster
+    private val notificationPoster: NotificationPoster,
+    private val oilProductsProvider: suspend () -> List<OilProductEntity> = { emptyList() },
+    private val motorcycleModelsProvider: suspend () -> List<MotorcycleModelEntity> = {
+        emptyList()
+    }
 ) {
     suspend fun runCheck(
         nowEpochMillis: Long = System.currentTimeMillis(),
@@ -45,6 +51,8 @@ class ReminderCheckRunner(
             nowEpochMillis = nowEpochMillis,
             motorcycleTires = motorcycleTireDao.getAll(),
             licenses = licenseDao.getAll(),
+            oilProducts = oilProductsProvider(),
+            motorcycleModels = motorcycleModelsProvider(),
             zoneId = zoneId
         )
 

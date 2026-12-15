@@ -44,7 +44,7 @@ class MaintenanceAndExpensesUiTest {
     @Before
     fun clearDatabase() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
-        app.container.database.clearAllTables()
+        app.resetForAndroidTest()
         runBlocking {
             app.container.database.oilProductDao().insertAll(OilProductCatalog.products)
         }

@@ -27,7 +27,7 @@ object TireFitmentRatingMatcher {
         val tire = installedTires.singleOrNull {
             it.motorcycleId == motorcycle.id && it.position == position
         }
-        val size = tire?.tireSize ?: if (tire == null) motorcycle.recordedTireSize(position) else null
+        val size = tire?.tireSize
         if (size.isNullOrBlank()) return null
         val matchedProduct = product ?: return null
         val fitment = matchedProduct.fitments.singleOrNull {
@@ -46,7 +46,7 @@ object TireFitmentRatingMatcher {
         val tire = installedTires.singleOrNull {
             it.motorcycleId == motorcycle.id && it.position == position
         }
-        val brand = tire?.brand ?: if (tire == null) motorcycle.recordedTireBrand(position) else null
+        val brand = tire?.brand
         if (brand.isNullOrBlank()) return null
 
         val compatibleProductIds = TireCatalog.forModel(motorcycle.modelId)
@@ -54,7 +54,7 @@ object TireFitmentRatingMatcher {
         return products.asSequence()
             .filter { it.id in compatibleProductIds }
             .singleOrNull { candidate ->
-                candidate.matchesRecordedProduct(brand, tire?.model)
+                candidate.matchesRecordedProduct(brand, tire.model)
             }
     }
 
@@ -71,12 +71,6 @@ object TireFitmentRatingMatcher {
             confidence == TireCatalogConfidence.OEM_CONFIRMED &&
             brand.normalizeProductName() == this.brand.normalizeProductName()
     }
-
-    private fun MotorcycleEntity.recordedTireBrand(position: TirePosition): String? =
-        if (position == TirePosition.FRONT) frontTireBrand else rearTireBrand
-
-    private fun MotorcycleEntity.recordedTireSize(position: TirePosition): String? =
-        if (position == TirePosition.FRONT) frontTireSize else rearTireSize
 
     private fun String.normalizeProductName(): String =
         trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)

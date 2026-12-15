@@ -377,6 +377,99 @@ class MaintenanceRepositoryTest {
     }
 
     @Test
+    fun recordMaintenance_backfilledOdometerDoesNotAdvanceBaselineEvenWithNewerDate() = runTest {
+        val (repo, bikeId) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 2_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 39_000,
+                baselineDateEpochMillis = 30_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val outcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = ruleId,
+            componentName = "Brake Pad",
+            odometerKm = 38_000,
+            performedAtEpochMillis = 40_000L
+        )
+
+        assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
+        val unchangedRule = repo.observeRules(bikeId).first().single()
+        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
+        assertEquals(1, repo.observeRecords(bikeId).first().size)
+    }
+
+    @Test
+    fun recordMaintenance_backfilledDateDoesNotAdvanceBaselineEvenWithNewerOdometer() = runTest {
+        val (repo, bikeId) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 2_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 39_000,
+                baselineDateEpochMillis = 30_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val outcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = ruleId,
+            componentName = "Brake Pad",
+            odometerKm = 40_000,
+            performedAtEpochMillis = 20_000L
+        )
+
+        assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
+        val unchangedRule = repo.observeRules(bikeId).first().single()
+        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
+        assertEquals(1, repo.observeRecords(bikeId).first().size)
+    }
+
+    @Test
+    fun recordMaintenance_equalDateDoesNotAdvanceBaseline() = runTest {
+        val (repo, bikeId) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Brake Pad",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 2_000,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = 39_000,
+                baselineDateEpochMillis = 30_000L
+            )
+        ) as AddRuleOutcome.Added).ruleId
+
+        val outcome = repo.recordReplacement(
+            motorcycleId = bikeId,
+            ruleId = ruleId,
+            componentName = "Brake Pad",
+            odometerKm = 40_000,
+            performedAtEpochMillis = 30_000L
+        )
+
+        assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
+        val unchangedRule = repo.observeRules(bikeId).first().single()
+        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
+        assertEquals(1, repo.observeRecords(bikeId).first().size)
+    }
+
+    @Test
     fun observeEvaluatedSchedules_evaluatesUnknownAndUpdatedRules() = runTest {
         val (repo, bikeId) = createFixture()
         repo.addRule(

@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.local.dao.LicenseDao
 import com.motorcycletracker.data.local.entity.LicenseEntity
-import com.motorcycletracker.domain.notification.LicenseExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -74,14 +73,17 @@ class LicenseDocumentsViewModel(
         }
     }
 
-    fun renewLicense(id: Long) {
+    fun renewLicense(id: Long, newExpiryDate: String) {
+        require(RegistrationExpiryEvaluator.isValidIsoDate(newExpiryDate)) {
+            "License expiry date must be a valid ISO date"
+        }
         viewModelScope.launch {
             val existing = requireNotNull(licenseDao.getById(id)) {
                 "License $id no longer exists"
             }
             licenseDao.update(
                 existing.copy(
-                    expiryDate = LicenseExpiryEvaluator.renewalDateFiveYearsLater(existing.expiryDate),
+                    expiryDate = newExpiryDate,
                     updatedAt = System.currentTimeMillis()
                 )
             )

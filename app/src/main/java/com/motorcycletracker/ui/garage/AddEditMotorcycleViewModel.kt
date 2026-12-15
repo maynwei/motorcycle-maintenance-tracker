@@ -8,7 +8,9 @@ import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
+import com.motorcycletracker.data.repository.TireRepository
 import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.domain.notification.PlateExpiryDateFormatter
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.tire.TireDotCodeParser
@@ -71,7 +73,8 @@ data class AddEditMotorcycleUiState(
     val plateExpiryError: Boolean = false,
     val frontTireDotError: Boolean = false,
     val rearTireDotError: Boolean = false,
-    val isSaving: Boolean = false
+    val isSaving: Boolean = false,
+    val saveError: Boolean = false
 )
 
 class AddEditMotorcycleViewModel(
@@ -80,7 +83,8 @@ class AddEditMotorcycleViewModel(
     private val motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList()),
     private val oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
     private val oilCompatibilityFlow: Flow<List<MotorcycleModelOilCompatibilityEntity>> =
-        flowOf(emptyList())
+        flowOf(emptyList()),
+    private val tireRepository: TireRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -155,6 +159,34 @@ class AddEditMotorcycleViewModel(
                     }
                 } else {
                     _uiState.update { it.copy(isLoading = false) }
+                }
+            }
+            tireRepository?.let { repository ->
+                viewModelScope.launch {
+                    repository.observeTires(motorcycleId).collect { tires ->
+                        val front = tires.singleOrNull { it.position == TirePosition.FRONT }
+                        val rear = tires.singleOrNull { it.position == TirePosition.REAR }
+                        _uiState.update {
+                            it.copy(
+                                frontTireBrand = front?.brand.orEmpty(),
+                                frontTireModel = front?.model.orEmpty(),
+                                frontTireSize = front?.tireSize.orEmpty(),
+                                frontTireProductionYear = front?.dotYear?.toString().orEmpty(),
+                                frontTireDotText = TireDotCodeParser.format(
+                                    front?.dotWeek,
+                                    front?.dotYear
+                                ),
+                                rearTireBrand = rear?.brand.orEmpty(),
+                                rearTireModel = rear?.model.orEmpty(),
+                                rearTireSize = rear?.tireSize.orEmpty(),
+                                rearTireProductionYear = rear?.dotYear?.toString().orEmpty(),
+                                rearTireDotText = TireDotCodeParser.format(
+                                    rear?.dotWeek,
+                                    rear?.dotYear
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -335,6 +367,7 @@ class AddEditMotorcycleViewModel(
         _uiState.update {
             it.copy(
                 isSaving = true,
+                saveError = false,
                 plateExpiryError = false,
                 frontTireDotError = false,
                 rearTireDotError = false
@@ -377,7 +410,7 @@ class AddEditMotorcycleViewModel(
                 _uiState.update { it.copy(isSaving = false) }
                 onSaved(createdId)
             } else {
-                garageRepository.updateMotorcycleProfile(
+                val saved = garageRepository.updateMotorcycleProfile(
                     input = EditMotorcycleInput(
                         id = motorcycleId,
                         name = current.name,
@@ -393,18 +426,27 @@ class AddEditMotorcycleViewModel(
                         plateExpiryDate = plateExpiryDate,
                         annualTaxIdr = annualTax,
                         frontTireBrand = current.frontTireBrand,
+                        frontTireModel = current.frontTireModel,
                         frontTireSize = current.frontTireSize,
-                        frontTireProductionYear = frontYear,
+                        frontTireProductionYear = frontDotCode?.year ?: frontYear,
+                        frontTireDotCode = frontDotCode,
                         rearTireBrand = current.rearTireBrand,
+                        rearTireModel = current.rearTireModel,
                         rearTireSize = current.rearTireSize,
-                        rearTireProductionYear = rearYear,
+                        rearTireProductionYear = rearDotCode?.year ?: rearYear,
+                        rearTireDotCode = rearDotCode,
+                        syncMotorcycleTires = tireRepository != null,
                         selectedOilProductId = current.selectedOilProductId,
                         selectedFinalDriveOilProductId = current.selectedFinalDriveOilProductId,
                         personalOilTargetKm = personalOilTarget
                     )
                 )
-                _uiState.update { it.copy(isSaving = false) }
-                onSaved(motorcycleId)
+                _uiState.update {
+                    it.copy(isSaving = false, saveError = !saved)
+                }
+                if (saved) {
+                    onSaved(motorcycleId)
+                }
             }
 
         }

@@ -263,21 +263,27 @@ fun AddEditMotorcycleScreen(
                 onValueChange = viewModel::onFrontTireBrandChange,
                 label = { Text(stringResource(R.string.field_tire_brand)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("input_front_tire_brand")
             )
             OutlinedTextField(
                 value = uiState.frontTireModel,
                 onValueChange = viewModel::onFrontTireModelChange,
                 label = { Text(stringResource(R.string.field_tire_model)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("input_front_tire_model")
             )
             OutlinedTextField(
                 value = uiState.frontTireSize,
                 onValueChange = viewModel::onFrontTireSizeChange,
                 label = { Text(stringResource(R.string.field_tire_size)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("input_front_tire_size")
             )
             TireDotInputField(
                 value = uiState.frontTireDotText,
@@ -303,7 +309,9 @@ fun AddEditMotorcycleScreen(
                 onValueChange = viewModel::onRearTireBrandChange,
                 label = { Text(stringResource(R.string.field_tire_brand)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("input_rear_tire_brand")
             )
             OutlinedTextField(
                 value = uiState.rearTireModel,
@@ -311,13 +319,16 @@ fun AddEditMotorcycleScreen(
                 label = { Text(stringResource(R.string.field_tire_model)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
+                    .testTag("input_rear_tire_model")
             )
             OutlinedTextField(
                 value = uiState.rearTireSize,
                 onValueChange = viewModel::onRearTireSizeChange,
                 label = { Text(stringResource(R.string.field_tire_size)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("input_rear_tire_size")
             )
             TireDotInputField(
                 value = uiState.rearTireDotText,
@@ -387,6 +398,14 @@ fun AddEditMotorcycleScreen(
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (uiState.saveError) {
+                Text(
+                    text = stringResource(R.string.error_save_motorcycle_profile),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("text_save_motorcycle_error")
+                )
+            }
 
             Spacer(modifier = Modifier.height(4.dp))
 

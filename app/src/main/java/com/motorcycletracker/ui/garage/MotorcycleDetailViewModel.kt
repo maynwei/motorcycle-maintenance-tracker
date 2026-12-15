@@ -23,6 +23,7 @@ import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.fitmentSizeFor
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.data.repository.GarageRepository
@@ -87,6 +88,7 @@ data class MaintenanceDialogState(
     val linkedRuleId: Long? = null,
     val componentNameInput: String = "",
     val odometerKmInput: String = "",
+    val performedAtEpochMillis: Long = 0L,
     val inspectionOutcome: InspectionOutcome = InspectionOutcome.GOOD,
     val expenseIdrInput: String = "",
     val notesInput: String = "",
@@ -511,6 +513,7 @@ class MotorcycleDetailViewModel(
                     linkedRuleId = rule?.id,
                     componentNameInput = rule?.componentName.orEmpty(),
                     odometerKmInput = currentKm,
+                    performedAtEpochMillis = clockMillis(),
                     oilProductId = selectedOilProductForComponent(componentName)
                 )
             )
@@ -534,6 +537,7 @@ class MotorcycleDetailViewModel(
                     linkedRuleId = matchingRule?.id,
                     componentNameInput = componentName,
                     odometerKmInput = currentKm,
+                    performedAtEpochMillis = clockMillis(),
                     oilProductId = selectedOilProductForComponent(componentName)
                 )
             )
@@ -550,6 +554,7 @@ class MotorcycleDetailViewModel(
                     linkedRuleId = rule?.id,
                     componentNameInput = rule?.componentName.orEmpty(),
                     odometerKmInput = currentKm,
+                    performedAtEpochMillis = clockMillis(),
                     inspectionOutcome = InspectionOutcome.GOOD
                 )
             )
@@ -558,16 +563,10 @@ class MotorcycleDetailViewModel(
 
     fun openTireChangeDialog() {
         val bike = uiState.value.motorcycle ?: return
-        val initialCatalog = TireCatalog.forModel(bike.modelId)
-            .firstOrNull {
-                it.confidence !=
-                    com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED
-            }
         dialogBundle.update {
             it.copy(
                 tireChangeDialog = TireChangeDialogState(
                     isOpen = true,
-                    catalogProductId = initialCatalog?.id,
                     odometerKm = bike.currentOdometerKm
                 )
             )
@@ -741,12 +740,9 @@ class MotorcycleDetailViewModel(
             val isFront = position == TirePosition.FRONT
             val brand = product?.brand ?: if (isFront) state.frontBrandInput else state.rearBrandInput
             val model = product?.model ?: if (isFront) state.frontModelInput else state.rearModelInput
-            val size = if (product != null) {
-                if (isFront) uiState.value.motorcycleModel?.frontTireSize
-                else uiState.value.motorcycleModel?.rearTireSize
-            } else {
+            val size = product?.fitmentSizeFor(position) ?: if (product == null) {
                 (if (isFront) state.frontSizeInput else state.rearSizeInput).trim().ifEmpty { null }
-            }
+            } else null
             val dotInput = if (isFront) state.frontDotInput else state.rearDotInput
             val dotCode = TireDotCodeParser.parse(dotInput)
             if (isFront) {
@@ -911,6 +907,12 @@ class MotorcycleDetailViewModel(
         }
     }
 
+    fun onMaintenancePerformedAtChange(value: Long) {
+        dialogBundle.update {
+            it.copy(maintenanceDialog = it.maintenanceDialog.copy(performedAtEpochMillis = value))
+        }
+    }
+
     fun onInspectionOutcomeChange(outcome: InspectionOutcome) {
         dialogBundle.update {
             it.copy(maintenanceDialog = it.maintenanceDialog.copy(inspectionOutcome = outcome))
@@ -963,14 +965,13 @@ class MotorcycleDetailViewModel(
         }
 
         viewModelScope.launch {
-            val now = clockMillis()
             val outcome = if (dlg.activityType == ActivityType.REPLACEMENT) {
                 maintenanceRepository.recordReplacement(
                     motorcycleId = motorcycleId,
                     ruleId = dlg.linkedRuleId,
                     componentName = dlg.componentNameInput,
                     odometerKm = parsedKm,
-                    performedAtEpochMillis = now,
+                    performedAtEpochMillis = dlg.performedAtEpochMillis,
                     notes = dlg.notesInput,
                     expenseAmountIdr = parsedExpense,
                     oilProductId = dlg.oilProductId
@@ -981,7 +982,7 @@ class MotorcycleDetailViewModel(
                     ruleId = dlg.linkedRuleId,
                     componentName = dlg.componentNameInput,
                     odometerKm = parsedKm,
-                    performedAtEpochMillis = now,
+                    performedAtEpochMillis = dlg.performedAtEpochMillis,
                     outcome = dlg.inspectionOutcome,
                     notes = dlg.notesInput,
                     expenseAmountIdr = parsedExpense

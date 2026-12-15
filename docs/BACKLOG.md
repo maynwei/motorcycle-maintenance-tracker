@@ -33,16 +33,16 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M25.1-01 | Restore dokumen SIM dari backup v5 serta pertahankan data perangkat untuk backup v4 tanpa SIM. | P1 | S | M25.1 | Done | `0d85f1a` |
 | M29.1-01 | Ringkas kartu Tires di Components dan sederhanakan label menu/katalog oli. | P2 | S | M29.1 | Done | `434f450`, `7fc3d12`, merge `1f91655` |
 | M31-DATA-V7 | Pisahkan domain referensi, katalog, data personal, dan preferensi; Room v7 serta Backup JSON v7 yang kompatibel mundur. | P1 | L | M31 | Done | `a750bcb`, `53b94eb`, `6b36abf`, merge `850c55c` |
-| QC-T12 | Isolasi seluruh `androidTest` dengan Room in-memory/test container; jangan menghapus tabel database aplikasi produksi. | P1 | L | M30 | Planned | — |
-| QC-B2 | Hapus aksi reset profil bawaan Vixion dan seluruh logic pemulihan profil tersebut. | P1 | S | M30 | Planned | — |
-| QC-B3 | Pastikan restore hanya menulis data dari file backup; hapus penyemaian Genio otomatis setelah restore. | P1 | S | M30 | Planned | — |
-| QC-T1 | Jangan tandai notifikasi terkirim sebelum izin posting notifikasi tersedia. | P1 | S | M30 | Planned | — |
-| QC-T2 | Satukan evaluasi status oli UI/worker; cocokkan 4 tier, batas km/hari, dan isi pesan dengan sumber interval. | P1 | L | M30 | Planned | — |
-| QC-T9 | Kirim notifikasi SIM untuk status `EXPIRED`; perpanjangan meminta tanggal baru yang dibaca dari kartu, bukan menghitung otomatis. | P1 | M | M30 | Planned | — |
-| QC-B5 | Untuk motor generik, agregasikan semua aturan aktif dengan status terburuk; "Belum ada data" hanya bila semua baseline kosong. | P1 | L | M30 | Planned | — |
-| QC-T3 | Tambahkan pemilih tanggal servis; catatan susulan hanya memajukan baseline bila tanggal dan odometer lebih baru dari baseline aktif. | P1 | M | M30 | Planned | — |
-| QC-T6 | Satukan sumber data ban pada Edit Motor dan tab Ban ke `motorcycle_tires`; perubahan harus tersimpan atau menampilkan pesan gagal. | P1 | M | M30 | Planned | — |
-| QC-T7 | Dialog penggantian ban katalog tidak memilih produk otomatis dan menyimpan ukuran produk yang dipilih, bukan ukuran OEM model. | P1 | M | M30 | Planned | — |
+| QC-T12 | Isolasi seluruh `androidTest` dengan Room in-memory/test container; jangan menghapus tabel database aplikasi produksi. | P1 | L | M30 | Done | `bda02d3` |
+| QC-B2 | Hapus aksi reset profil bawaan Vixion dan seluruh logic pemulihan profil tersebut. | P1 | S | M30 | Done | `660ea4d` |
+| QC-B3 | Pastikan restore hanya menulis data dari file backup; hapus penyemaian Genio otomatis setelah restore. | P1 | S | M30 | Done | `660ea4d` |
+| QC-T1 | Jangan tandai notifikasi terkirim sebelum izin posting notifikasi tersedia. | P1 | S | M30 | Done | `25842de` |
+| QC-T2 | Satukan evaluasi status oli UI/worker; cocokkan 4 tier, batas km/hari, dan isi pesan dengan sumber interval. | P1 | L | M30 | Done | `91d80bc` |
+| QC-T9 | Kirim notifikasi SIM untuk status `EXPIRED`; perpanjangan meminta tanggal baru yang dibaca dari kartu, bukan menghitung otomatis. | P1 | M | M30 | Done | `91d80bc` |
+| QC-B5 | Untuk motor generik, agregasikan semua aturan aktif dengan status terburuk; "Belum ada data" hanya bila semua baseline kosong. | P1 | L | M30 | Done | `e43a631` |
+| QC-T3 | Tambahkan pemilih tanggal servis; catatan susulan hanya memajukan baseline bila tanggal dan odometer lebih baru dari baseline aktif. | P1 | M | M30 | Done | `88d63da` |
+| QC-T6 | Satukan sumber data ban pada Edit Motor dan tab Ban ke `motorcycle_tires`; perubahan harus tersimpan atau menampilkan pesan gagal. | P1 | M | M30 | Done | `035a9c4` |
+| QC-T7 | Dialog penggantian ban katalog tidak memilih produk otomatis dan menyimpan ukuran produk yang dipilih, bukan ukuran OEM model. | P1 | M | M30 | Done | `035a9c4`, `e9c146c` |
 | ARCH-01 | Audit katalog ban mandiri Room: `tire_products` tanpa `modelId`, `tire_fitments`, dan relasi kompatibilitas N:M. | P1 | M | M31 | Planned | — |
 | ARCH-02 | Jadikan `motorcycle_tires` satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; hentikan penggunaan kolom ban legacy di `motorcycles`. | P1 | L | M31 | Planned | — |
 | ARCH-03 | Verifikasi tabel preferensi oli/aturan nullable dan aksi Clear yang tidak menghapus baseline, aturan, atau histori. | P1 | M | M31 | Planned | — |
@@ -95,37 +95,26 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
 
-## Blueprint Berikutnya — M30: Keamanan Data & Bug Fungsional Kritis
+## Blueprint Berikutnya — M31 Follow-up: Refactor Data 4 Domain & Backup JSON v7
 
-Status: Planned; prioritas eksekusi "Sekarang". M31 v7 yang tercatat Done tetap menjadi histori; `ARCH-01`–`ARCH-04` adalah rencana follow-up terhadap kontrak arsitektur yang diperluas pada ROADMAP, bukan perubahan status atau penggeseran milestone yang telah selesai.
+Status: Planned; `ARCH-01`–`ARCH-04` adalah follow-up yang terpisah dari milestone M31 v7 yang sudah selesai (`850c55c`). Ikuti [ROADMAP_QC_V7.md](ROADMAP_QC_V7.md); jangan mengubah status historis atau menggeser nomor milestone yang sudah Done.
 
-### Berkas target M30
+### Berkas target
 
-- Database dan aplikasi: `app/src/main/java/com/motorcycletracker/di/AppContainer.kt`, `app/src/main/java/com/motorcycletracker/MotorcycleTrackerApp.kt`, serta test container baru `app/src/androidTest/java/com/motorcycletracker/AndroidTestDatabase.kt`.
-- Isolasi instrumentation: audit semua tes berikut dan helper agar memakai database test container: `AppDatabaseTest.kt`, `AppLaunchTest.kt`, `BackupAndExportNavigationUiTest.kt`, `BackupAndExportUiTest.kt`, `EducationUiTest.kt`, `GarageFlowUiTest.kt`, `LicenseDocumentsUiTest.kt`, `MaintenanceAndExpensesUiTest.kt`, `MaintenanceReminderWorkerTest.kt`, `M8PersonalizationUiTest.kt`, `OilCatalogUiTest.kt`, `ReminderSettingsUiTest.kt`, `TireCatalogUiTest.kt`, `TireLoggingUiTest.kt`, dan `TireProfileAndDashboardUiTest.kt`, serta `TestMotorcycleFixtures.kt`. `AppDatabaseTest.kt` dan `BackupAndExportUiTest.kt` sudah menggunakan Room in-memory; pertahankan pola itu.
-- Profil/reset dan restore: `app/src/main/java/com/motorcycletracker/ui/profile/ProfileScreen.kt`, `ProfileViewModel.kt`, `data/seed/M8DataInitializer.kt`, `data/backup/BackupRepository.kt`, `di/AppContainer.kt`.
-- Notifikasi/status: `notifications/MaintenanceNotificationDispatcher.kt`, `notifications/ReminderCheckRunner.kt`, `domain/notification/MaintenanceNotificationEvaluator.kt`, `domain/notification/LicenseExpiryEvaluator.kt`, `domain/oil/OilChangeEvaluator.kt`, `ui/garage/GarageDashboardViewModel.kt`, `ui/garage/MotorcycleDetailScreen.kt`, `ui/documents/LicenseDocumentsScreen.kt`, dan `LicenseDocumentsViewModel.kt`.
-- Servis/ban: `ui/garage/MotorcycleDetailDialogs.kt`, `MotorcycleDetailViewModel.kt`, `AddEditMotorcycleScreen.kt`, `AddEditMotorcycleViewModel.kt`, `data/repository/MaintenanceRepository.kt`, dan `data/repository/TireRepository.kt`.
-- Tes unit: `MaintenanceNotificationEvaluatorTest.kt`, `MaintenanceNotificationDispatcherTest.kt` (baru bila belum ada), `OilChangeEvaluatorTest.kt`, `LicenseExpiryEvaluatorTest.kt`, `MaintenanceRepositoryTest.kt`, `GarageOnboardingAndViewModelTest.kt`, `TireRepositoryTest.kt`, serta tes evaluator/status baru bila belum ada.
-- Tes instrumentation: file UI terkait di atas; seluruh akses Room menggunakan database in-memory/test container, tidak `app.container.database.clearAllTables()`.
+- Room/katalog ban: `app/src/main/java/com/motorcycletracker/data/local/AppDatabase.kt`, `data/local/entity/TireProductEntity.kt`, `TireFitmentEntity.kt`, `MotorcycleModelTireCompatibilityEntity.kt`, `MotorcycleTireEntity.kt`, `MotorcycleEntity.kt`, `data/local/dao/TireCatalogDao.kt`, seed katalog ban, schema Room, dan tes migrasi.
+- Ban terpasang: `data/repository/GarageRepository.kt`, `TireRepository.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `AddEditMotorcycleViewModel.kt`, `MotorcycleDetailViewModel.kt`, `MotorcycleDetailScreen.kt`, `ui/profile/ProfileViewModel.kt`, mapper backup, serta tes UI.
+- Preferensi: entitas/DAO `motorcycle_preferences` dan `rule_preferences`, `GarageRepository.kt`, `ProfileViewModel.kt`, `MotorcycleDetailViewModel.kt`, UI Profile/Components, serta mapper backup.
+- Backup: model `AppBackupModels.kt` dan `LegacyBackupModels.kt`, `BackupRepository.kt`, `BackupValidator.kt`, `RestoreMode.kt`, schema Room 7, fixture sintetis dan tes round-trip/restore.
 
-### Aturan implementasi dan acceptance M30
+### Aturan implementasi
 
-1. `QC-T12`: semua tes instrumentation mengisolasi database dari aplikasi produksi; cleanup hanya menutup database tes. Tambahkan regression check bahwa database test container berbeda dari database normal aplikasi.
-2. `QC-B2`: hapus tombol reset Vixion dan callback/state/seed reset terkait; jangan menyediakan tombol reset profil pengganti.
-3. `QC-B3`: restore hanya menulis data yang ada di backup; tidak menjalankan seed model/pemilik sesudah pemulihan.
-4. `QC-T1`: status notifikasi baru dicatat terkirim setelah pemeriksaan izin `canPostNotifications()` berhasil dan notifikasi benar-benar dapat diposting.
-5. `QC-T2`: UI dan worker menggunakan evaluator 4-tier oli yang sama, termasuk batas waktu 120/180 hari dan jarak 5.000/10.000 km; pesan menjelaskan sumber dan batas yang benar tanpa menyebut batas oli sebagai interval pabrikan.
-6. `QC-T9`: SIM berstatus `EXPIRED` tetap mendapat pengingat. Aksi perpanjangan meminta tanggal berlaku yang tertulis pada kartu baru, bukan menghitung `+5 tahun`.
-7. `QC-B5`: untuk motor generik, status Garasi/Detail adalah status terburuk dari semua aturan aktif. Tampilkan "Belum ada data" hanya jika seluruh baseline aturan aktif kosong; jangan mengubah perilaku khusus model tanpa tes regresi.
-8. `QC-T3`: dialog servis menyediakan tanggal aktual. Catatan susulan boleh disimpan sebagai histori, tetapi hanya memajukan baseline aturan bila odometer dan tanggal sama-sama lebih baru daripada baseline aktif.
-9. `QC-T6`: Edit Motor dan tab Ban membaca/menulis sumber ban terpasang yang sama (`motorcycle_tires`); kegagalan simpan harus dilaporkan, tidak boleh hilang diam-diam.
-10. `QC-T7`: pemilih penggantian dari katalog memulai tanpa produk terpilih; setelah dipilih, produk dan ukuran fitment produk itulah yang disimpan, bukan ukuran OEM model.
+1. `ARCH-01`: katalog ban APK read-only memakai `tire_products` tanpa `modelId`, `tire_fitments`, dan relasi kompatibilitas N:M; ID stabil tidak memuat nama motor.
+2. `ARCH-02`: `motorcycle_tires` menjadi satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; data custom, ukuran, DOT, baseline pemasangan, dan histori tetap terjaga. Kolom legacy hanya boleh dipertahankan inert bila rebuild aman belum memungkinkan.
+3. `ARCH-03`: preferensi oli dan override aturan nullable; aksi Clear hanya menghapus preferensi, bukan rule, baseline, atau histori.
+4. `ARCH-04`: Room v6→v7 dan JSON v1–v6→v7 tetap kompatibel; JSON v7 memisahkan `personalData`/`personalPreferences` dan tidak mengekspor katalog APK. Jangan menggunakan atau memasukkan backup pribadi ke source, fixture, atau dokumen.
 
 ### Tes wajib dan kriteria selesai
 
-- Unit: izin ditolak/tidak tersedia tidak menandai notifikasi terkirim; batas status oli km/hari dan pesan sumber; SIM expired; status motor generik termasuk baseline kosong; catatan servis backdated tidak memundurkan baseline; perubahan ban sinkron; pilihan katalog tidak preselect dan ukuran produk tepat.
-- Instrumentation di `emulator-5554` (Pixel8_API36): alur restore tidak menambahkan kendaraan/aturan yang tidak ada pada file; reset profil tidak tersedia; tanggal servis susulan; edit ban tercermin di kedua layar; pilih ban tanpa preselection. Semua tes memakai test container Room in-memory.
-- Kriteria selesai: `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` lulus; tidak ada instrumentation test yang mengakses/mereset database aplikasi; catat jumlah tes/perangkat di PROGRESS, tandai item M30 Done, lalu ikuti protokol merge/tag. Jangan push.
-
-Rincian dan berkas target M31–M34 ada di [ROADMAP_QC_V7.md](ROADMAP_QC_V7.md).
+- Unit/migrasi: fixture Room v6→v7 sintetis; round-trip JSON v7; converter backup v1–v6; matcher fitment/kompatibilitas; nilai preference null; rule nonaktif dan audit odometer utuh.
+- Instrumentation di emulator: restore v6→v7, import/export lengkap kedua blok, Clear preference tanpa menghapus baseline/jadwal/histori, serta perubahan ban terlihat konsisten di seluruh layar.
+- Kriteria selesai: semua gerbang unit/build/instrumentation lulus pada target yang disetujui; privacy grep bersih; jumlah tes/perangkat dan hash dicatat di PROGRESS; commit dokumen penutupan, merge `--no-ff`, tag lokal sesuai nomor; jangan push.

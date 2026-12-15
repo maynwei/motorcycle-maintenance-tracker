@@ -32,14 +32,14 @@ class MaintenanceReminderWorkerTest {
     @Before
     fun setUp() {
         app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
-        app.container.database.clearAllTables()
+        app.resetForAndroidTest()
         val config = Configuration.Builder().build()
         WorkManagerTestInitHelper.initializeTestWorkManager(app, config)
     }
 
     @After
     fun tearDown() {
-        app.container.database.clearAllTables()
+        app.resetForAndroidTest()
     }
 
     @Test

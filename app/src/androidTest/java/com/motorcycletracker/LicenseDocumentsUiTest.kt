@@ -74,11 +74,14 @@ class LicenseDocumentsUiTest {
             .assertTextEquals(composeTestRule.activity.getString(R.string.license_status_due_soon))
 
         composeTestRule.onNodeWithTag("btn_renew_license_${savedLicense.id}").performClick()
+        val renewedExpiry = LocalDate.now().plusYears(3).plusDays(7).toString()
+        composeTestRule.onNodeWithTag("license_renewal_expiry_date_input")
+            .performTextReplacement(renewedExpiry)
         composeTestRule.onNodeWithTag("btn_confirm_renew_license").performClick()
         composeTestRule.onNodeWithTag("license_status_${savedLicense.id}")
             .assertTextEquals(composeTestRule.activity.getString(R.string.license_status_good))
         composeTestRule.onNodeWithTag("license_expiry_${savedLicense.id}")
-            .assertTextEquals(LocalDate.parse(expiryDate).plusYears(5).toString())
+            .assertTextEquals(renewedExpiry)
 
         composeTestRule.onNodeWithTag("btn_delete_license_${savedLicense.id}").performClick()
         composeTestRule.onNodeWithTag("btn_confirm_delete_license").performClick()

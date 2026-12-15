@@ -31,11 +31,4 @@ object LicenseExpiryEvaluator {
         }
         return LicenseExpiryEvaluation(status, daysUntilExpiry)
     }
-
-    fun renewalDateFiveYearsLater(expiryDate: String): String {
-        require(RegistrationExpiryEvaluator.isValidIsoDate(expiryDate)) {
-            "License expiry date must be a valid ISO date"
-        }
-        return LocalDate.parse(expiryDate).plusYears(5).toString()
-    }
 }

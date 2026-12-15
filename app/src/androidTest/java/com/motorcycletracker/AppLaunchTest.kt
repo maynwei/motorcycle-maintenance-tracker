@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -28,8 +30,17 @@ class AppLaunchTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
-                app.container.database.clearAllTables()
+                app.resetForAndroidTest()
                 app.container.initializeM8Data()
+            }
+
+            @Test
+            fun instrumentationApplication_usesAnIsolatedInMemoryDatabase() {
+                val app = composeTestRule.activity.applicationContext as AndroidTestApplication
+
+                assertSame(app.testDatabase.database, app.container.database)
+                assertTrue(app.testDatabase.isInMemory())
+                assertNull(app.container.database.openHelper.databaseName)
             }
         }
     }

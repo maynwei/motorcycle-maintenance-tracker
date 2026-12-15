@@ -33,7 +33,7 @@ class TireCatalogUiTest {
             .targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
-                app.container.database.clearAllTables()
+                app.resetForAndroidTest()
                 app.container.initializeM8Data()
                 createTestVixion(app)
                 createTestMotorcycle(app, MotorcycleModelIds.HONDA_GENIO_110)
