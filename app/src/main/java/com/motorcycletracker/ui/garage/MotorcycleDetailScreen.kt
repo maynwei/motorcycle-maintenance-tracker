@@ -788,8 +788,6 @@ fun MotorcycleDetailScreen(
         LogTireChangeDialog(
             state = uiState.tireChangeDialog,
             catalog = com.motorcycletracker.data.seed.TireCatalog.forModel(bike.modelId),
-            frontTireSize = uiState.motorcycleModel?.frontTireSize ?: bike.frontTireSize,
-            rearTireSize = uiState.motorcycleModel?.rearTireSize ?: bike.rearTireSize,
             onPositionChange = viewModel::onTirePositionSelectionChange,
             onCatalogSelectionChange = viewModel::onTireCatalogSelectionChange,
             onManualInputChange = viewModel::onTireManualInputChange,
@@ -824,13 +822,11 @@ fun MotorcycleDetailScreen(
 
         manualTireCorrectionPosition?.let { position ->
             val tire = uiState.motorcycleTires.singleOrNull { it.position == position }
-            val legacyBrand = if (position == TirePosition.FRONT) bike.frontTireBrand else bike.rearTireBrand
-            val legacySize = if (position == TirePosition.FRONT) bike.frontTireSize else bike.rearTireSize
             ManualTireCorrectionDialog(
                 position = position,
-                initialBrand = tire?.brand ?: legacyBrand.orEmpty(),
+                initialBrand = tire?.brand.orEmpty(),
                 initialModel = tire?.model.orEmpty(),
-                initialSize = tire?.tireSize ?: legacySize.orEmpty(),
+                initialSize = tire?.tireSize.orEmpty(),
                 onSave = { brand, model, size ->
                     viewModel.correctInstalledTireManually(position, brand, model, size) { saved ->
                         if (saved) {
@@ -1859,11 +1855,7 @@ private fun InstalledTirePositionSummary(
         listOfNotNull(recordedTire.brand, recordedTire.model)
             .filter(String::isNotBlank)
             .joinToString(" ")
-    } else {
-        listOfNotNull(
-            if (position == TirePosition.FRONT) bike.frontTireBrand else bike.rearTireBrand
-        ).filter(String::isNotBlank).joinToString(" ")
-    }
+    } else ""
     val productName = product?.let { "${it.brand} ${it.model}" }
         ?: recordedName.ifBlank { stringResource(R.string.label_unknown) }
     val positionLabel = stringResource(

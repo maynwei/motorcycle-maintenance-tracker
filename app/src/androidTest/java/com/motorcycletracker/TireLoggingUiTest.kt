@@ -56,8 +56,6 @@ class TireLoggingUiTest {
                 LogTireChangeDialog(
                     state = state,
                     catalog = TireCatalog.forModel(MotorcycleModelIds.YAMAHA_VIXION_3C1),
-                    frontTireSize = "90/80-17",
-                    rearTireSize = "130/70-17",
                     onPositionChange = { state = state.copy(positionSelection = it) },
                     onCatalogSelectionChange = { state = state.copy(catalogProductId = it) },
                     onManualInputChange = { position, field, value ->
@@ -93,7 +91,7 @@ class TireLoggingUiTest {
             .assertIsDisplayed()
             .performClick()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_tire_size_for_position, "90/80-17")
+            context.getString(R.string.label_tire_size_for_position, "90/80-17 46S")
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText(
             context.getString(
@@ -130,8 +128,6 @@ class TireLoggingUiTest {
                         odometerKm = 42_000
                     ),
                     catalog = listOf(federalTire),
-                    frontTireSize = "100/90-12 59J",
-                    rearTireSize = "110/90-12 64J",
                     onPositionChange = {},
                     onCatalogSelectionChange = {},
                     onManualInputChange = { _, _, _ -> },

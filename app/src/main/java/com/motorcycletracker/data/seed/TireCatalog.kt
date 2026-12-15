@@ -45,6 +45,9 @@ data class TireCatalogProduct(
     val fitments: List<TireCatalogFitment>
 )
 
+fun TireCatalogProduct.fitmentSizeFor(position: TirePosition): String? =
+    fitments.singleOrNull { it.position == position }?.sizeWithRating
+
 object TireCatalog {
     val products = listOf(
         TireCatalogProduct(

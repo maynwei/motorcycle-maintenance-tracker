@@ -52,6 +52,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.seed.TireCatalogProduct
+import com.motorcycletracker.data.seed.fitmentSizeFor
 import com.motorcycletracker.domain.oil.OilCompatibilityEvaluator
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.tire.TirePressureConverter
@@ -653,8 +654,6 @@ fun ManualTireCorrectionDialog(
 fun LogTireChangeDialog(
     state: TireChangeDialogState,
     catalog: List<TireCatalogProduct>,
-    frontTireSize: String? = null,
-    rearTireSize: String? = null,
     onPositionChange: (TireChangePositionSelection) -> Unit,
     onCatalogSelectionChange: (String?) -> Unit,
     onManualInputChange: (TirePosition, TireManualField, String) -> Unit,
@@ -822,7 +821,7 @@ fun LogTireChangeDialog(
                                 .testTag("input_tire_size_${position.name.lowercase()}")
                         )
                     } else {
-                        val size = if (isFront) frontTireSize else rearTireSize
+                        val size = selectedProduct.fitmentSizeFor(position)
                         Text(
                             stringResource(
                                 R.string.label_tire_size_for_position,

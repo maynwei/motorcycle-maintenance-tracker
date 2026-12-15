@@ -95,6 +95,68 @@ class TireProfileAndDashboardUiTest {
     }
 
     @Test
+    fun editMotorcycleUsesAndUpdatesTheInstalledTireRecord() {
+        val app = app()
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.motorcycleTireDao().insertAll(
+                    listOf(
+                        MotorcycleTireEntity(
+                            motorcycleId = seededBikeId,
+                            position = TirePosition.FRONT,
+                            brand = "Old Tire",
+                            model = "Old Road",
+                            tireSize = "90/80-17",
+                            dotWeek = 18,
+                            dotYear = 2023,
+                            installedAtOdometerKm = 10_000,
+                            installedAtEpochMillis = 500L
+                        )
+                    )
+                )
+                assertTrue(
+                    app.container.database.motorcycleTireDao()
+                        .getForMotorcycle(seededBikeId)
+                        .single { it.position == TirePosition.FRONT }
+                        .brand == "Old Tire"
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
+        composeTestRule.onNodeWithText(
+            composeTestRule.activity.getString(R.string.action_edit)
+        ).performClick()
+        composeTestRule.onNodeWithTag("input_front_tire_brand")
+            .performTextReplacement("Updated Tire")
+        composeTestRule.onNodeWithTag("input_front_tire_model")
+            .performTextReplacement("Updated Road")
+        composeTestRule.onNodeWithTag("input_front_tire_size")
+            .performTextReplacement("100/80-17")
+        composeTestRule.onNodeWithTag("input_front_tire_dot")
+            .performTextReplacement("20/24")
+        composeTestRule.onNodeWithTag("btn_save_motorcycle").performScrollTo().performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.motorcycleTireDao()
+                        .getForMotorcycle(seededBikeId)
+                        .singleOrNull { it.position == TirePosition.FRONT }
+                        ?.let {
+                            it.brand == "Updated Tire" &&
+                                it.model == "Updated Road" &&
+                                it.tireSize == "100/80-17" &&
+                                it.dotWeek == 20 &&
+                                it.dotYear == 2024
+                        } == true
+                }
+            }
+        }
+    }
+
+    @Test
     fun restoredBackupWithoutTireRatingCodesStillShowsCatalogRatingAndPreservesSizes() {
         val context = composeTestRule.activity
         val app = app()
@@ -528,6 +590,8 @@ class TireProfileAndDashboardUiTest {
             .performClick()
         composeTestRule.onNodeWithText(context.getString(R.string.dialog_log_tire_change))
             .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_select_tire_catalog")
+            .assertTextEquals(context.getString(R.string.label_manual_tire_entry))
     }
 
     @Test

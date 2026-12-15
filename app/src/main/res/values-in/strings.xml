@@ -83,6 +83,7 @@
     <string name="field_personal_oil_target">Target pribadi ganti oli (km, opsional)</string>
     <string name="action_clear_personal_preferences">Kosongkan preferensi pribadi</string>
     <string name="error_invalid_profile_metadata">Masukkan tanggal, pajak, tahun produksi ban, dan target oli opsional yang valid.</string>
+    <string name="error_save_motorcycle_profile">Perubahan motor gagal disimpan. Silakan coba lagi.</string>
     <string name="notif_channel_registration_name">Pengingat Perpanjangan STNK</string>
     <string name="notif_channel_registration_desc">Pengingat saat STNK motor memasuki 30 hari sebelum habis atau sudah kedaluwarsa</string>
     <string name="notif_registration_expiry_title">Pengingat perpanjangan STNK</string>

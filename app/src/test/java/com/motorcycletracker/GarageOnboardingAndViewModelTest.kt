@@ -23,6 +23,7 @@ import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.LocalGarageRepository
 import com.motorcycletracker.data.repository.LocalMaintenanceRepository
+import com.motorcycletracker.data.repository.LocalTireRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.repository.TransactionRunner
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
@@ -258,6 +259,113 @@ class GarageOnboardingAndViewModelTest {
         assertEquals(2_022, tires[TirePosition.FRONT]?.dotYear)
         assertEquals(null, tires[TirePosition.FRONT]?.installedAtOdometerKm)
         assertEquals(null, tires[TirePosition.REAR]?.installedAtEpochMillis)
+    }
+
+    @Test
+    fun updateMotorcycleProfileSynchronizesTireFieldsWithoutLosingInstallationBaseline() = runTest {
+        val (garageRepo, _, store) = createRepos()
+        val bikeId = garageRepo.addMotorcycle(
+            NewMotorcycleInput(
+                name = "Synthetic Commuter",
+                brand = "Example",
+                model = "Commuter",
+                initialOdometerKm = 12_000
+            ),
+            recordedAtEpochMillis = 1_000L
+        )
+        store.motorcycleTireDao.insertAll(
+            listOf(
+                MotorcycleTireEntity(
+                    motorcycleId = bikeId,
+                    position = TirePosition.FRONT,
+                    brand = "Old Tire",
+                    model = "Old Road",
+                    tireSize = "90/80-17",
+                    dotWeek = 18,
+                    dotYear = 2023,
+                    installedAtOdometerKm = 10_000,
+                    installedAtEpochMillis = 500L
+                )
+            )
+        )
+
+        val updated = garageRepo.updateMotorcycleProfile(
+            EditMotorcycleInput(
+                id = bikeId,
+                name = "Synthetic Commuter",
+                brand = "Example",
+                model = "Commuter",
+                isVariantConfirmed = false,
+                hasUnknownServiceHistory = true,
+                frontTireBrand = "Updated Tire",
+                frontTireModel = "Updated Road",
+                frontTireSize = "100/80-17",
+                frontTireProductionYear = 2024,
+                frontTireDotCode = TireDotCodeParser.parse("20/24"),
+                syncMotorcycleTires = true
+            ),
+            updatedAtEpochMillis = 2_000L
+        )
+
+        assertTrue(updated)
+        val tire = store.motorcycleTireDao.getForMotorcycle(bikeId).single()
+        assertEquals("Updated Tire", tire.brand)
+        assertEquals("Updated Road", tire.model)
+        assertEquals("100/80-17", tire.tireSize)
+        assertEquals(20, tire.dotWeek)
+        assertEquals(2024, tire.dotYear)
+        assertEquals(10_000, tire.installedAtOdometerKm)
+        assertEquals(500L, tire.installedAtEpochMillis)
+    }
+
+    @Test
+    fun editMotorcycleViewModelLoadsTireProfileFromMotorcycleTires() = runTest {
+        val (garageRepo, _, store) = createRepos()
+        val bikeId = garageRepo.addMotorcycle(
+            NewMotorcycleInput(
+                name = "Synthetic Commuter",
+                brand = "Example",
+                model = "Commuter",
+                initialOdometerKm = 12_000
+            ),
+            recordedAtEpochMillis = 1_000L
+        )
+        store.motorcycleTireDao.insertAll(
+            listOf(
+                MotorcycleTireEntity(
+                    motorcycleId = bikeId,
+                    position = TirePosition.FRONT,
+                    brand = "Example Tire",
+                    model = "Road One",
+                    tireSize = "90/80-17",
+                    dotWeek = 18,
+                    dotYear = 2023,
+                    installedAtOdometerKm = 10_000,
+                    installedAtEpochMillis = 500L
+                )
+            )
+        )
+        val transactionRunner = object : TransactionRunner {
+            override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+        }
+        val tireRepository = LocalTireRepository(
+            motorcycleDao = store.motorcycleDao,
+            motorcycleTireDao = store.motorcycleTireDao,
+            maintenanceDao = store.maintenanceDao,
+            transactionRunner = transactionRunner
+        )
+        val viewModel = AddEditMotorcycleViewModel(
+            motorcycleId = bikeId,
+            garageRepository = garageRepo,
+            tireRepository = tireRepository
+        )
+
+        advanceUntilIdle()
+
+        assertEquals("Example Tire", viewModel.uiState.value.frontTireBrand)
+        assertEquals("Road One", viewModel.uiState.value.frontTireModel)
+        assertEquals("90/80-17", viewModel.uiState.value.frontTireSize)
+        assertEquals("18/23", viewModel.uiState.value.frontTireDotText)
     }
 
     @Test

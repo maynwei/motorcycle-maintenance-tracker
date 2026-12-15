@@ -81,11 +81,16 @@ data class EditMotorcycleInput(
     val plateExpiryDate: String? = null,
     val annualTaxIdr: Long? = null,
     val frontTireBrand: String? = null,
+    val frontTireModel: String? = null,
     val frontTireSize: String? = null,
     val frontTireProductionYear: Int? = null,
+    val frontTireDotCode: TireDotCode? = null,
     val rearTireBrand: String? = null,
+    val rearTireModel: String? = null,
     val rearTireSize: String? = null,
     val rearTireProductionYear: Int? = null,
+    val rearTireDotCode: TireDotCode? = null,
+    val syncMotorcycleTires: Boolean = false,
     val selectedOilProductId: String? = null,
     val selectedFinalDriveOilProductId: String? = null,
     val personalOilTargetKm: Int? = null,
@@ -350,6 +355,9 @@ class LocalGarageRepository(
         require(input.annualTaxIdr == null || input.annualTaxIdr >= 0L) { "Annual tax must not be negative" }
 
         return transactionRunner.runInTransaction {
+            if (input.syncMotorcycleTires && motorcycleTireDao == null) {
+                return@runInTransaction false
+            }
             val existing = motorcycleDao.getById(input.id) ?: return@runInTransaction false
             motorcycleDao.update(
                 existing.copy(
@@ -387,8 +395,81 @@ class LocalGarageRepository(
                     personalOilTargetKm = input.personalOilTargetKm
                 )
             )
+            if (input.syncMotorcycleTires) {
+                val tireDao = requireNotNull(motorcycleTireDao)
+                val existingTires = tireDao.getForMotorcycle(input.id)
+                    .associateBy { it.position }
+                val profileTires = listOfNotNull(
+                    buildProfileTire(
+                        motorcycleId = input.id,
+                        position = TirePosition.FRONT,
+                        existing = existingTires[TirePosition.FRONT],
+                        brand = input.frontTireBrand,
+                        model = input.frontTireModel,
+                        tireSize = input.frontTireSize,
+                        productionYear = input.frontTireProductionYear,
+                        dotCode = input.frontTireDotCode
+                    ),
+                    buildProfileTire(
+                        motorcycleId = input.id,
+                        position = TirePosition.REAR,
+                        existing = existingTires[TirePosition.REAR],
+                        brand = input.rearTireBrand,
+                        model = input.rearTireModel,
+                        tireSize = input.rearTireSize,
+                        productionYear = input.rearTireProductionYear,
+                        dotCode = input.rearTireDotCode
+                    )
+                )
+                if (profileTires.isNotEmpty()) {
+                    tireDao.insertAll(profileTires)
+                }
+            }
             true
         }
+    }
+
+    private fun buildProfileTire(
+        motorcycleId: Long,
+        position: TirePosition,
+        existing: MotorcycleTireEntity?,
+        brand: String?,
+        model: String?,
+        tireSize: String?,
+        productionYear: Int?,
+        dotCode: TireDotCode?
+    ): MotorcycleTireEntity? {
+        val cleanedBrand = brand?.trim()?.ifEmpty { null }
+        val cleanedModel = model?.trim()?.ifEmpty { null }
+        val cleanedSize = tireSize?.trim()?.ifEmpty { null }
+        val dotWeek = dotCode?.week
+        val dotYear = dotCode?.year ?: productionYear
+        if (existing == null &&
+            cleanedBrand == null &&
+            cleanedModel == null &&
+            cleanedSize == null &&
+            dotWeek == null &&
+            dotYear == null
+        ) {
+            return null
+        }
+        return (existing ?: MotorcycleTireEntity(
+            motorcycleId = motorcycleId,
+            position = position,
+            brand = null,
+            model = null,
+            tireSize = null,
+            dotWeek = null,
+            dotYear = null,
+            installedAtOdometerKm = null,
+            installedAtEpochMillis = null
+        )).copy(
+            brand = cleanedBrand,
+            model = cleanedModel,
+            tireSize = cleanedSize,
+            dotWeek = dotWeek,
+            dotYear = dotYear
+        )
     }
 
     override suspend fun updateRegistrationExpiry(

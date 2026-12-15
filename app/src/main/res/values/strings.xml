@@ -90,6 +90,7 @@
     <string name="field_personal_oil_target">Personal oil change target (km, optional)</string>
     <string name="action_clear_personal_preferences">Clear personal preferences</string>
     <string name="error_invalid_profile_metadata">Enter a valid date, tax amount, tire production year, and optional oil target.</string>
+    <string name="error_save_motorcycle_profile">Unable to save motorcycle changes. Please try again.</string>
 
     <string name="title_motorcycle_detail">Motorcycle Detail</string>
     <string name="section_current_odometer">Current Odometer</string>

@@ -23,6 +23,7 @@ import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.fitmentSizeFor
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
 import com.motorcycletracker.data.repository.GarageRepository
@@ -562,16 +563,10 @@ class MotorcycleDetailViewModel(
 
     fun openTireChangeDialog() {
         val bike = uiState.value.motorcycle ?: return
-        val initialCatalog = TireCatalog.forModel(bike.modelId)
-            .firstOrNull {
-                it.confidence !=
-                    com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED
-            }
         dialogBundle.update {
             it.copy(
                 tireChangeDialog = TireChangeDialogState(
                     isOpen = true,
-                    catalogProductId = initialCatalog?.id,
                     odometerKm = bike.currentOdometerKm
                 )
             )
@@ -745,12 +740,9 @@ class MotorcycleDetailViewModel(
             val isFront = position == TirePosition.FRONT
             val brand = product?.brand ?: if (isFront) state.frontBrandInput else state.rearBrandInput
             val model = product?.model ?: if (isFront) state.frontModelInput else state.rearModelInput
-            val size = if (product != null) {
-                if (isFront) uiState.value.motorcycleModel?.frontTireSize
-                else uiState.value.motorcycleModel?.rearTireSize
-            } else {
+            val size = product?.fitmentSizeFor(position) ?: if (product == null) {
                 (if (isFront) state.frontSizeInput else state.rearSizeInput).trim().ifEmpty { null }
-            }
+            } else null
             val dotInput = if (isFront) state.frontDotInput else state.rearDotInput
             val dotCode = TireDotCodeParser.parse(dotInput)
             if (isFront) {
