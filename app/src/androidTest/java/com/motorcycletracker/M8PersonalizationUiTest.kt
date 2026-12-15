@@ -67,6 +67,17 @@ class M8PersonalizationUiTest {
     }
 
     @Test
+    fun profileDoesNotOfferResetToOriginalVixion() {
+        composeTestRule.onNodeWithTag("tab_more").performClick()
+        composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
+
+        composeTestRule.onAllNodesWithText("Reset to Original Vixion Profile")
+            .assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Reset ke Profil Awal Vixion")
+            .assertCountEquals(0)
+    }
+
+    @Test
     fun profileShowsModelTireSpecificationAndOilCatalog() {
         val context = composeTestRule.activity
         composeTestRule

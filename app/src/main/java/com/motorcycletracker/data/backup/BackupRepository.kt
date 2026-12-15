@@ -48,8 +48,7 @@ class LocalBackupRepository(
     private val transactionRunner: TransactionRunner,
     private val reminderSettingsSource: ReminderSettingsSource,
     private val onReminderSettingsRestored: (ReminderSettings) -> Unit = {},
-    private val onLanguageRestored: (String?) -> Unit = {},
-    private val onAfterRestore: suspend () -> Unit = {}
+    private val onLanguageRestored: (String?) -> Unit = {}
 ) : BackupRepository {
 
     override suspend fun exportBackupJson(nowEpochMillis: Long): String {
@@ -203,7 +202,6 @@ class LocalBackupRepository(
         reminderSettingsSource.setLanguage(snapshot.reminderSettings.language)
         onLanguageRestored(snapshot.reminderSettings.language)
         onReminderSettingsRestored(reminderSettingsSource.currentSettings())
-        onAfterRestore()
 
         return RestoreOutcome.Restored(summary, mode)
     }
