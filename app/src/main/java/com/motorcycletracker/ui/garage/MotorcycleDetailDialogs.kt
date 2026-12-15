@@ -94,6 +94,7 @@ fun OdometerUpdateDialog(
     val isCorrection = state.mode == OdometerDialogMode.CORRECTION
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -230,6 +231,7 @@ fun LogMaintenanceDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -516,6 +518,7 @@ fun TireProductPickerDialog(
         if (position == TirePosition.FRONT) R.string.position_front else R.string.position_rear
     )
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_select_installed_tire, positionLabel)) },
         text = {
@@ -606,6 +609,7 @@ fun ManualTireCorrectionDialog(
     var size by remember(position, initialSize) { mutableStateOf(initialSize) }
     val canSave = brand.isNotBlank() && model.isNotBlank()
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_manual_tire_correction)) },
         text = {
@@ -666,6 +670,7 @@ fun LogTireChangeDialog(
     var menuExpanded by remember(state.isOpen) { mutableStateOf(false) }
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_log_tire_change)) },
         text = {
@@ -893,8 +898,8 @@ fun LogTirePressureDialog(
     onConfirm: () -> Unit
 ) {
     AlertDialog(
-        onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_log_tire_pressure)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1032,6 +1037,7 @@ fun AddExpenseDialog(
     onConfirm: () -> Unit
 ) {
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_add_expense_title)) },
         text = {
@@ -1132,6 +1138,7 @@ fun RuleTierDialog(
     onConfirm: () -> Unit
 ) {
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_rule_tier_title)) },
         text = {
@@ -1218,6 +1225,8 @@ fun RuleTierDialog(
 @Composable
 fun AddRuleDialog(
     state: RuleDialogState,
+    applicationTemplates: List<ApplicationRuleTemplate>,
+    onAddTemplate: (ApplicationRuleTemplate) -> Unit,
     onComponentChange: (String) -> Unit,
     onActivityTypeChange: (ActivityType) -> Unit,
     onIntervalTypeChange: (IntervalType) -> Unit,
@@ -1236,6 +1245,7 @@ fun AddRuleDialog(
     val needsDays = state.intervalType == IntervalType.TIME || state.intervalType == IntervalType.HYBRID
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_add_rule_title)) },
         text = {
@@ -1243,6 +1253,37 @@ fun AddRuleDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (applicationTemplates.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.label_application_rule_templates),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    applicationTemplates.forEach { template ->
+                        val componentName = template.componentKey?.let {
+                            localizedComponentName(it, template.rule.componentName)
+                        } ?: template.rule.componentName
+                        TextButton(
+                            onClick = { onAddTemplate(template) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag(
+                                    "btn_add_rule_template_${
+                                        (template.componentKey ?: template.rule.componentName)
+                                            .replace(' ', '_')
+                                            .lowercase()
+                                    }"
+                                )
+                        ) {
+                            Text(componentName)
+                        }
+                    }
+                }
+                if (state.templateAddFailed) {
+                    Text(
+                        text = stringResource(R.string.error_add_application_rule_template),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 OutlinedTextField(
                     value = state.componentNameInput,
                     onValueChange = onComponentChange,

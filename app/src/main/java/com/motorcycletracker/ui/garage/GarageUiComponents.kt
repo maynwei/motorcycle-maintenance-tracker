@@ -14,16 +14,11 @@ import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.ScheduleStatus
-import com.motorcycletracker.ui.theme.StatusAttentionContainer
-import com.motorcycletracker.ui.theme.StatusAttentionContent
-import com.motorcycletracker.ui.theme.StatusDueContainer
-import com.motorcycletracker.ui.theme.StatusDueContent
-import com.motorcycletracker.ui.theme.StatusOkContainer
-import com.motorcycletracker.ui.theme.StatusOkContent
-import com.motorcycletracker.ui.theme.StatusOverdueContainer
-import com.motorcycletracker.ui.theme.StatusOverdueContent
-import com.motorcycletracker.ui.theme.StatusUnknownContainer
-import com.motorcycletracker.ui.theme.StatusUnknownContent
+import com.motorcycletracker.ui.theme.statusAttentionColors
+import com.motorcycletracker.ui.theme.statusDueColors
+import com.motorcycletracker.ui.theme.statusOkColors
+import com.motorcycletracker.ui.theme.statusOverdueColors
+import com.motorcycletracker.ui.theme.statusUnknownColors
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -90,11 +85,11 @@ fun ScheduleStatusBadge(
         ScheduleStatus.UNKNOWN_BASELINE -> stringResource(R.string.status_unknown_baseline)
     }
     val (bg, fg) = when (status) {
-        ScheduleStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
-        ScheduleStatus.NEED_ATTENTION -> StatusAttentionContainer to StatusAttentionContent
-        ScheduleStatus.DUE_SOON -> StatusDueContainer to StatusDueContent
-        ScheduleStatus.OK -> StatusOkContainer to StatusOkContent
-        ScheduleStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
+        ScheduleStatus.OVERDUE -> statusOverdueColors()
+        ScheduleStatus.NEED_ATTENTION -> statusAttentionColors()
+        ScheduleStatus.DUE_SOON -> statusDueColors()
+        ScheduleStatus.OK -> statusOkColors()
+        ScheduleStatus.UNKNOWN_BASELINE -> statusUnknownColors()
     }
     StatusBadge(
         text = label,
@@ -114,11 +109,11 @@ fun OilChangeStatusBadge(status: OilChangeStatus) {
         OilChangeStatus.UNKNOWN_BASELINE -> stringResource(R.string.oil_status_unknown)
     }
     val (bg, fg) = when (status) {
-        OilChangeStatus.GOOD -> StatusOkContainer to StatusOkContent
-        OilChangeStatus.NEED_CHANGE -> StatusDueContainer to StatusDueContent
-        OilChangeStatus.NEED_ATTENTION -> StatusAttentionContainer to StatusAttentionContent
-        OilChangeStatus.OVERDUE -> StatusOverdueContainer to StatusOverdueContent
-        OilChangeStatus.UNKNOWN_BASELINE -> StatusUnknownContainer to StatusUnknownContent
+        OilChangeStatus.GOOD -> statusOkColors()
+        OilChangeStatus.NEED_CHANGE -> statusDueColors()
+        OilChangeStatus.NEED_ATTENTION -> statusAttentionColors()
+        OilChangeStatus.OVERDUE -> statusOverdueColors()
+        OilChangeStatus.UNKNOWN_BASELINE -> statusUnknownColors()
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }
@@ -131,9 +126,9 @@ fun InspectionOutcomeBadge(outcome: InspectionOutcome) {
         InspectionOutcome.REPLACE_REQUIRED -> stringResource(R.string.outcome_replace_required)
     }
     val (bg, fg) = when (outcome) {
-        InspectionOutcome.GOOD -> StatusOkContainer to StatusOkContent
-        InspectionOutcome.NEEDS_ATTENTION -> StatusDueContainer to StatusDueContent
-        InspectionOutcome.REPLACE_REQUIRED -> StatusOverdueContainer to StatusOverdueContent
+        InspectionOutcome.GOOD -> statusOkColors()
+        InspectionOutcome.NEEDS_ATTENTION -> statusDueColors()
+        InspectionOutcome.REPLACE_REQUIRED -> statusOverdueColors()
     }
     StatusBadge(text = label, containerColor = bg, contentColor = fg)
 }

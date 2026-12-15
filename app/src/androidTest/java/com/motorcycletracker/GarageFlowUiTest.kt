@@ -32,7 +32,7 @@ class GarageFlowUiTest {
     }
 
     @Test
-    fun addBikeWithVixionPreset_blocksDecreaseThenRecordsAuditedCorrection() {
+    fun addCustomBike_blocksDecreaseThenRecordsAuditedCorrection() {
         val context = composeTestRule.activity
 
         composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
@@ -42,11 +42,6 @@ class GarageFlowUiTest {
         composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
         composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2021")
         composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("12000")
-
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.preset_vixion_generic))
-            .performScrollTo()
-            .performClick()
 
         composeTestRule
             .onNodeWithTag("btn_save_motorcycle")
@@ -62,7 +57,6 @@ class GarageFlowUiTest {
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("detail_bike_header").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_primary_replace_engine_oil").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("btn_primary_replace_oil_filter").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_motorcycle_more").performClick()
         composeTestRule.onNodeWithTag("detail_nav_VEHICLE_DETAILS").performClick()
         composeTestRule
@@ -71,7 +65,8 @@ class GarageFlowUiTest {
         composeTestRule
             .onNodeWithText(context.getString(R.string.badge_unknown_history))
             .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_header_back").performClick()
+        composeTestRule.onNodeWithText("Synthetic Vixion").performClick()
 
         // Attempt normal decreasing odometer reading (must be blocked).
         composeTestRule.onNodeWithTag("btn_update_odometer").performClick()
@@ -122,11 +117,6 @@ class GarageFlowUiTest {
         composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
         composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2021")
         composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("12000")
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.preset_vixion_generic))
-            .performScrollTo()
-            .performClick()
-        Espresso.closeSoftKeyboard()
         composeTestRule.onNodeWithTag("btn_save_motorcycle").performScrollTo().performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {

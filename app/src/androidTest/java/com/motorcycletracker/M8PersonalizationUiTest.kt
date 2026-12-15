@@ -1,5 +1,6 @@
 package com.motorcycletracker
 
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
@@ -37,6 +38,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 class M8PersonalizationUiTest {
     private var seededBikeId: Long = 0L
@@ -383,6 +387,12 @@ class M8PersonalizationUiTest {
         val initialBaseline = rule.baselineOdometerKm
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag(
+                "motorcycle_detail_list",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
@@ -472,7 +482,7 @@ class M8PersonalizationUiTest {
     }
 
     @Test
-    fun genioFinalDriveComponentCardShowsSelectedOilArtworkAndPicker() {
+    fun genioFinalDriveCardKeepsSelectionInExpandedDetails() {
         val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
 
         composeTestRule.onNodeWithTag("bike_card_$seededGenioId").performClick()
@@ -483,15 +493,22 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("main_component_card_final_drive_oil")
             .performScrollTo()
             .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("main_card_final_drive_oil_selector")
+        composeTestRule.onAllNodesWithTag("main_card_final_drive_oil_selector")
+            .assertCountEquals(0)
+        composeTestRule.onNodeWithTag("main_component_more_final_drive_oil")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag("main_component_details_final_drive_oil")
+            .performScrollTo()
+        composeTestRule.onNodeWithTag("component_panel_final_drive_oil_selector")
             .performClick()
         assertTrue(
             composeTestRule.onAllNodesWithTag(
-                "main_card_final_drive_oil_selector_option_castrol_power1_matic_10w30"
+                "component_panel_final_drive_oil_selector_option_castrol_power1_matic_10w30"
             ).fetchSemanticsNodes().isEmpty()
         )
         composeTestRule.onNodeWithTag(
-            "main_card_final_drive_oil_selector_option_castrol_scooter_gear_oil"
+            "component_panel_final_drive_oil_selector_option_castrol_scooter_gear_oil"
         ).performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -503,15 +520,6 @@ class M8PersonalizationUiTest {
                 }
             }
         }
-        composeTestRule.onNodeWithTag(
-            "main_card_final_drive_oil_selector_image",
-            useUnmergedTree = true
-        ).assertIsDisplayed()
-        composeTestRule.onNodeWithTag("main_component_more_final_drive_oil")
-            .performScrollTo()
-            .performClick()
-        composeTestRule.onNodeWithTag("main_component_details_final_drive_oil")
-            .performScrollTo()
         composeTestRule.onNodeWithTag(
             "component_panel_final_drive_oil_selector_image",
             useUnmergedTree = true
@@ -575,11 +583,11 @@ class M8PersonalizationUiTest {
     }
 
     @Test
-    fun dashboardShowsRegistrationStripAndValidatesDateUpdate() {
+    fun dashboardRegistrationUpdateUsesDatePicker() {
         val context = composeTestRule.activity
         val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
         val dueDate = today.plusDays(30)
-        val expiredDate = today.minusDays(2)
+        val selectedDate = dueDate.withDayOfMonth(15)
         val app = context.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
@@ -590,27 +598,31 @@ class M8PersonalizationUiTest {
         }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        val registrationMessage = context.getString(R.string.registration_expiry_soon, 30)
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText(
+                registrationMessage,
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithText(
-            context.getString(R.string.registration_expiry_soon, 30)
+            registrationMessage,
+            useUnmergedTree = true
         ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_update_registration").performClick()
+        chooseDate("registration_expiry_input", dueDate, selectedDate)
         composeTestRule.onNodeWithTag("registration_expiry_input")
-            .performTextReplacement("2026-02-31")
+            .assertTextContains(selectedDate.toString())
         composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
-        composeTestRule.onNodeWithText(
-            context.getString(R.string.error_invalid_registration_date)
-        ).assertIsDisplayed()
-
-        composeTestRule.onNodeWithTag("registration_expiry_input")
-            .performTextReplacement(expiredDate.toString())
-        composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
-        val overdueText = context.getString(R.string.registration_expiry_overdue, 2)
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithText(overdueText).fetchSemanticsNodes().isNotEmpty()
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.motorcycleDao()
+                        .getById(seededBikeId)
+                        ?.registrationExpiryDate == selectedDate.toString()
+                }
+            }
         }
-        composeTestRule.onNodeWithText(overdueText)
-            .performScrollTo()
-            .assertIsDisplayed()
     }
 
     @Test
@@ -620,11 +632,18 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
         composeTestRule.onNodeWithTag("btn_update_registration_$seededBikeId")
             .performClick()
-        composeTestRule.onNodeWithTag("registration_expiry_input")
-            .performTextReplacement("2032-05-12")
+        val expectedExpiryDate = LocalDate.now(ZoneId.of("Asia/Jakarta"))
+            .withDayOfMonth(15)
+        chooseDate(
+            "registration_expiry_input",
+            LocalDate.parse("2032-05-12"),
+            expectedExpiryDate
+        )
         composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
+        val expectedExpiry = expectedExpiryDate.toString()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_registration_expires, "2032-05-12")
+            context.getString(R.string.label_registration_expires, expectedExpiry),
+            useUnmergedTree = true
         ).assertIsDisplayed()
     }
 
@@ -663,23 +682,24 @@ class M8PersonalizationUiTest {
             context.getString(R.string.plate_expiry_soon, 20)
         ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_update_plate").performClick()
-        composeTestRule.onNodeWithTag("plate_expiry_input")
-            .performTextReplacement("06.32")
+        val expectedPlateExpiry = dueDate.withDayOfMonth(dueDate.lengthOfMonth())
+        chooseDate("plate_expiry_input", dueDate, expectedPlateExpiry)
         composeTestRule.onNodeWithTag("btn_save_plate_expiry").performClick()
 
+        val expectedPlateExpiryString = expectedPlateExpiry.toString()
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             runBlocking {
                 withContext(Dispatchers.IO) {
                     app.container.database.motorcycleDao()
                         .getById(seededBikeId)
-                        ?.plateExpiryDate == "2032-06-30"
+                        ?.plateExpiryDate == expectedPlateExpiryString
                 }
             }
         }
         runBlocking {
             withContext(Dispatchers.IO) {
                 assertEquals(
-                    "2032-06-30",
+                    expectedPlateExpiryString,
                     app.container.database.motorcycleDao().getById(seededBikeId)?.plateExpiryDate
                 )
             }
@@ -689,20 +709,150 @@ class M8PersonalizationUiTest {
     @Test
     fun profilePlateActionOpensExpiryEditor() {
         val context = composeTestRule.activity
+        val selectedDate = LocalDate.now(ZoneId.of("Asia/Jakarta")).withDayOfMonth(15)
+        val expectedExpiryDate = selectedDate.withDayOfMonth(selectedDate.lengthOfMonth())
+        val expectedExpiry = expectedExpiryDate.toString()
         composeTestRule.onNodeWithTag("tab_more").performClick()
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
         composeTestRule.onNodeWithTag("btn_update_plate_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("plate_expiry_input")
-            .performTextReplacement("06.32")
+        chooseDate(
+            "plate_expiry_input",
+            LocalDate.now(ZoneId.of("Asia/Jakarta")),
+            expectedExpiryDate
+        )
         composeTestRule.onNodeWithTag("btn_save_plate_expiry").performClick()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_plate_expires, "2032-06-30")
+            context.getString(R.string.label_plate_expires, expectedExpiry)
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun componentOrderCanBeSavedAndResetWithoutReorderingTires() {
+        val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
+        val rules = runBlocking {
+            withContext(Dispatchers.IO) {
+                app.container.database.maintenanceDao().getRulesForMotorcycle(seededBikeId)
+            }
+        }
+        val airFilterId = rules.single { it.componentName == "Air Filter" }.id
+        val sparkPlugId = rules.single { it.componentName == "Spark Plug" }.id
+        val tireRuleIds = rules.filter {
+            it.componentName == "Tires" || it.componentName == "Tire Pressure"
+        }.map { it.id }
+
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_open_components").performClick()
+        composeTestRule.onNodeWithTag("btn_reorder_components").performClick()
+        composeTestRule.onNodeWithTag("btn_move_component_down_$airFilterId")
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.personalPreferencesDao()
+                        .getRulePreferences(airFilterId)?.sortOrder == 1
+                }
+            }
+        }
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                assertEquals(
+                    0,
+                    app.container.database.personalPreferencesDao()
+                        .getRulePreferences(sparkPlugId)?.sortOrder
+                )
+            }
+        }
+        tireRuleIds.forEach { ruleId ->
+            composeTestRule.onAllNodesWithTag("btn_move_component_up_$ruleId")
+                .assertCountEquals(0)
+            composeTestRule.onAllNodesWithTag("btn_move_component_down_$ruleId")
+                .assertCountEquals(0)
+        }
+
+        composeTestRule.onNodeWithTag("btn_reset_component_order").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.personalPreferencesDao()
+                        .getRulePreferences(airFilterId)?.sortOrder == null
+                }
+            }
+        }
+    }
+
+    @Test
+    fun optionalComponentCanBeAddedFromApplicationTemplates() {
+        val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.onNodeWithTag("btn_motorcycle_more", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("detail_action_4").performClick()
+        composeTestRule.onNodeWithTag("btn_add_rule_template_spark_plug_inspection")
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    app.container.database.maintenanceDao()
+                        .getRulesForMotorcycle(seededBikeId)
+                        .any { it.componentName == "Spark Plug Inspection" }
+                }
+            }
+        }
+    }
+
+    private fun chooseDate(
+        fieldTag: String,
+        displayedDate: LocalDate,
+        targetDate: LocalDate
+    ) {
+        composeTestRule.onNodeWithTag("${fieldTag}_open").performClick()
+        composeTestRule.onNodeWithTag("${fieldTag}_calendar").assertIsDisplayed()
+        val monthCount = ChronoUnit.MONTHS.between(
+            YearMonth.from(displayedDate),
+            YearMonth.from(targetDate)
+        ).toInt()
+        if (monthCount != 0) {
+            val resourceName = if (monthCount > 0) {
+                "m3c_date_picker_switch_to_next_month"
+            } else {
+                "m3c_date_picker_switch_to_previous_month"
+            }
+            val descriptionId = composeTestRule.activity.resources.getIdentifier(
+                resourceName,
+                "string",
+                composeTestRule.activity.packageName
+            )
+            val monthChangeDescription = composeTestRule.activity.getString(descriptionId)
+            repeat(kotlin.math.abs(monthCount)) {
+                composeTestRule.onNodeWithContentDescription(
+                    monthChangeDescription,
+                    useUnmergedTree = true
+                ).performClick()
+            }
+        }
+        val targetDescription = checkNotNull(
+            DatePickerDefaults.dateFormatter().formatDate(
+                targetDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                composeTestRule.activity.resources.configuration.locales[0],
+                forContentDescription = true
+            )
+        )
+        composeTestRule.onNodeWithText(
+            targetDescription,
+            substring = true,
+            useUnmergedTree = true
+        ).performClick()
+        composeTestRule.onNodeWithTag("${fieldTag}_confirm").performClick()
     }
 
     @Test
     fun addMotorcycleModelSelectorAppliesGenioSpecification() {
         composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
+        composeTestRule.onAllNodesWithTag("input_registration_expiry_clear")
+            .assertCountEquals(0)
         composeTestRule.onNodeWithTag("model_selector").performClick()
         composeTestRule.onNodeWithTag("model_option_honda_genio_110").performClick()
         composeTestRule.onNodeWithTag("input_bike_brand").assertTextContains("Honda")
@@ -764,9 +914,9 @@ class M8PersonalizationUiTest {
             withContext(Dispatchers.IO) {
                 val rules = app.container.database.maintenanceDao()
                     .getRulesForMotorcycle(genio.id)
-                assertEquals(11, rules.size)
+                assertEquals(8, rules.size)
                 assertEquals(
-                    11,
+                    8,
                     rules.count {
                         it.baselineOdometerKm == null && it.baselineDateEpochMillis == null
                     }
@@ -879,13 +1029,6 @@ class M8PersonalizationUiTest {
         }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("tier_personal_km_oil_filter", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("tier_limit_km_oil_filter", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
-
         composeTestRule.onNodeWithTag("main_component_more_oil_filter", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -1004,10 +1147,19 @@ class M8PersonalizationUiTest {
         val context = composeTestRule.activity
         val expectedOdometerLabel = context.getString(R.string.label_odometer_km, newOdometerKm)
 
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
-            .performScrollToNode(hasTestTag("btn_back_to_bike_dashboard"))
-        composeTestRule.onNodeWithTag("btn_back_to_bike_dashboard").performClick()
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+        composeTestRule.onNodeWithTag("btn_motorcycle_header_back").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("bike_card_$seededBikeId")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag(
+                "motorcycle_detail_list",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("btn_update_odometer"))
         composeTestRule.onNodeWithTag("btn_update_odometer").performClick()
         composeTestRule.onNodeWithTag("input_dialog_odometer")
@@ -1024,14 +1176,14 @@ class M8PersonalizationUiTest {
         }
         composeTestRule.onNodeWithTag("detail_current_odometer")
             .assertTextEquals(expectedOdometerLabel)
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+        composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithTag("component_$ruleId")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+        composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("component_$ruleId"))
         setComponentExpanded(ruleId, expanded = false)
         waitForComponentStatus(ruleId, statusText)

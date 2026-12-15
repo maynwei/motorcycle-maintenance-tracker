@@ -40,4 +40,20 @@ class MaintenanceTemplateCatalogTest {
         )
         assertTrue(rules.isEmpty())
     }
+
+    @Test
+    fun customTemplateStartsWithCoreComponentsAndOffersSecondaryTemplatesSeparately() {
+        val coreRules = MaintenanceTemplateCatalog.buildRules(
+            motorcycleId = 1L,
+            preset = MotorcycleTemplatePreset.GENERIC_COMMUTER
+        )
+        val allTemplates = MaintenanceTemplateCatalog.buildApplicationTemplates(1L)
+
+        assertTrue(coreRules.any { it.componentName == "Engine Oil" })
+        assertTrue(coreRules.any { it.componentName == "Tires" })
+        assertTrue(coreRules.any { it.componentName == "Tire Pressure" })
+        assertTrue(coreRules.none { it.componentName == "Spark Plug Inspection" })
+        assertTrue(allTemplates.any { it.componentName == "Spark Plug Inspection" })
+        assertTrue(allTemplates.any { it.componentName == "Valve Clearance" })
+    }
 }

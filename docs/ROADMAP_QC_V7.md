@@ -1,12 +1,12 @@
 # Roadmap QC dan Pemisahan Data v7
 
-Dokumen ini menyimpan rincian historis M31 follow-up, M32–M33, dan rencana M35 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif, yaitu M34. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
+Dokumen ini menyimpan rincian historis M31 follow-up, M32–M34, dan rencana M35 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif, yaitu M35. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
 
 ## Status dan penomoran
 
 - M30 telah selesai; unit 146/146, build, dan instrumentation 71/71 lulus di Pixel8_API36. Catatan hasil dan hash ada di `PROGRESS.md`.
 - M31 v7 sebelumnya sudah terintegrasi pada merge `850c55c` dan tag lokal `milestone-31-verified`. Baris historis `M31-DATA-V7` tetap Done. Follow-up `ARCH-01`–`ARCH-04` selesai di branch `milestone/31-followup-data-v7` pada commit `f7501da`, `4d292e1`, dan `9116b70`; Room schema aktif v8 dan Backup JSON tetap v7. Verifikasi: unit 151/151, build lulus, instrumentation 75/75 pada Pixel8_API36.
-- M32 dan M33 telah selesai; M34 berstatus Planned dan menjadi blueprint aktif di BACKLOG. M35 tetap Planned dan rinciannya berada di dokumen ini.
+- M32–M34 telah selesai; M35 berstatus Planned dan menjadi blueprint aktif di BACKLOG. Rincian implementasi M35 berada di dokumen ini.
 - Pemetaan item lama yang dipertahankan: L-01, U-02, L-05, dan U-14 ke M33; L-03 ke M34; U-13 ke M33.
 
 ## M31 — Follow-up Refactor Arsitektur Data 4 Domain & Backup JSON v7

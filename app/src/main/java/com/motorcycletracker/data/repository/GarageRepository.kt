@@ -14,6 +14,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.TirePosition
+import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.schedule.RuleValidationResult
 import com.motorcycletracker.domain.schedule.ScheduleSourcePolicy
@@ -304,7 +305,8 @@ class LocalGarageRepository(
                     "MotorcycleModelDao is required when applying model templates"
                 }.getTemplates(input.modelId)
 
-                templates.map { template ->
+                val coreTemplateKeys = MotorcycleModelCatalog.coreTemplateKeys(input.modelId)
+                templates.filter { it.componentKey in coreTemplateKeys }.map { template ->
                     MaintenanceRuleEntity(
                         motorcycleId = motorcycleId,
                         componentName = template.componentName,

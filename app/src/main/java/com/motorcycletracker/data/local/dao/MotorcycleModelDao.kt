@@ -15,6 +15,11 @@ interface MotorcycleModelDao {
     @Query("SELECT * FROM motorcycle_models ORDER BY manufacturer, modelName")
     fun observeAll(): Flow<List<MotorcycleModelEntity>>
 
+    @Query(
+        "SELECT * FROM maintenance_component_templates ORDER BY modelId, componentName"
+    )
+    fun observeAllTemplates(): Flow<List<MaintenanceComponentTemplateEntity>>
+
     @Query("SELECT * FROM motorcycle_models ORDER BY manufacturer, modelName")
     suspend fun getAll(): List<MotorcycleModelEntity>
 

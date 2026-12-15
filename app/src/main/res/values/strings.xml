@@ -12,6 +12,14 @@
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_clear">Clear</string>
+    <string name="action_select_date">Select date</string>
+    <string name="action_reorder_components">Reorder</string>
+    <string name="action_finish_reordering">Done</string>
+    <string name="action_reset_component_order">Reset</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="label_application_rule_templates">Application templates</string>
+    <string name="error_add_application_rule_template">Could not add this template. Review the rule details and try again.</string>
     <string name="dashboard_attention_summary">%1$d items need attention</string>
     <string name="dashboard_stnk_summary">%1$d vehicle document(s) need attention</string>
     <string name="dialog_delete_expense_title">Delete expense?</string>
@@ -300,7 +308,10 @@
     <string name="label_model_custom">Custom model (manufacturer specification not set)</string>
     <string name="label_select_model">Select a model specification</string>
     <string name="label_custom_model">Custom / no specification</string>
-    <string name="label_model_templates_applied">Maintenance templates will follow this model.</string>
+    <string name="label_model_templates_applied">Core components are preselected; optional app templates can be added later.</string>
+    <string name="template_sport_150">150cc Sport</string>
+    <string name="template_matic_110">110cc Matic</string>
+    <string name="template_custom_motorcycle">Custom / Other motorcycle</string>
     <string name="label_oil_category_engine">Engine oil</string>
     <string name="label_oil_category_final_drive">Final-drive oil</string>
     <string name="label_oil_compatibility_unverified">Owner choice; check the product label.</string>
@@ -633,6 +644,5 @@
     <string name="tire_catalog_compare_source">Source</string>
     <string name="tire_catalog_compound_limit_value">%1$,d km</string>
     <string name="tire_catalog_compare_speed_value">%1$s (max. %2$d km/h)</string>
-    <string name="action_back_to_dashboard">Back to motorcycle dashboard</string>
     <string name="action_collapse">Less</string>
 </resources>

@@ -1,10 +1,10 @@
 package com.motorcycletracker.ui.common
 
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
-import java.time.LocalDate
 
 @Composable
 fun RegistrationExpiryDialog(
@@ -30,18 +29,19 @@ fun RegistrationExpiryDialog(
     invalidDateErrorResource: Int = R.string.error_invalid_registration_date,
     inputTestTag: String = "registration_expiry_input",
     saveButtonTestTag: String = "btn_save_registration_expiry",
-    messageResource: Int? = null,
-    suggestDefaultDate: Boolean = true
+    messageResource: Int? = null
 ) {
-    var dateInput by remember(currentExpiryDate, initialDate, suggestDefaultDate) {
+    var dateInput by remember(currentExpiryDate, initialDate) {
         mutableStateOf(
             initialDate?.takeIf(RegistrationExpiryEvaluator::isValidIsoDate)
-                ?: if (suggestDefaultDate) defaultRegistrationExpiry(currentExpiryDate) else ""
+                ?: currentExpiryDate?.takeIf(RegistrationExpiryEvaluator::isValidIsoDate)
+                ?: ""
         )
     }
     var hasInvalidDate by remember { mutableStateOf(false) }
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(titleResource)) },
         text = {
@@ -52,22 +52,25 @@ fun RegistrationExpiryDialog(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
-                OutlinedTextField(
-                    value = dateInput,
+                IsoDatePickerField(
+                    value = dateInput.takeIf(String::isNotBlank),
                     onValueChange = {
                         dateInput = it
                         hasInvalidDate = false
                     },
-                    label = { Text(stringResource(fieldLabelResource)) },
-                    placeholder = { Text(stringResource(R.string.hint_iso_date)) },
-                    singleLine = true,
-                    isError = hasInvalidDate,
+                    label = stringResource(fieldLabelResource),
+                    placeholder = stringResource(R.string.hint_iso_date),
                     supportingText = if (hasInvalidDate) {
-                        { Text(stringResource(invalidDateErrorResource)) }
+                        stringResource(invalidDateErrorResource)
                     } else {
                         null
                     },
-                    modifier = Modifier.testTag(inputTestTag)
+                    isError = hasInvalidDate,
+                    testTag = inputTestTag,
+                    onClear = {
+                        dateInput = ""
+                        hasInvalidDate = false
+                    }
                 )
             }
         },
@@ -92,12 +95,4 @@ fun RegistrationExpiryDialog(
             }
         }
     )
-}
-
-private fun defaultRegistrationExpiry(currentExpiryDate: String?): String {
-    val baseDate = currentExpiryDate
-        ?.takeIf(RegistrationExpiryEvaluator::isValidIsoDate)
-        ?.let(LocalDate::parse)
-        ?: LocalDate.now()
-    return baseDate.plusYears(5).toString()
 }

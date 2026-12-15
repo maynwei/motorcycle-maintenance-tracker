@@ -1,6 +1,5 @@
 package com.motorcycletracker
 
-import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -61,14 +60,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AppDatabaseTest {
     private lateinit var database: AppDatabase
+    private lateinit var testDatabase: AndroidTestDatabase
     private lateinit var repository: LocalGarageRepository
 
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        testDatabase = AndroidTestDatabase(context)
+        database = testDatabase.database
         repository = LocalGarageRepository(
             motorcycleDao = database.motorcycleDao(),
             odometerDao = database.odometerDao(),
@@ -140,6 +139,54 @@ class AppDatabaseTest {
             }
             assertFalse("modelId" in columns)
         }
+    }
+
+    @Test
+    fun newModelMotorcycleActivatesOnlyCoreTemplateRules() = runTest {
+        createM8DataInitializer().initialize(nowEpochMillis = 1L)
+
+        val motorcycleId = repository.addMotorcycleWithPreset(
+            input = NewMotorcycleInput(
+                name = "Synthetic commuter",
+                brand = "Honda",
+                model = "Genio",
+                modelId = MotorcycleModelIds.HONDA_GENIO_110,
+                initialOdometerKm = 0
+            ),
+            preset = MotorcycleTemplatePreset.GENERIC_COMMUTER,
+            recordedAtEpochMillis = 1L
+        )
+        val componentNames = database.maintenanceDao()
+            .getRulesForMotorcycle(motorcycleId)
+            .map { it.componentName }
+            .toSet()
+
+        assertTrue("Engine Oil" in componentNames)
+        assertTrue("Final Drive Oil" in componentNames)
+        assertTrue("Spark Plug" in componentNames)
+        assertTrue(TIRES_COMPONENT_NAME in componentNames)
+        assertTrue(TIRE_PRESSURE_COMPONENT_NAME in componentNames)
+        assertFalse("Spark Plug Inspection" in componentNames)
+        assertFalse("Drive Belt Inspection" in componentNames)
+        assertFalse("Oil Strainer" in componentNames)
+
+        val vixionId = addTestMotorcycle(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+        val vixionComponents = database.maintenanceDao()
+            .getRulesForMotorcycle(vixionId)
+            .map { it.componentName }
+            .toSet()
+        val expectedVixionCore = MotorcycleModelCatalog.templates
+            .filter {
+                it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 &&
+                    it.componentKey in MotorcycleModelCatalog.coreTemplateKeys(
+                        MotorcycleModelIds.YAMAHA_VIXION_3C1
+                    )
+            }
+            .map { it.componentName }
+            .toSet()
+        assertEquals(expectedVixionCore, vixionComponents)
+        assertFalse("Spark Plug Inspection" in vixionComponents)
+        assertFalse("Valve Clearance" in vixionComponents)
     }
 
     @Test
@@ -317,7 +364,7 @@ class AppDatabaseTest {
 
     @After
     fun tearDown() {
-        database.close()
+        testDatabase.close()
     }
 
     @Test
@@ -940,7 +987,7 @@ class AppDatabaseTest {
         )
 
         assertEquals("Genio", database.motorcycleDao().getById(motorcycleId)!!.model)
-        assertEquals(11, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
+        assertEquals(8, database.maintenanceDao().getRulesForMotorcycle(motorcycleId).size)
     }
 
     @Test
@@ -1572,6 +1619,91 @@ class AppDatabaseTest {
                     assertTrue(cursor.moveToFirst())
                     for (index in 0..3) assertTrue(cursor.isNull(index))
                     assertEquals(0, cursor.getInt(4))
+                }
+        }
+    }
+
+    @Test
+    fun roomV8ToV9MigrationAddsNullableSortOrderWithoutChangingRulesOrHistory() {
+                val helper = MigrationTestHelper(
+                    InstrumentationRegistry.getInstrumentation(),
+                    AppDatabase::class.java
+                )
+                val dbName = "synthetic-v8-v9-sort-order-migration"
+                helper.createDatabase(dbName, 8).apply {
+                    execSQL(
+                        """
+                        INSERT INTO motorcycles (
+                            id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                            hasUnknownServiceHistory, personalOilTargetKm,
+                            createdAtEpochMillis, updatedAtEpochMillis
+                        ) VALUES (1, 'Synthetic motorcycle', 'Example', 'Commuter', 0, 12000,
+                            1, 0, 100, 200)
+                        """.trimIndent()
+                    )
+                    execSQL(
+                        """
+                        INSERT INTO maintenance_rules (
+                            id, motorcycleId, componentName, activityType, intervalType, intervalKm,
+                            source, baselineOdometerKm, baselineDateEpochMillis, isActive
+                        ) VALUES (3, 1, 'Engine Oil', 'REPLACEMENT', 'DISTANCE', 3000,
+                            'GENERIC', 11000, 120, 1)
+                        """.trimIndent()
+                    )
+                    execSQL(
+                        """
+                        INSERT INTO rule_preferences (
+                            ruleId, personalTargetKm, personalLimitKm, personalLimitSource,
+                            personalLimitReference
+                        ) VALUES (3, 2500, 6000, 'CUSTOM', 'Synthetic preference')
+                        """.trimIndent()
+                    )
+                    execSQL(
+                        """
+                        INSERT INTO maintenance_records (
+                            id, motorcycleId, ruleId, componentName, activityType,
+                            performedAtEpochMillis, odometerKm, inspectionOutcome, notes, oilProductId
+                        ) VALUES (4, 1, 3, 'Engine Oil', 'REPLACEMENT', 130, 11000,
+                            NULL, 'Synthetic history', NULL)
+                        """.trimIndent()
+                    )
+                    close()
+                }
+
+                helper.runMigrationsAndValidate(
+                    dbName,
+                    9,
+                    true,
+                    AppDatabase.MIGRATION_8_9
+                ).use { migrated ->
+                    migrated.query(
+                        """
+                        SELECT sortOrder, personalTargetKm, personalLimitKm, personalLimitReference
+                        FROM rule_preferences WHERE ruleId = 3
+                        """.trimIndent()
+                    ).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertTrue(cursor.isNull(0))
+                        assertEquals(2500, cursor.getInt(1))
+                        assertEquals(6000, cursor.getInt(2))
+                        assertEquals("Synthetic preference", cursor.getString(3))
+                    }
+                    migrated.query(
+                        """
+                        SELECT baselineOdometerKm, baselineDateEpochMillis, isActive
+                        FROM maintenance_rules WHERE id = 3
+                        """.trimIndent()
+                    ).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals(11000, cursor.getInt(0))
+                        assertEquals(120L, cursor.getLong(1))
+                        assertEquals(1, cursor.getInt(2))
+                    }
+                    migrated.query(
+                        "SELECT COUNT(*) FROM maintenance_records WHERE id = 4 AND ruleId = 3"
+                    ).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals(1, cursor.getInt(0))
                 }
         }
     }

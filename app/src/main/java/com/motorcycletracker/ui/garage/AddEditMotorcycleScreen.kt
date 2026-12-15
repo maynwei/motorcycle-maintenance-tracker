@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,9 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -39,15 +37,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.motorcycletracker.R
-import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
-import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
+import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.domain.notification.PlateExpiryDateFormatter
+import com.motorcycletracker.ui.common.IsoDatePickerField
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +83,7 @@ fun AddEditMotorcycleScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -104,17 +103,14 @@ fun AddEditMotorcycleScreen(
                 )
             } else {
                 ModelSelector(
-                    models = uiState.motorcycleModels,
                     selectedModelId = uiState.selectedModelId,
                     onSelect = viewModel::onModelSelected
                 )
-                if (uiState.selectedModelId != null) {
-                    Text(
-                        text = stringResource(R.string.label_model_templates_applied),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.label_model_templates_applied),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             OutlinedTextField(
@@ -219,31 +215,33 @@ fun AddEditMotorcycleScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            IsoDatePickerField(
                 value = uiState.registrationExpiryDate,
                 onValueChange = viewModel::onRegistrationExpiryChange,
-                label = { Text(stringResource(R.string.field_registration_expiry)) },
-                supportingText = { Text(stringResource(R.string.hint_iso_date)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.field_registration_expiry),
+                placeholder = stringResource(R.string.hint_iso_date),
+                testTag = "input_registration_expiry",
+                modifier = Modifier.fillMaxWidth(),
+                onClear = { viewModel.onRegistrationExpiryChange("") }
             )
-            OutlinedTextField(
-                value = uiState.plateExpiryText,
-                onValueChange = viewModel::onPlateExpiryChange,
-                label = { Text(stringResource(R.string.field_plate_expiry)) },
-                isError = uiState.plateExpiryError,
-                supportingText = {
-                    Text(
-                        stringResource(
-                            if (uiState.plateExpiryError) R.string.error_invalid_plate_date
-                            else R.string.hint_plate_expiry
-                        )
+            IsoDatePickerField(
+                value = PlateExpiryDateFormatter.toIsoDate(uiState.plateExpiryText),
+                onValueChange = { date ->
+                    viewModel.onPlateExpiryChange(
+                        PlateExpiryDateFormatter.toMonthYear(date).orEmpty()
                     )
                 },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("input_plate_expiry")
+                label = stringResource(R.string.field_plate_expiry),
+                displayValue = uiState.plateExpiryText,
+                placeholder = stringResource(R.string.hint_plate_expiry),
+                supportingText = stringResource(
+                    if (uiState.plateExpiryError) R.string.error_invalid_plate_date
+                    else R.string.hint_plate_expiry
+                ),
+                isError = uiState.plateExpiryError,
+                testTag = "input_plate_expiry",
+                modifier = Modifier.fillMaxWidth(),
+                onClear = { viewModel.onPlateExpiryChange("") }
             )
             OutlinedTextField(
                 value = uiState.annualTaxText,
@@ -384,13 +382,6 @@ fun AddEditMotorcycleScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (!uiState.isEditMode && uiState.selectedModelId == null) {
-                PresetSelector(
-                    selected = uiState.selectedPreset,
-                    onSelect = viewModel::onPresetSelected
-                )
-            }
-
             OutlinedTextField(
                 value = uiState.notes,
                 onValueChange = viewModel::onNotesChange,
@@ -497,12 +488,15 @@ private fun OilProductSelector(
 
 @Composable
 private fun ModelSelector(
-    models: List<MotorcycleModelEntity>,
     selectedModelId: String?,
     onSelect: (String?) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selected = models.firstOrNull { it.id == selectedModelId }
+    val selectedLabel = when (selectedModelId) {
+        MotorcycleModelIds.YAMAHA_VIXION_3C1 -> R.string.template_sport_150
+        MotorcycleModelIds.HONDA_GENIO_110 -> R.string.template_matic_110
+        else -> R.string.template_custom_motorcycle
+    }
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(
             onClick = { expanded = true },
@@ -510,36 +504,36 @@ private fun ModelSelector(
                 .fillMaxWidth()
                 .testTag("model_selector")
         ) {
-            Text(
-                selected?.let {
-                    "${it.manufacturer} ${it.modelName} ${it.modelCode.orEmpty()}".trim()
-                } ?: stringResource(R.string.label_select_model)
-            )
+            Text(stringResource(selectedLabel))
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.label_custom_model)) },
+                text = { Text(stringResource(R.string.template_custom_motorcycle)) },
                 onClick = {
                     onSelect(null)
                     expanded = false
                 },
                 modifier = Modifier.testTag("model_option_custom")
             )
-            models.forEach { model ->
-                DropdownMenuItem(
-                    text = {
-                        Text("${model.manufacturer} ${model.modelName} ${model.modelCode.orEmpty()}".trim())
-                    },
-                    onClick = {
-                        onSelect(model.id)
-                        expanded = false
-                    },
-                    modifier = Modifier.testTag("model_option_${model.id}")
-                )
-            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.template_sport_150)) },
+                onClick = {
+                    onSelect(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+                    expanded = false
+                },
+                modifier = Modifier.testTag("model_option_${MotorcycleModelIds.YAMAHA_VIXION_3C1}")
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.template_matic_110)) },
+                onClick = {
+                    onSelect(MotorcycleModelIds.HONDA_GENIO_110)
+                    expanded = false
+                },
+                modifier = Modifier.testTag("model_option_${MotorcycleModelIds.HONDA_GENIO_110}")
+            )
         }
     }
 }
@@ -565,61 +559,6 @@ private fun LabeledSwitch(
                 .padding(end = 12.dp)
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
-private fun PresetSelector(
-    selected: MotorcycleTemplatePreset,
-    onSelect: (MotorcycleTemplatePreset) -> Unit
-) {
-    val options = listOf(
-        MotorcycleTemplatePreset.VIXION_GENERIC_BASELINE to R.string.preset_vixion_generic,
-        MotorcycleTemplatePreset.GENERIC_COMMUTER to R.string.preset_generic_commuter,
-        MotorcycleTemplatePreset.CUSTOM_EMPTY to R.string.preset_custom_empty
-    )
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = stringResource(R.string.label_template_preset),
-            style = MaterialTheme.typography.titleMedium
-        )
-        options.forEach { (preset, labelRes) ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(
-                        selected = selected == preset,
-                        onClick = { onSelect(preset) },
-                        role = Role.RadioButton
-                    )
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(
-                    selected = selected == preset,
-                    onClick = null
-                )
-                Text(
-                    text = stringResource(labelRes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.secondaryContainer
-        ) {
-            Text(
-                text = stringResource(R.string.preset_disclaimer),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(10.dp)
-            )
-        }
     }
 }
 

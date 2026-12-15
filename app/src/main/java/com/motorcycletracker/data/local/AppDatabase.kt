@@ -54,7 +54,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityE
         MotorcyclePreferencesEntity::class,
         RulePreferencesEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -84,7 +84,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_4_5,
                 MIGRATION_5_6,
                 MIGRATION_6_7,
-                MIGRATION_7_8
+                MIGRATION_7_8,
+                MIGRATION_8_9
             ).build()
 
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -664,6 +665,13 @@ abstract class AppDatabase : RoomDatabase() {
                         limitReference = NULL
                     """.trimIndent()
                 )
+            }
+
+        }
+
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE rule_preferences ADD COLUMN sortOrder INTEGER")
             }
         }
     }

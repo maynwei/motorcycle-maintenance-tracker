@@ -68,15 +68,15 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | QC-U5 | Perbaiki ikon status bar agar terbaca pada mode gelap. | P2 | S | M33 | Done | `30b1e7e`, `1698f9b` |
 | QC-U6 | Pastikan kontras `AppOutline` minimal 3:1. | P2 | S | M33 | Done | `30b1e7e` |
 | QC-B6 | Tambahkan ikon aplikasi dan adaptive icon; selaraskan U-13 dengan aset aplikasi non-bermerek. | P2 | M | M33 | Done | `1698f9b` |
-| M34-U2-U3 | Gunakan DatePicker untuk STNK dan kosongkan tanggal STNK awal; hapus input tanggal manual serta auto-isi +5 tahun. | P1 | M | M34 | Planned | — |
-| M34-U4 | Terapkan imePadding dan scrolling aman pada form/dialog input agar keyboard tidak menutupi kolom. | P1 | M | M34 | Planned | — |
-| M34-U5 | Tangani tema gelap dan keterbacaan ikon status bar pada mode terang maupun gelap. | P1 | M | M34 | Planned | — |
-| M34-FILTER | Hapus artwork Oil Filter Element agar komponen memakai ikon netral. | P2 | S | M34 | Planned | — |
-| M34-CARDS | Samakan format card Final Drive Oil dengan Engine Oil dan Tires dengan Tire Pressure. | P2 | M | M34 | Planned | — |
-| M34-ORDER | Seragamkan urutan komponen, letakkan Tires/Tire Pressure paling bawah, dan dukung sortir per motor. | P1 | L | M34 | Planned | — |
-| M34-TPL | Sediakan template motor Sport 150cc, Matic 110cc, dan Custom; jadikan komponen opsional template siap pilih. | P1 | L | M34 | Planned | — |
-| M34-BACK | Hapus banner Back to Motorcycle Dashboard; gunakan panah back standar pada header motor. | P2 | S | M34 | Planned | — |
-| L-03 | Pindahkan PDF manual dan PNG sumber tak terlacak keluar dari cakupan repo Git tanpa meng-commit berkas tersebut. | P2 | S | M34 | Planned | — |
+| M34-U2-U3 | Gunakan DatePicker untuk STNK dan kosongkan tanggal STNK awal; hapus input tanggal manual serta auto-isi +5 tahun. | P1 | M | M34 | Done | `1d1d827`, `374f3d1` |
+| M34-U4 | Terapkan imePadding dan scrolling aman pada form/dialog input agar keyboard tidak menutupi kolom. | P1 | M | M34 | Done | `1d1d827`, `374f3d1` |
+| M34-U5 | Tangani tema gelap dan keterbacaan ikon status bar pada mode terang maupun gelap. | P1 | M | M34 | Done | `1d1d827`, `374f3d1` |
+| M34-FILTER | Hapus artwork Oil Filter Element agar komponen memakai ikon netral. | P2 | S | M34 | Done | `1d1d827` |
+| M34-CARDS | Samakan format card Final Drive Oil dengan Engine Oil dan Tires dengan Tire Pressure. | P2 | M | M34 | Done | `1d1d827`, `374f3d1` |
+| M34-ORDER | Seragamkan urutan komponen, letakkan Tires/Tire Pressure paling bawah, dan dukung sortir per motor. | P1 | L | M34 | Done | `b77e3c8`, `374f3d1` |
+| M34-TPL | Sediakan template motor Sport 150cc, Matic 110cc, dan Custom; jadikan komponen opsional template siap pilih. | P1 | L | M34 | Done | `b77e3c8`, `374f3d1` |
+| M34-BACK | Hapus banner Back to Motorcycle Dashboard; gunakan panah back standar pada header motor. | P2 | S | M34 | Done | `1d1d827`, `374f3d1` |
+| L-03 | Pindahkan PDF manual dan PNG sumber tak terlacak keluar dari cakupan repo Git tanpa meng-commit berkas tersebut. | P2 | S | M34 | Done | `f8389cd` |
 | M35-PHOTO | Izinkan foto motor pengguna disimpan sebagai WebP terkompresi di internal storage. | P1 | M | M35 | Planned | — |
 | M35-CAT | Izinkan produk oli/ban custom serta foto pengguna pada katalog bawaan dan custom. | P1 | L | M35 | Planned | — |
 | QC-T11 | Ganti gambar kemasan/logo/MotoGP di APK dengan ikon vektor generik non-bermerek. | P1 | M | M35 | Planned | — |
@@ -107,43 +107,33 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
 
-## Blueprint Berikutnya — M34: Perbaikan UI/UX, Sortir Komponen, Template & L-03
+## Blueprint Berikutnya — M35: Foto & Katalog User-Managed, Backup `.zip` v8, Konverter Lokal & Play Store
 
-Status: Planned. M33 telah terintegrasi dan diverifikasi; M34 belum dimulai. Kerjakan hanya item M34 yang berstatus Planned.
+Status: Planned. Implementasikan hanya item M35 Planned setelah keputusan ruang lingkup dan Definition of Ready terpenuhi; rincian lengkap ada di [Roadmap M35](ROADMAP_QC_V7.md#m35--foto--katalog-user-managed-backup-bundle-v8-dan-play-store).
 
 ### Berkas target
 
-- Tanggal dan keyboard: `ui/common/RegistrationExpiryDialog.kt`, `ui/profile/ProfileScreen.kt`, `ui/documents/LicenseDocumentsScreen.kt`, `ui/garage/MotorcycleDetailScreen.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `ui/garage/MotorcycleDetailDialogs.kt`, serta form/dialog lain yang memuat input.
-- Tema dan ilustrasi: `ui/theme/Theme.kt`, `ui/theme/Color.kt`, `ui/garage/ComponentArtworkResolver.kt`, `app/src/main/res/drawable-nodpi/component_oil_filter.webp`, dan tes resolver terkait.
-- Konsistensi kartu dan navigasi: `ui/garage/MotorcycleDetailScreen.kt`, `ui/garage/GarageUiComponents.kt`, string EN/ID, dan tes UI detail motor.
-- Urutan: `data/local/entity/RulePreferencesEntity.kt`, `data/local/dao/PersonalPreferencesDao.kt`, `data/local/AppDatabase.kt`, schema Room 9, repository/ViewModel/UI komponen, serta `data/backup/AppBackupModels.kt`, `LegacyBackupModels.kt`, dan tes backup.
-- Template: `data/seed/M8SeedCatalog.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `ui/garage/AddEditMotorcycleViewModel.kt`, katalog/template model terkait, dan tes onboarding.
-- L-03: hanya berkas PDF manual dan PNG sumber yang saat pelaksanaan terinventarisasi sebagai tak terlacak di `docs/`; pindahkan ke lokasi lokal yang diabaikan Git atau ke luar repo. Jangan meng-commit berkas tersebut.
+- Penyimpanan foto/catalog personal: `ui/garage/AddEditMotorcycleScreen.kt`, `ui/garage/MotorcycleDetailScreen.kt`, model/entitas dan DAO katalog personal baru, serta penyimpanan media WebP lokal.
+- Backup: `data/backup/AppBackupModels.kt`, `LegacyBackupModels.kt`, `BackupValidator.kt`, `BackupRepository.kt`, converter/tes restore, dan model preferensi untuk foto serta katalog custom.
+- Aset generik: resolver/icon vektor katalog dan resource terkait agar APK tidak memuat gambar kemasan, logo, atau MotoGP bermerek.
+- Tool lokal: skrip di `scripts/` atau `tools/` untuk mengemas JSON v7 beserta folder foto; jangan memasukkannya ke APK.
+- Kebijakan: dokumen kebijakan privasi, menu aplikasi, resource string EN/ID, dan navigasi URL publik.
 
-### Scope implementasi
+### Aturan implementasi
 
-1. `M34-U2-U3`: ganti input ketik tanggal registrasi dengan DatePicker, kosongkan tanggal STNK awal, dan jangan mengisi tanggal otomatis `+5 tahun`.
-2. `M34-U4`: terapkan `imePadding()` dan scrolling aman sehingga kolom input terbawah tetap dapat dijangkau di form/dialog Add/Edit, Profile, Documents, serta dialog input yang relevan.
-3. `M34-U5`: sediakan warna `DarkColors` yang konsisten dan ikon status bar yang jelas pada tema terang maupun gelap.
-4. `M34-FILTER`: hapus resolver khusus dan drawable Oil Filter Element bila tidak lagi dipakai; tampilkan ikon netral.
-5. `M34-CARDS`: samakan struktur, hierarki informasi, dan aksi card Final Drive Oil ↔ Engine Oil serta Tires ↔ Tire Pressure.
-6. `M34-ORDER`: Room v8→v9 menambahkan `rule_preferences.sortOrder` nullable. Tetapkan urutan bawaan stabil lintas motor dengan Tires dan Tire Pressure paling bawah; izinkan pengaturan urutan per motor. Backup JSON tetap schema v7; `sortOrder` menjadi field nullable/opsional agar JSON v7 lama tanpa field ini tetap dapat di-restore.
-7. `M34-TPL`: motor baru menawarkan template generic `150cc Sport` berbasis Vixion, `110cc Matic` berbasis Genio, dan `Custom`; aktifkan komponen inti saja. Spark Plug Inspection dan komponen sekunder lain tersedia sebagai Template Aplikasi melalui "Tambah Komponen / Aturan".
-8. `M34-BACK`: hapus tombol/banner "Back to Motorcycle Dashboard" pada Detail/Component dan gunakan panah back standar di header motor.
-9. `L-03`: pindahkan berkas manual dan PNG sumber tak terlacak keluar dari repo atau ke lokasi yang diabaikan Git. Jangan meng-commit atau menghapusnya; pertahankan batas lisensi dan privasi.
+- APK tetap generik; produk custom dan foto milik pengguna adalah data personal, disimpan lokal dan masuk Backup Bundle `.zip` v8.
+- Bundle v8 memuat `backup.json` dan folder `images/`; restore JSON v1–v7 harus backward-compatible dan tidak melakukan auto-merge.
+- Tool pengemas hanya berjalan lokal, memvalidasi referensi/path foto, dan tidak mengunggah data.
+- Jangan memublikasikan URL/kebijakan, mengubah katalog read-only menjadi data pengguna, atau menyertakan foto/backup pribadi tanpa persetujuan.
 
-### Tes wajib dan verifikasi
+### Tes wajib
 
-- Unit: tanggal awal null dan input tanggal melalui state yang benar; pemetaan urutan default serta sortOrder kustom/null; template motor hanya mengaktifkan komponen inti; resolver artwork kembali ke ikon netral; warna tema/ikon status bar dan invariants pasangan card.
-- Migrasi Room: fixture sintetis migrasi v8→v9 pada `AndroidTestDatabase` in-memory; pastikan preferensi lama memperoleh `sortOrder = null`, aturan/baseline/riwayat tidak berubah, dan urutan default tetap deterministik.
-- Backup: round-trip schema JSON v7 dengan sortOrder null dan terisi; restore JSON v7 lama tanpa key sortOrder; pastikan data personal, preferensi lain, dan perilaku non-auto-merge tetap sama.
-- Instrumentation: jalankan UI DatePicker, keyboard/scroll, tema terang/gelap, pasangan card, template motor, tambah komponen, dan sortir pada emulator yang disetujui; seluruh tes Room wajib memakai `AndroidTestDatabase`, bukan database produksi atau HP fisik.
-- Jalankan gerbang `testDebugUnitTest`, `assembleDebug`, dan `connectedDebugAndroidTest` sesuai `docs/WORKFLOW.md`; lakukan privacy grep dan `git diff --check`.
+- Unit/repository: WebP, CRUD katalog personal, referensi media, ZIP v8, restore JSON v1–v7, validasi path/entri ZIP, serta restore atomik tanpa auto-merge.
+- Instrumentation: pemilihan/penggantian foto, katalog personal, dan round-trip backup memakai `AndroidTestDatabase` in-memory serta direktori temporary sintetis.
+- Jalankan `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` pada emulator; lakukan privacy grep dan `git diff --check`.
 
 ### Kriteria selesai
 
-- Semua item M34 Planned selesai dan diuji, termasuk migrasi Room v8→v9, tanpa mengubah kontrak schema Backup JSON v7 atau merusak restore lama.
-- Tanggal STNK kosong sampai diisi pengguna; layar dan dialog input dapat dipakai dengan keyboard; tema dan ikon status bar terbaca; card, urutan, template, serta navigasi konsisten.
-- Instrumentation lulus pada emulator dengan test database in-memory; seluruh fixture sintetis dan tidak memuat data pribadi pemilik.
-- L-03 hanya dipindahkan ke penyimpanan lokal/di luar repo; berkasnya tidak masuk commit.
-- Tidak ada push atau perubahan remote.
+- Foto motor/produk dan item Oli/Ban custom dapat dikelola lokal dan dipulihkan dari Bundle v8.
+- APK hanya berisi katalog teks dan ikon generik; seluruh restore JSON v1–v7 tetap aman serta tidak auto-merge.
+- Tool pengemas offline dan kebijakan privasi diuji; tidak ada data pribadi di repo atau upload tanpa persetujuan.

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.motorcycletracker.data.backup.LocalBackupRepository
 import com.motorcycletracker.data.backup.AppBackupSnapshot
@@ -56,6 +55,7 @@ class BackupAndExportUiTest {
     val composeTestRule = createComposeRule()
 
     private lateinit var database: AppDatabase
+    private lateinit var testDatabase: AndroidTestDatabase
     private lateinit var backupRepository: LocalBackupRepository
     private lateinit var garageRepository: LocalGarageRepository
     private lateinit var maintenanceRepository: LocalMaintenanceRepository
@@ -63,9 +63,8 @@ class BackupAndExportUiTest {
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        testDatabase = AndroidTestDatabase(context)
+        database = testDatabase.database
         runBlocking {
             database.motorcycleModelDao().insertModels(MotorcycleModelCatalog.models)
             database.motorcycleModelDao().insertTemplates(MotorcycleModelCatalog.templates)
@@ -150,7 +149,7 @@ class BackupAndExportUiTest {
 
     @After
     fun tearDown() {
-        database.close()
+        testDatabase.close()
     }
 
     @Test

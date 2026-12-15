@@ -234,7 +234,10 @@ class AddEditMotorcycleViewModel(
         val selected = current.motorcycleModels.firstOrNull { it.id == modelId }
         if (selected == null) {
             if (current.selectedModelId == null) {
-                current.copy(selectedModelId = null)
+                current.copy(
+                    selectedModelId = null,
+                    selectedPreset = MotorcycleTemplatePreset.GENERIC_COMMUTER
+                )
             } else {
                 current.copy(
                     selectedModelId = null,
@@ -243,7 +246,8 @@ class AddEditMotorcycleViewModel(
                     variant = "",
                     isVariantConfirmed = false,
                     selectedOilProductId = null,
-                    personalOilTargetText = ""
+                    personalOilTargetText = "",
+                    selectedPreset = MotorcycleTemplatePreset.GENERIC_COMMUTER
                 )
             }
         } else {
@@ -254,7 +258,8 @@ class AddEditMotorcycleViewModel(
                 variant = selected.modelCode.orEmpty(),
                 isVariantConfirmed = selected.modelCode != null,
                 selectedOilProductId = null,
-                personalOilTargetText = current.personalOilTargetText
+                personalOilTargetText = current.personalOilTargetText,
+                selectedPreset = MotorcycleTemplatePreset.GENERIC_COMMUTER
             )
         }
     }
