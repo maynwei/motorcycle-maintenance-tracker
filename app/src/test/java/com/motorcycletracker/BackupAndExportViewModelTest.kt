@@ -150,6 +150,9 @@ private class FakeBackupRepository : BackupRepository {
 
     override suspend fun exportBackupJson(nowEpochMillis: Long): String = "{\"schemaVersion\":1}"
 
+    override suspend fun exportBackupZip(nowEpochMillis: Long): ByteArray =
+        byteArrayOf()
+
     override fun validateBackupJson(rawJson: String): BackupValidationResult =
         if (rawJson == "VALID") {
             BackupValidationResult.Valid(sampleSnapshot, validSummary)

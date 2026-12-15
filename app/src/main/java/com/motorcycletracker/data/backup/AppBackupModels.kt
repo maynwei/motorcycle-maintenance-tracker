@@ -36,7 +36,7 @@ data class AppBackupSnapshot(
     val reminderSettings: BackupReminderSettings get() = personalPreferences.reminderSettings
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 7
+        const val CURRENT_SCHEMA_VERSION = 8
     }
 
     constructor(
@@ -75,7 +75,10 @@ data class BackupPersonalData(
     val maintenanceRules: List<BackupMaintenanceRule> = emptyList(),
     val maintenanceRecords: List<BackupMaintenanceRecord> = emptyList(),
     val expenses: List<BackupExpense> = emptyList(),
-    val licenses: List<BackupLicense> = emptyList()
+    val licenses: List<BackupLicense> = emptyList(),
+    val customOilProducts: List<BackupCustomOilProduct> = emptyList(),
+    val customTireProducts: List<BackupCustomTireProduct> = emptyList(),
+    val mediaRefs: List<BackupMediaRef> = emptyList()
 )
 
 @Serializable
@@ -119,7 +122,9 @@ data class BackupMotorcyclePreferences(
     val motorcycleId: Long,
     val preferredOilProductId: String? = null,
     val preferredFinalDriveOilProductId: String? = null,
-    val personalOilTargetKm: Int? = null
+    val personalOilTargetKm: Int? = null,
+    val preferredOilMediaRef: String? = null,
+    val preferredTireMediaRef: String? = null
 )
 
 @Serializable
@@ -151,12 +156,44 @@ data class BackupMotorcycle(
     val plateExpiryDate: String? = null,
     val modelId: String? = null,
     val annualTaxIdr: Long? = null,
+    val mediaRef: String? = null,
     val tires: List<BackupMotorcycleTire> = emptyList(),
     @Transient val selectedOilProductId: String? = null,
     @Transient val selectedFinalDriveOilProductId: String? = null,
     @Transient val personalOilTargetKm: Int? = null,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
+)
+
+@Serializable
+data class BackupCustomOilProduct(
+    val id: String,
+    val name: String,
+    val brand: String = "",
+    val sae: String = "",
+    val api: String = "",
+    val jaso: String = "",
+    val description: String = "",
+    val mediaRef: String? = null,
+    val updatedAtEpochMillis: Long
+)
+
+@Serializable
+data class BackupCustomTireProduct(
+    val id: String,
+    val name: String,
+    val brand: String = "",
+    val size: String = "",
+    val description: String = "",
+    val mediaRef: String? = null,
+    val updatedAtEpochMillis: Long
+)
+
+@Serializable
+data class BackupMediaRef(
+    val kind: String,
+    val ownerId: String,
+    val mediaRef: String
 )
 
 @Serializable
@@ -271,6 +308,7 @@ fun MotorcycleEntity.toBackup(
     plateExpiryDate = plateExpiryDate,
     modelId = modelId,
     annualTaxIdr = annualTaxIdr,
+    mediaRef = mediaRef,
     tires = tires.map { it.toBackup() },
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
@@ -292,6 +330,7 @@ fun BackupMotorcycle.toEntity() = MotorcycleEntity(
     plateExpiryDate = plateExpiryDate?.trim()?.ifEmpty { null },
     modelId = modelId?.trim()?.ifEmpty { null },
     annualTaxIdr = annualTaxIdr,
+    mediaRef = mediaRef?.trim()?.ifEmpty { null },
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
 )

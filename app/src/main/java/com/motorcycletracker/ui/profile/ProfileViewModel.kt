@@ -6,6 +6,7 @@ import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.TireCatalogDao
 import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
+import com.motorcycletracker.data.local.dao.CustomCatalogDao
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
@@ -14,6 +15,8 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.local.entity.CustomOilProductEntity
+import com.motorcycletracker.data.local.entity.CustomTireProductEntity
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.tireCatalogProducts
 import com.motorcycletracker.data.model.OilCategory
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class ProfileUiState(
     val motorcycles: List<MotorcycleEntity> = emptyList(),
@@ -40,6 +44,8 @@ data class ProfileUiState(
     val tireCompatibility: List<MotorcycleModelTireCompatibilityEntity> = emptyList(),
     val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
     val tirePressureSpecifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
+    val customOilProducts: List<CustomOilProductEntity> = emptyList(),
+    val customTireProducts: List<CustomTireProductEntity> = emptyList(),
     val isLoading: Boolean = true,
     val message: String? = null
 )
@@ -50,7 +56,8 @@ class ProfileViewModel(
     private val motorcycleModelDao: MotorcycleModelDao,
     private val tireRepository: TireRepository,
     private val tireCatalogDao: TireCatalogDao,
-    private val personalPreferencesDao: PersonalPreferencesDao
+    private val personalPreferencesDao: PersonalPreferencesDao,
+    private val customCatalogDao: CustomCatalogDao
 ) : ViewModel() {
     private val actions = MutableStateFlow(ProfileUiState())
 
@@ -85,8 +92,10 @@ class ProfileViewModel(
     val uiState: StateFlow<ProfileUiState> = combine(
         profileData,
         motorcycleModelDao.observeAllTirePressures(),
-        actions
-    ) { data, tirePressureSpecifications, current ->
+        actions,
+        customCatalogDao.observeOilProducts(),
+        customCatalogDao.observeTireProducts()
+    ) { data, tirePressureSpecifications, current, customOils, customTires ->
         current.copy(
             motorcycles = data.motorcycles,
             oilProducts = data.oils,
@@ -97,6 +106,8 @@ class ProfileViewModel(
             tireCompatibility = data.tireCompatibility,
             motorcycleTires = data.tires,
             tirePressureSpecifications = tirePressureSpecifications,
+            customOilProducts = customOils,
+            customTireProducts = customTires,
             isLoading = false
         )
     }.stateIn(
@@ -244,5 +255,67 @@ class ProfileViewModel(
         viewModelScope.launch {
             personalPreferencesDao.clearMotorcyclePreferences(motorcycle.id)
         }
+    }
+
+    fun upsertCustomOil(
+        name: String,
+        brand: String,
+        sae: String,
+        api: String,
+        jaso: String,
+        description: String,
+        mediaRef: String? = null,
+        existingId: String? = null
+    ) {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return
+        viewModelScope.launch {
+            customCatalogDao.upsertOilProduct(
+                CustomOilProductEntity(
+                    id = existingId ?: "custom-oil-${UUID.randomUUID()}",
+                    name = trimmedName,
+                    brand = brand.trim(),
+                    sae = sae.trim(),
+                    api = api.trim(),
+                    jaso = jaso.trim(),
+                    description = description.trim(),
+                    mediaRef = mediaRef,
+                    updatedAtEpochMillis = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun deleteCustomOil(id: String) {
+        viewModelScope.launch { customCatalogDao.deleteOilProduct(id) }
+    }
+
+    fun upsertCustomTire(
+        name: String,
+        brand: String,
+        size: String,
+        description: String,
+        mediaRef: String? = null,
+        existingId: String? = null
+    ) {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return
+        viewModelScope.launch {
+            customCatalogDao.upsertTireProduct(
+                CustomTireProductEntity(
+                    id = existingId ?: "custom-tire-${UUID.randomUUID()}",
+                    name = trimmedName,
+                    brand = brand.trim(),
+                    size = size.trim(),
+                    description = description.trim(),
+                    mediaRef = mediaRef,
+                    updatedAtEpochMillis = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun deleteCustomTire(id: String) {
+        viewModelScope.launch { customCatalogDao.deleteTireProduct(id) }
     }
 }

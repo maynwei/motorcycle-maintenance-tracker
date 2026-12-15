@@ -77,12 +77,12 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M34-TPL | Sediakan template motor Sport 150cc, Matic 110cc, dan Custom; jadikan komponen opsional template siap pilih. | P1 | L | M34 | Done | `b77e3c8`, `374f3d1` |
 | M34-BACK | Hapus banner Back to Motorcycle Dashboard; gunakan panah back standar pada header motor. | P2 | S | M34 | Done | `1d1d827`, `374f3d1` |
 | L-03 | Pindahkan PDF manual dan PNG sumber tak terlacak keluar dari cakupan repo Git tanpa meng-commit berkas tersebut. | P2 | S | M34 | Done | `f8389cd` |
-| M35-PHOTO | Izinkan foto motor pengguna disimpan sebagai WebP terkompresi di internal storage. | P1 | M | M35 | Planned | — |
-| M35-CAT | Izinkan produk oli/ban custom serta foto pengguna pada katalog bawaan dan custom. | P1 | L | M35 | Planned | — |
-| QC-T11 | Ganti gambar kemasan/logo/MotoGP di APK dengan ikon vektor generik non-bermerek. | P1 | M | M35 | Planned | — |
-| M35-ZIP-V8 | Buat Backup Bundle ZIP v8 berisi JSON, katalog personal, preferensi, referensi media, dan images; pulihkan JSON v1–v7. | P1 | L | M35 | Planned | — |
-| M35-PACKER | Sediakan tool lokal untuk mengemas JSON v7 dan folder foto menjadi backup_v8.zip. | P2 | M | M35 | Planned | — |
-| QC-B7 | Siapkan Kebijakan Privasi dan tautan menu aplikasi untuk rilis Play Store setelah persetujuan pemilik. | P2 | M | M35 | Planned | — |
+| M35-PHOTO | Izinkan foto motor pengguna disimpan sebagai WebP terkompresi di internal storage. | P1 | M | M35 | Done | `886a367`, `f69842d` |
+| M35-CAT | Izinkan produk oli/ban custom serta foto pengguna pada katalog bawaan dan custom. | P1 | L | M35 | Done | `886a367`, `f69842d` |
+| QC-T11 | Ganti gambar kemasan/logo/MotoGP di APK dengan ikon vektor generik non-bermerek. | P1 | M | M35 | Done | `886a367` |
+| M35-ZIP-V8 | Buat Backup Bundle ZIP v8 berisi JSON, katalog personal, preferensi, referensi media, dan images; pulihkan JSON v1–v7. | P1 | L | M35 | Done | `886a367`, `f69842d` |
+| M35-PACKER | Sediakan tool lokal untuk mengemas JSON v7 dan folder foto menjadi backup_v8.zip. | P2 | M | M35 | Done | `886a367` |
+| QC-B7 | Siapkan Kebijakan Privasi dan tautan menu aplikasi untuk rilis Play Store setelah persetujuan pemilik. | P2 | M | M35 | Done | `886a367` |
 | L-01 | Pemilik dapat mengisi masa berlaku plat secara lokal. | P2 | S | M33 | Done | `30b1e7e`, `1698f9b` |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Tidak diperlukan sebagai item lanjutan setelah alur baseline ban diperjelas. |
 | U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | M28 | Done | `16c0296`, `8c185b9` |
@@ -107,33 +107,10 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
 
-## Blueprint Berikutnya — M35: Foto & Katalog User-Managed, Backup `.zip` v8, Konverter Lokal & Play Store
+## Selesai — Siap Rilis Pribadi / Menunggu URL Kebijakan Privasi Pemilik
 
-Status: Planned. Implementasikan hanya item M35 Planned setelah keputusan ruang lingkup dan Definition of Ready terpenuhi; rincian lengkap ada di [Roadmap M35](ROADMAP_QC_V7.md#m35--foto--katalog-user-managed-backup-bundle-v8-dan-play-store).
+M35 telah selesai dan menjadi riwayat rilis; tidak ada pekerjaan M36 yang direncanakan di bawah ini.
 
-### Berkas target
-
-- Penyimpanan foto/catalog personal: `ui/garage/AddEditMotorcycleScreen.kt`, `ui/garage/MotorcycleDetailScreen.kt`, model/entitas dan DAO katalog personal baru, serta penyimpanan media WebP lokal.
-- Backup: `data/backup/AppBackupModels.kt`, `LegacyBackupModels.kt`, `BackupValidator.kt`, `BackupRepository.kt`, converter/tes restore, dan model preferensi untuk foto serta katalog custom.
-- Aset generik: resolver/icon vektor katalog dan resource terkait agar APK tidak memuat gambar kemasan, logo, atau MotoGP bermerek.
-- Tool lokal: skrip di `scripts/` atau `tools/` untuk mengemas JSON v7 beserta folder foto; jangan memasukkannya ke APK.
-- Kebijakan: dokumen kebijakan privasi, menu aplikasi, resource string EN/ID, dan navigasi URL publik.
-
-### Aturan implementasi
-
-- APK tetap generik; produk custom dan foto milik pengguna adalah data personal, disimpan lokal dan masuk Backup Bundle `.zip` v8.
-- Bundle v8 memuat `backup.json` dan folder `images/`; restore JSON v1–v7 harus backward-compatible dan tidak melakukan auto-merge.
-- Tool pengemas hanya berjalan lokal, memvalidasi referensi/path foto, dan tidak mengunggah data.
-- Jangan memublikasikan URL/kebijakan, mengubah katalog read-only menjadi data pengguna, atau menyertakan foto/backup pribadi tanpa persetujuan.
-
-### Tes wajib
-
-- Unit/repository: WebP, CRUD katalog personal, referensi media, ZIP v8, restore JSON v1–v7, validasi path/entri ZIP, serta restore atomik tanpa auto-merge.
-- Instrumentation: pemilihan/penggantian foto, katalog personal, dan round-trip backup memakai `AndroidTestDatabase` in-memory serta direktori temporary sintetis.
-- Jalankan `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` pada emulator; lakukan privacy grep dan `git diff --check`.
-
-### Kriteria selesai
-
-- Foto motor/produk dan item Oli/Ban custom dapat dikelola lokal dan dipulihkan dari Bundle v8.
-- APK hanya berisi katalog teks dan ikon generik; seluruh restore JSON v1–v7 tetap aman serta tidak auto-merge.
-- Tool pengemas offline dan kebijakan privasi diuji; tidak ada data pribadi di repo atau upload tanpa persetujuan.
+- Sisa persetujuan Play Store: URL Kebijakan Privasi resmi dari pemilik. Jangan memublikasikan kebijakan, repo, atau rilis sebelum persetujuan.
+- Hasil M35: Room v10, Backup Bundle ZIP v8, restore JSON v1–v7, media WebP internal, katalog custom, aset generik non-bermerek, tool packer offline, dan menu kebijakan.
+- Verifikasi M35: unit **166/166**, build debug lulus, instrumentation **83/83** tanpa gagal/skip di `emulator-5554` (Pixel8_API36), serta 3 tes CLI packer lulus.

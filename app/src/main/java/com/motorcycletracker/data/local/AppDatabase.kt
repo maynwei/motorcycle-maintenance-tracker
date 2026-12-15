@@ -16,6 +16,7 @@ import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.local.dao.TireCatalogDao
+import com.motorcycletracker.data.local.dao.CustomCatalogDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
@@ -33,6 +34,8 @@ import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.local.entity.TireFitmentEntity
 import com.motorcycletracker.data.local.entity.TireProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityEntity
+import com.motorcycletracker.data.local.entity.CustomOilProductEntity
+import com.motorcycletracker.data.local.entity.CustomTireProductEntity
 
 @Database(
     entities = [
@@ -52,9 +55,11 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityE
         TireFitmentEntity::class,
         MotorcycleModelTireCompatibilityEntity::class,
         MotorcyclePreferencesEntity::class,
-        RulePreferencesEntity::class
+        RulePreferencesEntity::class,
+        CustomOilProductEntity::class,
+        CustomTireProductEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -68,6 +73,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun oilProductDao(): OilProductDao
     abstract fun tireCatalogDao(): TireCatalogDao
     abstract fun personalPreferencesDao(): PersonalPreferencesDao
+    abstract fun customCatalogDao(): CustomCatalogDao
 
     companion object {
         private const val DATABASE_NAME = "motorcycle_maintenance_tracker.db"
@@ -85,7 +91,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_5_6,
                 MIGRATION_6_7,
                 MIGRATION_7_8,
-                MIGRATION_8_9
+                MIGRATION_8_9,
+                MIGRATION_9_10
             ).build()
 
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -672,6 +679,40 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_8_9: Migration = object : Migration(8, 9) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE rule_preferences ADD COLUMN sortOrder INTEGER")
+            }
+        }
+
+        val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE motorcycles ADD COLUMN mediaRef TEXT")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS custom_oil_products (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        brand TEXT NOT NULL,
+                        sae TEXT NOT NULL,
+                        api TEXT NOT NULL,
+                        jaso TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        mediaRef TEXT,
+                        updatedAtEpochMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS custom_tire_products (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        brand TEXT NOT NULL,
+                        size TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        mediaRef TEXT,
+                        updatedAtEpochMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
             }
         }
     }

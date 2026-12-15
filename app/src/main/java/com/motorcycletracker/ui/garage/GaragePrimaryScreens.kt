@@ -181,6 +181,7 @@ fun GarageMoreScreen(
 ) {
     var activeLanguage by remember { mutableStateOf(AppLanguageManager.currentLanguage()) }
     var showExpensesMotorcyclePicker by remember { mutableStateOf(false) }
+    var showPrivacyPolicy by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.title_more)) })
@@ -290,6 +291,13 @@ fun GarageMoreScreen(
                     onClick = onOpenProfile
                 )
             }
+            item {
+                PrimaryActionRow(
+                    title = stringResource(R.string.more_privacy_policy),
+                    testTag = "more_privacy_policy",
+                    onClick = { showPrivacyPolicy = true }
+                )
+            }
         }
     }
     if (showExpensesMotorcyclePicker) {
@@ -323,6 +331,18 @@ fun GarageMoreScreen(
                             Text(
                                 text = item.motorcycle.name,
                                 style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                        if (showPrivacyPolicy) {
+                            AlertDialog(
+                                onDismissRequest = { showPrivacyPolicy = false },
+                                title = { Text(stringResource(R.string.more_privacy_policy)) },
+                                text = { Text(stringResource(R.string.privacy_policy_placeholder_url)) },
+                                confirmButton = {
+                                    TextButton(onClick = { showPrivacyPolicy = false }) {
+                                        Text(stringResource(R.string.action_ok))
+                                    }
+                                }
                             )
                         }
                     }

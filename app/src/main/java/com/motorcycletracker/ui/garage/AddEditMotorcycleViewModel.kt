@@ -57,6 +57,7 @@ data class AddEditMotorcycleUiState(
     val rearTireDotText: String = "",
     val selectedOilProductId: String? = null,
     val selectedFinalDriveOilProductId: String? = null,
+    val mediaRef: String? = null,
     val oilProducts: List<OilProductEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val personalOilTargetText: String = "",
@@ -143,6 +144,7 @@ class AddEditMotorcycleViewModel(
                                 null
                             },
                             selectedModelId = existing.modelId,
+                            mediaRef = existing.mediaRef,
                             personalOilTargetText = if (preferences != null) {
                                 preferences.personalOilTargetKm?.toString().orEmpty()
                             } else {
@@ -226,6 +228,7 @@ class AddEditMotorcycleViewModel(
     fun onRearTireDotChange(value: String) =
         _uiState.update { it.copy(rearTireDotText = value, rearTireDotError = false) }
     fun onPersonalOilTargetChange(value: String) = _uiState.update { it.copy(personalOilTargetText = value) }
+    fun onMediaRefChange(value: String?) = _uiState.update { it.copy(mediaRef = value) }
     fun onSelectedOilProductChange(value: String?) =
         _uiState.update { it.copy(selectedOilProductId = value) }
     fun onPresetSelected(preset: MotorcycleTemplatePreset) =
@@ -380,7 +383,8 @@ class AddEditMotorcycleViewModel(
                         selectedOilProductId = current.selectedOilProductId,
                         selectedFinalDriveOilProductId = current.selectedFinalDriveOilProductId,
                         modelId = current.selectedModelId,
-                        personalOilTargetKm = personalOilTarget
+                        personalOilTargetKm = personalOilTarget,
+                        mediaRef = current.mediaRef
                     ),
                     preset = current.selectedPreset
                 )
@@ -415,7 +419,8 @@ class AddEditMotorcycleViewModel(
                         syncMotorcycleTires = tireRepository != null,
                         selectedOilProductId = current.selectedOilProductId,
                         selectedFinalDriveOilProductId = current.selectedFinalDriveOilProductId,
-                        personalOilTargetKm = personalOilTarget
+                        personalOilTargetKm = personalOilTarget,
+                        mediaRef = current.mediaRef
                     )
                 )
                 _uiState.update {

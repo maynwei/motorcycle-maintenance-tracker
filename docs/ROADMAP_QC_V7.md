@@ -6,7 +6,7 @@ Dokumen ini menyimpan rincian historis M31 follow-up, M32–M34, dan rencana M35
 
 - M30 telah selesai; unit 146/146, build, dan instrumentation 71/71 lulus di Pixel8_API36. Catatan hasil dan hash ada di `PROGRESS.md`.
 - M31 v7 sebelumnya sudah terintegrasi pada merge `850c55c` dan tag lokal `milestone-31-verified`. Baris historis `M31-DATA-V7` tetap Done. Follow-up `ARCH-01`–`ARCH-04` selesai di branch `milestone/31-followup-data-v7` pada commit `f7501da`, `4d292e1`, dan `9116b70`; Room schema aktif v8 dan Backup JSON tetap v7. Verifikasi: unit 151/151, build lulus, instrumentation 75/75 pada Pixel8_API36.
-- M32–M34 telah selesai; M35 berstatus Planned dan menjadi blueprint aktif di BACKLOG. Rincian implementasi M35 berada di dokumen ini.
+- M32–M35 telah selesai. M35 Room v10/ZIP v8 terverifikasi; hanya URL Kebijakan Privasi publik yang menunggu persetujuan pemilik.
 - Pemetaan item lama yang dipertahankan: L-01, U-02, L-05, dan U-14 ke M33; L-03 ke M34; U-13 ke M33.
 
 ## M31 — Follow-up Refactor Arsitektur Data 4 Domain & Backup JSON v7
@@ -164,7 +164,7 @@ JSON v1–v6 dibaca melalui model legacy sebelum dipetakan ke struktur v7. Resto
 
 ## M35 — Foto & Katalog User-Managed, Backup Bundle v8, dan Play Store
 
-Status: Planned. M35 mengikuti penyelesaian dan verifikasi M34. Jangan memulai implementasi M35 sebagai bagian dari M34.
+Status: Verified. M35 telah selesai; hanya URL Kebijakan Privasi publik yang menunggu persetujuan pemilik. Jangan memulai milestone baru tanpa blueprint baru.
 
 Keputusan produk yang menjadi batas implementasi: APK tetap generik, katalog bawaan hanya berisi teks spesifikasi dan ikon vektor non-bermerek, sedangkan katalog custom dan foto milik pengguna adalah data personal. Foto disimpan lokal sebagai WebP terkompresi. Tidak ada backup pribadi yang boleh dimasukkan ke repo atau fixture.
 

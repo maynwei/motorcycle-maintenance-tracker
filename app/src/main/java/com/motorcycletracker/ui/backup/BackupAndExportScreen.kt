@@ -64,6 +64,7 @@ fun BackupAndExportScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pendingJsonBackupFromDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingZipBackupFromDialog by rememberSaveable { mutableStateOf(false) }
 
     val createJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -83,6 +84,32 @@ fun BackupAndExportScreen(
     ) { uri ->
         if (uri != null) {
             viewModel.inspectRestoreFile { readTextFromUri(context, uri) }
+        }
+    }
+
+    val createZipLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        val fromDialog = pendingZipBackupFromDialog
+        pendingZipBackupFromDialog = false
+        if (uri != null) {
+            viewModel.exportBundle(
+                writeContent = { bytes ->
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                },
+                markRestoreBackupDone = fromDialog
+            )
+        }
+    }
+
+    val openZipLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.inspectRestoreBundle {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: error("Cannot read bundle")
+            }
         }
     }
 
@@ -119,6 +146,17 @@ fun BackupAndExportScreen(
                 arrayOf("application/json", "text/plain", "application/octet-stream")
             )
         }
+    }
+
+    val startZipBackup: () -> Unit = {
+        pendingZipBackupFromDialog = false
+        createZipLauncher.launch(
+            defaultFileName("motorcycle-tracker-backup-v8", "zip")
+        )
+    }
+
+    val startOpenRestoreBundle: () -> Unit = {
+        openZipLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
     }
 
     val startCsvExport: () -> Unit = {
@@ -173,6 +211,15 @@ fun BackupAndExportScreen(
                 onClick = { startJsonBackup(false) }
             )
 
+            ActionCard(
+                title = stringResource(R.string.section_zip_backup_v8),
+                description = stringResource(R.string.desc_zip_backup_v8),
+                buttonLabel = stringResource(R.string.action_export_zip_v8),
+                enabled = !uiState.isBusy,
+                buttonTag = "btn_export_zip_v8",
+                onClick = startZipBackup
+            )
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -200,6 +247,15 @@ fun BackupAndExportScreen(
                             .testTag("btn_choose_restore_json")
                     ) {
                         Text(stringResource(R.string.action_choose_backup_json))
+                    }
+                    OutlinedButton(
+                        onClick = startOpenRestoreBundle,
+                        enabled = !uiState.isBusy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("btn_choose_restore_zip_v8")
+                    ) {
+                        Text(stringResource(R.string.action_choose_backup_zip_v8))
                     }
                 }
             }

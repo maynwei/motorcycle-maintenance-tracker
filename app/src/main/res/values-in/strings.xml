@@ -8,6 +8,25 @@
 
     <string name="action_add_motorcycle">Tambah Motor</string>
     <string name="action_save">Simpan</string>
+    <string name="action_ok">OK</string>
+    <string name="more_privacy_policy">Kebijakan Privasi</string>
+    <string name="privacy_policy_placeholder_url">URL Kebijakan Privasi publik menunggu persetujuan pemilik. Lihat docs/PRIVACY_POLICY.md pada proyek untuk draft kebijakan lokal.</string>
+    <string name="section_zip_backup_v8">Backup Bundle v8</string>
+    <string name="desc_zip_backup_v8">Ekspor data personal dan media lokal dalam bundle ZIP yang aman.</string>
+    <string name="action_export_zip_v8">Ekspor ZIP v8</string>
+    <string name="action_choose_backup_zip_v8">Pulihkan ZIP v8 atau JSON v1–v7</string>
+    <string name="action_add_custom_oil">Tambah Oli Custom</string>
+    <string name="action_add_custom_tire">Tambah Ban Custom</string>
+    <string name="title_add_custom_oil">Tambah oli custom</string>
+    <string name="title_add_custom_tire">Tambah ban custom</string>
+    <string name="title_custom_oil_products">Produk oli custom</string>
+    <string name="title_custom_tire_products">Produk ban custom</string>
+    <string name="field_custom_product_name">Nama</string>
+    <string name="field_custom_product_brand">Merek</string>
+    <string name="field_custom_oil_sae">SAE / viskositas</string>
+    <string name="field_custom_tire_size">Ukuran ban</string>
+    <string name="action_select_motorcycle_photo">Pilih foto motor</string>
+    <string name="action_remove_motorcycle_photo">Hapus foto</string>
     <string name="action_edit">Ubah</string>
     <string name="action_delete">Hapus</string>
     <string name="action_cancel">Batal</string>

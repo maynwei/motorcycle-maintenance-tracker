@@ -65,7 +65,8 @@ data class NewMotorcycleInput(
     val selectedOilProductId: String? = null,
     val selectedFinalDriveOilProductId: String? = null,
     val modelId: String? = null,
-    val personalOilTargetKm: Int? = null
+    val personalOilTargetKm: Int? = null,
+    val mediaRef: String? = null
 )
 
 data class EditMotorcycleInput(
@@ -96,7 +97,8 @@ data class EditMotorcycleInput(
     val selectedOilProductId: String? = null,
     val selectedFinalDriveOilProductId: String? = null,
     val personalOilTargetKm: Int? = null,
-    val modelId: String? = null
+    val modelId: String? = null,
+    val mediaRef: String? = null
 )
 
 interface GarageRepository {
@@ -239,6 +241,7 @@ class LocalGarageRepository(
                     plateExpiryDate = input.plateExpiryDate?.trim()?.ifEmpty { null },
                     annualTaxIdr = input.annualTaxIdr,
                     modelId = input.modelId,
+                    mediaRef = input.mediaRef,
                     createdAtEpochMillis = recordedAtEpochMillis,
                     updatedAtEpochMillis = recordedAtEpochMillis
                 )
@@ -377,6 +380,7 @@ class LocalGarageRepository(
                         ?: existing.plateExpiryDate,
                     annualTaxIdr = input.annualTaxIdr,
                     modelId = input.modelId ?: existing.modelId,
+                    mediaRef = input.mediaRef ?: existing.mediaRef,
                     updatedAtEpochMillis = updatedAtEpochMillis
                 )
             )

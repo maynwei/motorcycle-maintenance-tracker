@@ -57,22 +57,22 @@ class M8SeedCatalogTest {
     @Test
     fun catalogUsesStableProductDataAndOilImages() {
         assertEquals(
-            "oil_castrol_power1_matic_10w30",
+            "oil_generic_illustration",
             OilProductCatalog.products.single { it.id == "castrol_power1_matic_10w30" }
                 .imageResourceName
         )
         assertEquals(
-            "oil_ahm_mpx2_10w30",
+            "oil_generic_illustration",
             OilProductCatalog.products.single { it.id == "ahm_mpx2_10w30" }
                 .imageResourceName
         )
         assertEquals(
-            "oil_castrol_scooter_gear_oil",
+            "oil_generic_illustration",
             OilProductCatalog.products.single { it.id == "castrol_scooter_gear_oil" }
                 .imageResourceName
         )
         val federal = TireCatalog.products.single { it.id == "federal_ft_293" }
-        assertEquals("tire_federal_ft293", federal.imageResourceName)
+        assertEquals("tire_generic_illustration", federal.imageResourceName)
         assertEquals(TireCompound.HARD, federal.compound)
         assertEquals(OilCategory.FINAL_DRIVE, MotorcycleModelCatalog.oilCompatibility.single {
             it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&

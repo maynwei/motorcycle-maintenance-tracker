@@ -33,9 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -44,6 +47,7 @@ import com.motorcycletracker.R
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.model.OilCategory
 import com.motorcycletracker.data.seed.MotorcycleModelIds
+import com.motorcycletracker.data.media.InternalMediaStorage
 import com.motorcycletracker.domain.notification.PlateExpiryDateFormatter
 import com.motorcycletracker.ui.common.IsoDatePickerField
 
@@ -56,6 +60,22 @@ fun AddEditMotorcycleScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            try {
+                val newRef = InternalMediaStorage.saveWebp(context, it, "motorcycle")
+                uiState.mediaRef?.let { oldRef -> InternalMediaStorage.delete(context, oldRef) }
+                viewModel.onMediaRefChange(newRef)
+            } catch (_: IllegalArgumentException) {
+                viewModel.onMediaRefChange(uiState.mediaRef)
+            } catch (_: IllegalStateException) {
+                viewModel.onMediaRefChange(uiState.mediaRef)
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -111,6 +131,29 @@ fun AddEditMotorcycleScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { photoPicker.launch("image/*") },
+                    modifier = Modifier.testTag("btn_select_motorcycle_photo")
+                ) {
+                    Text(stringResource(R.string.action_select_motorcycle_photo))
+                }
+                if (uiState.mediaRef != null) {
+                    OutlinedButton(
+                        onClick = {
+                            InternalMediaStorage.delete(context, uiState.mediaRef)
+                            viewModel.onMediaRefChange(null)
+                        },
+                        modifier = Modifier.testTag("btn_remove_motorcycle_photo")
+                    ) {
+                        Text(stringResource(R.string.action_remove_motorcycle_photo))
+                    }
+                }
             }
 
             OutlinedTextField(

@@ -8,6 +8,9 @@ import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
 import com.motorcycletracker.data.local.dao.OilProductDao
 import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
+import com.motorcycletracker.data.local.dao.CustomCatalogDao
+import com.motorcycletracker.data.local.entity.CustomOilProductEntity
+import com.motorcycletracker.data.local.entity.CustomTireProductEntity
 import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.local.entity.RulePreferencesEntity
@@ -15,6 +18,7 @@ import com.motorcycletracker.data.preferences.ReminderSettings
 import com.motorcycletracker.data.preferences.ReminderSettingsSource
 import com.motorcycletracker.data.repository.TransactionRunner
 import java.time.ZoneId
+import java.io.File
 
 sealed interface RestoreOutcome {
     data class Restored(val summary: BackupSummary, val mode: RestoreMode) : RestoreOutcome
@@ -23,6 +27,9 @@ sealed interface RestoreOutcome {
 
 interface BackupRepository {
     suspend fun exportBackupJson(nowEpochMillis: Long = System.currentTimeMillis()): String
+    suspend fun exportBackupZip(
+        nowEpochMillis: Long = System.currentTimeMillis()
+    ): ByteArray
     fun validateBackupJson(rawJson: String): BackupValidationResult
     suspend fun restoreFromSnapshot(
         snapshot: AppBackupSnapshot,
@@ -43,10 +50,12 @@ class LocalBackupRepository(
     private val oilProductDao: OilProductDao,
     private val licenseDao: LicenseDao,
     private val personalPreferencesDao: PersonalPreferencesDao,
+    private val customCatalogDao: CustomCatalogDao? = null,
     private val templatesForModel: suspend (String) -> List<MaintenanceComponentTemplateEntity> =
         { emptyList() },
     private val transactionRunner: TransactionRunner,
     private val reminderSettingsSource: ReminderSettingsSource,
+    private val mediaDirectory: File? = null,
     private val onReminderSettingsRestored: (ReminderSettings) -> Unit = {},
     private val onLanguageRestored: (String?) -> Unit = {}
 ) : BackupRepository {
@@ -73,7 +82,48 @@ class LocalBackupRepository(
                     maintenanceRules = rules.map { it.toBackup() },
                     maintenanceRecords = maintenanceDao.getAllRecords().map { it.toBackup() },
                     expenses = maintenanceDao.getAllExpenses().map { it.toBackup() },
-                    licenses = licenseDao.getAll().map { it.toBackup() }
+                    licenses = licenseDao.getAll().map { it.toBackup() },
+                    customOilProducts = customCatalogDao?.getOilProducts().orEmpty().map {
+                        BackupCustomOilProduct(
+                            id = it.id,
+                            name = it.name,
+                            brand = it.brand,
+                            sae = it.sae,
+                            api = it.api,
+                            jaso = it.jaso,
+                            description = it.description,
+                            mediaRef = it.mediaRef,
+                            updatedAtEpochMillis = it.updatedAtEpochMillis
+                        )
+                    },
+                    customTireProducts = customCatalogDao?.getTireProducts().orEmpty().map {
+                        BackupCustomTireProduct(
+                            id = it.id,
+                            name = it.name,
+                            brand = it.brand,
+                            size = it.size,
+                            description = it.description,
+                            mediaRef = it.mediaRef,
+                            updatedAtEpochMillis = it.updatedAtEpochMillis
+                        )
+                    },
+                    mediaRefs = buildList {
+                        motorcycles.forEach { bike ->
+                            bike.mediaRef?.let {
+                                add(BackupMediaRef(kind = "motorcycle", ownerId = bike.id.toString(), mediaRef = it))
+                            }
+                        }
+                        customCatalogDao?.getOilProducts().orEmpty().forEach { product ->
+                            product.mediaRef?.let {
+                                add(BackupMediaRef(kind = "oil", ownerId = product.id, mediaRef = it))
+                            }
+                        }
+                        customCatalogDao?.getTireProducts().orEmpty().forEach { product ->
+                            product.mediaRef?.let {
+                                add(BackupMediaRef(kind = "tire", ownerId = product.id, mediaRef = it))
+                            }
+                        }
+                    }
                 ),
                 personalPreferences = BackupPersonalPreferences(
                     motorcycles = motorcycles.map { bike ->
@@ -93,6 +143,21 @@ class LocalBackupRepository(
             )
         }
         return BackupValidator.encode(snapshot)
+    }
+
+    override suspend fun exportBackupZip(nowEpochMillis: Long): ByteArray {
+        val json = exportBackupJson(nowEpochMillis)
+        val snapshot = BackupValidator.parseAndValidate(json).let { result ->
+            (result as? BackupValidationResult.Valid)?.snapshot
+                ?: error("Exported backup is invalid")
+        }
+        val images = snapshot.personalData.mediaRefs.mapNotNull { ref ->
+            val safe = BackupBundleCodec.safeMediaRef(ref.mediaRef) ?: return@mapNotNull null
+            val file = mediaDirectory?.let { File(it, safe) }?.takeIf { it.isFile }
+                ?: return@mapNotNull null
+            BackupBundleImage(mediaRef = safe, bytes = file.readBytes())
+        }
+        return BackupBundleCodec.encode(json, images)
     }
 
     override fun validateBackupJson(rawJson: String): BackupValidationResult =
@@ -125,11 +190,41 @@ class LocalBackupRepository(
             motorcycleTireDao.deleteAll()
             personalPreferencesDao.clearAllMotorcyclePreferences()
             motorcycleDao.deleteAll()
+            customCatalogDao?.deleteAllOilProducts()
+            customCatalogDao?.deleteAllTireProducts()
             if (snapshot.schemaVersion >= LICENSES_SINCE_SCHEMA_VERSION) {
                 licenseDao.deleteAll()
             }
 
             motorcycleDao.insertAll(restoredSnapshot.motorcycles.map { it.toEntity() })
+            restoredSnapshot.personalData.customOilProducts.forEach { product ->
+                customCatalogDao?.upsertOilProduct(
+                    CustomOilProductEntity(
+                        id = product.id,
+                        name = product.name,
+                        brand = product.brand,
+                        sae = product.sae,
+                        api = product.api,
+                        jaso = product.jaso,
+                        description = product.description,
+                        mediaRef = product.mediaRef,
+                        updatedAtEpochMillis = product.updatedAtEpochMillis
+                    )
+                )
+            }
+            restoredSnapshot.personalData.customTireProducts.forEach { product ->
+                customCatalogDao?.upsertTireProduct(
+                    CustomTireProductEntity(
+                        id = product.id,
+                        name = product.name,
+                        brand = product.brand,
+                        size = product.size,
+                        description = product.description,
+                        mediaRef = product.mediaRef,
+                        updatedAtEpochMillis = product.updatedAtEpochMillis
+                    )
+                )
+            }
             motorcycleTireDao.insertAll(
                 restoredSnapshot.motorcycles.flatMap { it.toTireEntities() }
             )

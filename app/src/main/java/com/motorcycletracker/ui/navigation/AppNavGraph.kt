@@ -316,7 +316,8 @@ fun AppNavGraph(container: AppContainer) {
             val viewModel: BackupAndExportViewModel = viewModel(
                 factory = simpleFactory {
                     BackupAndExportViewModel(
-                        backupRepository = container.backupRepository
+                        backupRepository = container.backupRepository,
+                        mediaDirectory = container.mediaDirectory
                     )
                 }
             )
@@ -432,7 +433,8 @@ private fun profileViewModelFactory(container: AppContainer): ViewModelProvider.
             motorcycleModelDao = container.database.motorcycleModelDao(),
             tireRepository = container.tireRepository,
             tireCatalogDao = container.database.tireCatalogDao(),
-            personalPreferencesDao = container.database.personalPreferencesDao()
+            personalPreferencesDao = container.database.personalPreferencesDao(),
+            customCatalogDao = container.database.customCatalogDao()
         )
     }
 
