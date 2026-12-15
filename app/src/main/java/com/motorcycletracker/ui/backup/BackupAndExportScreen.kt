@@ -509,6 +509,7 @@ private fun validationErrorStringRes(error: BackupValidationError): Int =
         BackupValidationError.INVALID_LICENSE_DATE -> R.string.backup_err_invalid_license_date
         BackupValidationError.INVALID_TIRE_DATA -> R.string.backup_err_invalid_tire_data
         BackupValidationError.DUPLICATE_TIRE_POSITION -> R.string.backup_err_duplicate_tire_position
+        BackupValidationError.MISSING_PREFERENCE_ENTRY -> R.string.backup_err_missing_preference_entry
     }
 
 private fun writeTextToUri(context: Context, uri: Uri, content: String) {

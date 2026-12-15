@@ -28,7 +28,8 @@ enum class BackupValidationError {
     INVALID_PLATE_DATE,
     INVALID_LICENSE_DATE,
     INVALID_TIRE_DATA,
-    DUPLICATE_TIRE_POSITION
+    DUPLICATE_TIRE_POSITION,
+    MISSING_PREFERENCE_ENTRY
 }
 
 data class BackupSummary(
@@ -137,16 +138,10 @@ object BackupValidator {
             if (bike.modelId?.isBlank() == true) {
                 errors += BackupValidationError.BLANK_REQUIRED_FIELD
             }
-            if (bike.selectedFinalDriveOilProductId?.isBlank() == true) {
-                errors += BackupValidationError.BLANK_REQUIRED_FIELD
-            }
             if (bike.currentOdometerKm < 0) {
                 errors += BackupValidationError.NEGATIVE_VALUE
             }
-            if ((bike.annualTaxIdr != null && bike.annualTaxIdr < 0L) ||
-                listOfNotNull(bike.frontTireProductionYear, bike.rearTireProductionYear)
-                    .any { it !in 1900..2100 }
-            ) {
+            if (bike.annualTaxIdr != null && bike.annualTaxIdr < 0L) {
                 errors += BackupValidationError.NEGATIVE_VALUE
             }
             if (bike.registrationExpiryDate != null &&
@@ -207,24 +202,6 @@ object BackupValidator {
             ) {
                 errors += BackupValidationError.NEGATIVE_VALUE
             }
-            if (listOfNotNull(
-                    rule.personalTargetKm,
-                    rule.personalTargetDays,
-                    rule.limitKm,
-                    rule.limitDays
-                ).any { it <= 0 }
-            ) {
-                errors += BackupValidationError.NEGATIVE_VALUE
-            }
-            if (rule.limitSource != null &&
-                rule.limitSource !in setOf(
-                    com.motorcycletracker.data.model.ScheduleSource.MANUFACTURER,
-                    com.motorcycletracker.data.model.ScheduleSource.GENERIC,
-                    com.motorcycletracker.data.model.ScheduleSource.CUSTOM
-                )
-            ) {
-                errors += BackupValidationError.INVALID_RULE_DEFINITION
-            }
         }
 
         snapshot.maintenanceRecords.forEach { record ->
@@ -273,69 +250,65 @@ object BackupValidator {
             if (license.holderName.isBlank() || license.licenseType.isBlank()) {
                 errors += BackupValidationError.BLANK_REQUIRED_FIELD
             }
-
-            val motorcyclePreferenceIds = collectUniquePositiveIds(
-                snapshot.personalPreferences.motorcycles.map { it.motorcycleId },
-                errors
-            )
-            snapshot.personalPreferences.motorcycles.forEach { preferences ->
-                if (preferences.motorcycleId !in bikeIds) {
-                    errors += BackupValidationError.BROKEN_MOTORCYCLE_REFERENCE
-                }
-                if (preferences.preferredOilProductId?.isBlank() == true ||
-                    preferences.preferredFinalDriveOilProductId?.isBlank() == true
-                ) {
-                    errors += BackupValidationError.BLANK_REQUIRED_FIELD
-                }
-                if (preferences.personalOilTargetKm != null && preferences.personalOilTargetKm < 1) {
-                    errors += BackupValidationError.NEGATIVE_VALUE
-                }
-            }
-            val rulePreferenceIds = collectUniquePositiveIds(
-                snapshot.personalPreferences.maintenanceRules.map { it.ruleId },
-                errors
-            )
-            snapshot.personalPreferences.maintenanceRules.forEach { preferences ->
-                if (preferences.ruleId !in ruleIds) {
-                    errors += BackupValidationError.BROKEN_RULE_REFERENCE
-                }
-                if (listOfNotNull(
-                        preferences.personalTargetKm,
-                        preferences.personalTargetDays,
-                        preferences.personalLimitKm,
-                        preferences.personalLimitDays
-                    ).any { it <= 0 }
-                ) {
-                    errors += BackupValidationError.NEGATIVE_VALUE
-                }
-                if (preferences.personalLimitSource != null &&
-                    preferences.personalLimitSource !in setOf(
-                        com.motorcycletracker.data.model.ScheduleSource.MANUFACTURER,
-                        com.motorcycletracker.data.model.ScheduleSource.GENERIC,
-                        com.motorcycletracker.data.model.ScheduleSource.CUSTOM
-                    )
-                ) {
-                    errors += BackupValidationError.INVALID_RULE_DEFINITION
-                }
-            }
-            if (snapshot.personalPreferences.reminderSettings.odometerReminderIntervalDays != null &&
-                snapshot.personalPreferences.reminderSettings.odometerReminderIntervalDays < 1
-            ) {
-                errors += BackupValidationError.INVALID_REMINDER_INTERVAL
-            }
-            if (listOfNotNull(
-                    snapshot.personalPreferences.reminderSettings.dueSoonKmThreshold,
-                    snapshot.personalPreferences.reminderSettings.dueSoonDaysThreshold
-                ).any { it < 0 }
-            ) {
-                errors += BackupValidationError.INVALID_REMINDER_INTERVAL
-            }
             if (license.expiryDate.isBlank() || !isValidIsoDate(license.expiryDate)) {
                 errors += BackupValidationError.INVALID_LICENSE_DATE
             }
             if (license.createdAt < 0L || license.updatedAt < 0L) {
                 errors += BackupValidationError.NEGATIVE_TIMESTAMP
             }
+        }
+
+        val motorcyclePreferenceIds = collectUniquePositiveIds(
+            snapshot.personalPreferences.motorcycles.map { it.motorcycleId },
+            errors
+        )
+        snapshot.personalPreferences.motorcycles.forEach { preferences ->
+            if (preferences.motorcycleId !in bikeIds) {
+                errors += BackupValidationError.BROKEN_MOTORCYCLE_REFERENCE
+            }
+            if (preferences.preferredOilProductId?.isBlank() == true ||
+                preferences.preferredFinalDriveOilProductId?.isBlank() == true
+            ) {
+                errors += BackupValidationError.BLANK_REQUIRED_FIELD
+            }
+            if (preferences.personalOilTargetKm != null && preferences.personalOilTargetKm < 1) {
+                errors += BackupValidationError.NEGATIVE_VALUE
+            }
+        }
+        val rulePreferenceIds = collectUniquePositiveIds(
+            snapshot.personalPreferences.maintenanceRules.map { it.ruleId },
+            errors
+        )
+        snapshot.personalPreferences.maintenanceRules.forEach { preferences ->
+            if (preferences.ruleId !in ruleIds) {
+                errors += BackupValidationError.BROKEN_RULE_REFERENCE
+            }
+            if (listOfNotNull(
+                    preferences.personalTargetKm,
+                    preferences.personalTargetDays,
+                    preferences.personalLimitKm,
+                    preferences.personalLimitDays
+                ).any { it <= 0 }
+            ) {
+                errors += BackupValidationError.NEGATIVE_VALUE
+            }
+        }
+        if (snapshot.schemaVersion == AppBackupSnapshot.CURRENT_SCHEMA_VERSION &&
+            (motorcyclePreferenceIds != bikeIds || rulePreferenceIds != ruleIds)
+        ) {
+            errors += BackupValidationError.MISSING_PREFERENCE_ENTRY
+        }
+        if (snapshot.personalPreferences.reminderSettings.odometerReminderIntervalDays != null &&
+            snapshot.personalPreferences.reminderSettings.odometerReminderIntervalDays < 1
+        ) {
+            errors += BackupValidationError.INVALID_REMINDER_INTERVAL
+        }
+        if (listOfNotNull(
+                snapshot.personalPreferences.reminderSettings.dueSoonKmThreshold,
+                snapshot.personalPreferences.reminderSettings.dueSoonDaysThreshold
+            ).any { it < 0 }
+        ) {
+            errors += BackupValidationError.INVALID_REMINDER_INTERVAL
         }
 
         return if (errors.isEmpty()) {

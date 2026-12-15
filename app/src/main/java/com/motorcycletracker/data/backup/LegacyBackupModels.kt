@@ -3,6 +3,7 @@ package com.motorcycletracker.data.backup
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
 import com.motorcycletracker.data.model.ScheduleSource
+import com.motorcycletracker.data.model.TirePosition
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -34,7 +35,7 @@ internal data class LegacyBackupSnapshot(
                     motorcycleId = it.id,
                     preferredOilProductId = it.selectedOilProductId,
                     preferredFinalDriveOilProductId = it.selectedFinalDriveOilProductId,
-                    personalOilTargetKm = it.personalOilTargetKm
+                    personalOilTargetKm = it.personalOilTargetKm?.takeIf { target -> target > 0 }
                 )
             },
             maintenanceRules = maintenanceRules.map {
@@ -99,19 +100,45 @@ internal data class LegacyBackupMotorcycle(
         plateExpiryDate = plateExpiryDate,
         modelId = modelId,
         annualTaxIdr = annualTaxIdr,
-        frontTireBrand = frontTireBrand,
-        frontTireSize = frontTireSize,
-        frontTireProductionYear = frontTireProductionYear,
-        rearTireBrand = rearTireBrand,
-        rearTireSize = rearTireSize,
-        rearTireProductionYear = rearTireProductionYear,
-        tires = tires,
-        selectedOilProductId = selectedOilProductId,
-        selectedFinalDriveOilProductId = selectedFinalDriveOilProductId,
-        personalOilTargetKm = personalOilTargetKm,
+        tires = normalizedTires(),
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis
     )
+
+    private fun normalizedTires(): List<BackupMotorcycleTire> {
+        val legacyByPosition = mapOf(
+            TirePosition.FRONT to BackupMotorcycleTire(
+                position = TirePosition.FRONT,
+                brand = frontTireBrand,
+                tireSize = frontTireSize,
+                dotYear = frontTireProductionYear
+            ),
+            TirePosition.REAR to BackupMotorcycleTire(
+                position = TirePosition.REAR,
+                brand = rearTireBrand,
+                tireSize = rearTireSize,
+                dotYear = rearTireProductionYear
+            )
+        )
+        val merged = tires.map { current ->
+            val legacy = legacyByPosition.getValue(current.position)
+            current.copy(
+                brand = current.brand?.takeIf(String::isNotBlank) ?: legacy.brand,
+                tireSize = current.tireSize?.takeIf(String::isNotBlank) ?: legacy.tireSize,
+                dotYear = current.dotYear ?: legacy.dotYear
+            )
+        }
+        val existingPositions = tires.mapTo(mutableSetOf()) { it.position }
+        val missingLegacyTires = TirePosition.entries
+            .filterNot { it in existingPositions }
+            .mapNotNull { position ->
+                val legacy = legacyByPosition.getValue(position)
+                legacy.takeIf {
+                    listOf(it.brand, it.tireSize, it.dotYear).any { value -> value != null }
+                }
+            }
+        return merged + missingLegacyTires
+    }
 }
 
 @Serializable
@@ -147,12 +174,6 @@ internal data class LegacyBackupMaintenanceRule(
         sourceReference = sourceReference,
         baselineOdometerKm = baselineOdometerKm,
         baselineDateEpochMillis = baselineDateEpochMillis,
-        personalTargetKm = personalTargetKm,
-        personalTargetDays = personalTargetDays,
-        limitKm = limitKm,
-        limitDays = limitDays,
-        limitSource = limitSource,
-        limitReference = limitReference,
         isActive = isActive
     )
 }

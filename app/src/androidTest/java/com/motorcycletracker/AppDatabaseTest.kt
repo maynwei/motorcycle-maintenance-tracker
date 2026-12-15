@@ -72,7 +72,8 @@ class AppDatabaseTest {
             transactionRunner = RoomTransactionRunner(database),
             maintenanceDao = database.maintenanceDao(),
             motorcycleModelDao = database.motorcycleModelDao(),
-            motorcycleTireDao = database.motorcycleTireDao()
+            motorcycleTireDao = database.motorcycleTireDao(),
+            personalPreferencesDao = database.personalPreferencesDao()
         )
     }
 
@@ -209,6 +210,62 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun profileTireAndOilPreferencesUseNormalizedTablesOnly() = runTest {
+        val bikeId = repository.addMotorcycle(
+            NewMotorcycleInput(
+                name = "Synthetic commuter",
+                brand = "Example",
+                model = "Commuter",
+                initialOdometerKm = 1_000,
+                frontTireBrand = "Synthetic front",
+                frontTireSize = "90/80-17",
+                frontTireProductionYear = 2023,
+                selectedOilProductId = "synthetic-oil",
+                selectedFinalDriveOilProductId = "synthetic-final-drive",
+                personalOilTargetKm = 2_000
+            ),
+            recordedAtEpochMillis = 10L
+        )
+
+        val bike = database.motorcycleDao().getById(bikeId)!!
+        assertNull(bike.frontTireBrand)
+        assertNull(bike.frontTireSize)
+        assertNull(bike.frontTireProductionYear)
+        assertNull(bike.selectedOilProductId)
+        assertNull(bike.selectedFinalDriveOilProductId)
+        assertEquals(
+            "synthetic-oil",
+            database.personalPreferencesDao().getMotorcyclePreferences(bikeId)
+                ?.preferredOilProductId
+        )
+        val frontTire = database.motorcycleTireDao().getForMotorcycle(bikeId)
+            .single { it.position == TirePosition.FRONT }
+        assertEquals("Synthetic front", frontTire.brand)
+        assertEquals("90/80-17", frontTire.tireSize)
+        assertEquals(2023, frontTire.dotYear)
+
+        database.personalPreferencesDao().clearMotorcyclePreferences(bikeId)
+        assertNull(
+            database.personalPreferencesDao().getMotorcyclePreferences(bikeId)
+                ?.preferredOilProductId
+        )
+        assertNull(
+            database.personalPreferencesDao().getMotorcyclePreferences(bikeId)
+                ?.preferredFinalDriveOilProductId
+        )
+        assertNull(
+            database.personalPreferencesDao().getMotorcyclePreferences(bikeId)
+                ?.personalOilTargetKm
+        )
+        assertEquals(
+            frontTire,
+            database.motorcycleTireDao().getForMotorcycle(bikeId)
+                .single { it.position == TirePosition.FRONT }
+        )
+        assertEquals(bike, database.motorcycleDao().getById(bikeId))
+    }
+
+    @Test
     fun initializerMigratesGenioEngineOilTimeAxisOnlyWhileStillDefault() = runTest {
         val initializer = createM8DataInitializer()
         initializer.initialize(nowEpochMillis = 1_000L)
@@ -334,6 +391,71 @@ class AppDatabaseTest {
         assertTrue(maintenanceDao.getRulesForMotorcycle(bikeId).isEmpty())
         assertTrue(maintenanceDao.getRecordsForMotorcycle(bikeId).isEmpty())
         assertTrue(maintenanceDao.getExpensesForMotorcycle(bikeId).isEmpty())
+    }
+
+    @Test
+    fun clearingPersonalPreferencesLeavesRulesBaselinesAndHistoryIntact() = runTest {
+        createM8DataInitializer().initialize(nowEpochMillis = 1L)
+        val bikeId = addTestMotorcycle(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+        val rule = database.maintenanceDao().getRulesForMotorcycle(bikeId)
+            .first { it.componentName == "Spark Plug" }
+            .copy(baselineOdometerKm = 2_000, baselineDateEpochMillis = 100L)
+        database.maintenanceDao().updateRule(rule)
+        database.personalPreferencesDao().saveMotorcyclePreferences(
+            com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity(
+                motorcycleId = bikeId,
+                preferredOilProductId = "synthetic-oil",
+                personalOilTargetKm = 1_800
+            )
+        )
+        database.maintenanceDao().insertRecord(
+            MaintenanceRecordEntity(
+                motorcycleId = bikeId,
+                ruleId = rule.id,
+                componentName = rule.componentName,
+                activityType = rule.activityType,
+                performedAtEpochMillis = 100L,
+                odometerKm = 2_000
+            )
+        )
+        val maintenanceRepository = LocalMaintenanceRepository(
+            motorcycleDao = database.motorcycleDao(),
+            maintenanceDao = database.maintenanceDao(),
+            transactionRunner = RoomTransactionRunner(database),
+            personalPreferencesDao = database.personalPreferencesDao()
+        )
+
+        assertEquals(
+            com.motorcycletracker.data.repository.UpdateTierOutcome.Updated,
+            maintenanceRepository.updateRuleTier(
+                ruleId = rule.id,
+                personalTargetKm = (rule.intervalKm ?: error("Spark Plug interval missing")) / 2,
+                personalTargetDays = null,
+                limitKm = rule.intervalKm,
+                limitDays = null
+            )
+        )
+
+        database.personalPreferencesDao().clearMotorcyclePreferences(bikeId)
+        val clearedRuleOutcome = maintenanceRepository.updateRuleTier(
+            ruleId = rule.id,
+            personalTargetKm = null,
+            personalTargetDays = null,
+            limitKm = null,
+            limitDays = null
+        )
+
+        assertEquals(com.motorcycletracker.data.repository.UpdateTierOutcome.Updated, clearedRuleOutcome)
+        assertNull(database.personalPreferencesDao().getRulePreferences(rule.id)?.personalTargetKm)
+        assertNull(database.personalPreferencesDao().getRulePreferences(rule.id)?.personalLimitKm)
+        assertNull(database.personalPreferencesDao().getMotorcyclePreferences(bikeId)?.preferredOilProductId)
+        assertNull(database.personalPreferencesDao().getMotorcyclePreferences(bikeId)?.personalOilTargetKm)
+        val persistedRule = database.maintenanceDao().getRuleById(rule.id)!!
+        assertEquals(2_000, persistedRule.baselineOdometerKm)
+        assertEquals(100L, persistedRule.baselineDateEpochMillis)
+        assertNull(persistedRule.personalTargetKm)
+        assertTrue(persistedRule.isActive)
+        assertEquals(1, database.maintenanceDao().getAllRecords().size)
     }
 
     @Test
@@ -1097,7 +1219,7 @@ class AppDatabaseTest {
     }
 
     @Test
-    fun roomV6ToV7MigrationPreservesSyntheticTireHistoryAndInactiveRule() {
+    fun roomV6ToV8MigrationPreservesDataAndMovesPreferencesOutOfLegacyColumns() {
             val helper = MigrationTestHelper(
                 InstrumentationRegistry.getInstrumentation(),
                 AppDatabase::class.java
@@ -1168,9 +1290,10 @@ class AppDatabaseTest {
 
             helper.runMigrationsAndValidate(
                 dbName,
-                7,
+                8,
                 true,
-                AppDatabase.MIGRATION_6_7
+                AppDatabase.MIGRATION_6_7,
+                AppDatabase.MIGRATION_7_8
             ).use { migrated ->
                 migrated.query(
                     """
@@ -1226,13 +1349,22 @@ class AppDatabaseTest {
                     assertTrue(cursor.moveToFirst())
                     assertEquals(700, cursor.getInt(0))
                     assertEquals(80L, cursor.getLong(1))
-                    assertEquals(4000, cursor.getInt(2))
-                    assertEquals(300, cursor.getInt(3))
-                    assertEquals(6000, cursor.getInt(4))
-                    assertEquals(400, cursor.getInt(5))
-                    assertEquals("CUSTOM", cursor.getString(6))
-                    assertEquals("Synthetic limit", cursor.getString(7))
+                    for (index in 2..7) assertTrue(cursor.isNull(index))
                     assertEquals(0, cursor.getInt(8))
+                }
+                migrated.query(
+                    """
+                    SELECT selectedOilProductId, selectedFinalDriveOilProductId,
+                        personalOilTargetKm, frontTireBrand, frontTireSize,
+                        frontTireProductionYear, rearTireBrand, rearTireSize,
+                        rearTireProductionYear
+                    FROM motorcycles WHERE id = 1
+                    """.trimIndent()
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    for (index in 0..1) assertTrue(cursor.isNull(index))
+                    assertEquals(0, cursor.getInt(2))
+                    for (index in 3..8) assertTrue(cursor.isNull(index))
                 }
                 migrated.query("SELECT COUNT(*) FROM odometer_entries").use { cursor ->
                     assertTrue(cursor.moveToFirst())
@@ -1245,7 +1377,139 @@ class AppDatabaseTest {
                     }
                 migrated.query("PRAGMA foreign_key_check").use { cursor ->
                     assertFalse(cursor.moveToFirst())
+                }
             }
+        }
+
+    @Test
+    fun roomV7ToV8MigrationMakesLegacyCopiesInertWithoutChangingNormalizedData() {
+            val helper = MigrationTestHelper(
+                InstrumentationRegistry.getInstrumentation(),
+                AppDatabase::class.java
+            )
+            val dbName = "synthetic-v7-v8-migration-test"
+            helper.createDatabase(dbName, 7).apply {
+                execSQL(
+                    """
+                    INSERT INTO motorcycles (
+                        id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                        hasUnknownServiceHistory, frontTireBrand, frontTireSize,
+                        frontTireProductionYear, selectedOilProductId,
+                        selectedFinalDriveOilProductId, personalOilTargetKm,
+                        createdAtEpochMillis, updatedAtEpochMillis
+                    ) VALUES (
+                        1, 'Synthetic motorcycle', 'Example', 'Commuter', 0, 12000,
+                        1, 'Legacy copy', '90/80-17', 2023, 'legacy-oil',
+                        NULL, 2000, 100, 200
+                    )
+                    """.trimIndent()
+                )
+                execSQL(
+                    """
+                    INSERT INTO motorcycle_preferences (
+                        motorcycleId, preferredOilProductId,
+                        preferredFinalDriveOilProductId, personalOilTargetKm
+                    ) VALUES (1, 'preferred-oil', NULL, 1800)
+                    """.trimIndent()
+                )
+                execSQL(
+                    """
+                    INSERT INTO motorcycle_tires (
+                        id, motorcycleId, position, brand, model, tireSize, dotWeek,
+                        dotYear, installedAtOdometerKm, installedAtEpochMillis, tireProductId
+                    ) VALUES (2, 1, 'FRONT', 'Synthetic brand', 'Synthetic model',
+                        '90/80-17', 18, 2023, 11000, 150, NULL)
+                    """.trimIndent()
+                )
+                execSQL(
+                    """
+                    INSERT INTO maintenance_rules (
+                        id, motorcycleId, componentName, activityType, intervalType,
+                        intervalKm, source, baselineOdometerKm, baselineDateEpochMillis,
+                        personalTargetKm, limitKm, limitSource, isActive
+                    ) VALUES (
+                        3, 1, 'Drive Chain', 'REPLACEMENT', 'DISTANCE', 5000,
+                        'CUSTOM', 10000, 120, 4000, 6000, 'CUSTOM', 0
+                    )
+                    """.trimIndent()
+                )
+                execSQL(
+                    """
+                    INSERT INTO rule_preferences (
+                        ruleId, personalTargetKm, personalLimitKm,
+                        personalLimitSource, personalLimitReference
+                    ) VALUES (3, 3500, 7000, 'CUSTOM', 'Synthetic preference')
+                    """.trimIndent()
+                )
+                close()
+            }
+
+            helper.runMigrationsAndValidate(
+                dbName,
+                8,
+                true,
+                AppDatabase.MIGRATION_7_8
+            ).use { migrated ->
+                migrated.query(
+                    """
+                    SELECT preferredOilProductId, personalOilTargetKm
+                    FROM motorcycle_preferences WHERE motorcycleId = 1
+                    """.trimIndent()
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("preferred-oil", cursor.getString(0))
+                    assertEquals(1800, cursor.getInt(1))
+                }
+                migrated.query(
+                    """
+                    SELECT tireSize, dotWeek, dotYear, installedAtOdometerKm,
+                        installedAtEpochMillis
+                    FROM motorcycle_tires WHERE id = 2
+                    """.trimIndent()
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("90/80-17", cursor.getString(0))
+                    assertEquals(18, cursor.getInt(1))
+                    assertEquals(2023, cursor.getInt(2))
+                    assertEquals(11000, cursor.getInt(3))
+                    assertEquals(150L, cursor.getLong(4))
+                }
+                migrated.query(
+                    """
+                    SELECT personalTargetKm, personalLimitKm, personalLimitReference
+                    FROM rule_preferences WHERE ruleId = 3
+                    """.trimIndent()
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(3500, cursor.getInt(0))
+                    assertEquals(7000, cursor.getInt(1))
+                    assertEquals("Synthetic preference", cursor.getString(2))
+                }
+                migrated.query(
+                    """
+                    SELECT baselineOdometerKm, baselineDateEpochMillis, isActive,
+                        personalTargetKm, limitKm
+                    FROM maintenance_rules WHERE id = 3
+                    """.trimIndent()
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(10000, cursor.getInt(0))
+                    assertEquals(120L, cursor.getLong(1))
+                    assertEquals(0, cursor.getInt(2))
+                    assertTrue(cursor.isNull(3))
+                    assertTrue(cursor.isNull(4))
+                }
+                migrated.query(
+                    """
+                    SELECT frontTireBrand, frontTireSize, frontTireProductionYear,
+                        selectedOilProductId, personalOilTargetKm
+                    FROM motorcycles WHERE id = 1
+                    """.trimIndent()
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    for (index in 0..3) assertTrue(cursor.isNull(index))
+                    assertEquals(0, cursor.getInt(4))
+                }
         }
     }
 }
