@@ -44,7 +44,8 @@ class MaintenanceRepositoryTest {
         val repository: LocalMaintenanceRepository,
         val motorcycleId: Long,
         val motorcycleDao: InMemoryMotorcycleDao,
-        val preferencesDao: TestPersonalPreferencesDao
+        val preferencesDao: TestPersonalPreferencesDao,
+        val maintenanceDao: InMemoryMaintenanceDao
     )
 
     private fun createFixture(): Fixture {
@@ -73,7 +74,7 @@ class MaintenanceRepositoryTest {
                 updatedAtEpochMillis = 1_000L
             )
         )
-        return Fixture(repo, bikeId, motorcycleDao, preferencesDao)
+        return Fixture(repo, bikeId, motorcycleDao, preferencesDao, maintenanceDao)
     }
 
     @Test
@@ -608,6 +609,68 @@ class MaintenanceRepositoryTest {
         repo.deleteExpense((standaloneOutcome as RecordExpenseOutcome.Recorded).expenseId)
         assertEquals(110_000L, repo.observeTotalExpensesIdr(bikeId).first())
     }
+
+    @Test
+    fun editAndDeleteRecordRecomputeReplacementBaselineFromRemainingHistory() = runTest {
+        val fixture = createFixture()
+        val ruleOutcome = fixture.repository.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = fixture.motorcycleId,
+                componentName = "Engine Oil",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.HYBRID,
+                intervalKm = 2_000,
+                intervalDays = 90,
+                source = ScheduleSource.GENERIC,
+                baselineOdometerKm = null,
+                baselineDateEpochMillis = null
+            )
+        ) as AddRuleOutcome.Added
+
+        val first = fixture.repository.recordReplacement(
+            motorcycleId = fixture.motorcycleId,
+            ruleId = ruleOutcome.ruleId,
+            componentName = "Engine Oil",
+            odometerKm = 10_000,
+            performedAtEpochMillis = 100L
+        ) as RecordMaintenanceOutcome.Recorded
+        val second = fixture.repository.recordReplacement(
+            motorcycleId = fixture.motorcycleId,
+            ruleId = ruleOutcome.ruleId,
+            componentName = "Engine Oil",
+            odometerKm = 12_000,
+            performedAtEpochMillis = 200L
+        ) as RecordMaintenanceOutcome.Recorded
+
+        val secondRecord = fixture.maintenanceDao.getAllRecords()
+            .first { it.id == second.recordId }
+        fixture.repository.updateMaintenanceRecord(
+            secondRecord.copy(odometerKm = 11_000, performedAtEpochMillis = 150L)
+        )
+        assertEquals(
+            11_000,
+            fixture.maintenanceDao.getRuleById(ruleOutcome.ruleId)?.baselineOdometerKm
+        )
+        assertEquals(
+            150L,
+            fixture.maintenanceDao.getRuleById(ruleOutcome.ruleId)?.baselineDateEpochMillis
+        )
+
+        fixture.repository.deleteMaintenanceRecord(second.recordId)
+        assertEquals(
+            10_000,
+            fixture.maintenanceDao.getRuleById(ruleOutcome.ruleId)?.baselineOdometerKm
+        )
+        assertEquals(
+            100L,
+            fixture.maintenanceDao.getRuleById(ruleOutcome.ruleId)?.baselineDateEpochMillis
+        )
+
+        fixture.repository.deleteMaintenanceRecord(first.recordId)
+        val ruleAfterAllDeleted = fixture.maintenanceDao.getRuleById(ruleOutcome.ruleId)
+        assertNull(ruleAfterAllDeleted?.baselineOdometerKm)
+        assertNull(ruleAfterAllDeleted?.baselineDateEpochMillis)
+    }
 }
 
 private class InMemoryMotorcycleDao : MotorcycleDao {
@@ -701,6 +764,18 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
             }
         }
     }
+    override suspend fun updateRuleBaselineNullable(
+        ruleId: Long,
+        baselineOdometerKm: Int?,
+        baselineDateEpochMillis: Long?
+    ) {
+        rules.value = rules.value.map {
+            if (it.id == ruleId) it.copy(
+                baselineOdometerKm = baselineOdometerKm,
+                baselineDateEpochMillis = baselineDateEpochMillis
+            ) else it
+        }
+    }
 
     override suspend fun deleteRuleById(ruleId: Long) {
         rules.value = rules.value.filterNot { it.id == ruleId }
@@ -731,6 +806,12 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
 
     override suspend fun deleteAllRecords() {
         records.value = emptyList()
+    }
+    override suspend fun updateRecord(record: MaintenanceRecordEntity) {
+        records.value = records.value.map { if (it.id == record.id) record else it }
+    }
+    override suspend fun deleteRecordById(recordId: Long) {
+        records.value = records.value.filterNot { it.id == recordId }
     }
     override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
 

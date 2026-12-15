@@ -92,6 +92,8 @@ interface MaintenanceRepository {
         limitDays: Int?
     ): UpdateTierOutcome
     suspend fun deleteRule(ruleId: Long)
+    suspend fun updateMaintenanceRecord(record: MaintenanceRecordEntity)
+    suspend fun deleteMaintenanceRecord(recordId: Long)
 
     suspend fun recordReplacement(
         motorcycleId: Long,
@@ -267,6 +269,38 @@ class LocalMaintenanceRepository(
 
     override suspend fun deleteRule(ruleId: Long) {
         maintenanceDao.deleteRuleById(ruleId)
+    }
+
+    override suspend fun updateMaintenanceRecord(record: MaintenanceRecordEntity) =
+        transactionRunner.runInTransaction {
+            maintenanceDao.updateRecord(record)
+            recomputeRuleBaseline(record.ruleId)
+        }
+
+    override suspend fun deleteMaintenanceRecord(recordId: Long) =
+        transactionRunner.runInTransaction {
+            val record = maintenanceDao.getAllRecords().firstOrNull { it.id == recordId }
+                ?: return@runInTransaction
+            maintenanceDao.deleteRecordById(recordId)
+            recomputeRuleBaseline(record.ruleId)
+        }
+
+    private suspend fun recomputeRuleBaseline(ruleId: Long?) {
+        if (ruleId == null) return
+        val rule = maintenanceDao.getRuleById(ruleId) ?: return
+        val latestReplacement = maintenanceDao.getRecordsForMotorcycle(rule.motorcycleId)
+            .asSequence()
+            .filter { it.ruleId == ruleId && it.activityType == ActivityType.REPLACEMENT }
+            .sortedWith(
+                compareByDescending<MaintenanceRecordEntity> { it.performedAtEpochMillis }
+                    .thenByDescending { it.id }
+            )
+            .firstOrNull()
+        maintenanceDao.updateRuleBaselineNullable(
+            ruleId = ruleId,
+            baselineOdometerKm = latestReplacement?.odometerKm,
+            baselineDateEpochMillis = latestReplacement?.performedAtEpochMillis
+        )
     }
 
     override suspend fun recordReplacement(

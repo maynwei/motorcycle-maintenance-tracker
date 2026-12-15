@@ -47,6 +47,15 @@ interface MaintenanceDao {
         baselineDateEpochMillis: Long
     )
 
+    @Query(
+        "UPDATE maintenance_rules SET baselineOdometerKm = :baselineOdometerKm, baselineDateEpochMillis = :baselineDateEpochMillis WHERE id = :ruleId"
+    )
+    suspend fun updateRuleBaselineNullable(
+        ruleId: Long,
+        baselineOdometerKm: Int?,
+        baselineDateEpochMillis: Long?
+    )
+
     @Query("DELETE FROM maintenance_rules WHERE id = :ruleId")
     suspend fun deleteRuleById(ruleId: Long)
 
@@ -77,6 +86,12 @@ interface MaintenanceDao {
 
     @Query("DELETE FROM maintenance_records")
     suspend fun deleteAllRecords()
+
+    @Update
+    suspend fun updateRecord(record: MaintenanceRecordEntity)
+
+    @Query("DELETE FROM maintenance_records WHERE id = :recordId")
+    suspend fun deleteRecordById(recordId: Long)
 
     @Query("DELETE FROM maintenance_records WHERE motorcycleId = :motorcycleId")
     suspend fun deleteRecordsForMotorcycle(motorcycleId: Long)

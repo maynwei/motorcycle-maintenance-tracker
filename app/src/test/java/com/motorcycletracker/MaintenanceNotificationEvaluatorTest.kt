@@ -727,6 +727,11 @@ private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEnti
     override suspend fun insertRules(rules: List<MaintenanceRuleEntity>) {}
     override suspend fun updateRule(rule: MaintenanceRuleEntity) {}
     override suspend fun updateRuleBaseline(ruleId: Long, baselineOdometerKm: Int, baselineDateEpochMillis: Long) {}
+    override suspend fun updateRuleBaselineNullable(
+        ruleId: Long,
+        baselineOdometerKm: Int?,
+        baselineDateEpochMillis: Long?
+    ) {}
     override suspend fun deleteRuleById(ruleId: Long) {}
     override suspend fun deleteAllRules() {}
     override suspend fun deleteRulesForMotorcycle(motorcycleId: Long) {}
@@ -736,6 +741,8 @@ private class FakeReadMaintenanceDao(private val rules: List<MaintenanceRuleEnti
     override suspend fun insertRecord(record: MaintenanceRecordEntity): Long = 0L
     override suspend fun insertRecords(records: List<MaintenanceRecordEntity>) {}
     override suspend fun deleteAllRecords() {}
+    override suspend fun updateRecord(record: MaintenanceRecordEntity) {}
+    override suspend fun deleteRecordById(recordId: Long) {}
     override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
     override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> = expenseFlow
     override suspend fun getExpensesForMotorcycle(motorcycleId: Long): List<ExpenseEntity> = emptyList()

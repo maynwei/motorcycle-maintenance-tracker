@@ -594,6 +594,18 @@ private class TestMaintenanceDao(
             } else it
         }
     }
+    override suspend fun updateRuleBaselineNullable(
+        ruleId: Long,
+        baselineOdometerKm: Int?,
+        baselineDateEpochMillis: Long?
+    ) {
+        rules.value = rules.value.map {
+            if (it.id == ruleId) it.copy(
+                baselineOdometerKm = baselineOdometerKm,
+                baselineDateEpochMillis = baselineDateEpochMillis
+            ) else it
+        }
+    }
     override suspend fun deleteRuleById(ruleId: Long) {}
     override suspend fun deleteAllRules() {}
     override suspend fun deleteRulesForMotorcycle(motorcycleId: Long) {}
@@ -609,6 +621,12 @@ private class TestMaintenanceDao(
     }
     override suspend fun insertRecords(records: List<MaintenanceRecordEntity>) {}
     override suspend fun deleteAllRecords() {}
+    override suspend fun updateRecord(record: MaintenanceRecordEntity) {
+        records.value = records.value.map { if (it.id == record.id) record else it }
+    }
+    override suspend fun deleteRecordById(recordId: Long) {
+        records.value = records.value.filterNot { it.id == recordId }
+    }
     override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
     override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> =
         expenses.map { list -> list.filter { it.motorcycleId == motorcycleId } }

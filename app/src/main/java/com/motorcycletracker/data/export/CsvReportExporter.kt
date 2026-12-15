@@ -146,11 +146,18 @@ object CsvReportExporter {
     }
 
     private fun escapeCsvCell(value: String): String {
-        val needsQuoting = value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }
-        return if (!needsQuoting) {
-            value
+        val sanitized = if (value.startsWith("=") ||
+            value.startsWith("+") ||
+            value.startsWith("-") ||
+            value.startsWith("@")
+        ) {
+            "'$value"
         } else {
-            "\"${value.replace("\"", "\"\"")}\""
+            value
         }
+        val needsQuoting =
+            sanitized.any { it == ',' || it == '"' || it == '\n' || it == '\r' }
+        return if (!needsQuoting) sanitized
+        else "\"${sanitized.replace("\"", "\"\"")}\""
     }
 }

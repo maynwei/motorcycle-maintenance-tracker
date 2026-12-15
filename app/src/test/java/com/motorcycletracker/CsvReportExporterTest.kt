@@ -18,6 +18,40 @@ import org.junit.Test
 class CsvReportExporterTest {
 
     @Test
+    fun formulaLikeValuesAreEscapedWithoutChangingPlainCsvValues() {
+        val bike = MotorcycleEntity(
+            id = 1L,
+            name = "=Synthetic Bike",
+            brand = "+Test",
+            model = "-Model",
+            currentOdometerKm = 1_000,
+            createdAtEpochMillis = 1L,
+            updatedAtEpochMillis = 1L
+        )
+        val record = MaintenanceRecordEntity(
+            id = 10L,
+            motorcycleId = 1L,
+            ruleId = null,
+            componentName = "@Synthetic Component",
+            activityType = ActivityType.INSPECTION,
+            performedAtEpochMillis = 1_000L,
+            odometerKm = 1_000
+        )
+
+        val csv = CsvReportExporter.export(
+            motorcycles = listOf(bike),
+            records = listOf(record),
+            expenses = emptyList(),
+            zoneId = ZoneId.of("Asia/Jakarta")
+        )
+
+        assertTrue(csv.contains("'=Synthetic Bike"))
+        assertTrue(csv.contains("'+Test -Model"))
+        assertTrue(csv.contains("'@Synthetic Component"))
+        assertTrue(csv.contains(",1000,"))
+    }
+
+    @Test
     fun export_combinesLinkedExpensesWithoutDoubleCountingAndEscapesRfc4180() {
         val bike = MotorcycleEntity(
             id = 1L,
