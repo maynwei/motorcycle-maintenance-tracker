@@ -195,6 +195,8 @@ class GarageOnboardingAndViewModelTest {
         val (garageRepo, maintenanceRepo, _) = createRepos()
         val vm = AddEditMotorcycleViewModel(motorcycleId = null, garageRepository = garageRepo)
 
+        assertEquals("", vm.uiState.value.registrationExpiryDate)
+
         var savedId: Long? = null
         vm.save { savedId = it }
         assertEquals(AddEditFieldError.REQUIRED, vm.uiState.value.nameError)
@@ -216,7 +218,7 @@ class GarageOnboardingAndViewModelTest {
         val savedBike = garageRepo.getMotorcycle(nonNullSavedId)!!
         assertFalse(savedBike.isVariantConfirmed)
         assertTrue(savedBike.hasUnknownServiceHistory)
-        assertEquals(5, maintenanceRepo.observeRules(nonNullSavedId).first().size)
+        assertEquals(7, maintenanceRepo.observeRules(nonNullSavedId).first().size)
     }
 
     @Test
@@ -258,7 +260,7 @@ class GarageOnboardingAndViewModelTest {
         assertNull(bike.frontTireProductionYear)
         assertNull(bike.rearTireProductionYear)
         val rules = maintenanceRepo.observeRules(bikeId).first()
-        assertEquals(11, rules.size)
+        assertEquals(8, rules.size)
         assertTrue(rules.all { it.baselineOdometerKm == null && it.baselineDateEpochMillis == null })
 
         val tires = store.motorcycleTireDao.getForMotorcycle(bikeId).associateBy { it.position }
@@ -426,6 +428,39 @@ class GarageOnboardingAndViewModelTest {
         assertEquals(12_000, latestAudit.previousReadingKm)
         assertEquals("Synthetic correction reason", latestAudit.correctionReason)
         collector.cancel()
+    }
+
+    @Test
+    fun detailViewModel_persistsAndResetsPerMotorComponentOrder() = runTest {
+        val (garageRepo, maintenanceRepo, store) = createRepos()
+        store.personalPreferencesDao.saveRulePreferences(
+            RulePreferencesEntity(ruleId = 20L, personalTargetKm = 2_500)
+        )
+        store.personalPreferencesDao.saveRulePreferences(
+            RulePreferencesEntity(ruleId = 99L, sortOrder = 8)
+        )
+        val vm = MotorcycleDetailViewModel(
+            motorcycleId = 1L,
+            garageRepository = garageRepo,
+            maintenanceRepository = maintenanceRepo,
+            personalPreferencesDao = store.personalPreferencesDao
+        )
+
+        vm.moveComponent(listOf(10L, 20L, 30L), ruleId = 20L, direction = -1)
+        advanceUntilIdle()
+
+        assertEquals(1, store.personalPreferencesDao.getRulePreferences(10L)?.sortOrder)
+        assertEquals(0, store.personalPreferencesDao.getRulePreferences(20L)?.sortOrder)
+        assertEquals(2_500, store.personalPreferencesDao.getRulePreferences(20L)?.personalTargetKm)
+        assertEquals(2, store.personalPreferencesDao.getRulePreferences(30L)?.sortOrder)
+
+        vm.resetComponentOrder(listOf(10L, 20L, 30L))
+        advanceUntilIdle()
+
+        assertNull(store.personalPreferencesDao.getRulePreferences(10L)?.sortOrder)
+        assertNull(store.personalPreferencesDao.getRulePreferences(20L)?.sortOrder)
+        assertNull(store.personalPreferencesDao.getRulePreferences(30L)?.sortOrder)
+        assertEquals(8, store.personalPreferencesDao.getRulePreferences(99L)?.sortOrder)
     }
 }
 
@@ -602,6 +637,8 @@ private class TestGarageStore {
     val motorcycleModelDao = object : MotorcycleModelDao {
         override fun observeAll(): Flow<List<MotorcycleModelEntity>> =
             flowOf(MotorcycleModelCatalog.models)
+        override fun observeAllTemplates(): Flow<List<MaintenanceComponentTemplateEntity>> =
+            flowOf(MotorcycleModelCatalog.templates)
         override suspend fun getAll(): List<MotorcycleModelEntity> = MotorcycleModelCatalog.models
         override suspend fun getById(modelId: String): MotorcycleModelEntity? =
             MotorcycleModelCatalog.models.firstOrNull { it.id == modelId }

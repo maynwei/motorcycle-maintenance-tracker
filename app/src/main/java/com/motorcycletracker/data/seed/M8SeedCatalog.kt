@@ -167,6 +167,34 @@ object MotorcycleModelCatalog {
         )
     )
 
+    private val coreTemplateKeysByModel = mapOf(
+        MotorcycleModelIds.YAMAHA_VIXION_3C1 to setOf(
+            "engine_oil",
+            "oil_filter_element",
+            "spark_plug",
+            "air_filter",
+            "drive_chain",
+            "brake_system",
+            "brake_fluid",
+            "coolant",
+            "tires",
+            "tire_pressure"
+        ),
+        MotorcycleModelIds.HONDA_GENIO_110 to setOf(
+            "engine_oil",
+            "final_drive_oil",
+            "brake_fluid",
+            "drive_belt_replacement",
+            "air_filter",
+            "spark_plug",
+            "tires",
+            "tire_pressure"
+        )
+    )
+
+    fun coreTemplateKeys(modelId: String): Set<String> =
+        coreTemplateKeysByModel[modelId].orEmpty()
+
     val templates = listOf(
         template(
             MotorcycleModelIds.YAMAHA_VIXION_3C1,

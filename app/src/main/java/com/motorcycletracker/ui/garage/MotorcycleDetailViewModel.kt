@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
+import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
@@ -13,6 +14,8 @@ import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
+import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
@@ -42,7 +45,10 @@ import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import com.motorcycletracker.domain.tire.toScheduleEvaluation
 import com.motorcycletracker.domain.schedule.RuleValidationError
+import com.motorcycletracker.domain.schedule.ComponentOrderEntry
+import com.motorcycletracker.domain.schedule.ComponentOrdering
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
+import com.motorcycletracker.domain.template.MaintenanceTemplateCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +57,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -132,7 +139,8 @@ data class RuleDialogState(
     val limitDaysInput: String = "",
     val source: ScheduleSource = ScheduleSource.CUSTOM,
     val sourceReferenceInput: String = "",
-    val errors: Set<RuleValidationError> = emptySet()
+    val errors: Set<RuleValidationError> = emptySet(),
+    val templateAddFailed: Boolean = false
 )
 
 data class RuleTierDialogState(
@@ -211,6 +219,8 @@ data class MotorcycleDetailUiState(
     val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
     val tireCatalogProducts: List<TireCatalogProduct> = emptyList(),
     val tirePressureSpecifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
+    val componentSortOrders: Map<Long, Int> = emptyMap(),
+    val applicationRuleTemplates: List<ApplicationRuleTemplate> = emptyList(),
     val expenses: List<ExpenseEntity> = emptyList(),
     val totalExpensesIdr: Long = 0L,
     val odometerHistory: List<OdometerEntryEntity> = emptyList(),
@@ -224,6 +234,11 @@ data class MotorcycleDetailUiState(
     val showDeleteConfirmation: Boolean = false
 )
 
+data class ApplicationRuleTemplate(
+    val componentKey: String?,
+    val rule: MaintenanceRuleEntity
+)
+
 private data class DetailDataSnapshot(
     val bike: MotorcycleEntity?,
     val rules: List<MaintenanceRuleEntity>,
@@ -232,7 +247,9 @@ private data class DetailDataSnapshot(
     val odometerHistory: List<OdometerEntryEntity>,
     val tireSnapshot: DetailTireSnapshot,
     val tireCatalogProducts: List<TireCatalogProduct> = emptyList(),
-    val motorcyclePreferences: MotorcyclePreferencesEntity? = null
+    val componentTemplates: List<MaintenanceComponentTemplateEntity> = emptyList(),
+    val motorcyclePreferences: MotorcyclePreferencesEntity? = null,
+    val componentSortOrders: Map<Long, Int> = emptyMap()
 )
 
 private data class DetailTireSnapshot(
@@ -266,8 +283,10 @@ class MotorcycleDetailViewModel(
     oilProductsFlow: Flow<List<OilProductEntity>> = flowOf(emptyList()),
     motorcycleModelsFlow: Flow<List<MotorcycleModelEntity>> = flowOf(emptyList()),
     oilCompatibilityFlow: Flow<List<MotorcycleModelOilCompatibilityEntity>> = flowOf(emptyList()),
+    componentTemplatesFlow: Flow<List<MaintenanceComponentTemplateEntity>> = flowOf(emptyList()),
     private val tireRepository: TireRepository? = null,
-    tirePressureSpecificationsFlow: Flow<List<MotorcycleModelTirePressureEntity>> = flowOf(emptyList())
+    tirePressureSpecificationsFlow: Flow<List<MotorcycleModelTirePressureEntity>> = flowOf(emptyList()),
+    private val personalPreferencesDao: PersonalPreferencesDao? = null
 ) : ViewModel() {
 
     private val dialogBundle = MutableStateFlow(DetailDialogBundle(selectedTab = initialTab))
@@ -309,8 +328,15 @@ class MotorcycleDetailViewModel(
             tireRepository?.observeCompatibleCatalog(bike?.modelId) ?: flowOf(emptyList())
         }
 
-    private val dataWithCatalogFlow = combine(dataFlow, catalogFlow) { data, products ->
-        data.copy(tireCatalogProducts = products)
+    private val dataWithCatalogFlow = combine(
+        dataFlow,
+        catalogFlow,
+        componentTemplatesFlow
+    ) { data, products, componentTemplates ->
+        data.copy(
+            tireCatalogProducts = products,
+            componentTemplates = componentTemplates
+        )
     }
 
     private val dataWithPreferencesFlow = combine(
@@ -320,8 +346,24 @@ class MotorcycleDetailViewModel(
         data.copy(motorcyclePreferences = preferences)
     }
 
-    val uiState: StateFlow<MotorcycleDetailUiState> = combine(
+    private val ruleSortOrdersFlow = personalPreferencesDao
+        ?.observeRulePreferences()
+        ?.map { preferences ->
+            preferences.mapNotNull { preference ->
+                preference.sortOrder?.let { preference.ruleId to it }
+            }.toMap()
+        }
+        ?: flowOf(emptyMap())
+
+    private val dataWithSortOrdersFlow = combine(
         dataWithPreferencesFlow,
+        ruleSortOrdersFlow
+    ) { data, sortOrders ->
+        data.copy(componentSortOrders = sortOrders)
+    }
+
+    val uiState: StateFlow<MotorcycleDetailUiState> = combine(
+        dataWithSortOrdersFlow,
         oilProductsFlow,
         motorcycleModelsFlow,
         oilCompatibilityFlow,
@@ -373,6 +415,44 @@ class MotorcycleDetailViewModel(
             .mapValues { (_, list) -> list.sumOf { it.amountIdr } }
 
         val oilProductsById = oilProducts.associateBy { it.id }
+        val activeTemplateKeys = snapshot.rules
+            .filter { it.isActive }
+            .mapTo(mutableSetOf()) { it.componentName.lowercase() to it.activityType }
+        val modelTemplateOptions = snapshot.bike?.modelId?.let { modelId ->
+            snapshot.componentTemplates
+                .filter { it.modelId == modelId }
+                .map { template ->
+                    ApplicationRuleTemplate(
+                        componentKey = template.componentKey,
+                        rule = MaintenanceRuleEntity(
+                            motorcycleId = motorcycleId,
+                            componentName = template.componentName,
+                            activityType = template.activityType,
+                            intervalType = template.intervalType,
+                            intervalKm = template.intervalKm,
+                            intervalDays = template.intervalDays,
+                            source = template.source,
+                            sourceReference = template.sourceReference
+                        )
+                    )
+                }
+        }.orEmpty()
+        val genericTemplateOptions = MaintenanceTemplateCatalog
+            .buildApplicationTemplates(motorcycleId)
+            .map { rule ->
+                ApplicationRuleTemplate(componentKey = null, rule = rule)
+            }
+        val modelTemplateKeys = modelTemplateOptions.mapTo(mutableSetOf()) {
+            it.rule.componentName.lowercase() to it.rule.activityType
+        }
+        val templateOptions = modelTemplateOptions + genericTemplateOptions.filterNot { template ->
+            (template.rule.componentName.lowercase() to template.rule.activityType) in
+                modelTemplateKeys
+        }
+        val availableTemplateOptions = templateOptions.filterNot { template ->
+            (template.rule.componentName.lowercase() to template.rule.activityType) in
+                activeTemplateKeys
+        }
         val recordsWithExpenses = snapshot.records.map { rec ->
             MaintenanceRecordWithExpense(
                 record = rec,
@@ -385,7 +465,17 @@ class MotorcycleDetailViewModel(
             isLoading = false,
             motorcycle = bike,
             selectedTab = bundle.selectedTab,
-            schedules = evaluated,
+            schedules = ComponentOrdering.order(
+                evaluated.map { item ->
+                    ComponentOrderEntry(
+                        ruleId = item.rule.id,
+                        componentName = item.rule.componentName,
+                        sortOrder = snapshot.componentSortOrders[item.rule.id]
+                    )
+                }
+            ).mapNotNull { ruleId -> evaluated.firstOrNull { it.rule.id == ruleId } },
+            componentSortOrders = snapshot.componentSortOrders,
+            applicationRuleTemplates = availableTemplateOptions,
             motorcycleModel = model,
             motorcyclePreferences = snapshot.motorcyclePreferences,
             records = recordsWithExpenses,
@@ -415,6 +505,72 @@ class MotorcycleDetailViewModel(
 
     fun selectTab(tab: DetailTab) {
         dialogBundle.update { it.copy(selectedTab = tab) }
+    }
+
+    fun moveComponent(
+        orderedRuleIds: List<Long>,
+        ruleId: Long,
+        direction: Int
+    ) {
+        require(direction == -1 || direction == 1) {
+            "Component order direction must be -1 or 1"
+        }
+        val sourceIndex = orderedRuleIds.indexOf(ruleId)
+        val targetIndex = sourceIndex + direction
+        if (sourceIndex < 0 || targetIndex !in orderedRuleIds.indices) return
+
+        val reorderedIds = orderedRuleIds.toMutableList().apply {
+            add(targetIndex, removeAt(sourceIndex))
+        }
+        val preferencesDao = requireNotNull(personalPreferencesDao) {
+            "PersonalPreferencesDao is required to save component order"
+        }
+        viewModelScope.launch {
+            val existing = preferencesDao.getAllRulePreferences().associateBy { it.ruleId }
+            preferencesDao.saveAllRulePreferences(
+                reorderedIds.mapIndexed { index, id ->
+                    existing[id]?.copy(sortOrder = index)
+                        ?: RulePreferencesEntity(ruleId = id, sortOrder = index)
+                }
+            )
+        }
+    }
+
+    fun resetComponentOrder(ruleIds: List<Long>) {
+        if (ruleIds.isEmpty()) return
+        val preferencesDao = requireNotNull(personalPreferencesDao) {
+            "PersonalPreferencesDao is required to reset component order"
+        }
+
+        viewModelScope.launch {
+            val existing = preferencesDao.getAllRulePreferences().associateBy { it.ruleId }
+            val resetPreferences = ruleIds.mapNotNull { id ->
+                existing[id]?.copy(sortOrder = null)
+            }
+            if (resetPreferences.isNotEmpty()) {
+                preferencesDao.saveAllRulePreferences(resetPreferences)
+            }
+        }
+    }
+
+    fun addApplicationRuleTemplate(template: ApplicationRuleTemplate) {
+        viewModelScope.launch {
+            when (val outcome = maintenanceRepository.addRule(
+                template.rule.copy(motorcycleId = motorcycleId)
+            )) {
+                is AddRuleOutcome.Added -> dialogBundle.update {
+                    it.copy(ruleDialog = it.ruleDialog.copy(templateAddFailed = false))
+                }
+                is AddRuleOutcome.Rejected -> dialogBundle.update {
+                    it.copy(
+                        ruleDialog = it.ruleDialog.copy(
+                            errors = outcome.validationErrors,
+                            templateAddFailed = true
+                        )
+                    )
+                }
+            }
+        }
     }
 
     fun updateRegistrationExpiry(isoDate: String) {

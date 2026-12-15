@@ -81,12 +81,33 @@ class M8SeedCatalogTest {
     }
 
     @Test
+    fun newModelTemplatesExposeOnlyCoreComponentsByDefault() {
+        val vixionKeys = MotorcycleModelCatalog.coreTemplateKeys(
+            MotorcycleModelIds.YAMAHA_VIXION_3C1
+        )
+        val genioKeys = MotorcycleModelCatalog.coreTemplateKeys(
+            MotorcycleModelIds.HONDA_GENIO_110
+        )
+
+        assertTrue("spark_plug" in vixionKeys)
+        assertTrue("spark_plug" in genioKeys)
+        assertTrue("oil_filter_element" in vixionKeys)
+        assertTrue("final_drive_oil" in genioKeys)
+        assertTrue("tires" in vixionKeys && "tire_pressure" in vixionKeys)
+        assertTrue("tires" in genioKeys && "tire_pressure" in genioKeys)
+        assertFalse("spark_plug_inspection" in genioKeys)
+        assertFalse("drive_belt_inspection" in genioKeys)
+        assertFalse("oil_strainer" in genioKeys)
+    }
+
+    @Test
     fun templatesExposeDocumentedSpecificationsWithManualReferences() {
         val templates = MotorcycleModelCatalog.templates
         val vixionEngineOil = templates.single {
             it.modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1 &&
                 it.componentKey == "engine_oil"
         }
+
         assertEquals(
             "0.95 L without oil filter element change; 1.00 L with element change; SAE 20W-40 or 20W-50; API SF, SG, or SJ.",
             vixionEngineOil.specificationText

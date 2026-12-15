@@ -212,7 +212,8 @@ private fun RulePreferencesEntity.toBackup() = BackupRulePreferences(
     personalLimitKm = personalLimitKm,
     personalLimitDays = personalLimitDays,
     personalLimitSource = personalLimitSource,
-    personalLimitReference = personalLimitReference
+    personalLimitReference = personalLimitReference,
+    sortOrder = sortOrder
 )
 
 private fun BackupRulePreferences.toEntity() = RulePreferencesEntity(
@@ -222,5 +223,6 @@ private fun BackupRulePreferences.toEntity() = RulePreferencesEntity(
     personalLimitKm = personalLimitKm,
     personalLimitDays = personalLimitDays,
     personalLimitSource = personalLimitSource,
-    personalLimitReference = personalLimitReference
+    personalLimitReference = personalLimitReference,
+    sortOrder = sortOrder
 )

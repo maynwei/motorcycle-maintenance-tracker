@@ -273,6 +273,9 @@ class BackupSerializerAndValidatorTest {
                 )
             )
         )
+        sourceStore.personalPreferencesDao.saveRulePreferences(
+            RulePreferencesEntity(ruleId = 20L, sortOrder = 2)
+        )
         sourceStore.maintenanceDao.insertRecords(
             listOf(
                 MaintenanceRecordEntity(
@@ -302,18 +305,18 @@ class BackupSerializerAndValidatorTest {
                     notes = "Synthetic workshop fixture"
                 )
             )
+        )
+        sourceStore.licenseDao.insert(
+            LicenseEntity(
+                id = 50L,
+                holderName = "Test Holder",
+                licenseType = "C",
+                expiryDate = "2030-05-10",
+                notes = "Keep this note",
+                createdAt = 800L,
+                updatedAt = 900L
             )
-            sourceStore.licenseDao.insert(
-                LicenseEntity(
-                    id = 50L,
-                    holderName = "Test Holder",
-                    licenseType = "C",
-                    expiryDate = "2030-05-10",
-                    notes = "Keep this note",
-                    createdAt = 800L,
-                    updatedAt = 900L
-                )
-            )
+        )
 
         sourceStore.reminderSettingsSource.setMaintenanceRemindersPreference(false)
         sourceStore.reminderSettingsSource.setOdometerRemindersPreference(true)
@@ -348,6 +351,10 @@ class BackupSerializerAndValidatorTest {
             "synthetic-product-not-in-catalog",
             valid.snapshot.personalPreferences.motorcycles.single()
                 .preferredFinalDriveOilProductId
+        )
+        assertEquals(
+            2,
+            valid.snapshot.personalPreferences.maintenanceRules.single().sortOrder
         )
         assertEquals(
             BackupReminderSettings(
@@ -408,6 +415,10 @@ class BackupSerializerAndValidatorTest {
             "synthetic-product-not-in-catalog",
             targetStore.personalPreferencesDao.getMotorcyclePreferences(1L)
                 ?.preferredFinalDriveOilProductId
+        )
+        assertEquals(
+            2,
+            targetStore.personalPreferencesDao.getRulePreferences(20L)?.sortOrder
         )
         assertEquals(
             listOf(
@@ -1144,6 +1155,66 @@ class BackupSerializerAndValidatorTest {
         assertTrue(
             BackupValidationError.NEGATIVE_VALUE in
                 (invalid as BackupValidationResult.Invalid).errors
+        )
+    }
+
+    @Test
+    fun schemaV7SortOrderRoundTripsAndOldJsonWithoutTheFieldStillRestores() {
+        val snapshot = AppBackupSnapshot(
+            schemaVersion = 7,
+            exportedAtEpochMillis = 1_000L,
+            motorcycles = listOf(
+                BackupMotorcycle(
+                    id = 1L,
+                    name = "Synthetic motorcycle",
+                    brand = "Example",
+                    model = "Commuter",
+                    currentOdometerKm = 0,
+                    createdAtEpochMillis = 100L,
+                    updatedAtEpochMillis = 100L
+                )
+            ),
+            odometerEntries = emptyList(),
+            maintenanceRules = listOf(
+                BackupMaintenanceRule(
+                    id = 2L,
+                    motorcycleId = 1L,
+                    componentName = "Air Filter",
+                    activityType = ActivityType.REPLACEMENT,
+                    intervalType = IntervalType.DISTANCE,
+                    intervalKm = 10_000,
+                    source = ScheduleSource.CUSTOM
+                )
+            ),
+            maintenanceRecords = emptyList(),
+            expenses = emptyList(),
+            reminderSettings = BackupReminderSettings(true, true, 14)
+        )
+        val populated = snapshot.copy(
+            personalPreferences = snapshot.personalPreferences.copy(
+                maintenanceRules = listOf(
+                    snapshot.personalPreferences.maintenanceRules.single().copy(sortOrder = 4)
+                )
+            )
+        )
+        val populatedJson = BackupValidator.encode(populated)
+        val populatedResult = BackupValidator.parseAndValidate(populatedJson)
+        assertTrue(populatedResult is BackupValidationResult.Valid)
+        assertEquals(
+            4,
+            (populatedResult as BackupValidationResult.Valid).snapshot
+                .personalPreferences.maintenanceRules.single().sortOrder
+        )
+
+        val oldJson = populatedJson.replace(
+            Regex(""",\s*"sortOrder"\s*:\s*4|"sortOrder"\s*:\s*4\s*,"""),
+            ""
+        )
+        val oldResult = BackupValidator.parseAndValidate(oldJson)
+        assertTrue(oldResult.toString(), oldResult is BackupValidationResult.Valid)
+        assertNull(
+            (oldResult as BackupValidationResult.Valid).snapshot.personalPreferences
+                .maintenanceRules.single().sortOrder
         )
     }
 

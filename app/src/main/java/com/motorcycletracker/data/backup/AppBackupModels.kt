@@ -130,7 +130,8 @@ data class BackupRulePreferences(
     val personalLimitKm: Int? = null,
     val personalLimitDays: Int? = null,
     val personalLimitSource: ScheduleSource? = null,
-    val personalLimitReference: String? = null
+    val personalLimitReference: String? = null,
+    val sortOrder: Int? = null
 )
 
 @Serializable
