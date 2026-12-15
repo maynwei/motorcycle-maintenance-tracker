@@ -148,11 +148,11 @@ class MaintenanceNotificationEvaluatorTest {
     fun evaluator_detectsOverdueDueSoonAndStaleOdometer_andSkipsUnknownOrOk() {
         val bike = MotorcycleEntity(
             id = 1L,
-            name = "Vixion 3C1",
+            name = "Synthetic Vixion",
             brand = "Yamaha",
             model = "3C1 V-IXION 150",
-            year = 2010,
-            currentOdometerKm = 42_100,
+            year = 2021,
+            currentOdometerKm = 12_100,
             createdAtEpochMillis = epochAt(2026, 1, 1),
             updatedAtEpochMillis = epochAt(2026, 11, 1)
         )
@@ -167,7 +167,7 @@ class MaintenanceNotificationEvaluatorTest {
                 intervalKm = 2_000,
                 intervalDays = 60,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 40_000,
+                baselineOdometerKm = 10_000,
                 baselineDateEpochMillis = epochAt(2026, 11, 1)
             ),
             MaintenanceRuleEntity(
@@ -178,7 +178,7 @@ class MaintenanceNotificationEvaluatorTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 6_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 36_400
+                baselineOdometerKm = 6_400
             ),
             MaintenanceRuleEntity(
                 id = 12L,
@@ -198,7 +198,7 @@ class MaintenanceNotificationEvaluatorTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 12_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 40_000
+                baselineOdometerKm = 10_000
             )
         )
 
@@ -206,7 +206,7 @@ class MaintenanceNotificationEvaluatorTest {
             OdometerEntryEntity(
                 id = 1L,
                 motorcycleId = 1L,
-                readingKm = 42_100,
+                readingKm = 12_100,
                 recordedAtEpochMillis = epochAt(2026, 11, 10)
             )
         )
@@ -239,10 +239,10 @@ class MaintenanceNotificationEvaluatorTest {
     fun evaluator_respectsDisabledSettingsAndRecentOdometer() {
         val bike = MotorcycleEntity(
             id = 1L,
-            name = "Vixion",
+            name = "Synthetic Vixion",
             brand = "Yamaha",
             model = "Vixion",
-            currentOdometerKm = 42_500,
+            currentOdometerKm = 12_500,
             createdAtEpochMillis = epochAt(2026, 1, 1),
             updatedAtEpochMillis = epochAt(2026, 12, 1)
         )
@@ -254,12 +254,12 @@ class MaintenanceNotificationEvaluatorTest {
             intervalType = IntervalType.DISTANCE,
             intervalKm = 2_000,
             source = ScheduleSource.GENERIC,
-            baselineOdometerKm = 40_000
+            baselineOdometerKm = 10_000
         )
         val recentEntry = OdometerEntryEntity(
             id = 1L,
             motorcycleId = 1L,
-            readingKm = 42_500,
+            readingKm = 12_500,
             recordedAtEpochMillis = epochAt(2026, 12, 1)
         )
 
@@ -285,10 +285,10 @@ class MaintenanceNotificationEvaluatorTest {
     fun evaluatorAddsRegistrationExpiryAlertThirtyDaysBeforeAndAfterExpiry() {
         val expiresSoon = MotorcycleEntity(
             id = 1L,
-            name = "Vixion",
+            name = "Synthetic Vixion",
             brand = "Yamaha",
             model = "3C1 V-IXION 150",
-            currentOdometerKm = 100_000,
+            currentOdometerKm = 12_000,
             registrationExpiryDate = "2026-12-20",
             createdAtEpochMillis = epochAt(2026, 1, 1),
             updatedAtEpochMillis = epochAt(2026, 12, 1)
@@ -318,7 +318,7 @@ class MaintenanceNotificationEvaluatorTest {
             name = "Genio",
             brand = "Honda",
             model = "Genio 110",
-            currentOdometerKm = 100_000,
+            currentOdometerKm = 12_000,
             registrationExpiryDate = "2027-02-01",
             plateExpiryDate = "2026-12-31",
             createdAtEpochMillis = epochAt(2026, 1, 1),
@@ -384,7 +384,7 @@ class MaintenanceNotificationEvaluatorTest {
             name = "Test Motorcycle",
             brand = "Test Brand",
             model = "Test Model",
-            currentOdometerKm = 43_001,
+            currentOdometerKm = 13_001,
             personalOilTargetKm = 2_000,
             selectedOilProductId = "test_semi_synthetic",
             createdAtEpochMillis = 0L,
@@ -398,14 +398,14 @@ class MaintenanceNotificationEvaluatorTest {
             intervalType = IntervalType.HYBRID,
             intervalKm = 3_000,
             source = ScheduleSource.MANUFACTURER,
-            baselineOdometerKm = 40_000,
+            baselineOdometerKm = 10_000,
             baselineDateEpochMillis = 0L
         )
         val semiSynthetic = testOilProduct("test_semi_synthetic", "Semi-Synthetic")
         val fullSynthetic = testOilProduct("test_full_synthetic", "Full Synthetic")
 
         fun evaluate(
-            currentOdometerKm: Int = 40_000,
+            currentOdometerKm: Int = 10_000,
             nowEpochMillis: Long = 0L,
             oil: OilProductEntity = semiSynthetic
         ) = MaintenanceNotificationEvaluator.evaluate(
@@ -430,12 +430,12 @@ class MaintenanceNotificationEvaluatorTest {
             zoneId = jakartaZone
         ).maintenanceAlerts.single()
 
-        val attentionAtManufacturerBoundary = evaluate(currentOdometerKm = 43_001)
+        val attentionAtManufacturerBoundary = evaluate(currentOdometerKm = 13_001)
         assertEquals(OilChangeStatus.NEED_ATTENTION, attentionAtManufacturerBoundary.oilStatus)
         assertEquals(ScheduleStatus.DUE_SOON, attentionAtManufacturerBoundary.status)
         assertEquals(DueTrigger.DISTANCE, attentionAtManufacturerBoundary.dueTrigger)
 
-        val overdueAtSemiSyntheticLimit = evaluate(currentOdometerKm = 45_001)
+        val overdueAtSemiSyntheticLimit = evaluate(currentOdometerKm = 15_001)
         assertEquals(OilChangeStatus.OVERDUE, overdueAtSemiSyntheticLimit.oilStatus)
         assertEquals(ScheduleStatus.OVERDUE, overdueAtSemiSyntheticLimit.status)
 
@@ -543,10 +543,10 @@ class MaintenanceNotificationEvaluatorTest {
     fun reminderCheckRunnerAndViewModel_postNotificationsAndSyncSchedule() = runTest {
         val bike = MotorcycleEntity(
             id = 1L,
-            name = "Vixion 3C1",
+            name = "Synthetic Vixion",
             brand = "Yamaha",
             model = "3C1 V-IXION 150",
-            currentOdometerKm = 43_000,
+            currentOdometerKm = 13_000,
             createdAtEpochMillis = epochAt(2026, 1, 1),
             updatedAtEpochMillis = epochAt(2026, 10, 1)
         )
@@ -558,7 +558,7 @@ class MaintenanceNotificationEvaluatorTest {
             intervalType = IntervalType.DISTANCE,
             intervalKm = 2_000,
             source = ScheduleSource.GENERIC,
-            baselineOdometerKm = 40_000
+            baselineOdometerKm = 10_000
         )
 
         val settingsSource = FakeReminderSettingsSource()

@@ -15,11 +15,11 @@ import java.time.temporal.ChronoUnit
 class TireScheduleEvaluatorTest {
     @Test
     fun unknownInstallationOdometer_keepsDistanceAxisUnknown_butCalculatesDotAge() {
-        val tire = tire(dotWeek = 17, dotYear = 2022, installedAtOdometerKm = null)
+        val tire = tire(dotWeek = 50, dotYear = 2021, installedAtOdometerKm = null)
 
         val result = TireScheduleEvaluator.evaluate(
             tires = listOf(tire),
-            currentOdometerKm = 100_000,
+            currentOdometerKm = 12_000,
             today = LocalDate.of(2026, 10, 27)
         )
 
@@ -30,19 +30,22 @@ class TireScheduleEvaluatorTest {
         assertEquals(DueTrigger.TIME, result.dueTrigger)
         assertNull(front.distance.remainingKm)
         assertEquals(
-            TireScheduleEvaluator.dotWeekStartDate(17, 2022)!!
+            TireScheduleEvaluator.dotWeekStartDate(50, 2021)!!
                 .plusDays(TireScheduleEvaluator.REPLACEMENT_AGE_DAYS.toLong()),
             front.age.dueDate
         )
-        assertEquals(179L, front.age.remainingDays)
+        assertEquals(
+            ChronoUnit.DAYS.between(LocalDate.of(2026, 10, 27), front.age.dueDate),
+            front.age.remainingDays
+        )
     }
 
     @Test
     fun modelIntervalsDriveGenioDueSoonAndVixionGoodStatuses() {
         val today = LocalDate.of(2026, 12, 12)
         val genioTires = listOf(
-            tire(TirePosition.FRONT, dotWeek = 17, dotYear = 2022, installedAtOdometerKm = 0),
-            tire(TirePosition.REAR, dotWeek = 17, dotYear = 2022, installedAtOdometerKm = 0)
+            tire(TirePosition.FRONT, dotWeek = 14, dotYear = 2022, installedAtOdometerKm = 0),
+            tire(TirePosition.REAR, dotWeek = 14, dotYear = 2022, installedAtOdometerKm = 0)
         )
 
         val genio = TireScheduleEvaluator.evaluate(
@@ -54,7 +57,7 @@ class TireScheduleEvaluatorTest {
         )
 
         assertEquals(ScheduleStatus.DUE_SOON, genio.status)
-        assertEquals(LocalDate.of(2027, 4, 24), genio.nextDueDate)
+        assertEquals(LocalDate.of(2027, 4, 3), genio.nextDueDate)
         assertEquals(
             ChronoUnit.DAYS.between(today, requireNotNull(genio.nextDueDate)),
             genio.remainingDays
@@ -64,8 +67,8 @@ class TireScheduleEvaluatorTest {
 
         val vixion = TireScheduleEvaluator.evaluate(
             tires = listOf(
-                tire(TirePosition.FRONT, dotWeek = 18, dotYear = 2023, installedAtOdometerKm = 10_000),
-                tire(TirePosition.REAR, dotWeek = 19, dotYear = 2023, installedAtOdometerKm = 10_000)
+                tire(TirePosition.FRONT, dotWeek = 13, dotYear = 2025, installedAtOdometerKm = 10_000),
+                tire(TirePosition.REAR, dotWeek = 14, dotYear = 2025, installedAtOdometerKm = 10_000)
             ),
             currentOdometerKm = 15_547,
             today = today,

@@ -84,14 +84,14 @@ class BackupSerializerAndValidatorTest {
                         BackupMotorcycleTire(
                             id = 71L,
                             position = TirePosition.FRONT,
-                            dotWeek = 18,
-                            dotYear = 2023
+                            dotWeek = 7,
+                            dotYear = 2021
                         ),
                         BackupMotorcycleTire(
                             id = 72L,
                             position = TirePosition.REAR,
-                            dotWeek = 19,
-                            dotYear = 2023
+                            dotWeek = 8,
+                            dotYear = 2021
                         )
                     )
                 )
@@ -114,7 +114,7 @@ class BackupSerializerAndValidatorTest {
                     personalTargetKm = 8_000,
                     limitKm = 20_000,
                     limitSource = ScheduleSource.CUSTOM,
-                    limitReference = "Owner-entered tire limit"
+                    limitReference = "Synthetic user-entered tire limit"
                 ),
                 BackupMaintenanceRule(
                     id = 82L,
@@ -132,13 +132,13 @@ class BackupSerializerAndValidatorTest {
                 BackupMaintenanceRule(
                     id = 83L,
                     motorcycleId = 7L,
-                    componentName = "Owner Custom",
+                    componentName = "Synthetic Custom",
                     activityType = ActivityType.INSPECTION,
                     intervalType = IntervalType.TIME,
                     intervalKm = null,
                     intervalDays = 90,
                     source = ScheduleSource.CUSTOM,
-                    sourceReference = "Owner schedule",
+                    sourceReference = "Synthetic schedule",
                     baselineDateEpochMillis = 987L,
                     isActive = false
                 )
@@ -173,7 +173,7 @@ class BackupSerializerAndValidatorTest {
         assertEquals(8_000, tires.personalTargetKm)
         assertEquals(20_000, tires.limitKm)
         assertEquals(ScheduleSource.CUSTOM, tires.limitSource)
-        assertEquals("Owner-entered tire limit", tires.limitReference)
+        assertEquals("Synthetic user-entered tire limit", tires.limitReference)
         assertNull(roller.intervalKm)
         assertNull(roller.intervalDays)
         assertEquals(IntervalType.DISTANCE, roller.intervalType)
@@ -181,7 +181,7 @@ class BackupSerializerAndValidatorTest {
         assertEquals(456, roller.baselineOdometerKm)
         assertEquals(789L, roller.baselineDateEpochMillis)
         assertEquals(83L, dataMode.maintenanceRules.last().id)
-        assertEquals("Owner schedule", dataMode.maintenanceRules.last().sourceReference)
+        assertEquals("Synthetic schedule", dataMode.maintenanceRules.last().sourceReference)
         assertTrue(!dataMode.maintenanceRules.last().isActive)
         assertEquals(82L, dataMode.maintenanceRecords.single().ruleId)
         assertEquals(listOf(81L, 82L, 83L), dataMode.maintenanceRules.map { it.id })
@@ -206,14 +206,14 @@ class BackupSerializerAndValidatorTest {
                     name = "Synthetic Bike",
                     brand = "Yamaha",
                     model = "Vixion 150",
-                    year = 2010,
+                    year = 2021,
                     variant = "3C1",
                     isVariantConfirmed = true,
-                    currentOdometerKm = 42_500,
+                    currentOdometerKm = 12_500,
                     hasUnknownServiceHistory = false,
-                    notes = "Primary bike",
-                    registrationExpiryDate = "2031-04-30",
-                    plateExpiryDate = "2031-03-31",
+                    notes = "Synthetic fixture",
+                    registrationExpiryDate = "2032-05-12",
+                    plateExpiryDate = "2032-04-12",
                     modelId = "yamaha_vixion_3c1",
                     createdAtEpochMillis = 1_000L,
                     updatedAtEpochMillis = 2_000L
@@ -223,7 +223,7 @@ class BackupSerializerAndValidatorTest {
         sourceStore.personalPreferencesDao.saveMotorcyclePreferences(
             MotorcyclePreferencesEntity(
                 motorcycleId = 1L,
-                preferredFinalDriveOilProductId = "owner-product-not-in-catalog"
+                preferredFinalDriveOilProductId = "synthetic-product-not-in-catalog"
             )
         )
         sourceStore.motorcycleTireDao.insertAll(
@@ -234,9 +234,9 @@ class BackupSerializerAndValidatorTest {
                     position = TirePosition.FRONT,
                     brand = "Synthetic Tire",
                     model = "Front Model",
-                    tireSize = "90/90-17",
-                    dotWeek = 18,
-                    dotYear = 2023,
+                    tireSize = "110/70-17",
+                    dotWeek = 7,
+                    dotYear = 2021,
                     installedAtOdometerKm = 12_000,
                     installedAtEpochMillis = 900L
                 )
@@ -247,11 +247,11 @@ class BackupSerializerAndValidatorTest {
                 OdometerEntryEntity(
                     id = 10L,
                     motorcycleId = 1L,
-                    readingKm = 42_500,
+                    readingKm = 12_500,
                     recordedAtEpochMillis = 2_000L,
                     isCorrection = true,
-                    previousReadingKm = 43_000,
-                    correctionReason = "Typo on previous entry"
+                    previousReadingKm = 12_600,
+                    correctionReason = "Synthetic correction fixture"
                 )
             )
         )
@@ -263,11 +263,11 @@ class BackupSerializerAndValidatorTest {
                     componentName = "Engine Oil",
                     activityType = ActivityType.REPLACEMENT,
                     intervalType = IntervalType.HYBRID,
-                    intervalKm = 2_000,
-                    intervalDays = 60,
-                    source = ScheduleSource.MANUFACTURER,
-                    sourceReference = "Yamaha 3C1 Manual p.6-3",
-                    baselineOdometerKm = 42_000,
+                    intervalKm = 2_500,
+                    intervalDays = 75,
+                    source = ScheduleSource.CUSTOM,
+                    sourceReference = "Synthetic schedule fixture",
+                    baselineOdometerKm = 12_000,
                     baselineDateEpochMillis = 1_500L,
                     isActive = true
                 )
@@ -282,9 +282,9 @@ class BackupSerializerAndValidatorTest {
                     componentName = "Engine Oil",
                     activityType = ActivityType.REPLACEMENT,
                     performedAtEpochMillis = 1_500L,
-                    odometerKm = 42_000,
+                    odometerKm = 12_000,
                     inspectionOutcome = InspectionOutcome.GOOD,
-                    notes = "Smooth idle",
+                    notes = "Synthetic maintenance fixture",
                     oilProductId = "oil-test-product"
                 )
             )
@@ -295,11 +295,11 @@ class BackupSerializerAndValidatorTest {
                     id = 40L,
                     motorcycleId = 1L,
                     maintenanceRecordId = 30L,
-                    title = "Oil change 1L",
-                    amountIdr = 95_000L,
+                    title = "Synthetic service cost",
+                    amountIdr = 25_000L,
                     incurredAtEpochMillis = 1_500L,
                     category = "Maintenance",
-                    notes = "Workshop A"
+                    notes = "Synthetic workshop fixture"
                 )
             )
             )
@@ -343,9 +343,9 @@ class BackupSerializerAndValidatorTest {
             valid.snapshot.maintenanceRecords.single().oilProductId
         )
         assertEquals("yamaha_vixion_3c1", valid.snapshot.motorcycles.single().modelId)
-        assertEquals("2031-03-31", valid.snapshot.motorcycles.single().plateExpiryDate)
+        assertEquals("2032-04-12", valid.snapshot.motorcycles.single().plateExpiryDate)
         assertEquals(
-            "owner-product-not-in-catalog",
+            "synthetic-product-not-in-catalog",
             valid.snapshot.personalPreferences.motorcycles.single()
                 .preferredFinalDriveOilProductId
         )
@@ -361,7 +361,7 @@ class BackupSerializerAndValidatorTest {
             valid.snapshot.reminderSettings
         )
         assertEquals("Test Holder", valid.snapshot.licenses.single().holderName)
-        assertEquals(18, valid.snapshot.motorcycles.single().tires.single().dotWeek)
+        assertEquals(7, valid.snapshot.motorcycles.single().tires.single().dotWeek)
         assertEquals(12_000, valid.snapshot.motorcycles.single().tires.single().installedAtOdometerKm)
 
         // Pre-populate destination store with unrelated data that MUST NOT merge on restore.
@@ -403,9 +403,9 @@ class BackupSerializerAndValidatorTest {
         assertEquals(1L, restoredBikes.single().id)
         assertEquals("Synthetic Bike", restoredBikes.single().name)
         assertEquals("yamaha_vixion_3c1", restoredBikes.single().modelId)
-        assertEquals("2031-03-31", restoredBikes.single().plateExpiryDate)
+        assertEquals("2032-04-12", restoredBikes.single().plateExpiryDate)
         assertEquals(
-            "owner-product-not-in-catalog",
+            "synthetic-product-not-in-catalog",
             targetStore.personalPreferencesDao.getMotorcyclePreferences(1L)
                 ?.preferredFinalDriveOilProductId
         )
@@ -506,10 +506,10 @@ class BackupSerializerAndValidatorTest {
               "exportedAtEpochMillis": 1234,
               "motorcycles": [{
                 "id": 7,
-                "name": "Vixion",
+                "name": "Synthetic Vixion",
                 "brand": "Yamaha",
                 "model": "Vixion",
-                "year": 2010,
+                "year": 2021,
                 "currentOdometerKm": 12345,
                 "createdAtEpochMillis": 100,
                 "updatedAtEpochMillis": 100
@@ -556,9 +556,9 @@ class BackupSerializerAndValidatorTest {
                 "personalOilTargetKm": 2300,
                 "tires": [{
                   "position": "FRONT",
-                  "tireSize": "90/90-17",
-                  "dotWeek": 18,
-                  "dotYear": 2023,
+                  "tireSize": "110/70-17",
+                  "dotWeek": 7,
+                  "dotYear": 2021,
                   "installedAtOdometerKm": 11000
                 }],
                 "createdAtEpochMillis": 100,
@@ -614,7 +614,7 @@ class BackupSerializerAndValidatorTest {
         assertTrue(result.toString(), result is BackupValidationResult.Valid)
         val snapshot = (result as BackupValidationResult.Valid).snapshot
         assertEquals(6, snapshot.schemaVersion)
-        assertEquals(18, snapshot.motorcycles.single().tires.single().dotWeek)
+        assertEquals(7, snapshot.motorcycles.single().tires.single().dotWeek)
         assertEquals(11900, snapshot.odometerEntries.single().previousReadingKm)
         assertEquals("historical-oil-id", snapshot.maintenanceRecords.single().oilProductId)
         assertFalse(snapshot.maintenanceRules.single().isActive)
@@ -1069,7 +1069,7 @@ class BackupSerializerAndValidatorTest {
             limitKm = 1_000,
             limitDays = null,
             limitSource = ScheduleSource.CUSTOM,
-            limitReference = "Owner-entered limit"
+            limitReference = "Synthetic user-entered limit"
         )
         val snapshot = AppBackupSnapshot(
             schemaVersion = AppBackupSnapshot.CURRENT_SCHEMA_VERSION,
@@ -1101,7 +1101,7 @@ class BackupSerializerAndValidatorTest {
         assertNull(restoredPreferences.personalTargetDays)
         assertEquals(1_000, restoredPreferences.personalLimitKm)
         assertEquals(ScheduleSource.CUSTOM, restoredPreferences.personalLimitSource)
-        assertEquals("Owner-entered limit", restoredPreferences.personalLimitReference)
+        assertEquals("Synthetic user-entered limit", restoredPreferences.personalLimitReference)
     }
 
     @Test
@@ -1218,7 +1218,7 @@ class BackupSerializerAndValidatorTest {
                     name = "Kept Bike",
                     brand = "Yamaha",
                     model = "Vixion",
-                    year = 2010,
+                    year = 2021,
                     variant = null,
                     isVariantConfirmed = false,
                     currentOdometerKm = 10_000,

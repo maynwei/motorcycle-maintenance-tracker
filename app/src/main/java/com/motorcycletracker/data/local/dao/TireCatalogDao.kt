@@ -51,4 +51,20 @@ interface TireCatalogDao {
     suspend fun insertCompatibility(
         compatibility: List<MotorcycleModelTireCompatibilityEntity>
     )
+
+    @Query("DELETE FROM tire_fitments WHERE id = :fitmentId")
+    suspend fun deleteFitment(fitmentId: String)
+
+    @Query(
+        """
+        UPDATE tire_products
+        SET confidence = :confidence, sourceReference = :sourceReference
+        WHERE id = :productId
+        """
+    )
+    suspend fun updateProductEvidence(
+        productId: String,
+        confidence: String,
+        sourceReference: String
+    )
 }

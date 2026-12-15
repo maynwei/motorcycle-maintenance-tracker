@@ -24,6 +24,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -75,6 +77,7 @@ fun GarageDashboardScreen(
     onSelectMotorcycle: (Long) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenMore: () -> Unit,
+    onRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
@@ -166,12 +169,34 @@ fun GarageDashboardScreen(
                     }
                     if (uiState.items.isEmpty()) {
                         item(key = "empty_garage_hint") {
-                            Text(
-                                text = stringResource(R.string.empty_garage_description),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 8.dp)
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.empty_garage_description),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Button(
+                                    onClick = onAddMotorcycle,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("empty_garage_add_motorcycle")
+                                ) {
+                                    Text(stringResource(R.string.action_add_motorcycle))
+                                }
+                                OutlinedButton(
+                                    onClick = onRestoreBackup,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("empty_garage_restore_backup")
+                                ) {
+                                    Text(stringResource(R.string.action_restore_backup_json))
+                                }
+                            }
                         }
                     }
                 }
@@ -218,7 +243,7 @@ private fun GarageMotorcycleCard(
         ) {
             when (bike.modelId) {
                 MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
-                    painter = painterResource(R.drawable.bike_vixion_model),
+                    painter = painterResource(R.drawable.bike_vixion_illustration),
                     contentDescription = stringResource(R.string.desc_vixion_photo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

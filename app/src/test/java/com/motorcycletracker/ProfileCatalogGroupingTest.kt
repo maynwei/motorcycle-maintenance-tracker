@@ -175,7 +175,7 @@ class ProfileCatalogGroupingTest {
                 MotorcycleTireEntity(
                     motorcycleId = genio.id,
                     position = TirePosition.FRONT,
-                    brand = "Owner brand",
+                    brand = "Synthetic brand",
                     model = "Front model",
                     tireSize = "custom front",
                     dotWeek = null,
@@ -186,7 +186,7 @@ class ProfileCatalogGroupingTest {
                 MotorcycleTireEntity(
                     motorcycleId = genio.id,
                     position = TirePosition.REAR,
-                    brand = "Owner brand",
+                    brand = "Synthetic brand",
                     model = "Rear model",
                     tireSize = "custom rear",
                     dotWeek = null,

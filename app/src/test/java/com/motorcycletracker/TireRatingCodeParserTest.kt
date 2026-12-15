@@ -9,8 +9,8 @@ class TireRatingCodeParserTest {
     @Test
     fun parsesKnownLoadAndSpeedRatingsFromCodeAndTireSize() {
         assertEquals(
-            Triple("46S", 159, 180),
-            TireRatingCodeParser.parse("46S")?.toTriple()
+            Triple("64H", 280, 210),
+            TireRatingCodeParser.parse("64H")?.toTriple()
         )
         assertEquals(
             Triple("59J", 243, 100),
@@ -30,8 +30,8 @@ class TireRatingCodeParserTest {
     fun hidesUnknownOrMalformedRatings() {
         assertNull(TireRatingCodeParser.parse("47S"))
         assertNull(TireRatingCodeParser.parse("46Z"))
-        assertNull(TireRatingCodeParser.parse("90/80-17"))
-        assertNull(TireRatingCodeParser.fromTireSize("90/80-17"))
+        assertNull(TireRatingCodeParser.parse("110/70-17"))
+        assertNull(TireRatingCodeParser.fromTireSize("110/70-17"))
         assertNull(TireRatingCodeParser.fromTireSize(null))
     }
 

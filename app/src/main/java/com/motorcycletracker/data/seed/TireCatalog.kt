@@ -21,7 +21,8 @@ enum class TireCompound(val defaultIntervalKm: Int?) {
 enum class TireFitmentRatingSource {
     OWNER_CONFIRMED,
     PRODUCT_LISTING,
-    OWNER_MANUAL
+    OWNER_MANUAL,
+    UNVERIFIED
 }
 
 data class TireCatalogFitment(
@@ -57,16 +58,10 @@ object TireCatalog {
             imageResourceName = "tire_pirelli_diablo_rosso_sport",
             descriptionResourceName = "tire_catalog_pirelli_description",
             fitmentNoteResourceName = "tire_catalog_pirelli_fitment",
-            sourceReference = "Pirelli Diablo Rosso Sport listing; front rating confirmed by owner",
-            confidence = TireCatalogConfidence.OWNER_RECORDED,
+            sourceReference = "Pirelli Diablo Rosso Sport product listing",
+            confidence = TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
             compound = TireCompound.MEDIUM,
             fitments = listOf(
-                TireCatalogFitment(
-                    id = "pirelli_diablo_rosso_sport_front",
-                    position = TirePosition.FRONT,
-                    sizeWithRating = "90/80-17 46S",
-                    ratingSource = TireFitmentRatingSource.OWNER_CONFIRMED
-                ),
                 TireCatalogFitment(
                     id = "pirelli_diablo_rosso_sport_rear",
                     position = TirePosition.REAR,
@@ -83,7 +78,7 @@ object TireCatalog {
             imageResourceName = "tire_federal_ft293",
             descriptionResourceName = "tire_catalog_federal_description",
             fitmentNoteResourceName = "tire_catalog_federal_fitment",
-            sourceReference = "Honda Genio Owner Manual p. 105; factory fitment is owner-confirmed",
+            sourceReference = "Honda Genio Owner Manual p. 105",
             confidence = TireCatalogConfidence.OEM_CONFIRMED,
             compound = TireCompound.HARD,
             fitments = listOf(
@@ -104,12 +99,6 @@ object TireCatalog {
     )
 
     val compatibility = listOf(
-        MotorcycleModelTireCompatibilityEntity(
-            modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
-            fitmentId = "pirelli_diablo_rosso_sport_front",
-            isVerified = false,
-            verificationNote = "Catalog listing; confirm fitment for the motorcycle."
-        ),
         MotorcycleModelTireCompatibilityEntity(
             modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
             fitmentId = "pirelli_diablo_rosso_sport_rear",

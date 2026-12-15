@@ -772,7 +772,7 @@ fun LogTireChangeDialog(
                             stringResource(
                                 when (product.confidence) {
                                     com.motorcycletracker.data.seed.TireCatalogConfidence.OWNER_RECORDED ->
-                                        R.string.source_owner_data
+                                        R.string.source_catalog_unverified
                                     com.motorcycletracker.data.seed.TireCatalogConfidence.OEM_CONFIRMED ->
                                         R.string.source_owner_manual_genio
                                     com.motorcycletracker.data.seed.TireCatalogConfidence.SUSPECTED_UNCONFIRMED ->

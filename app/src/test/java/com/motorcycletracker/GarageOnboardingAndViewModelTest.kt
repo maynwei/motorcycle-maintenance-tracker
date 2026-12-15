@@ -106,12 +106,12 @@ class GarageOnboardingAndViewModelTest {
 
         val bikeId = garageRepo.addMotorcycleWithPreset(
             input = NewMotorcycleInput(
-                name = "Vixion Lama",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
+                year = 2021,
                 isVariantConfirmed = false,
-                initialOdometerKm = 41_200,
+                initialOdometerKm = 12_400,
                 hasUnknownServiceHistory = true
             ),
             preset = MotorcycleTemplatePreset.VIXION_GENERIC_BASELINE,
@@ -125,21 +125,21 @@ class GarageOnboardingAndViewModelTest {
         garageRepo.updateMotorcycleProfile(
             EditMotorcycleInput(
                 id = bikeId,
-                name = "Vixion 2011 Harian",
+                name = "Synthetic Vixion Updated",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
+                year = 2021,
                 variant = "Old Vixion",
                 isVariantConfirmed = true,
                 hasUnknownServiceHistory = false,
-                notes = "Verified STNK"
+                notes = "Synthetic profile fixture"
             ),
             updatedAtEpochMillis = 2_000L
         )
 
         val updated = garageRepo.getMotorcycle(bikeId)!!
-        assertEquals("Vixion 2011 Harian", updated.name)
-        assertEquals(41_200, updated.currentOdometerKm)
+        assertEquals("Synthetic Vixion Updated", updated.name)
+        assertEquals(12_400, updated.currentOdometerKm)
         assertTrue(updated.isVariantConfirmed)
         assertFalse(updated.hasUnknownServiceHistory)
     }
@@ -163,7 +163,7 @@ class GarageOnboardingAndViewModelTest {
         val vixion = evaluateDashboardSecondaryComponent(
             modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
             rules = listOf(ruleFor(MotorcycleModelIds.YAMAHA_VIXION_3C1)),
-            currentOdometerKm = 100_000,
+            currentOdometerKm = 12_000,
             nowEpochMillis = 1_000L
         )
         assertEquals("oil_filter_element", vixion?.componentKey)
@@ -288,9 +288,9 @@ class GarageOnboardingAndViewModelTest {
                     position = TirePosition.FRONT,
                     brand = "Old Tire",
                     model = "Old Road",
-                    tireSize = "90/80-17",
-                    dotWeek = 18,
-                    dotYear = 2023,
+                    tireSize = "110/70-17",
+                    dotWeek = 7,
+                    dotYear = 2021,
                     installedAtOdometerKm = 10_000,
                     installedAtEpochMillis = 500L
                 )
@@ -345,9 +345,9 @@ class GarageOnboardingAndViewModelTest {
                     position = TirePosition.FRONT,
                     brand = "Example Tire",
                     model = "Road One",
-                    tireSize = "90/80-17",
-                    dotWeek = 18,
-                    dotYear = 2023,
+                    tireSize = "110/70-17",
+                    dotWeek = 7,
+                    dotYear = 2021,
                     installedAtOdometerKm = 10_000,
                     installedAtEpochMillis = 500L
                 )
@@ -372,8 +372,8 @@ class GarageOnboardingAndViewModelTest {
 
         assertEquals("Example Tire", viewModel.uiState.value.frontTireBrand)
         assertEquals("Road One", viewModel.uiState.value.frontTireModel)
-        assertEquals("90/80-17", viewModel.uiState.value.frontTireSize)
-        assertEquals("18/23", viewModel.uiState.value.frontTireDotText)
+        assertEquals("110/70-17", viewModel.uiState.value.frontTireSize)
+        assertEquals("07/21", viewModel.uiState.value.frontTireDotText)
     }
 
     @Test
@@ -384,8 +384,8 @@ class GarageOnboardingAndViewModelTest {
                 name = "Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
-                initialOdometerKm = 35_000
+                year = 2021,
+                initialOdometerKm = 12_000
             ),
             preset = MotorcycleTemplatePreset.VIXION_GENERIC_BASELINE,
             recordedAtEpochMillis = 1_000L
@@ -401,7 +401,7 @@ class GarageOnboardingAndViewModelTest {
         advanceUntilIdle()
 
         vm.openNormalUpdateDialog()
-        vm.onDialogKmChange("34500")
+        vm.onDialogKmChange("11500")
         vm.submitOdometerDialog()
         advanceUntilIdle()
 
@@ -415,16 +415,16 @@ class GarageOnboardingAndViewModelTest {
         advanceUntilIdle()
         assertEquals(OdometerDialogError.REASON_REQUIRED, vm.uiState.value.odometerDialog.error)
 
-        vm.onDialogReasonChange("Typo input awal")
+        vm.onDialogReasonChange("Synthetic correction reason")
         vm.submitOdometerDialog()
         advanceUntilIdle()
 
         assertEquals(OdometerDialogMode.NONE, vm.uiState.value.odometerDialog.mode)
-        assertEquals(34_500, vm.uiState.value.motorcycle?.currentOdometerKm)
+        assertEquals(11_500, vm.uiState.value.motorcycle?.currentOdometerKm)
         val latestAudit = vm.uiState.value.odometerHistory.first()
         assertTrue(latestAudit.isCorrection)
-        assertEquals(35_000, latestAudit.previousReadingKm)
-        assertEquals("Typo input awal", latestAudit.correctionReason)
+        assertEquals(12_000, latestAudit.previousReadingKm)
+        assertEquals("Synthetic correction reason", latestAudit.correctionReason)
         collector.cancel()
     }
 }

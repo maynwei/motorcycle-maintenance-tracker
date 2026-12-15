@@ -82,7 +82,7 @@ internal val educationArticles = listOf(
             EducationRelatedScreen.MOTORCYCLE_PROFILE
         ),
         example = EducationArticleExample(
-            marking = "90/80-17 46S",
+            marking = "110/70-17 54H",
             titleResource = R.string.guide_example_tire_marking_title,
             segments = listOf(
                 EducationArticleExampleSegment(

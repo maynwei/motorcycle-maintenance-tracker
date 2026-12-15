@@ -65,13 +65,13 @@ JSON v1–v6 dibaca melalui model legacy sebelum dipetakan ke struktur v7. Resto
 
 ### QC-B4 — Ilustrasi motor dan screenshot
 
-- Ganti ilustrasi motor yang menunjukkan plat asli dengan gambar generik tanpa identitas; hapus screenshot aplikasi pihak ketiga `ui_reference_concept.jpg` dari repository dan referensi yang mengarah kepadanya.
+- Ganti ilustrasi motor yang menunjukkan identitas dengan gambar generik; keluarkan screenshot pihak ketiga dan hapus seluruh rujukan yang masih tersisa.
 - Target: resource `app/src/main/res/drawable-nodpi/`, seluruh pemanggil resource, `docs/assets/`, dokumentasi UI, dan mockup yang memakai screenshot.
 - Tes: resource lookup/build, pemeriksaan visual aset, dan grep nama/tautan screenshot.
 
 ### QC-K2 — Bersihkan teks dan default khusus pengembang
 
-- Hapus label seperti "owner-confirmed", "Owner data", dan "(photo: 4L)" dari UI/dokumen. Hilangkan oli pilihan/target otomatis yang hanya merepresentasikan kebiasaan developer; nilai personal harus kosong kecuali berasal dari input atau backup.
+- Bersihkan label internal dan catatan kemasan khusus pengembang dari UI/dokumen. Hilangkan pilihan oli/target otomatis yang hanya merepresentasikan kebiasaan pengembang; nilai personal harus kosong kecuali berasal dari input atau backup.
 - Target: string EN/ID, seed, UI profil/onboarding, panduan, dan fixture sintetis.
 - Tes: pencarian literal seluruh repo, tes fresh-install preference null, dan tes restore tetap memulihkan preferensi.
 

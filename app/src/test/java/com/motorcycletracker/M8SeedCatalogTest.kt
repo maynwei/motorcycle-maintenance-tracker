@@ -51,7 +51,7 @@ class M8SeedCatalogTest {
             MotorcycleModelIds.YAMAHA_VIXION_3C1,
             TireCatalog.products.first().id
         )
-        assertEquals(4, TireCatalog.compatibility.size)
+        assertEquals(3, TireCatalog.compatibility.size)
     }
 
     @Test

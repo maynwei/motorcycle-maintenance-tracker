@@ -84,7 +84,7 @@ class TireCompoundScheduleDefaultsTest {
         intervalDays = 1_825,
         source = ScheduleSource.CUSTOM,
         sourceReference = sourceReference,
-        baselineOdometerKm = 45_000,
+        baselineOdometerKm = 12_000,
         baselineDateEpochMillis = 123L
     )
 }

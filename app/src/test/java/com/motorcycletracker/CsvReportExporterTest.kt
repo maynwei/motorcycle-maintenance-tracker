@@ -30,8 +30,8 @@ class CsvReportExporterTest {
             currentOdometerKm = 12_500,
             hasUnknownServiceHistory = false,
             notes = null,
-            registrationExpiryDate = "2031-04-30",
-            plateExpiryDate = "2031-03-31",
+            registrationExpiryDate = "2032-05-12",
+            plateExpiryDate = "2032-04-12",
             modelId = "synthetic_model",
             createdAtEpochMillis = 1_000L,
             updatedAtEpochMillis = 1_000L
@@ -43,7 +43,7 @@ class CsvReportExporterTest {
             componentName = "Engine Oil",
             activityType = ActivityType.REPLACEMENT,
             performedAtEpochMillis = 1_704_067_200_000L, // 2024-01-01 07:00 Asia/Jakarta
-            odometerKm = 44_000,
+            odometerKm = 12_300,
             inspectionOutcome = InspectionOutcome.GOOD,
             notes = "Full synthetic\nChecked drain bolt",
             oilProductId = "synthetic-oil"
@@ -66,7 +66,7 @@ class CsvReportExporterTest {
             motorcycleId = 1L,
             maintenanceRecordId = 10L,
             title = "Synthetic Expense",
-            amountIdr = 90_000L,
+            amountIdr = 20_000L,
             incurredAtEpochMillis = 1_704_067_200_000L,
             category = "Maintenance",
             notes = null
@@ -76,7 +76,7 @@ class CsvReportExporterTest {
             motorcycleId = 1L,
             maintenanceRecordId = null,
             title = "Front Tire Valve",
-            amountIdr = 25_000L,
+            amountIdr = 5_000L,
             incurredAtEpochMillis = 1_704_153_600_000L, // 2024-01-02 07:00 Asia/Jakarta
             category = "Tire",
             notes = "Quick stop"
@@ -94,9 +94,9 @@ class CsvReportExporterTest {
                     position = TirePosition.FRONT,
                     brand = "Test Tire",
                     model = "Front",
-                    tireSize = "90/90-12",
-                    dotWeek = 18,
-                    dotYear = 2023,
+                    tireSize = "110/70-12",
+                    dotWeek = 7,
+                    dotYear = 2021,
                     installedAtOdometerKm = 12_000,
                     installedAtEpochMillis = 1_704_067_200_000L
                 ),
@@ -106,9 +106,9 @@ class CsvReportExporterTest {
                     position = TirePosition.REAR,
                     brand = "Test Tire",
                     model = "Rear",
-                    tireSize = "100/80-12",
-                    dotWeek = 19,
-                    dotYear = 2023,
+                    tireSize = "120/80-12",
+                    dotWeek = 8,
+                    dotYear = 2021,
                     installedAtOdometerKm = 13_000,
                     installedAtEpochMillis = 1_704_067_200_000L
                 )
@@ -118,8 +118,8 @@ class CsvReportExporterTest {
 
         val expected = listOf(
             "RecordType,MotorcycleName,BrandModel,ModelId,STNKExpiryDate,PlateExpiryDate,FrontTire,RearTire,DateTime,OdometerKm,ComponentOrTitle,Oil,ActivityOrCategory,InspectionOutcome,AmountIdr,Notes",
-            "EXPENSE,\"Synthetic, \"\"Bike\"\"\",Test Brand Test Model,synthetic_model,2031-04-30,2031-03-31,Test Tire Front 90/90-12; DOT 18/2023; installed at 12000 km installed 2024-01-01,Test Tire Rear 100/80-12; DOT 19/2023; installed at 13000 km installed 2024-01-01,2024-01-02 07:00,,Front Tire Valve,,Tire,,25000,Quick stop",
-            "MAINTENANCE,\"Synthetic, \"\"Bike\"\"\",Test Brand Test Model,synthetic_model,2031-04-30,2031-03-31,Test Tire Front 90/90-12; DOT 18/2023; installed at 12000 km installed 2024-01-01,Test Tire Rear 100/80-12; DOT 19/2023; installed at 13000 km installed 2024-01-01,2024-01-01 07:00,44000,Engine Oil,Test Brand Synthetic Test Oil,REPLACEMENT,GOOD,90000,\"Full synthetic\nChecked drain bolt\""
+            "EXPENSE,\"Synthetic, \"\"Bike\"\"\",Test Brand Test Model,synthetic_model,2032-05-12,2032-04-12,Test Tire Front 110/70-12; DOT 07/2021; installed at 12000 km installed 2024-01-01,Test Tire Rear 120/80-12; DOT 08/2021; installed at 13000 km installed 2024-01-01,2024-01-02 07:00,,Front Tire Valve,,Tire,,5000,Quick stop",
+            "MAINTENANCE,\"Synthetic, \"\"Bike\"\"\",Test Brand Test Model,synthetic_model,2032-05-12,2032-04-12,Test Tire Front 110/70-12; DOT 07/2021; installed at 12000 km installed 2024-01-01,Test Tire Rear 120/80-12; DOT 08/2021; installed at 13000 km installed 2024-01-01,2024-01-01 07:00,12300,Engine Oil,Test Brand Synthetic Test Oil,REPLACEMENT,GOOD,20000,\"Full synthetic\nChecked drain bolt\""
         ).joinToString("\n")
 
         assertEquals(expected, csv)

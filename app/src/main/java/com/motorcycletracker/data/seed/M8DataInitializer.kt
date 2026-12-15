@@ -60,6 +60,16 @@ class M8DataInitializer(
             tireCatalogDao.insertProducts(TireCatalog.products.map { it.toEntity() })
             tireCatalogDao.insertFitments(TireCatalog.fitments)
             tireCatalogDao.insertCompatibility(TireCatalog.compatibility)
+            tireCatalogDao.deleteFitment("pirelli_diablo_rosso_sport_front")
+            TireCatalog.products.singleOrNull {
+                it.id == "pirelli_diablo_rosso_sport"
+            }?.let { product ->
+                tireCatalogDao.updateProductEvidence(
+                    productId = product.id,
+                    confidence = product.confidence.name,
+                    sourceReference = product.sourceReference
+                )
+            }
 
             migrateLegacyModelIds()
             motorcycleDao.getAll().forEach { motorcycle ->

@@ -110,6 +110,9 @@ fun AppNavGraph(container: AppContainer) {
                 },
                 onOpenMore = {
                     openPrimaryTab(GaragePrimaryTab.MORE)
+                },
+                onRestoreBackup = {
+                    navController.navigate(Routes.BACKUP_EXPORT)
                 }
             )
         }
