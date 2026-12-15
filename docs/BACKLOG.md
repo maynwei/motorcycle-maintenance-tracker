@@ -51,30 +51,30 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | QC-B4 | Ganti aset motor berpelat dengan ilustrasi netral dan keluarkan screenshot aplikasi lain dari repo. | P1 | M | M32 | Done | `53904d7`, `5b1dd55` |
 | QC-K2 | Bersihkan teks khusus pengembang serta pilihan oli/target otomatis bawaan pengembang. | P2 | M | M32 | Done | `53904d7` |
 | PUB-01 | Dokumentasikan prosedur arsip privat dan pembuatan repo publik baru dengan satu commit orphan bersih ber-email noreply. | P2 | M | M32 | Done | `5b1dd55` |
-| QC-T4 | Tambahkan edit/hapus catatan servis dengan hitung ulang jadwal; hapus aturan custom; konfirmasi/Urungkan untuk hapus biaya. | P2 | L | M33 | Planned | — |
-| QC-T5 | Lengkapi daftar dampak hapus pada dialog hapus motor dan restore, termasuk servis, biaya, ban, dan SIM. | P2 | S | M33 | Planned | — |
-| QC-T8 | Lengkapi tabel indeks beban ban (termasuk `46 = 170 kg` dan kode `41P`/`49P`) serta teks Panduan. | P2 | S | M33 | Planned | — |
-| QC-K1 | Perbaiki teks tanggal lewat menjadi positif dan batasi pengulangan pengingat STNK/plat/SIM ke H-30, H-7, H, lalu mingguan. | P2 | M | M33 | Planned | — |
-| QC-K3 | Tampilkan catatan SAE Vixion netral sesuai keputusan produk dan tautkan ke L-05. | P2 | S | M33 | Planned | — |
-| QC-K4 | Validasi rentang tekanan ban, tolak DOT masa depan, dan izinkan pengosongan tanggal plat. | P2 | M | M33 | Planned | — |
-| QC-K5 | Satukan formatter Rupiah dan tanggal di seluruh aplikasi. | P2 | M | M33 | Planned | — |
-| QC-K6 | Lindungi ekspor CSV dari formula injection untuk sel berawalan `=`, `+`, `-`, atau `@`. | P2 | S | M33 | Planned | — |
-| QC-K7 | Seragamkan tombol kembali layar SIM dengan ikon panah standar. | P2 | S | M33 | Planned | — |
-| QC-T10 | Lengkapi string Indonesia untuk notifikasi STNK/plat dan komponen; sinkronkan pengalih bahasa dengan locale sistem. | P2 | M | M33 | Planned | — |
-| QC-U1 | Tambahkan ringkasan STNK dan jumlah hal yang perlu perhatian di beranda. | P2 | M | M33 | Planned | — |
-| QC-U2 | Gunakan DatePicker untuk input tanggal yang sesuai. | P2 | S | M33 | Planned | — |
-| QC-U3 | Kosongkan tanggal STNK awal; jangan mengisi otomatis tanggal `+5 tahun`. | P2 | S | M33 | Planned | — |
-| QC-U4 | Terapkan `imePadding` pada form dan dialog agar input tidak tertutup keyboard. | P2 | M | M33 | Planned | — |
-| QC-U5 | Perbaiki ikon status bar agar terbaca pada mode gelap. | P2 | S | M33 | Planned | — |
-| QC-U6 | Pastikan kontras `AppOutline` minimal 3:1. | P2 | S | M33 | Planned | — |
-| QC-B6 | Tambahkan ikon aplikasi dan adaptive icon; selaraskan U-13 dengan aset aplikasi non-bermerek. | P2 | M | M33 | Planned | — |
+| QC-T4 | Tambahkan edit/hapus catatan servis dengan hitung ulang jadwal; hapus aturan custom; konfirmasi/Urungkan untuk hapus biaya. | P2 | L | M33 | In progress | — |
+| QC-T5 | Lengkapi daftar dampak hapus pada dialog hapus motor dan restore, termasuk servis, biaya, ban, dan SIM. | P2 | S | M33 | In progress | — |
+| QC-T8 | Lengkapi tabel indeks beban ban (termasuk `46 = 170 kg` dan kode `41P`/`49P`) serta teks Panduan. | P2 | S | M33 | In progress | — |
+| QC-K1 | Perbaiki teks tanggal lewat menjadi positif dan batasi pengulangan pengingat STNK/plat/SIM ke H-30, H-7, H, lalu mingguan. | P2 | M | M33 | In progress | — |
+| QC-K3 | Tampilkan catatan SAE Vixion netral sesuai keputusan produk dan tautkan ke L-05. | P2 | S | M33 | In progress | — |
+| QC-K4 | Validasi rentang tekanan ban, tolak DOT masa depan, dan izinkan pengosongan tanggal plat. | P2 | M | M33 | In progress | — |
+| QC-K5 | Satukan formatter Rupiah dan tanggal di seluruh aplikasi. | P2 | M | M33 | In progress | — |
+| QC-K6 | Lindungi ekspor CSV dari formula injection untuk sel berawalan `=`, `+`, `-`, atau `@`. | P2 | S | M33 | In progress | — |
+| QC-K7 | Seragamkan tombol kembali layar SIM dengan ikon panah standar. | P2 | S | M33 | In progress | — |
+| QC-T10 | Lengkapi string Indonesia untuk notifikasi STNK/plat dan komponen; sinkronkan pengalih bahasa dengan locale sistem. | P2 | M | M33 | In progress | — |
+| QC-U1 | Tambahkan ringkasan STNK dan jumlah hal yang perlu perhatian di beranda. | P2 | M | M33 | In progress | — |
+| QC-U2 | Gunakan DatePicker untuk input tanggal yang sesuai. | P2 | S | M33 | In progress | — |
+| QC-U3 | Kosongkan tanggal STNK awal; jangan mengisi otomatis tanggal `+5 tahun`. | P2 | S | M33 | In progress | — |
+| QC-U4 | Terapkan `imePadding` pada form dan dialog agar input tidak tertutup keyboard. | P2 | M | M33 | In progress | — |
+| QC-U5 | Perbaiki ikon status bar agar terbaca pada mode gelap. | P2 | S | M33 | In progress | — |
+| QC-U6 | Pastikan kontras `AppOutline` minimal 3:1. | P2 | S | M33 | In progress | — |
+| QC-B6 | Tambahkan ikon aplikasi dan adaptive icon; selaraskan U-13 dengan aset aplikasi non-bermerek. | P2 | M | M33 | In progress | — |
 | QC-B7 | Siapkan dokumen dan URL publik Kebijakan Privasi serta tautan dari menu aplikasi. | P3 | M | M34 | Planned | — |
 | QC-T11 | Ganti aset kemasan/logo/MotoGP dengan ilustrasi generik atau lampirkan izin tertulis. | P3 | M | M34 | Planned | — |
-| L-01 | Pemilik dapat mengisi masa berlaku plat secara lokal. | P2 | S | M33 | Planned | — |
+| L-01 | Pemilik dapat mengisi masa berlaku plat secara lokal. | P2 | S | M33 | In progress | — |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Tidak diperlukan sebagai item lanjutan setelah alur baseline ban diperjelas. |
 | L-03 | PDF manual dan aset sumber di `docs/` belum terlacak Git; pemilik memutuskan menyimpan di luar repo atau meng-commit-nya. | P2 | S | M32 | Planned | — |
 | U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | M28 | Done | `16c0296`, `8c185b9` |
-| U-02 | Rating ban diambil dari ban terpasang. | P1 | M | M33 | Planned | — |
+| U-02 | Rating ban diambil dari ban terpasang. | P1 | M | M33 | In progress | — |
 | U-03 | Isi katalog ban konsisten antar ban. | P2 | M | M28 | Done | `16c0296` |
 | U-04 | Isi informasi ban konsisten. | P2 | M | M28 | Done | `8c185b9` |
 | U-05 | Kartu Tires menampilkan gambar ban terpasang dan bisa memilih ban. | P2 | L | M26 | Done | `3a51eef`, `cfb78b1`, `3558d5a` |
@@ -85,8 +85,8 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | U-10 | Katalog oli berdiri sendiri, dikelompokkan menurut viskositas/jenis dengan fitur compare. | P2 | L | M27 | Done | `8fcf271`, `b308a0e`, `1e22529` |
 | U-11 | Katalog ban menyerupai katalog oli; informasi ban menjadi bagian spesifikasi motor dengan tautan belajar. | P2 | L | M28 | Done | `16c0296`, `8c185b9` |
 | U-12 | Expenses ditampilkan per motor (sekarang hanya motor pertama). | P2 | M | M26 | Done | `b912968`, `cfb78b1` |
-| U-13 | Tambahkan aset gambar aplikasi non-bermerek dan sinkronkan dengan ikon aplikasi. | P3 | M | M33 | Planned | — |
-| U-14 | Pelaksanaan pekerjaan lanjutan yang tertunda setelah M22–M24. | P2 | S | M33 | Planned | — |
+| U-13 | Tambahkan aset gambar aplikasi non-bermerek dan sinkronkan dengan ikon aplikasi. | P3 | M | M33 | In progress | — |
+| U-14 | Pelaksanaan pekerjaan lanjutan yang tertunda setelah M22–M24. | P2 | S | M33 | In progress | — |
 | L-04 | Pemilik menyediakan gambar chibi filter oli: `res/drawable-nodpi/component_oil_filter.webp`, 512 px. | P2 | S | — | Done | `c8e3bcc` |
 | L-05 | Tambahkan catatan netral bila pengguna memilih SAE selain yang dicantumkan manual Vixion, tanpa melabeli SAE 10W-40 sebagai sesuai manual. | P2 | S | M33 | Planned | — |
 
@@ -115,6 +115,11 @@ Status: Planned. Ikuti prioritas dan status item M33 pada tabel; jangan memulai 
 4. `QC-T10`: lengkapi string Indonesia serta perilaku locale sistem ketika belum ada override.
 5. `QC-U1`–`QC-U6` dan `QC-B6`/`U-13`: ringkasan beranda, DatePicker, tanggal STNK awal kosong, `imePadding`, ikon status bar, kontras AppOutline minimal 3:1, dan ikon launcher/adaptive non-bermerek.
 6. Carry-over `L-01`, `U-02`, dan `U-14`: clear tanggal plat termasuk; rating hanya dari produk/fitment/posisi ban terpasang yang cocok; tetapkan scope U-14 sebelum coding.
+
+`U-14` — scope konkret: ini adalah audit penutupan carry-over M22–M24, bukan penambahan fitur baru. Rating ban/fitment
+sudah ditutup oleh M22/M22.1, pilihan oli gardan dan dokumen SIM sudah ditutup oleh M24, sedangkan status tier
+komponen telah ditutup oleh M25–M30. M33 hanya memperbaiki konsistensi dan kerentanan yang masih tercantum pada
+item M33; hasil audit dipetakan pada dokumen penutupan tanpa mengarang pekerjaan di luar backlog.
 
 ### Kriteria selesai
 
