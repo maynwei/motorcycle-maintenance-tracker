@@ -77,12 +77,12 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M34-TPL | Sediakan template motor Sport 150cc, Matic 110cc, dan Custom; jadikan komponen opsional template siap pilih. | P1 | L | M34 | Done | `b77e3c8`, `374f3d1` |
 | M34-BACK | Hapus banner Back to Motorcycle Dashboard; gunakan panah back standar pada header motor. | P2 | S | M34 | Done | `1d1d827`, `374f3d1` |
 | L-03 | Pindahkan PDF manual dan PNG sumber tak terlacak keluar dari cakupan repo Git tanpa meng-commit berkas tersebut. | P2 | S | M34 | Done | `f8389cd` |
-| M35-PHOTO | Izinkan foto motor pengguna disimpan sebagai WebP terkompresi di internal storage. | P1 | M | M35 | Planned | — |
-| M35-CAT | Izinkan produk oli/ban custom serta foto pengguna pada katalog bawaan dan custom. | P1 | L | M35 | Planned | — |
-| QC-T11 | Ganti gambar kemasan/logo/MotoGP di APK dengan ikon vektor generik non-bermerek. | P1 | M | M35 | Planned | — |
-| M35-ZIP-V8 | Buat Backup Bundle ZIP v8 berisi JSON, katalog personal, preferensi, referensi media, dan images; pulihkan JSON v1–v7. | P1 | L | M35 | Planned | — |
-| M35-PACKER | Sediakan tool lokal untuk mengemas JSON v7 dan folder foto menjadi backup_v8.zip. | P2 | M | M35 | Planned | — |
-| QC-B7 | Siapkan Kebijakan Privasi dan tautan menu aplikasi untuk rilis Play Store setelah persetujuan pemilik. | P2 | M | M35 | Planned | — |
+| M35-PHOTO | Izinkan foto motor pengguna disimpan sebagai WebP terkompresi di internal storage. | P1 | M | M35 | In progress | — |
+| M35-CAT | Izinkan produk oli/ban custom serta foto pengguna pada katalog bawaan dan custom. | P1 | L | M35 | In progress | — |
+| QC-T11 | Ganti gambar kemasan/logo/MotoGP di APK dengan ikon vektor generik non-bermerek. | P1 | M | M35 | In progress | — |
+| M35-ZIP-V8 | Buat Backup Bundle ZIP v8 berisi JSON, katalog personal, preferensi, referensi media, dan images; pulihkan JSON v1–v7. | P1 | L | M35 | In progress | — |
+| M35-PACKER | Sediakan tool lokal untuk mengemas JSON v7 dan folder foto menjadi backup_v8.zip. | P2 | M | M35 | In progress | — |
+| QC-B7 | Siapkan Kebijakan Privasi dan tautan menu aplikasi untuk rilis Play Store setelah persetujuan pemilik. | P2 | M | M35 | In progress | — |
 | L-01 | Pemilik dapat mengisi masa berlaku plat secara lokal. | P2 | S | M33 | Done | `30b1e7e`, `1698f9b` |
 | L-02 | Odometer pemasangan ban Genio | P2 | S | — | Dropped | Tidak diperlukan sebagai item lanjutan setelah alur baseline ban diperjelas. |
 | U-01 | Konsistensi teks katalog ban vs informasi ban. | P2 | S | M28 | Done | `16c0296`, `8c185b9` |
