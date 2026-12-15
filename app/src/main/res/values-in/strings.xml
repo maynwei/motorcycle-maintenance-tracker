@@ -159,6 +159,7 @@
     <string name="dialog_log_inspection_title">Catat Inspeksi</string>
     <string name="field_component_name">Nama komponen (mis. Engine Oil)</string>
     <string name="field_service_odometer">Odometer saat servis (km)</string>
+    <string name="field_service_date">Tanggal servis · %1$s</string>
     <string name="field_oil_product">Oli yang digunakan</string>
     <string name="label_select_oil_product">Pilih produk oli</string>
     <string name="option_oil_unspecified">Oli tidak ditentukan</string>

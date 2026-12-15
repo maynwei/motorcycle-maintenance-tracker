@@ -773,6 +773,7 @@ fun MotorcycleDetailScreen(
             oilCompatibility = uiState.oilCompatibility,
             onComponentChange = viewModel::onMaintenanceComponentChange,
             onOdometerChange = viewModel::onMaintenanceOdometerChange,
+            onPerformedAtChange = viewModel::onMaintenancePerformedAtChange,
             onOutcomeChange = viewModel::onInspectionOutcomeChange,
             onOilProductChange = viewModel::onMaintenanceOilProductChange,
             onExpenseChange = viewModel::onMaintenanceExpenseChange,

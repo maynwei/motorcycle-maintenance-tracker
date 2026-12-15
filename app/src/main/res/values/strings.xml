@@ -162,6 +162,7 @@
     <string name="dialog_log_inspection_title">Log Inspection</string>
     <string name="field_component_name">Component name (e.g. Engine Oil)</string>
     <string name="field_service_odometer">Service odometer (km)</string>
+    <string name="field_service_date">Service date · %1$s</string>
     <string name="field_oil_product">Oil used</string>
     <string name="label_select_oil_product">Select oil product</string>
     <string name="option_oil_unspecified">Oil not specified</string>
