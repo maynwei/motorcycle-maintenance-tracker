@@ -68,7 +68,7 @@ Dokumen ini menjadi sumber kebenaran status pengerjaan mingguan dan dirancang ag
 | **M5** | Penggantian, Inspeksi (`Good`/`Needs Attention`/`Replace Required`), Riwayat, Custom Rule & Expense Tracking (IDR) | **DONE** | `milestone-5-verified` (`main`) | `testDebugUnitTest` (29/29), `assembleDebug`, `connectedDebugAndroidTest` (6/6 di S23) |
 | **M6** | Notifikasi Jarak & Waktu (`WorkManager` + `NotificationManager`) & Pengingat Odometer | **DONE** | `milestone-6-verified` (`main`) | `testDebugUnitTest` (**32/32**), `assembleDebug`, `connectedDebugAndroidTest` (**9/9** di S23) |
 | **M7** | Backup JSON Penuh, Restore Tervalidasi (konfirmasi + backup sebelum timpa, tanpa auto-merge) & Ekspor CSV | **DONE** | `milestone-7-verified` (`main`) | `testDebugUnitTest` (**39/39**), `assembleDebug`, `connectedDebugAndroidTest` (**12/12** di S23) |
-| **M8** | **Personalization & Catalog Pack** (Pre-seeded Vixion `3C1` 2010 + Reset Trial, STNK/Ban, Oil Database, Icon/Gambar, UI Referensi) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
+| **M8** | **Personalization & Catalog Pack** (referensi model, preferensi opsional, STNK/ban, katalog oli, ikon/gambar, dan UI) | **DONE** | `milestone/08-personalization-catalog` → `milestone-8-verified` (`main`) | `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` lulus di S23; migrasi Room v1→v2 dan kompatibilitas JSON v1 teruji |
 | **M9** | **Post-M8 UX Refresh** (Garasi, Dashboard motor, Components, Log History, More) | **DONE** | `milestone/09-ux-refresh` → `main` → `milestone-9-verified` | Gerbang penuh M9 lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` di S23 |
 | **M10-A** | Pencatatan oli per penggantian, riwayat servis, ekspor CSV; Room/Backup v3 | **DONE** | `milestone/10-polish` | Gerbang penuh lulus: `testDebugUnitTest`, `assembleDebug`, `connectedDebugAndroidTest` (**17/17 di S23**); migrasi v2→v3 dan pemilih oli teruji |
 | **M11** | Correctness: inspeksi, status oli, UI Components/More, STNK, aset | **DONE** | `milestone/11-correctness` → `main` | Gerbang penuh lulus: unit, build, connected tests (**20/20 di S23**) |
@@ -297,9 +297,9 @@ git checkout -b milestone/07-backup-csv
 ## Blueprint Milestone 8 (Post-MVP — Personalization & Catalog Pack)
 
 ### M8A — Data Foundation, Vixion `3C1` Pre-Seed, Oil Database & Aturan Oli (Aturan Awal M8)
-1. **My-Bike First & Pre-seeded Vixion (`3C1 V-IXION 150` 2010):**
-   - Profil contoh Yamaha `3C1 V-IXION 150` pernah direncanakan dengan metadata pemilik; data tersebut tidak dipaketkan dan kini tidak disimpan dalam seed. Spesifikasi OEM serta jadwal resmi tetap dirujuk ke `3C1-F8199-B3`.
-   - Tombol **"Reset ke Profil Awal Vixion"** untuk *trial error*, tetap mempertahankan `+ Tambah Motor` (untuk Genio nanti).
+1. **Onboarding model dan spesifikasi Vixion:**
+   - Profil personal hanya dibuat dari input pengguna atau backup. Spesifikasi OEM serta jadwal resmi tetap dirujuk ke `3C1-F8199-B3`.
+   - Aplikasi tidak menyediakan aksi reset profil bawaan yang dapat menimpa data pengguna.
 2. **Data STNK/Pajak, Ban & Migrasi Room v1→v2 / JSON v1→v2:**
    - Field STNK, pajak, ban depan/belakang (merek, ukuran, tahun produksi bila diketahui), serta pengingat tahunan STNK via `NotificationManager` M6; backup JSON `schemaVersion = 2` tetap kompatibel mundur untuk file M7 `schemaVersion = 1`.
 3. **Oil Database (`oil_products`) & Logika Peringatan Oli (Aturan Awal M8):**
@@ -307,8 +307,8 @@ git checkout -b milestone/07-backup-csv
    - Aturan status oli yang berlaku sekarang adalah 4 tingkat dan sumbu jarak + waktu sesuai bagian **M11-G**; aturan M8/M9 3 tingkat sudah superseded. `oilMaxKm` hanya boleh berisi batas yang benar-benar diterbitkan merek, bukan placeholder.
 
 ### M8B — Visual Redesign (UI Referensi) & Icon/Aset Komponen
-1. **Layout Referensi (`docs/assets/m8_seed/ui_reference_concept.jpg`):**
-   - Hero Card odometer + foto motor + bar indeks perhatian (`Optimal` → `Normal` → `Critical`) + pesan status deterministik lokal; Grid 2 kolom **Engine Oil** & **Front Tire** + Wide Card **Rear Tire** (`Diablo Rosso Sport`); List komponen bergambar + thumbnail botol oli & ban; Bottom Navigation 4 tab (`Components`, `Expenses`, `Services`, `Profile`).
+1. **Konsep visual lama:**
+   - Konsep lama tidak lagi menjadi aset atau spesifikasi UI aktif; ikuti keputusan produk dan mockup terkini.
 2. **Vector Icon & Aset Visual:**
    - Vector icon komponen + siluet motor (`Naked`, `Matic`, `Sport`), gambar botol 9 oli & ban `Diablo Rosso Sport` (aset foto produk dan motor dikonversi ke WebP 512×512 untuk kompatibilitas `minSdk = 26`; PNG sumber besar dibersihkan di M11-E).
 
