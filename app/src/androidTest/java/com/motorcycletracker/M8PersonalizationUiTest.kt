@@ -60,7 +60,7 @@ class M8PersonalizationUiTest {
                 )
                 val motorcycle = app.container.database.motorcycleDao().getById(seededBikeId)!!
                 app.container.database.motorcycleDao().update(
-                    motorcycle.copy(registrationExpiryDate = "2031-02-15")
+                    motorcycle.copy(registrationExpiryDate = "2032-05-12")
                 )
             }
         }
@@ -121,8 +121,8 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("profile_list")
             .performScrollToNode(hasTestTag("oil_selector_$seededBikeId"))
         composeTestRule.onNodeWithTag("oil_selector_$seededBikeId").performClick()
-        composeTestRule.onNodeWithText("Yamalube Super Sport (10W-40, MA)").performClick()
-        composeTestRule.onNodeWithText("Super Sport").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Castrol POWER1 Ultimate 4T (10W-40, MA2)").performClick()
+        composeTestRule.onNodeWithText("POWER1 Ultimate", substring = true).assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("btn_open_oil_catalog_$seededBikeId")
             .performScrollTo()
@@ -370,9 +370,9 @@ class M8PersonalizationUiTest {
                             brand = "Old Brand",
                             model = "Old Model",
                             tireSize = null,
-                            dotWeek = 18,
-                            dotYear = 2022,
-                            installedAtOdometerKm = 500,
+                            dotWeek = 7,
+                            dotYear = 2021,
+                            installedAtOdometerKm = 3_000,
                             installedAtEpochMillis = 123L
                         )
                     )
@@ -418,16 +418,21 @@ class M8PersonalizationUiTest {
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithTag("option_tire_position_front").performClick()
-        composeTestRule.onNodeWithTag(
-            "option_tire_correction_pirelli_diablo_rosso_sport"
-        ).performClick()
+        composeTestRule.onNodeWithTag("option_tire_correction_manual").performClick()
+        composeTestRule.onNodeWithTag("input_tire_correction_brand")
+            .performTextReplacement("Synthetic Tire")
+        composeTestRule.onNodeWithTag("input_tire_correction_model")
+            .performTextReplacement("Test Road")
+        composeTestRule.onNodeWithTag("input_tire_correction_size")
+            .performTextReplacement("110/70-17")
+        composeTestRule.onNodeWithTag("btn_save_tire_correction").performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             runBlocking {
                 withContext(Dispatchers.IO) {
                     database.motorcycleTireDao().getForMotorcycle(seededBikeId)
                         .singleOrNull { it.position == TirePosition.FRONT }
-                        ?.brand == "Pirelli"
+                        ?.brand == "Synthetic Tire"
                 }
             }
         }
@@ -445,20 +450,20 @@ class M8PersonalizationUiTest {
                     .single { it.position == TirePosition.FRONT }
             }
         }
-        assertEquals("Pirelli", corrected.brand)
-        assertEquals("Diablo Rosso Sport", corrected.model)
-        assertEquals("90/80-17 46S", corrected.tireSize)
-        assertEquals(18, corrected.dotWeek)
-        assertEquals(2022, corrected.dotYear)
-        assertEquals(500, corrected.installedAtOdometerKm)
+        assertEquals("Synthetic Tire", corrected.brand)
+        assertEquals("Test Road", corrected.model)
+        assertEquals("110/70-17", corrected.tireSize)
+        assertEquals(7, corrected.dotWeek)
+        assertEquals(2021, corrected.dotYear)
+        assertEquals(3_000, corrected.installedAtOdometerKm)
         assertEquals(123L, corrected.installedAtEpochMillis)
 
-        composeTestRule.onNodeWithTag(
-            "component_panel_tire_image_front",
-            useUnmergedTree = true
+        assertTrue(
+            composeTestRule.onAllNodesWithTag(
+                "component_panel_tire_image_front",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isEmpty()
         )
-            .performScrollTo()
-            .assertIsDisplayed()
         composeTestRule.onNodeWithTag("component_panel_btn_select_tire")
             .performScrollTo()
             .assertIsDisplayed()
@@ -616,10 +621,10 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("btn_update_registration_$seededBikeId")
             .performClick()
         composeTestRule.onNodeWithTag("registration_expiry_input")
-            .performTextReplacement("2031-02-15")
+            .performTextReplacement("2032-05-12")
         composeTestRule.onNodeWithTag("btn_save_registration_expiry").performClick()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_registration_expires, "2031-02-15")
+            context.getString(R.string.label_registration_expires, "2032-05-12")
         ).assertIsDisplayed()
     }
 
@@ -659,7 +664,7 @@ class M8PersonalizationUiTest {
         ).assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_update_plate").performClick()
         composeTestRule.onNodeWithTag("plate_expiry_input")
-            .performTextReplacement("09.31")
+            .performTextReplacement("06.32")
         composeTestRule.onNodeWithTag("btn_save_plate_expiry").performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -667,14 +672,14 @@ class M8PersonalizationUiTest {
                 withContext(Dispatchers.IO) {
                     app.container.database.motorcycleDao()
                         .getById(seededBikeId)
-                        ?.plateExpiryDate == "2031-09-30"
+                        ?.plateExpiryDate == "2032-06-30"
                 }
             }
         }
         runBlocking {
             withContext(Dispatchers.IO) {
                 assertEquals(
-                    "2031-09-30",
+                    "2032-06-30",
                     app.container.database.motorcycleDao().getById(seededBikeId)?.plateExpiryDate
                 )
             }
@@ -688,10 +693,10 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("more_motorcycle_profile").performClick()
         composeTestRule.onNodeWithTag("btn_update_plate_$seededBikeId").performClick()
         composeTestRule.onNodeWithTag("plate_expiry_input")
-            .performTextReplacement("09.31")
+            .performTextReplacement("06.32")
         composeTestRule.onNodeWithTag("btn_save_plate_expiry").performClick()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_plate_expires, "2031-09-30")
+            context.getString(R.string.label_plate_expires, "2032-06-30")
         ).assertIsDisplayed()
     }
 
@@ -703,7 +708,7 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("input_bike_brand").assertTextContains("Honda")
         composeTestRule.onNodeWithTag("input_bike_model").assertTextContains("Genio")
         composeTestRule.onNodeWithText(
-            composeTestRule.activity.getString(R.string.label_genio_tire_fitment_confirmed),
+            composeTestRule.activity.getString(R.string.label_genio_tire_fitment_manual),
             useUnmergedTree = true
         ).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_plate_expiry")

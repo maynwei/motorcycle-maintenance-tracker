@@ -341,7 +341,7 @@ fun GarageMoreScreen(
 private fun MotorcyclePickerPhoto(modelId: String?, testTag: String) {
     when (modelId) {
         MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
-            painter = painterResource(R.drawable.bike_vixion_model),
+            painter = painterResource(R.drawable.bike_vixion_illustration),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier

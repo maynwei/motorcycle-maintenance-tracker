@@ -45,7 +45,7 @@ class EducationArticleCatalogTest {
             it.id == EducationArticleIds.TIRE_DOT
         }.example)
 
-        assertEquals("90/80-17 46S", tireExample.marking)
+        assertEquals("110/70-17 54H", tireExample.marking)
         assertEquals(listOf("90", "80", "17", "46", "S"), tireExample.segments.map { it.value })
         assertEquals("3525", dotExample.marking)
         assertEquals(listOf("35", "25"), dotExample.segments.map { it.value })

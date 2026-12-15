@@ -46,11 +46,11 @@ class MaintenanceReminderWorkerTest {
     fun worker_runsReminderEvaluationAgainstDatabaseAndSucceeds() = runTest {
         val bikeId = app.container.garageRepository.addMotorcycle(
             input = NewMotorcycleInput(
-                name = "Vixion Test",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "3C1 V-IXION 150",
-                year = 2010,
-                initialOdometerKm = 43_000
+                year = 2021,
+                initialOdometerKm = 12_300
             ),
             recordedAtEpochMillis = 1_000L
         )
@@ -62,7 +62,7 @@ class MaintenanceReminderWorkerTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 2_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 40_000
+                baselineOdometerKm = 10_000
             )
         )
 

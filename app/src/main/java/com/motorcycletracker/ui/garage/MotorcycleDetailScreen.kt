@@ -215,7 +215,7 @@ fun MotorcycleDetailScreen(
                         ) {
                             when (motorcycle.modelId) {
                                 MotorcycleModelIds.YAMAHA_VIXION_3C1 -> Image(
-                                    painter = painterResource(R.drawable.bike_vixion_model),
+                                    painter = painterResource(R.drawable.bike_vixion_illustration),
                                     contentDescription = stringResource(R.string.desc_vixion_photo),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
@@ -1415,10 +1415,6 @@ private fun MainMaintenanceDetailsPanel(
                 )
             } else if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
                 ComponentArtworkImage(componentKey, "main_panel")
-                Text(
-                    stringResource(R.string.dashboard_filter_intervals),
-                    style = MaterialTheme.typography.bodySmall
-                )
             }
 
             ScheduleRuleCard(

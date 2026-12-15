@@ -33,11 +33,11 @@ class ReminderSettingsUiTest {
         runBlocking {
             val bikeId = app.container.garageRepository.addMotorcycle(
                 input = NewMotorcycleInput(
-                    name = "Vixion 3C1",
+                    name = "Synthetic Vixion",
                     brand = "Yamaha",
                     model = "3C1 V-IXION 150",
-                    year = 2010,
-                    initialOdometerKm = 43_000
+                    year = 2021,
+                    initialOdometerKm = 12_300
                 )
             )
             app.container.maintenanceRepository.addRule(
@@ -48,7 +48,7 @@ class ReminderSettingsUiTest {
                     intervalType = IntervalType.DISTANCE,
                     intervalKm = 2_000,
                     source = ScheduleSource.GENERIC,
-                    baselineOdometerKm = 40_000
+                    baselineOdometerKm = 10_000
                 )
             )
         }

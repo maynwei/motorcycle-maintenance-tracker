@@ -2,7 +2,8 @@
     <string name="app_name">Motorcycle Maintenance Tracker</string>
     <string name="mvp_subtitle">Catatan perawatan motor pribadi (local-first)</string>
     <string name="empty_garage_title">Belum ada motor yang ditambahkan</string>
-    <string name="empty_garage_description">Tambahkan motor pertama Anda dengan template generik atau jadwal custom untuk mulai melacak odometer dan interval perawatan.</string>
+    <string name="empty_garage_description">Tambahkan motor dari katalog model atau buat profil custom, atau pulihkan backup JSON.</string>
+    <string name="action_restore_backup_json">Pulihkan dari Backup JSON</string>
     <string name="mvp_scope_note">Catatan: Varian motor yang belum dikonfirmasi dan jadwal tanpa sumber resmi tidak pernah dilabeli sebagai rekomendasi produsen.</string>
 
     <string name="action_add_motorcycle">Tambah Motor</string>
@@ -31,7 +32,7 @@
 
     <string name="title_add_motorcycle">Tambah Motor</string>
     <string name="title_edit_motorcycle">Ubah Data Motor</string>
-    <string name="field_bike_name">Nama motor (mis. Vixion Harian)</string>
+    <string name="field_bike_name">Nama motor (mis. Motor Contoh)</string>
     <string name="field_brand">Merek (mis. Yamaha, Honda)</string>
     <string name="field_model">Model (mis. Vixion, Genio)</string>
     <string name="field_year">Tahun (opsional, mis. 2011)</string>
@@ -86,9 +87,6 @@
     <string name="error_save_motorcycle_profile">Perubahan motor gagal disimpan. Silakan coba lagi.</string>
     <string name="notif_channel_registration_name">Pengingat Perpanjangan STNK</string>
     <string name="notif_channel_registration_desc">Pengingat saat STNK motor memasuki 30 hari sebelum habis atau sudah kedaluwarsa</string>
-    <string name="notif_registration_expiry_title">Pengingat perpanjangan STNK</string>
-    <string name="notif_registration_expiry_line">%1$s: berlaku sampai %2$s (%3$d hari)</string>
-
     <string name="title_motorcycle_detail">Detail Motor</string>
     <string name="section_current_odometer">Odometer Saat Ini</string>
     <string name="section_schedules">Jadwal</string>
@@ -281,7 +279,6 @@
     <string name="label_front_tire_size">Ukuran depan: %1$s</string>
     <string name="label_rear_tire_size">Ukuran belakang: %1$s</string>
     <string name="label_select_engine_oil">Pilih oli mesin</string>
-    <string name="rear_tire_size_note">Catatan pemilik: ukuran maksimal ban belakang yang direkomendasikan 110/70-17.</string>
     <string name="section_oil_catalog">Katalog Oli</string>
     <string name="label_no_selected_oil">Belum memilih oli</string>
     <string name="label_oil_spec">%1$s • API %2$s • JASO %3$s</string>
@@ -369,7 +366,7 @@
     <string name="desc_vixion_photo">Foto motor Vixion</string>
     <string name="desc_genio_photo">Ilustrasi motor Honda Genio</string>
     <string name="hint_tire_dot_format">Masukkan empat digit minggu dan tahun, contoh 3525.</string>
-    <string name="label_genio_tire_fitment_confirmed">Bawaan pabrik, dikonfirmasi pemilik; sesuai manual hal. 105.</string>
+    <string name="label_genio_tire_fitment_manual">Fitment bawaan tercantum di buku manual, hal. 105.</string>
     <string name="field_engine_oil">Oli mesin</string>
     <string name="title_log_history">Log History</string>
     <string name="history_choose_motorcycle">Pilih motor untuk melihat riwayat servisnya.</string>
@@ -411,11 +408,11 @@
     <string name="education_link_engine_oil">Pelajari spesifikasi oli mesin</string>
     <string name="education_link_final_drive_oil">Pelajari oli gardan scooter</string>
     <string name="education_article_tire_ratings_title">Membaca ukuran dan rating ban</string>
-    <string name="guide_article_tire_ratings_summary">Tanda ban seperti 90/80-17 46S menggabungkan informasi ukuran, beban, dan kecepatan.</string>
+    <string name="guide_article_tire_ratings_summary">Tanda ban seperti 110/70-17 54H menggabungkan informasi ukuran, beban, dan kecepatan.</string>
     <string name="guide_tire_ratings_size_title">Tanda ukuran</string>
     <string name="guide_tire_ratings_size_text">Pada contoh ini, 90 adalah lebar ban dalam milimeter, sedangkan 80 berarti tinggi dinding ban sebesar delapan puluh persen dari lebarnya. Tanda minus menunjukkan konstruksi bias; R menunjukkan konstruksi radial. Angka ukuran terakhir, 17, adalah diameter velg dalam inci.</string>
     <string name="guide_tire_ratings_load_speed_title">Indeks beban dan rating kecepatan</string>
-    <string name="guide_tire_ratings_load_speed_text">Angka setelah ukuran adalah indeks beban: 46 berarti 159 kg, 62 berarti 265 kg, 59 berarti 243 kg, dan 64 berarti 280 kg. Huruf terakhir menunjukkan rating kecepatan: J berarti 100 km/jam, L 120, M 130, N 140, P 150, Q 160, R 170, S 180, T 190, U 200, H 210, V 240, dan W 270 km/jam. Contohnya, 46S berarti 159 kg pada rating kecepatan maksimum 180 km/jam.</string>
+    <string name="guide_tire_ratings_load_speed_text">Angka setelah ukuran adalah indeks beban: 54 berarti 212 kg, 62 berarti 265 kg, 59 berarti 243 kg, dan 64 berarti 280 kg. Huruf terakhir menunjukkan rating kecepatan: J berarti 100 km/jam, L 120, M 130, N 140, P 150, Q 160, R 170, S 180, T 190, U 200, H 210, V 240, dan W 270 km/jam. Contohnya, 54H berarti 212 kg pada rating kecepatan maksimum 210 km/jam.</string>
     <string name="guide_tire_ratings_check_title">Baca seluruh tanda</string>
     <string name="guide_tire_ratings_check_text">Baca seluruh tanda, jangan memilih ban hanya dari tampilannya. Cocokkan ukuran dan rating dengan buku manual motor serta label produk, lalu periksa posisi depan dan belakang secara terpisah. Jika penandaan tidak jelas, minta bantuan toko ban yang kompeten sebelum membeli. Angka tersebut menjelaskan ban yang ditandai; bukan bukti bahwa semua ban berukuran sama cocok untuk setiap motor.</string>
     <string name="guide_tire_ratings_key_point_marking">Baca seluruh tanda, jangan memilih ban hanya dari tampilannya.</string>
@@ -465,7 +462,7 @@
     <string name="guide_reading_time">Perkiraan %1$d mnt baca</string>
     <string name="guide_article_key_points">Ringkas</string>
     <string name="guide_general_information_note">Informasi umum; selalu cek manual dan label produk.</string>
-    <string name="guide_example_tire_marking_title">Mengurai 90/80-17 46S</string>
+    <string name="guide_example_tire_marking_title">Mengurai 110/70-17 54H</string>
     <string name="guide_example_dot_title">Mengurai kode DOT 3525</string>
     <string name="guide_example_width">Lebar</string>
     <string name="guide_example_width_text">90 adalah lebar ban dalam milimeter.</string>
@@ -474,7 +471,7 @@
     <string name="guide_example_rim">Diameter velg</string>
     <string name="guide_example_rim_text">Angka ukuran terakhir, 17, adalah diameter velg dalam inci.</string>
     <string name="guide_example_load">Indeks beban</string>
-    <string name="guide_example_load_text">46 berarti 159 kg.</string>
+    <string name="guide_example_load_text">54 berarti 212 kg.</string>
     <string name="guide_example_speed">Rating kecepatan</string>
     <string name="guide_example_speed_text">S berarti 180 km/jam.</string>
     <string name="guide_example_week">Minggu produksi</string>
@@ -489,7 +486,6 @@
     <string name="expenses_choose_motorcycle">Pilih motor</string>
     <string name="more_motorcycle_profile">Profil motor</string>
     <string name="dashboard_oil_status">Engine Oil · %1$s</string>
-    <string name="dashboard_filter_intervals">Pengingat pribadi: sekitar 4.000 km / setiap 2 kali ganti oli. Interval dan sumber jadwal tercantum di kartu bawah.</string>
     <string name="section_components">Komponen</string>
     <string name="section_vehicle_details">Detail kendaraan</string>
     <string name="section_maintenance_status">Status</string>
@@ -498,14 +494,13 @@
     <string name="section_tire_catalog">Katalog ban</string>
     <string name="title_tire_information">Katalog ban</string>
     <string name="label_component_specification">Spesifikasi</string>
-    <string name="source_owner_data">Data pemilik</string>
     <string name="source_owner_manual_genio">Manual pemilik · hlm. 105</string>
-    <string name="source_pirelli_listing">Listing produk Pirelli · rating depan dikonfirmasi pemilik</string>
-    <string name="label_tire_owner_recorded">Ukuran tercatat dari pemilik</string>
+    <string name="source_catalog_unverified">Listing katalog belum diverifikasi</string>
+    <string name="label_tire_catalog_unverified">Listing katalog belum diverifikasi untuk model ini</string>
     <string name="label_tire_oem_confirmed">Bawaan pabrik</string>
     <string name="label_tire_catalog_type">Tipe: %1$s</string>
     <string name="label_tire_catalog_rim_size">R%1$d</string>
-    <string name="label_tire_compound">Kompon: %1$s (klasifikasi pemilik)</string>
+    <string name="label_tire_compound">Kompon: %1$s (klasifikasi katalog)</string>
     <string name="label_tire_speed_rating">Indeks kecepatan: %1$s - maks. %2$d km/jam</string>
     <string name="label_tire_speed_rating_unknown">Indeks kecepatan: -</string>
     <string name="profile_tire_specifications_title">Spesifikasi ban</string>
@@ -521,7 +516,7 @@
     <string name="profile_tire_pressure_load_min">minimal %1$d kg</string>
     <string name="profile_tire_pressure_load_max">maksimal %1$d kg</string>
     <string name="label_tire_rating_details">%1$s: beban maks. %2$d kg, kecepatan maks. %3$d km/jam · Sumber: %4$s</string>
-    <string name="label_tire_fitment_source_owner_confirmed">dikonfirmasi pemilik</string>
+    <string name="label_tire_fitment_source_unverified">listing belum diverifikasi</string>
     <string name="label_tire_fitment_source_product_listing">listing produk</string>
     <string name="label_tire_fitment_source_owner_manual">manual pemilik</string>
     <string name="tire_fitment_check_sidewall">Cek pada sidewall</string>
@@ -578,9 +573,9 @@
     <string name="label_tire_pressure_kpa_psi">%1$d kPa (%2$d psi)</string>
     <string name="dialog_tire_pressure_reference">Referensi tekanan model</string>
     <string name="tire_catalog_pirelli_description">Ban sport untuk pemakaian harian. Kompon diklaim memberi grip di jalan kering dan basah; pola tapaknya diambil dari ban balap dengan alur drainase berbentuk petir.</string>
-    <string name="tire_catalog_pirelli_fitment">Rating kecepatan depan dikonfirmasi pemilik; rating belakang mengikuti listing produk.</string>
+    <string name="tire_catalog_pirelli_fitment">Listing produk ditampilkan hanya untuk satu posisi; periksa ukuran dan rating pada sidewall.</string>
     <string name="tire_catalog_federal_description">Data produsen belum tersedia; tercantum di buku manual Genio (hlm. 105).</string>
-    <string name="tire_catalog_federal_fitment">Bawaan pabrik, dikonfirmasi pemilik; sesuai manual hal. 105.</string>
+    <string name="tire_catalog_federal_fitment">Fitment bawaan tercantum di buku manual, hal. 105.</string>
     <string name="label_tire_catalog_description">Deskripsi: %1$s</string>
     <string name="label_tire_catalog_fitment_note">Catatan kecocokan: %1$s</string>
     <string name="label_tire_catalog_source">Sumber: %1$s</string>

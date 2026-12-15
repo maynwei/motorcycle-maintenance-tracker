@@ -272,7 +272,7 @@ private fun TireCatalogCard(
     }
     val origin = stringResource(
         when (product.confidence) {
-            TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_owner_recorded
+            TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_catalog_unverified
             TireCatalogConfidence.OEM_CONFIRMED -> R.string.label_tire_oem_confirmed
             TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
         }
@@ -418,7 +418,7 @@ private fun TireComparisonTable(
                         "speed" -> tireSpeedRatingSummary(product)
                         "origin" -> stringResource(
                             when (product.confidence) {
-                                TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_owner_recorded
+                                TireCatalogConfidence.OWNER_RECORDED -> R.string.label_tire_catalog_unverified
                                 TireCatalogConfidence.OEM_CONFIRMED -> R.string.label_tire_oem_confirmed
                                 TireCatalogConfidence.SUSPECTED_UNCONFIRMED -> R.string.label_tire_suspected
                             }

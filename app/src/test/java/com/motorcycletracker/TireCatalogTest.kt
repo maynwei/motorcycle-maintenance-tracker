@@ -34,7 +34,7 @@ class TireCatalogTest {
 
         assertEquals(listOf("pirelli_diablo_rosso_sport"), vixionProducts.map { it.id })
         assertEquals(
-            setOf("pirelli_diablo_rosso_sport_front", "pirelli_diablo_rosso_sport_rear"),
+            setOf("pirelli_diablo_rosso_sport_rear"),
             vixionProducts.single().fitments.map { it.id }.toSet()
         )
         assertEquals(listOf("federal_ft_293"), genioProducts.map { it.id })
@@ -63,12 +63,6 @@ class TireCatalogTest {
         assertEquals(
             listOf(
                 TireCatalogFitment(
-                    TirePosition.FRONT,
-                    "90/80-17 46S",
-                    TireFitmentRatingSource.OWNER_CONFIRMED,
-                    id = "pirelli_diablo_rosso_sport_front"
-                ),
-                TireCatalogFitment(
                     TirePosition.REAR,
                     "130/70-17 62S",
                     TireFitmentRatingSource.PRODUCT_LISTING,
@@ -78,8 +72,8 @@ class TireCatalogTest {
             ),
             pirelli.fitments
         )
-        assertEquals(TireCatalogConfidence.OWNER_RECORDED, pirelli.confidence)
-        assertTrue(pirelli.sourceReference.contains("Pirelli Diablo Rosso Sport listing"))
+        assertEquals(TireCatalogConfidence.SUSPECTED_UNCONFIRMED, pirelli.confidence)
+        assertEquals("Pirelli Diablo Rosso Sport product listing", pirelli.sourceReference)
 
         val federal = TireCatalog.forModel(MotorcycleModelIds.HONDA_GENIO_110).single()
         assertEquals("Federal", federal.brand)

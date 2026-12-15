@@ -645,7 +645,9 @@ private fun TireProfileRatingDetails(
     val source = stringResource(
         when (match.fitment.ratingSource) {
             com.motorcycletracker.data.seed.TireFitmentRatingSource.OWNER_CONFIRMED ->
-                R.string.label_tire_fitment_source_owner_confirmed
+                R.string.label_tire_fitment_source_unverified
+            com.motorcycletracker.data.seed.TireFitmentRatingSource.UNVERIFIED ->
+                R.string.label_tire_fitment_source_unverified
             com.motorcycletracker.data.seed.TireFitmentRatingSource.PRODUCT_LISTING ->
                 R.string.label_tire_fitment_source_product_listing
             com.motorcycletracker.data.seed.TireFitmentRatingSource.OWNER_MANUAL ->

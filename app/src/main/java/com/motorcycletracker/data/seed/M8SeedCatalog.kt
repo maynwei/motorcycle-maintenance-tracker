@@ -19,7 +19,7 @@ object OilProductCatalog {
         oil("castrol_power1", "Castrol", "POWER1 4T", "10W-40", "Semi-Synthetic", "SN (batch-dependent: SL/SP)", "MA2", "1L", "oil_castrol_power1_10w40"),
         oil("yamalube_super_sport", "Yamalube", "Super Sport", "10W-40", "Full Synthetic", "SL", "MA", "1L", "oil_yamahalube_super_sport_10w40"),
         oil("motul_gp_ultimate", "Motul", "GP Ultimate 4T", "10W-40", "Full Synthetic", "SP", "MA2", "1L", "oil_motul_gp_ultimate_10w40"),
-        oil("motul_5100", "Motul", "5100 4T", "10W-40", "Semi-Synthetic + Ester", "SP (batch-dependent: SM/SL)", "MA2", "1L (photo: 4L)", "oil_motul_5100_10w40"),
+        oil("motul_5100", "Motul", "5100 4T", "10W-40", "Semi-Synthetic + Ester", "SP (batch-dependent: SM/SL)", "MA2", "1L", "oil_motul_5100_10w40"),
         oil("shell_advance_ultra", "Shell", "Advance Ultra 4T", "10W-40", "Full Synthetic (PurePlus)", "SN (regional: SP)", "MA2", "1L", "oil_shell_advance_ultra_10w40"),
         oil("shell_advance_ax7", "Shell", "Advance AX7 4T", "10W-40", "Semi-Synthetic", "SM/SN (batch-dependent)", "MA2", "1L", "oil_shell_advance_ax7_10w40"),
         oil("pertamina_enduro_racing", "Pertamina", "Enduro 4T Racing", "10W-40", "Full Synthetic", "SN (batch-dependent: SL)", "MA2", "1L", "oil_pertamina_enduro_racing_10w40"),
@@ -110,11 +110,11 @@ object MotorcycleModelCatalog {
     const val LEGACY_GENIO_MODEL_SPECIFICATION_REFERENCE =
         "$GENIO_REFERENCE; manual fitment applicability requires confirmation"
     const val GENIO_MODEL_SPECIFICATION_REFERENCE =
-        "$GENIO_REFERENCE; Federal FT 293 factory fitment is owner-confirmed and listed in manual p. 105"
+        "$GENIO_REFERENCE; Federal FT 293 factory fitment is listed in manual p. 105"
     const val LEGACY_GENIO_TIRE_SPECIFICATION =
         "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Federal FT 293 fitment is suspected, not confirmed."
     const val GENIO_TIRE_SPECIFICATION =
-        "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Factory-fitted, owner-confirmed; matches the manual, p. 105."
+        "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Factory fitment is listed in the manual, p. 105."
     private val VIXION_TIRES_REFERENCE = TireCompoundScheduleDefaults.genericReference(
         TireCompoundScheduleDefaults.seedIntervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
             ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM
@@ -408,7 +408,7 @@ object MotorcycleModelCatalog {
                 oilProductId = "castrol_scooter_gear_oil",
                 category = OilCategory.FINAL_DRIVE,
                 isVerified = false,
-                verificationNote = "Owner-selected product; grade and compatibility have not been verified."
+                verificationNote = "Selected product; grade and compatibility have not been verified."
             )
         )
     }

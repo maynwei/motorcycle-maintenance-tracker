@@ -159,11 +159,11 @@ class BackupAndExportUiTest {
         val validSnapshotJson = runBlocking {
             val bikeId = garageRepository.addMotorcycle(
                 NewMotorcycleInput(
-                    name = "Vixion Lama",
+                    name = "Synthetic Vixion",
                     brand = "Yamaha",
                     model = "Vixion",
-                    year = 2010,
-                    initialOdometerKm = 41_000
+                    year = 2021,
+                    initialOdometerKm = 12_000
                 )
             )
             val ruleOutcome = maintenanceRepository.addRule(
@@ -175,7 +175,7 @@ class BackupAndExportUiTest {
                     intervalKm = 2_000,
                     intervalDays = 60,
                     source = ScheduleSource.GENERIC,
-                    baselineOdometerKm = 41_000,
+                    baselineOdometerKm = 12_000,
                     baselineDateEpochMillis = 10_000L
                 )
             ) as AddRuleOutcome.Added
@@ -183,10 +183,10 @@ class BackupAndExportUiTest {
                 motorcycleId = bikeId,
                 ruleId = ruleOutcome.ruleId,
                 componentName = "Engine Oil",
-                odometerKm = 41_200,
+                odometerKm = 12_200,
                 performedAtEpochMillis = 20_000L,
-                expenseTitle = "Castrol POWER1",
-                expenseAmountIdr = 95_000L
+                expenseTitle = "Synthetic Oil Product",
+                expenseAmountIdr = 25_000L
             )
             val json = backupRepository.exportBackupJson(nowEpochMillis = 1_704_067_200_000L)
 
@@ -260,7 +260,7 @@ class BackupAndExportUiTest {
         composeTestRule.onNodeWithTag("card_backup_status")
             .assertIsDisplayed()
         assertTrue(capturedBackupBeforeRestore.contains("Motor Sementara"))
-        assertTrue(capturedBackupBeforeRestore.contains("Vixion Lama"))
+        assertTrue(capturedBackupBeforeRestore.contains("Synthetic Vixion"))
 
         // 4. Confirming restore replaces DB atomically with zero merge.
         composeTestRule.onNodeWithTag("btn_confirm_replace_all").performClick()
@@ -280,7 +280,7 @@ class BackupAndExportUiTest {
         runBlocking {
             val bikes = database.motorcycleDao().getAll()
             assertEquals(1, bikes.size)
-            assertTrue(bikes.any { it.name == "Vixion Lama" })
+            assertTrue(bikes.any { it.name == "Synthetic Vixion" })
             assertEquals(0, bikes.count { it.modelId == "honda_genio_110" })
             assertFalse(bikes.any { it.name == "Motor Sementara" })
         }
@@ -290,8 +290,8 @@ class BackupAndExportUiTest {
         composeTestRule.waitUntil(5_000L) {
             capturedCsv.isNotBlank()
         }
-        assertTrue(capturedCsv.contains("MAINTENANCE,Vixion Lama"))
-        assertTrue(capturedCsv.contains(",95000,"))
+        assertTrue(capturedCsv.contains("MAINTENANCE,Synthetic Vixion"))
+        assertTrue(capturedCsv.contains(",25000,"))
         assertFalse(capturedCsv.contains("Motor Sementara"))
     }
 
@@ -317,8 +317,8 @@ class BackupAndExportUiTest {
                             brand = "Federal",
                             model = "FT 293",
                             tireSize = "100/90-12 59J",
-                            dotWeek = 18,
-                            dotYear = 2023
+                            dotWeek = 7,
+                            dotYear = 2021
                         ),
                         BackupMotorcycleTire(
                             id = 772L,
@@ -326,8 +326,8 @@ class BackupAndExportUiTest {
                             brand = "Federal",
                             model = "FT 293",
                             tireSize = "110/90-12 64J",
-                            dotWeek = 19,
-                            dotYear = 2023
+                            dotWeek = 8,
+                            dotYear = 2021
                         )
                     )
                 )
@@ -343,10 +343,10 @@ class BackupAndExportUiTest {
 
         assertTrue(outcome is RestoreOutcome.Restored)
         val restoredTires = database.motorcycleTireDao().getForMotorcycle(77L)
-        assertEquals(18, restoredTires.single { it.position == TirePosition.FRONT }.dotWeek)
-        assertEquals(2023, restoredTires.single { it.position == TirePosition.FRONT }.dotYear)
-        assertEquals(19, restoredTires.single { it.position == TirePosition.REAR }.dotWeek)
-        assertEquals(2023, restoredTires.single { it.position == TirePosition.REAR }.dotYear)
+        assertEquals(7, restoredTires.single { it.position == TirePosition.FRONT }.dotWeek)
+        assertEquals(2021, restoredTires.single { it.position == TirePosition.FRONT }.dotYear)
+        assertEquals(8, restoredTires.single { it.position == TirePosition.REAR }.dotWeek)
+        assertEquals(2021, restoredTires.single { it.position == TirePosition.REAR }.dotYear)
     }
 
     @Test

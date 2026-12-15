@@ -83,11 +83,11 @@ class MaintenanceExpensesViewModelTest {
         var clock = 1_000L
         val bikeId = garageRepo.addMotorcycleWithPreset(
             input = NewMotorcycleInput(
-                name = "Vixion Harian",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
-                initialOdometerKm = 40_000
+                year = 2021,
+                initialOdometerKm = 12_000
             ),
             preset = MotorcycleTemplatePreset.VIXION_GENERIC_BASELINE,
             recordedAtEpochMillis = clock
@@ -132,18 +132,18 @@ class MaintenanceExpensesViewModelTest {
         // 2. Log separate Replacement from inspection CTA at higher odometer with Rp 75.000
         clock = 3_000L
         detailVm.openReplacementFromInspection(afterInspection.records.first().record)
-        detailVm.onMaintenanceOdometerChange("40500")
+        detailVm.onMaintenanceOdometerChange("12500")
         detailVm.onMaintenanceExpenseChange("75000")
         detailVm.submitMaintenanceDialog()
         advanceUntilIdle()
 
         val afterReplacement = detailVm.uiState.value
         assertEquals(2, afterReplacement.records.size)
-        assertEquals(40_500, afterReplacement.motorcycle?.currentOdometerKm)
+        assertEquals(12_500, afterReplacement.motorcycle?.currentOdometerKm)
         assertEquals(100_000L, afterReplacement.totalExpensesIdr)
         val oilEvalAfterReplacement = afterReplacement.schedules.first { it.rule.id == oilRule.id }.evaluation
         assertEquals(ScheduleStatus.OK, oilEvalAfterReplacement.status)
-        assertEquals(42_500, oilEvalAfterReplacement.nextDueKm)
+        assertEquals(14_500, oilEvalAfterReplacement.nextDueKm)
 
         // 3. Log standalone expense Rp 35.000
         clock = 4_000L

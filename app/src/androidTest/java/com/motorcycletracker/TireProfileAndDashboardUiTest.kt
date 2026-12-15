@@ -78,7 +78,7 @@ class TireProfileAndDashboardUiTest {
             .performScrollToNode(hasTestTag("btn_update_tire_dot_front_$seededBikeId"))
         composeTestRule.onNodeWithTag("btn_update_tire_dot_front_$seededBikeId").performClick()
         composeTestRule.onNodeWithTag("input_tire_dot_profile_front")
-            .performTextReplacement("18/23")
+            .performTextReplacement("07/21")
         composeTestRule.onNodeWithTag("btn_save_tire_dot_front").performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
@@ -86,7 +86,7 @@ class TireProfileAndDashboardUiTest {
                 withContext(Dispatchers.IO) {
                     app().container.database.motorcycleTireDao()
                         .getForMotorcycle(seededBikeId)
-                        .any { it.position.name == "FRONT" && it.dotWeek == 18 && it.dotYear == 2023 }
+                        .any { it.position.name == "FRONT" && it.dotWeek == 7 && it.dotYear == 2021 }
                 }
             }
         }
@@ -106,9 +106,9 @@ class TireProfileAndDashboardUiTest {
                             position = TirePosition.FRONT,
                             brand = "Old Tire",
                             model = "Old Road",
-                            tireSize = "90/80-17",
-                            dotWeek = 18,
-                            dotYear = 2023,
+                            tireSize = "110/70-17",
+                            dotWeek = 7,
+                            dotYear = 2021,
                             installedAtOdometerKm = 10_000,
                             installedAtEpochMillis = 500L
                         )
@@ -133,7 +133,7 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag("input_front_tire_model")
             .performTextReplacement("Updated Road")
         composeTestRule.onNodeWithTag("input_front_tire_size")
-            .performTextReplacement("100/80-17")
+            .performTextReplacement("115/70-17")
         composeTestRule.onNodeWithTag("input_front_tire_dot")
             .performTextReplacement("20/24")
         composeTestRule.onNodeWithTag("btn_save_motorcycle").performScrollTo().performClick()
@@ -147,7 +147,7 @@ class TireProfileAndDashboardUiTest {
                         ?.let {
                             it.brand == "Updated Tire" &&
                                 it.model == "Updated Road" &&
-                                it.tireSize == "100/80-17" &&
+                                it.tireSize == "115/70-17" &&
                                 it.dotWeek == 20 &&
                                 it.dotYear == 2024
                         } == true
@@ -157,7 +157,7 @@ class TireProfileAndDashboardUiTest {
     }
 
     @Test
-    fun restoredBackupWithoutTireRatingCodesStillShowsCatalogRatingAndPreservesSizes() {
+    fun restoredSyntheticBackupPreservesSizesWithoutInventingRatings() {
         val context = composeTestRule.activity
         val app = app()
         val backup = AppBackupSnapshot(
@@ -166,24 +166,24 @@ class TireProfileAndDashboardUiTest {
             motorcycles = listOf(
                 BackupMotorcycle(
                     id = 9_001L,
-                    name = "Restored Vixion",
+                    name = "Synthetic Vixion Fixture",
                     brand = "Yamaha",
                     model = "Vixion",
-                    currentOdometerKm = 86_000,
+                    currentOdometerKm = 12_345,
                     modelId = "yamaha_vixion_3c1",
                     tires = listOf(
                         BackupMotorcycleTire(
                             id = 9_011L,
                             position = TirePosition.FRONT,
-                            brand = "Pirelli",
-                            model = "Diablo Rosso Sport",
-                            tireSize = "90/80-17"
+                            brand = "Synthetic Tire",
+                            model = "Test Road",
+                            tireSize = "110/70-17"
                         ),
                         BackupMotorcycleTire(
                             id = 9_012L,
                             position = TirePosition.REAR,
-                            brand = "Pirelli",
-                            model = "Diablo Rosso Sport",
+                            brand = "Synthetic Tire",
+                            model = "Test Touring",
                             tireSize = "130/70-17"
                         )
                     ),
@@ -219,32 +219,16 @@ class TireProfileAndDashboardUiTest {
             .performScrollToNode(hasTestTag("profile_tire_specs_9001"))
         composeTestRule.onNodeWithTag("profile_tire_front_size_9001")
             .assertTextContains(
-                context.getString(R.string.label_front_tire_size, "90/80-17")
+                context.getString(R.string.label_front_tire_size, "110/70-17")
             )
         composeTestRule.onNodeWithTag("profile_tire_rear_size_9001")
             .assertTextContains(
                 context.getString(R.string.label_rear_tire_size, "130/70-17")
             )
         composeTestRule.onNodeWithTag("profile_tire_front_rating_9001")
-            .assertTextContains(
-                context.getString(
-                    R.string.label_tire_rating_details,
-                    "46S",
-                    159,
-                    180,
-                    context.getString(R.string.label_tire_fitment_source_owner_confirmed)
-                )
-            )
+            .assertTextEquals("-")
         composeTestRule.onNodeWithTag("profile_tire_rear_rating_9001")
-            .assertTextContains(
-                context.getString(
-                    R.string.label_tire_rating_details,
-                    "62S",
-                    265,
-                    180,
-                    context.getString(R.string.label_tire_fitment_source_product_listing)
-                )
-            )
+            .assertTextEquals("-")
     }
 
     @Test
@@ -254,22 +238,22 @@ class TireProfileAndDashboardUiTest {
         val front = MotorcycleTireEntity(
             motorcycleId = seededBikeId,
             position = TirePosition.FRONT,
-            brand = "Pirelli",
-            model = "Diablo Rosso Sport",
-            tireSize = "90/90-17",
-            dotWeek = 18,
-            dotYear = 2023,
+            brand = "Synthetic Tire",
+            model = "Test Road",
+            tireSize = "110/70-17",
+            dotWeek = 7,
+            dotYear = 2021,
             installedAtOdometerKm = 12_000,
             installedAtEpochMillis = 1L
         )
         val rear = MotorcycleTireEntity(
             motorcycleId = seededBikeId,
             position = TirePosition.REAR,
-            brand = "Pirelli",
-            model = "Diablo Rosso Sport",
-            tireSize = "100/80-17",
-            dotWeek = 19,
-            dotYear = 2023,
+            brand = "Synthetic Tire",
+            model = "Test Touring",
+            tireSize = "120/80-17",
+            dotWeek = 8,
+            dotYear = 2021,
             installedAtOdometerKm = 13_000,
             installedAtEpochMillis = 2L
         )
@@ -286,15 +270,15 @@ class TireProfileAndDashboardUiTest {
 
         composeTestRule.onNodeWithTag("profile_tire_front_product_$seededBikeId")
             .assertTextEquals(
-                context.getString(R.string.profile_tire_product, "Pirelli Diablo Rosso Sport")
+                context.getString(                R.string.profile_tire_product, "Synthetic Tire Test Road")
             )
-        val dotStart = TireScheduleEvaluator.dotWeekStartDate(18, 2023)!!
+        val dotStart = TireScheduleEvaluator.dotWeekStartDate(7, 2021)!!
         val dotAge = Period.between(dotStart, LocalDate.now())
         composeTestRule.onNodeWithTag("profile_tire_front_dot_$seededBikeId")
             .assertTextEquals(
                 context.getString(
                     R.string.profile_tire_dot_age,
-                    "18/23",
+                    "07/21",
                     context.getString(R.string.profile_tire_age, dotAge.years, dotAge.months)
                 )
             )
@@ -306,18 +290,10 @@ class TireProfileAndDashboardUiTest {
                 )
             )
         composeTestRule.onNodeWithTag("profile_tire_front_compound_$seededBikeId")
-            .assertTextEquals(
-                context.getString(
-                    R.string.label_tire_compound,
-                    context.getString(R.string.tire_compound_medium)
-                )
-            )
+            .assertTextEquals(context.getString(R.string.label_tire_compound, "-"))
         composeTestRule.onNodeWithTag("profile_tire_front_compound_limit_$seededBikeId")
             .assertTextEquals(
-                context.getString(
-                    R.string.profile_tire_compound_limit,
-                    context.getString(R.string.profile_tire_distance_value, 15_000)
-                )
+                context.getString(R.string.profile_tire_compound_limit, "-")
             )
         val pressureText = context.getString(
             R.string.profile_tire_pressure,
@@ -399,7 +375,7 @@ class TireProfileAndDashboardUiTest {
             withContext(Dispatchers.IO) {
                 val odometerUpdate = app.container.garageRepository.recordOdometerReading(
                     motorcycleId = seededBikeId,
-                    newKm = 100_000,
+                    newKm = 24_000,
                     recordedAtEpochMillis = 1_000L
                 )
                 assertTrue(odometerUpdate is OdometerUpdateOutcome.Updated)
@@ -413,7 +389,7 @@ class TireProfileAndDashboardUiTest {
                             tireSize = null,
                             dotWeek = null,
                             dotYear = null,
-                            installedAtOdometerKm = 86_000,
+                            installedAtOdometerKm = 10_000,
                             installedAtEpochMillis = null
                         )
                     )
@@ -439,7 +415,7 @@ class TireProfileAndDashboardUiTest {
                             tireSize = null,
                             dotWeek = null,
                             dotYear = null,
-                            installedAtOdometerKm = 85_000,
+                            installedAtOdometerKm = 8_000,
                             installedAtEpochMillis = null
                         )
                     )
@@ -525,19 +501,17 @@ class TireProfileAndDashboardUiTest {
         composeTestRule.onNodeWithTag(
             "tire_catalog_speed_rating_pirelli_diablo_rosso_sport_0"
         ).assertTextEquals(
-            context.getString(R.string.label_tire_speed_rating, "46S", 180)
+            context.getString(R.string.label_tire_speed_rating, "62S", 180)
         )
         composeTestRule.onNodeWithTag(
             "tire_catalog_speed_rating_pirelli_diablo_rosso_sport_1"
-        ).assertTextEquals(
-            context.getString(R.string.label_tire_speed_rating, "62S", 180)
-        )
+        ).assertDoesNotExist()
         composeTestRule.onNodeWithTag(
             "tire_catalog_source_pirelli_diablo_rosso_sport"
         ).assertTextEquals(
             context.getString(
                 R.string.label_tire_catalog_source,
-                "Pirelli Diablo Rosso Sport listing; front rating confirmed by owner"
+                "Pirelli Diablo Rosso Sport product listing"
             )
         )
         composeTestRule.onNodeWithTag("tire_information_list")

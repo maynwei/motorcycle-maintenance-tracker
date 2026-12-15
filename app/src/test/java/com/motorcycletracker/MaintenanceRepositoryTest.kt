@@ -62,12 +62,12 @@ class MaintenanceRepositoryTest {
         )
         val bikeId = motorcycleDao.seedBike(
             MotorcycleEntity(
-                name = "Vixion Harian",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
+                year = 2021,
                 isVariantConfirmed = false,
-                currentOdometerKm = 40_000,
+                currentOdometerKm = 12_000,
                 hasUnknownServiceHistory = true,
                 createdAtEpochMillis = 1_000L,
                 updatedAtEpochMillis = 1_000L
@@ -174,7 +174,7 @@ class MaintenanceRepositoryTest {
                 intervalKm = 2_000,
                 intervalDays = 60,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 38_000,
+                baselineOdometerKm = 8_000,
                 baselineDateEpochMillis = 10_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -187,7 +187,7 @@ class MaintenanceRepositoryTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 8_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 35_000,
+                baselineOdometerKm = 5_000,
                 baselineDateEpochMillis = 5_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -196,9 +196,9 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = oilRuleId,
             componentName = "Engine Oil",
-            odometerKm = 40_150,
+            odometerKm = 12_150,
             performedAtEpochMillis = 90_000L,
-            notes = "Ganti oli rutin",
+            notes = "Synthetic replacement fixture",
             oilProductId = "oil-product-1"
         )
 
@@ -207,9 +207,9 @@ class MaintenanceRepositoryTest {
         val oilRule = rules.first { it.id == oilRuleId }
         val plugRule = rules.first { it.id == plugRuleId }
 
-        assertEquals(40_150, oilRule.baselineOdometerKm)
+        assertEquals(12_150, oilRule.baselineOdometerKm)
         assertEquals(90_000L, oilRule.baselineDateEpochMillis)
-        assertEquals(35_000, plugRule.baselineOdometerKm)
+        assertEquals(5_000, plugRule.baselineOdometerKm)
         assertEquals(5_000L, plugRule.baselineDateEpochMillis)
 
         val records = repo.observeRecords(bikeId).first()
@@ -237,7 +237,7 @@ class MaintenanceRepositoryTest {
         val outcome = repo.recordReplacement(
             motorcycleId = bikeId,
             componentName = ENGINE_OIL_COMPONENT_NAME,
-            odometerKm = 40_100,
+            odometerKm = 12_100,
             performedAtEpochMillis = 20_000L
         )
 
@@ -256,7 +256,7 @@ class MaintenanceRepositoryTest {
         val outcome = repo.recordReplacement(
             motorcycleId = bikeId,
             componentName = FINAL_DRIVE_OIL_COMPONENT_NAME,
-            odometerKm = 40_100,
+            odometerKm = 12_100,
             performedAtEpochMillis = 20_000L,
             oilProductId = "castrol_scooter_gear_oil"
         )
@@ -270,7 +270,7 @@ class MaintenanceRepositoryTest {
         val nullProductOutcome = repo.recordReplacement(
             motorcycleId = bikeId,
             componentName = FINAL_DRIVE_OIL_COMPONENT_NAME,
-            odometerKm = 40_200,
+            odometerKm = 12_200,
             performedAtEpochMillis = 30_000L
         )
         assertTrue(nullProductOutcome is RecordMaintenanceOutcome.Recorded)
@@ -293,7 +293,7 @@ class MaintenanceRepositoryTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 10_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 31_000,
+                baselineOdometerKm = 1_000,
                 baselineDateEpochMillis = 10_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -302,7 +302,7 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = brakeReplacementRuleId,
             componentName = "Brake Pad",
-            odometerKm = 40_500,
+            odometerKm = 12_500,
             performedAtEpochMillis = 100_000L,
             outcome = InspectionOutcome.REPLACE_REQUIRED,
             notes = "Kampas tipis, perlu ganti terpisah"
@@ -311,7 +311,7 @@ class MaintenanceRepositoryTest {
         assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
 
         val ruleAfterInspection = repo.observeRules(bikeId).first().first { it.id == brakeReplacementRuleId }
-        assertEquals(31_000, ruleAfterInspection.baselineOdometerKm)
+        assertEquals(1_000, ruleAfterInspection.baselineOdometerKm)
         assertEquals(10_000L, ruleAfterInspection.baselineDateEpochMillis)
 
         val records = repo.observeRecords(bikeId).first()
@@ -341,7 +341,7 @@ class MaintenanceRepositoryTest {
                     intervalKm = 2_000,
                     intervalDays = 30,
                     source = ScheduleSource.GENERIC,
-                    baselineOdometerKm = 38_000,
+                    baselineOdometerKm = 8_000,
                     baselineDateEpochMillis = 10_000L
                 )
             ) as AddRuleOutcome.Added).ruleId
@@ -350,14 +350,14 @@ class MaintenanceRepositoryTest {
                 motorcycleId = bikeId,
                 ruleId = ruleId,
                 componentName = "Brake Pad",
-                odometerKm = 40_100 + index,
+                odometerKm = 12_100 + index,
                 performedAtEpochMillis = 20_000L + index,
                 outcome = outcome
             )
 
             assertTrue(result is RecordMaintenanceOutcome.Recorded)
             val updatedRule = repo.observeRules(bikeId).first().single()
-            assertEquals(40_100 + index, updatedRule.baselineOdometerKm)
+            assertEquals(12_100 + index, updatedRule.baselineOdometerKm)
             assertEquals(20_000L + index, updatedRule.baselineDateEpochMillis)
         }
     }
@@ -374,7 +374,7 @@ class MaintenanceRepositoryTest {
                 intervalKm = 2_000,
                 intervalDays = 30,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 38_000,
+                baselineOdometerKm = 8_000,
                 baselineDateEpochMillis = 10_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -383,13 +383,13 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = ruleId,
             componentName = "Brake Pad",
-            odometerKm = 40_100,
+            odometerKm = 12_100,
             performedAtEpochMillis = 20_000L
         )
 
         assertTrue(result is RecordMaintenanceOutcome.Recorded)
         val unchangedRule = repo.observeRules(bikeId).first().single()
-        assertEquals(38_000, unchangedRule.baselineOdometerKm)
+        assertEquals(8_000, unchangedRule.baselineOdometerKm)
         assertEquals(10_000L, unchangedRule.baselineDateEpochMillis)
     }
 
@@ -405,7 +405,7 @@ class MaintenanceRepositoryTest {
                 intervalKm = 2_000,
                 intervalDays = 30,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 39_000,
+                baselineOdometerKm = 9_000,
                 baselineDateEpochMillis = 30_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -414,14 +414,14 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = ruleId,
             componentName = "Brake Pad",
-            odometerKm = 38_000,
+            odometerKm = 8_000,
             performedAtEpochMillis = 20_000L,
             outcome = InspectionOutcome.GOOD
         )
 
         assertTrue(result is RecordMaintenanceOutcome.Recorded)
         val unchangedRule = repo.observeRules(bikeId).first().single()
-        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(9_000, unchangedRule.baselineOdometerKm)
         assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
     }
 
@@ -436,7 +436,7 @@ class MaintenanceRepositoryTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 2_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 39_000,
+                baselineOdometerKm = 9_000,
                 baselineDateEpochMillis = 30_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -445,13 +445,13 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = ruleId,
             componentName = "Brake Pad",
-            odometerKm = 38_000,
+            odometerKm = 8_000,
             performedAtEpochMillis = 40_000L
         )
 
         assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
         val unchangedRule = repo.observeRules(bikeId).first().single()
-        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(9_000, unchangedRule.baselineOdometerKm)
         assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
         assertEquals(1, repo.observeRecords(bikeId).first().size)
     }
@@ -467,7 +467,7 @@ class MaintenanceRepositoryTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 2_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 39_000,
+                baselineOdometerKm = 9_000,
                 baselineDateEpochMillis = 30_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -476,13 +476,13 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = ruleId,
             componentName = "Brake Pad",
-            odometerKm = 40_000,
+            odometerKm = 10_000,
             performedAtEpochMillis = 20_000L
         )
 
         assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
         val unchangedRule = repo.observeRules(bikeId).first().single()
-        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(9_000, unchangedRule.baselineOdometerKm)
         assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
         assertEquals(1, repo.observeRecords(bikeId).first().size)
     }
@@ -498,7 +498,7 @@ class MaintenanceRepositoryTest {
                 intervalType = IntervalType.DISTANCE,
                 intervalKm = 2_000,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 39_000,
+                baselineOdometerKm = 9_000,
                 baselineDateEpochMillis = 30_000L
             )
         ) as AddRuleOutcome.Added).ruleId
@@ -507,13 +507,13 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = ruleId,
             componentName = "Brake Pad",
-            odometerKm = 40_000,
+            odometerKm = 10_000,
             performedAtEpochMillis = 30_000L
         )
 
         assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
         val unchangedRule = repo.observeRules(bikeId).first().single()
-        assertEquals(39_000, unchangedRule.baselineOdometerKm)
+        assertEquals(9_000, unchangedRule.baselineOdometerKm)
         assertEquals(30_000L, unchangedRule.baselineDateEpochMillis)
         assertEquals(1, repo.observeRecords(bikeId).first().size)
     }
@@ -535,7 +535,7 @@ class MaintenanceRepositoryTest {
 
         val items = repo.observeEvaluatedSchedules(
             motorcycleId = bikeId,
-            currentOdometerKm = 40_000,
+            currentOdometerKm = 12_000,
             nowEpochMillis = 200_000L
         ).first()
 
@@ -550,7 +550,7 @@ class MaintenanceRepositoryTest {
             motorcycleId = bikeId,
             ruleId = 999L,
             componentName = "Oil",
-            odometerKm = 40_000,
+            odometerKm = 12_000,
             performedAtEpochMillis = 10_000L
         )
         assertEquals(
@@ -566,7 +566,7 @@ class MaintenanceRepositoryTest {
         val inspOutcome = repo.recordInspection(
             motorcycleId = bikeId,
             componentName = "Brake Pad",
-            odometerKm = 40_000,
+            odometerKm = 12_000,
             performedAtEpochMillis = 20_000L,
             outcome = InspectionOutcome.NEEDS_ATTENTION,
             expenseAmountIdr = 25_000L
@@ -577,7 +577,7 @@ class MaintenanceRepositoryTest {
         val repOutcome = repo.recordReplacement(
             motorcycleId = bikeId,
             componentName = "Engine Oil",
-            odometerKm = 40_100,
+            odometerKm = 12_100,
             performedAtEpochMillis = 30_000L,
             expenseAmountIdr = 85_000L
         )

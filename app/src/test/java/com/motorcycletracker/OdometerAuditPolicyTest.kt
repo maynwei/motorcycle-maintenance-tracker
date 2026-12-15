@@ -44,13 +44,13 @@ class OdometerAuditPolicyTest {
 
         val bikeId = repository.addMotorcycle(
             input = NewMotorcycleInput(
-                name = "Vixion Harian",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
+                year = 2021,
                 variant = null,
                 isVariantConfirmed = false,
-                initialOdometerKm = 42_500,
+                initialOdometerKm = 12_500,
                 hasUnknownServiceHistory = true
             ),
             recordedAtEpochMillis = 1_000L
@@ -61,9 +61,9 @@ class OdometerAuditPolicyTest {
 
         assertFalse(savedBike.isVariantConfirmed)
         assertTrue(savedBike.hasUnknownServiceHistory)
-        assertEquals(42_500, savedBike.currentOdometerKm)
+        assertEquals(12_500, savedBike.currentOdometerKm)
         assertEquals(1, history.size)
-        assertEquals(42_500, history.first().readingKm)
+        assertEquals(12_500, history.first().readingKm)
         assertFalse(history.first().isCorrection)
         assertNull(history.first().previousReadingKm)
     }
@@ -73,12 +73,12 @@ class OdometerAuditPolicyTest {
         val repository = createRepository()
         val bikeId = repository.addMotorcycle(
             input = NewMotorcycleInput(
-                name = "Vixion",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                initialOdometerKm = 42_500,
+                initialOdometerKm = 12_500,
                 registrationNumber = "TEST-PLATE",
-                registrationExpiryDate = "2031-04-30"
+                registrationExpiryDate = "2032-05-12"
             ),
             recordedAtEpochMillis = 1_000L
         )
@@ -86,14 +86,14 @@ class OdometerAuditPolicyTest {
         assertTrue(
             repository.updateRegistrationExpiry(
                 motorcycleId = bikeId,
-                isoDate = "2036-04-30",
+                isoDate = "2037-05-12",
                 updatedAtEpochMillis = 2_000L
             )
         )
         val updated = repository.observeMotorcycle(bikeId).first()!!
-        assertEquals("2036-04-30", updated.registrationExpiryDate)
+        assertEquals("2037-05-12", updated.registrationExpiryDate)
         assertEquals("TEST-PLATE", updated.registrationNumber)
-        assertEquals(42_500, updated.currentOdometerKm)
+        assertEquals(12_500, updated.currentOdometerKm)
         assertEquals(2_000L, updated.updatedAtEpochMillis)
         assertFalse(repository.updateRegistrationExpiry(999L, "2032-08-02"))
         assertTrue(
@@ -117,11 +117,11 @@ class OdometerAuditPolicyTest {
         )
         val originalStnkDate = repository.getMotorcycle(bikeId)!!.registrationExpiryDate
 
-        assertTrue(repository.updatePlateExpiry(bikeId, "2031-03-31", updatedAtEpochMillis = 2_000L))
+        assertTrue(repository.updatePlateExpiry(bikeId, "2032-06-30", updatedAtEpochMillis = 2_000L))
         val updated = repository.getMotorcycle(bikeId)!!
-        assertEquals("2031-03-31", updated.plateExpiryDate)
+        assertEquals("2032-06-30", updated.plateExpiryDate)
         assertEquals(originalStnkDate, updated.registrationExpiryDate)
-        assertFalse(repository.updatePlateExpiry(999L, "2031-03-31"))
+        assertFalse(repository.updatePlateExpiry(999L, "2032-06-30"))
         assertTrue(
             runCatching {
                 repository.updatePlateExpiry(bikeId, "2027-02-29")
@@ -158,10 +158,10 @@ class OdometerAuditPolicyTest {
         val repository = createRepository()
         val bikeId = repository.addMotorcycle(
             input = NewMotorcycleInput(
-                name = "Vixion",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
+                year = 2021,
                 initialOdometerKm = 30_000
             ),
             recordedAtEpochMillis = 1_000L
@@ -205,17 +205,17 @@ class OdometerAuditPolicyTest {
         val repository = createRepository()
         val bikeId = repository.addMotorcycle(
             input = NewMotorcycleInput(
-                name = "Vixion",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                initialOdometerKm = 50_000
+                initialOdometerKm = 20_000
             ),
             recordedAtEpochMillis = 1_000L
         )
 
         val outcome = repository.correctOdometerReading(
             motorcycleId = bikeId,
-            correctedKm = 45_000,
+            correctedKm = 18_000,
             reason = "   ",
             recordedAtEpochMillis = 2_000L
         )
@@ -224,7 +224,7 @@ class OdometerAuditPolicyTest {
             OdometerUpdateOutcome.Rejected(OdometerRejectionReason.MISSING_CORRECTION_REASON),
             outcome
         )
-        assertEquals(50_000, repository.observeMotorcycle(bikeId).first()!!.currentOdometerKm)
+        assertEquals(20_000, repository.observeMotorcycle(bikeId).first()!!.currentOdometerKm)
         assertEquals(1, repository.observeOdometerHistory(bikeId).first().size)
     }
 
@@ -233,10 +233,10 @@ class OdometerAuditPolicyTest {
         val repository = createRepository()
         val bikeId = repository.addMotorcycle(
             input = NewMotorcycleInput(
-                name = "Vixion",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                initialOdometerKm = 50_000
+                initialOdometerKm = 20_000
             ),
             recordedAtEpochMillis = 1_000L
         )
@@ -258,7 +258,7 @@ class OdometerAuditPolicyTest {
         assertEquals(45_200, bike.currentOdometerKm)
         assertEquals(2, history.size)
         assertTrue(latest.isCorrection)
-        assertEquals(50_000, latest.previousReadingKm)
+        assertEquals(20_000, latest.previousReadingKm)
         assertEquals(45_200, latest.readingKm)
         assertEquals("Typo input angka 5 di awal", latest.correctionReason)
     }

@@ -37,11 +37,11 @@ class GarageFlowUiTest {
 
         composeTestRule.onNodeWithTag("fab_add_motorcycle").performClick()
 
-        composeTestRule.onNodeWithTag("input_bike_name").performTextInput("Vixion Harian")
+        composeTestRule.onNodeWithTag("input_bike_name").performTextInput("Synthetic Vixion")
         composeTestRule.onNodeWithTag("input_bike_brand").performTextInput("Yamaha")
         composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
-        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2011")
-        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("40000")
+        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2021")
+        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("12000")
 
         composeTestRule
             .onNodeWithText(context.getString(R.string.preset_vixion_generic))
@@ -75,7 +75,7 @@ class GarageFlowUiTest {
 
         // Attempt normal decreasing odometer reading (must be blocked).
         composeTestRule.onNodeWithTag("btn_update_odometer").performClick()
-        composeTestRule.onNodeWithTag("input_dialog_odometer").performTextReplacement("39500")
+        composeTestRule.onNodeWithTag("input_dialog_odometer").performTextReplacement("11500")
         Espresso.closeSoftKeyboard()
         composeTestRule.onNodeWithTag("btn_confirm_odometer").performClick()
 
@@ -89,7 +89,7 @@ class GarageFlowUiTest {
             .performTextInput("Salah baca digit awal")
         composeTestRule.onNodeWithTag("btn_confirm_odometer").performClick()
 
-        val correctedLabel = context.getString(R.string.label_odometer_km, 39_500)
+        val correctedLabel = context.getString(R.string.label_odometer_km, 11_500)
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             composeTestRule.onAllNodesWithText(correctedLabel).fetchSemanticsNodes().isNotEmpty()
         }
@@ -103,10 +103,10 @@ class GarageFlowUiTest {
             .performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithText("Vixion Harian").fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithText("Synthetic Vixion").fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText("Vixion Harian").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Vixion Harian").performClick()
+        composeTestRule.onNodeWithText("Synthetic Vixion").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Synthetic Vixion").performClick()
         composeTestRule
             .onNodeWithTag("detail_current_odometer")
             .assertTextEquals(correctedLabel)
@@ -120,8 +120,8 @@ class GarageFlowUiTest {
         composeTestRule.onNodeWithTag("input_bike_name").performTextInput("Synthetic Vixion")
         composeTestRule.onNodeWithTag("input_bike_brand").performTextInput("Yamaha")
         composeTestRule.onNodeWithTag("input_bike_model").performTextInput("Vixion")
-        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2011")
-        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("40000")
+        composeTestRule.onNodeWithTag("input_bike_year").performTextInput("2021")
+        composeTestRule.onNodeWithTag("input_initial_odometer").performTextInput("12000")
         composeTestRule
             .onNodeWithText(context.getString(R.string.preset_vixion_generic))
             .performScrollTo()

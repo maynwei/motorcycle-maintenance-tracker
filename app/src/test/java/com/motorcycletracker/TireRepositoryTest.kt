@@ -81,7 +81,7 @@ class TireRepositoryTest {
                     brand = "Federal",
                     model = "FT 293",
                     tireSize = "100/90-12 59J",
-                    dotCode = TireDotCode(16, 2022),
+                    dotCode = TireDotCode(7, 2021),
                     tireProductId = "federal_ft_293"
                 ),
                 TireInstallationInput(
@@ -89,7 +89,7 @@ class TireRepositoryTest {
                     brand = "Federal",
                     model = "FT 293",
                     tireSize = "110/90-12 64J",
-                    dotCode = TireDotCode(16, 2022),
+                    dotCode = TireDotCode(7, 2021),
                     tireProductId = "federal_ft_293"
                 )
             ),
@@ -107,7 +107,7 @@ class TireRepositoryTest {
     }
 
     @Test
-    fun loggingTireDoesNotReplaceOwnerCustomizedInterval() = runTest {
+    fun loggingTireDoesNotReplaceCustomInterval() = runTest {
         val bike = MotorcycleEntity(
             id = 5L,
             name = "Genio",
@@ -118,7 +118,7 @@ class TireRepositoryTest {
             createdAtEpochMillis = 1L,
             updatedAtEpochMillis = 1L
         )
-        val ownerRule = MaintenanceRuleEntity(
+        val customRule = MaintenanceRuleEntity(
             id = 50L,
             motorcycleId = bike.id,
             componentName = TIRES_COMPONENT_NAME,
@@ -127,10 +127,10 @@ class TireRepositoryTest {
             intervalKm = 12_000,
             intervalDays = 1_825,
             source = ScheduleSource.CUSTOM,
-            sourceReference = "Owner interval",
+            sourceReference = "Synthetic custom interval",
             baselineOdometerKm = 10_000
         )
-        val maintenanceDao = TestMaintenanceDao(listOf(ownerRule))
+        val maintenanceDao = TestMaintenanceDao(listOf(customRule))
         val repository = LocalTireRepository(
             TestMotorcycleDao(bike),
             TestMotorcycleTireDao(),
@@ -146,16 +146,16 @@ class TireRepositoryTest {
                     brand = "Federal",
                     model = "FT 293",
                     tireSize = "100/90-12 59J",
-                    dotCode = TireDotCode(16, 2022)
+                    dotCode = TireDotCode(7, 2021)
                 )
             ),
             odometerKm = bike.currentOdometerKm,
             performedAtEpochMillis = 10L
         )
 
-        val updated = maintenanceDao.getRuleById(ownerRule.id)!!
+        val updated = maintenanceDao.getRuleById(customRule.id)!!
         assertEquals(12_000, updated.intervalKm)
-        assertEquals("Owner interval", updated.sourceReference)
+        assertEquals("Synthetic custom interval", updated.sourceReference)
         assertEquals(bike.currentOdometerKm, updated.baselineOdometerKm)
     }
 
@@ -166,7 +166,7 @@ class TireRepositoryTest {
             name = "Vixion",
             brand = "Yamaha",
             model = "V-IXION",
-            currentOdometerKm = 50_000,
+            currentOdometerKm = 20_000,
             createdAtEpochMillis = 1L,
             updatedAtEpochMillis = 1L
         )
@@ -200,7 +200,7 @@ class TireRepositoryTest {
             componentName = "Tires & Tire Pressure",
             activityType = ActivityType.INSPECTION,
             performedAtEpochMillis = 2L,
-            odometerKm = 45_000,
+            odometerKm = 15_000,
             inspectionOutcome = InspectionOutcome.GOOD
         )
         val maintenanceDao = TestMaintenanceDao(listOf(tireRule), listOf(oldHistory))
@@ -218,11 +218,11 @@ class TireRepositoryTest {
                     position = TirePosition.FRONT,
                     brand = "Pirelli",
                     model = "Diablo Rosso Sport",
-                    tireSize = "90/80-17",
-                    dotCode = TireDotCode(18, 2023)
+                    tireSize = "110/70-17",
+                    dotCode = TireDotCode(7, 2021)
                 )
             ),
-            odometerKm = 50_000,
+            odometerKm = 20_000,
             performedAtEpochMillis = 10L
         )
 
@@ -230,13 +230,13 @@ class TireRepositoryTest {
         val tires = tireDao.getForMotorcycle(bike.id).associateBy { it.position }
         val front = tires.getValue(TirePosition.FRONT)
         assertEquals("Pirelli", front.brand)
-        assertEquals(18, front.dotWeek)
-        assertEquals(2023, front.dotYear)
-        assertEquals(50_000, front.installedAtOdometerKm)
+        assertEquals(7, front.dotWeek)
+        assertEquals(2021, front.dotYear)
+        assertEquals(20_000, front.installedAtOdometerKm)
         assertEquals(oldRear, tires.getValue(TirePosition.REAR))
         assertEquals(2, maintenanceDao.getRecordsForMotorcycle(bike.id).size)
         assertEquals(oldHistory, maintenanceDao.getRecordsForMotorcycle(bike.id).first { it.id == oldHistory.id })
-        assertEquals(50_000, maintenanceDao.getRuleById(tireRule.id)!!.baselineOdometerKm)
+        assertEquals(20_000, maintenanceDao.getRuleById(tireRule.id)!!.baselineOdometerKm)
     }
 
     @Test
@@ -304,9 +304,9 @@ class TireRepositoryTest {
                     position = TirePosition.FRONT,
                     brand = "Pirelli",
                     model = "Diablo Rosso Sport",
-                    tireSize = "90/80-17",
+                    tireSize = "110/70-17",
                     dotWeek = null,
-                    dotYear = 2022,
+                    dotYear = 2021,
                     installedAtOdometerKm = 0,
                     installedAtEpochMillis = 1L
                 ),
@@ -317,7 +317,7 @@ class TireRepositoryTest {
                     model = "Diablo Rosso Sport",
                     tireSize = "130/70-17",
                     dotWeek = null,
-                    dotYear = 2021,
+                    dotYear = 2020,
                     installedAtOdometerKm = 0,
                     installedAtEpochMillis = 1L
                 )
@@ -334,18 +334,18 @@ class TireRepositoryTest {
             repository.updateDotCode(
                 bike.id,
                 TirePosition.FRONT,
-                TireDotCode(17, 2022),
+                TireDotCode(9, 2021),
                 updatedAtEpochMillis = 10L
             )
         )
         val front = tireDao.getForMotorcycle(bike.id).single { it.position == TirePosition.FRONT }
         assertEquals("Pirelli", front.brand)
-        assertEquals("90/80-17", front.tireSize)
-        assertEquals(17, front.dotWeek)
-        assertEquals(2022, front.dotYear)
+        assertEquals("110/70-17", front.tireSize)
+        assertEquals(9, front.dotWeek)
+        assertEquals(2021, front.dotYear)
         val rear = tireDao.getForMotorcycle(bike.id).single { it.position == TirePosition.REAR }
         assertEquals("Pirelli", rear.brand)
-        assertEquals(2021, rear.dotYear)
+        assertEquals(2020, rear.dotYear)
 
         repository.updateDotCode(
             bike.id,
@@ -367,9 +367,9 @@ class TireRepositoryTest {
             name = "Vixion",
             brand = "Yamaha",
             model = "V-IXION",
-            currentOdometerKm = 50_000,
+            currentOdometerKm = 20_000,
             frontTireBrand = "Old Brand",
-            frontTireSize = "90/80-17",
+            frontTireSize = "110/70-17",
             createdAtEpochMillis = 1L,
             updatedAtEpochMillis = 1L
         )
@@ -379,10 +379,10 @@ class TireRepositoryTest {
             position = TirePosition.FRONT,
             brand = "Old Brand",
             model = "Old Model",
-            tireSize = "90/80-17",
-            dotWeek = 12,
-            dotYear = 2023,
-            installedAtOdometerKm = 47_500,
+            tireSize = "110/70-17",
+            dotWeek = 9,
+            dotYear = 2021,
+            installedAtOdometerKm = 17_500,
             installedAtEpochMillis = 200L
         )
         val rule = MaintenanceRuleEntity(
@@ -394,7 +394,7 @@ class TireRepositoryTest {
             intervalKm = 10_000,
             intervalDays = 1_825,
             source = ScheduleSource.CUSTOM,
-            baselineOdometerKm = 47_500,
+            baselineOdometerKm = 17_500,
             baselineDateEpochMillis = 200L
         )
         val motorcycleDao = TestMotorcycleDao(bike)
@@ -413,7 +413,7 @@ class TireRepositoryTest {
                 position = TirePosition.FRONT,
                 brand = "Pirelli",
                 model = "Diablo Rosso Sport",
-                tireSize = "90/80-17 46S",
+                tireSize = "110/70-17 54H",
                 updatedAtEpochMillis = 300L
             )
         )
@@ -421,12 +421,12 @@ class TireRepositoryTest {
         val corrected = tireDao.getForMotorcycle(bike.id).single { it.position == TirePosition.FRONT }
         assertEquals("Pirelli", corrected.brand)
         assertEquals("Diablo Rosso Sport", corrected.model)
-        assertEquals("90/80-17", corrected.tireSize)
-        assertEquals(12, corrected.dotWeek)
-        assertEquals(2023, corrected.dotYear)
-        assertEquals(47_500, corrected.installedAtOdometerKm)
+        assertEquals("110/70-17", corrected.tireSize)
+        assertEquals(9, corrected.dotWeek)
+        assertEquals(2021, corrected.dotYear)
+        assertEquals(17_500, corrected.installedAtOdometerKm)
         assertEquals(200L, corrected.installedAtEpochMillis)
-        assertEquals(47_500, maintenanceDao.getRuleById(rule.id)!!.baselineOdometerKm)
+        assertEquals(17_500, maintenanceDao.getRuleById(rule.id)!!.baselineOdometerKm)
         assertEquals(200L, maintenanceDao.getRuleById(rule.id)!!.baselineDateEpochMillis)
         assertTrue(maintenanceDao.getRecordsForMotorcycle(bike.id).isEmpty())
     }
@@ -498,6 +498,12 @@ private fun federalTireCatalogDao(): TireCatalogDao {
         override suspend fun insertFitments(fitments: List<TireFitmentEntity>) = Unit
         override suspend fun insertCompatibility(
             compatibility: List<MotorcycleModelTireCompatibilityEntity>
+        ) = Unit
+        override suspend fun deleteFitment(fitmentId: String) = Unit
+        override suspend fun updateProductEvidence(
+            productId: String,
+            confidence: String,
+            sourceReference: String
         ) = Unit
     }
 }

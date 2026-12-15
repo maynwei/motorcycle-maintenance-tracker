@@ -66,11 +66,11 @@ class TireCatalogUiTest {
         ).assertTextContains("Federal FT 293")
         composeTestRule.onNodeWithTag(
             "tire_compare_table_value_speed_pirelli_diablo_rosso_sport"
-        ).assertTextEquals("46S (max. 180 km/h), 62S (max. 180 km/h)")
+        ).assertTextEquals("62S (max. 180 km/h)")
         composeTestRule.onNodeWithTag(
             "tire_compare_table_value_source_federal_ft_293"
         ).assertTextEquals(
-            "Honda Genio Owner Manual p. 105; factory fitment is owner-confirmed"
+            "Honda Genio Owner Manual p. 105"
         )
         composeTestRule.onAllNodesWithText(
             composeTestRule.activity.getString(R.string.tire_catalog_compare_brand_model),

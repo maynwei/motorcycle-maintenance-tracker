@@ -12,6 +12,9 @@ import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityEntity
+import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.local.entity.TireFitmentEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
@@ -176,22 +179,22 @@ class AppDatabaseTest {
 
         sqlite.execSQL(
             "UPDATE motorcycle_models SET specificationReference = ? WHERE id = ?",
-            arrayOf("Owner-edited fitment reference", MotorcycleModelIds.HONDA_GENIO_110)
+            arrayOf("Synthetic edited fitment reference", MotorcycleModelIds.HONDA_GENIO_110)
         )
         sqlite.execSQL(
             "UPDATE maintenance_component_templates SET specificationText = ? " +
                 "WHERE modelId = ? AND componentKey = ?",
-            arrayOf("Owner-edited tire note", MotorcycleModelIds.HONDA_GENIO_110, "tires")
+            arrayOf("Synthetic edited tire note", MotorcycleModelIds.HONDA_GENIO_110, "tires")
         )
         initializer.initialize(nowEpochMillis = 3L)
 
         assertEquals(
-            "Owner-edited fitment reference",
+            "Synthetic edited fitment reference",
             database.motorcycleModelDao().getById(MotorcycleModelIds.HONDA_GENIO_110)
                 ?.specificationReference
         )
         assertEquals(
-            "Owner-edited tire note",
+            "Synthetic edited tire note",
             database.motorcycleModelDao().getTemplates(MotorcycleModelIds.HONDA_GENIO_110)
                 .single { it.componentKey == "tires" }
                 .specificationText
@@ -205,8 +208,8 @@ class AppDatabaseTest {
         assertTrue(database.motorcycleDao().getAll().isEmpty())
         assertEquals(2, database.motorcycleModelDao().getAll().size)
         assertEquals(2, database.tireCatalogDao().observeAllProducts().first().size)
-        assertEquals(4, database.tireCatalogDao().observeAllFitments().first().size)
-        assertEquals(4, database.tireCatalogDao().observeAllCompatibility().first().size)
+        assertEquals(3, database.tireCatalogDao().observeAllFitments().first().size)
+        assertEquals(3, database.tireCatalogDao().observeAllCompatibility().first().size)
     }
 
     @Test
@@ -218,7 +221,7 @@ class AppDatabaseTest {
                 model = "Commuter",
                 initialOdometerKm = 1_000,
                 frontTireBrand = "Synthetic front",
-                frontTireSize = "90/80-17",
+                frontTireSize = "110/70-17",
                 frontTireProductionYear = 2023,
                 selectedOilProductId = "synthetic-oil",
                 selectedFinalDriveOilProductId = "synthetic-final-drive",
@@ -241,7 +244,7 @@ class AppDatabaseTest {
         val frontTire = database.motorcycleTireDao().getForMotorcycle(bikeId)
             .single { it.position == TirePosition.FRONT }
         assertEquals("Synthetic front", frontTire.brand)
-        assertEquals("90/80-17", frontTire.tireSize)
+        assertEquals("110/70-17", frontTire.tireSize)
         assertEquals(2023, frontTire.dotYear)
 
         database.personalPreferencesDao().clearMotorcyclePreferences(bikeId)
@@ -324,13 +327,13 @@ class AppDatabaseTest {
 
         val bikeId = motorcycleDao.insert(
             MotorcycleEntity(
-                name = "Vixion 2011",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
+                year = 2021,
                 variant = null,
                 isVariantConfirmed = false,
-                currentOdometerKm = 40_000,
+                currentOdometerKm = 12_000,
                 hasUnknownServiceHistory = true,
                 createdAtEpochMillis = 1_000L,
                 updatedAtEpochMillis = 1_000L
@@ -359,7 +362,7 @@ class AppDatabaseTest {
                 componentName = "Brake Pad Check",
                 activityType = ActivityType.INSPECTION,
                 performedAtEpochMillis = 2_000L,
-                odometerKm = 40_000,
+                odometerKm = 12_000,
                 inspectionOutcome = InspectionOutcome.REPLACE_REQUIRED,
                 notes = "Pad worn thin"
             )
@@ -510,12 +513,12 @@ class AppDatabaseTest {
 
         val bikeId = repository.addMotorcycle(
             input = NewMotorcycleInput(
-                name = "Vixion",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2011,
+                year = 2021,
                 isVariantConfirmed = false,
-                initialOdometerKm = 40_000
+                initialOdometerKm = 12_000
             ),
             recordedAtEpochMillis = 1_000L
         )
@@ -542,7 +545,7 @@ class AppDatabaseTest {
                 intervalKm = 2_000,
                 intervalDays = 60,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 38_000,
+                baselineOdometerKm = 10_000,
                 baselineDateEpochMillis = 10_000L
             )
         ) as AddRuleOutcome.Added
@@ -551,27 +554,27 @@ class AppDatabaseTest {
             motorcycleId = bikeId,
             ruleId = addedRule.ruleId,
             componentName = "Engine Oil",
-            odometerKm = 40_100,
+            odometerKm = 12_100,
             performedAtEpochMillis = 50_000L,
             outcome = InspectionOutcome.REPLACE_REQUIRED
         )
         assertTrue(inspectionResult is RecordMaintenanceOutcome.Recorded)
 
         val ruleAfterInspection = database.maintenanceDao().getRuleById(addedRule.ruleId)!!
-        assertEquals(38_000, ruleAfterInspection.baselineOdometerKm)
+        assertEquals(10_000, ruleAfterInspection.baselineOdometerKm)
         assertEquals(10_000L, ruleAfterInspection.baselineDateEpochMillis)
 
         val replacementResult = maintenanceRepository.recordReplacement(
             motorcycleId = bikeId,
             ruleId = addedRule.ruleId,
             componentName = "Engine Oil",
-            odometerKm = 40_200,
+            odometerKm = 12_200,
             performedAtEpochMillis = 60_000L
         )
         assertTrue(replacementResult is RecordMaintenanceOutcome.Recorded)
 
         val ruleAfterReplacement = database.maintenanceDao().getRuleById(addedRule.ruleId)!!
-        assertEquals(40_200, ruleAfterReplacement.baselineOdometerKm)
+        assertEquals(12_200, ruleAfterReplacement.baselineOdometerKm)
         assertEquals(60_000L, ruleAfterReplacement.baselineDateEpochMillis)
     }
 
@@ -651,11 +654,11 @@ class AppDatabaseTest {
         settingsSource.setOdometerReminderIntervalPreference(7)
         val vixionId = repository.addMotorcycle(
             NewMotorcycleInput(
-                name = "Vixion 3C1",
+                name = "Synthetic Vixion",
                 brand = "Yamaha",
                 model = "Vixion",
-                year = 2010,
-                initialOdometerKm = 40_000
+                year = 2021,
+                initialOdometerKm = 12_000
             )
         )
         val ruleAdded = maintenanceRepository.addRule(
@@ -667,7 +670,7 @@ class AppDatabaseTest {
                 intervalKm = 2_000,
                 intervalDays = 60,
                 source = ScheduleSource.GENERIC,
-                baselineOdometerKm = 40_000,
+                baselineOdometerKm = 12_000,
                 baselineDateEpochMillis = 10_000L
             )
         ) as AddRuleOutcome.Added
@@ -675,10 +678,10 @@ class AppDatabaseTest {
             motorcycleId = vixionId,
             ruleId = ruleAdded.ruleId,
             componentName = "Engine Oil",
-            odometerKm = 40_500,
+            odometerKm = 12_500,
             performedAtEpochMillis = 20_000L,
-            expenseTitle = "Yamahalube Super Sport",
-            expenseAmountIdr = 92_000L
+            expenseTitle = "Synthetic Oil Product",
+            expenseAmountIdr = 20_000L
         )
 
         val backupJson = backupRepository.exportBackupJson(nowEpochMillis = 123_456L)
@@ -704,12 +707,12 @@ class AppDatabaseTest {
         // All Room tables and reminder settings must match the backup with zero leftover merged rows.
         val bikesAfterRestore = database.motorcycleDao().getAll()
         assertEquals(1, bikesAfterRestore.size)
-        assertEquals("Vixion 3C1", bikesAfterRestore.single().name)
+        assertEquals("Synthetic Vixion", bikesAfterRestore.single().name)
         assertEquals(1, database.odometerDao().getAllEntries().size)
         assertEquals(1, database.maintenanceDao().getAllRules().size)
         assertEquals(1, database.maintenanceDao().getAllRecords().size)
         assertEquals(1, database.maintenanceDao().getAllExpenses().size)
-        assertEquals(92_000L, database.maintenanceDao().getAllExpenses().single().amountIdr)
+        assertEquals(20_000L, database.maintenanceDao().getAllExpenses().single().amountIdr)
         assertTrue(settingsSource.currentSettings().maintenanceRemindersEnabled)
         assertEquals(7, settingsSource.currentSettings().odometerReminderIntervalDays)
         assertEquals(settingsSource.currentSettings(), syncedSettings)
@@ -730,8 +733,8 @@ class AppDatabaseTest {
         assertTrue(database.motorcycleDao().getAll().isEmpty())
         assertEquals(12, database.oilProductDao().getAll().size)
         assertEquals(2, database.tireCatalogDao().observeAllProducts().first().size)
-        assertEquals(4, database.tireCatalogDao().observeAllFitments().first().size)
-        assertEquals(4, database.tireCatalogDao().observeAllCompatibility().first().size)
+        assertEquals(3, database.tireCatalogDao().observeAllFitments().first().size)
+        assertEquals(3, database.tireCatalogDao().observeAllCompatibility().first().size)
         assertEquals(
             "oil_castrol_power1_matic_10w30",
             database.oilProductDao().getAll()
@@ -754,6 +757,66 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun initializerPreservesInstalledTiresWhileRemovingStaleFitments() = runTest {
+        val initializer = createM8DataInitializer()
+        initializer.initialize(nowEpochMillis = 1L)
+        val bikeId = addTestMotorcycle(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+        database.motorcycleTireDao().insertAll(
+            listOf(
+                MotorcycleTireEntity(
+                    motorcycleId = bikeId,
+                    position = TirePosition.FRONT,
+                    brand = "Synthetic Tire",
+                    model = "Fixture Model",
+                    tireSize = "123/45-17",
+                    dotWeek = 7,
+                    dotYear = 2021,
+                    installedAtOdometerKm = 10_000,
+                    installedAtEpochMillis = 10L
+                )
+            )
+        )
+        database.tireCatalogDao().insertFitments(
+            listOf(
+                TireFitmentEntity(
+                    id = "pirelli_diablo_rosso_sport_front",
+                    tireProductId = "pirelli_diablo_rosso_sport",
+                    position = TirePosition.FRONT,
+                    sizeWithRating = "123/45-17 54H",
+                    ratingSource = "SUSPECTED_UNCONFIRMED"
+                )
+            )
+        )
+        database.tireCatalogDao().insertCompatibility(
+            listOf(
+                MotorcycleModelTireCompatibilityEntity(
+                    modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1,
+                    fitmentId = "pirelli_diablo_rosso_sport_front",
+                    isVerified = true,
+                    verificationNote = "Synthetic legacy fixture"
+                )
+            )
+        )
+
+        initializer.initialize(nowEpochMillis = 2L)
+
+        assertTrue(
+            database.tireCatalogDao().getAllFitments()
+                .none { it.id == "pirelli_diablo_rosso_sport_front" }
+        )
+        assertTrue(
+            database.tireCatalogDao().getAllCompatibility()
+                .none { it.fitmentId == "pirelli_diablo_rosso_sport_front" }
+        )
+        val tire = database.motorcycleTireDao().getForMotorcycle(bikeId).single()
+        assertEquals("Synthetic Tire", tire.brand)
+        assertEquals("123/45-17", tire.tireSize)
+        assertEquals(7, tire.dotWeek)
+        assertEquals(2021, tire.dotYear)
+        assertEquals(10_000, tire.installedAtOdometerKm)
+    }
+
+    @Test
     fun initializerPreservesPersonalMaintenanceRulesAndHistory() = runTest {
         val initializer = createM8DataInitializer()
         initializer.initialize(nowEpochMillis = 1_000L)
@@ -764,7 +827,7 @@ class AppDatabaseTest {
             intervalKm = 17_500,
             intervalDays = 1_200,
             source = ScheduleSource.CUSTOM,
-            sourceReference = "Synthetic owner interval",
+            sourceReference = "Synthetic personal interval",
             baselineOdometerKm = 1_234,
             baselineDateEpochMillis = 5_678
         )
@@ -778,7 +841,7 @@ class AppDatabaseTest {
                 intervalKm = 18_000,
                 intervalDays = 540,
                 source = ScheduleSource.CUSTOM,
-                sourceReference = "Synthetic owner interval",
+                sourceReference = "Synthetic personal interval",
                 baselineOdometerKm = 2_345,
                 baselineDateEpochMillis = 6_789
             )
@@ -894,8 +957,8 @@ class AppDatabaseTest {
                     id, name, brand, model, year, variant, isVariantConfirmed,
                     currentOdometerKm, hasUnknownServiceHistory, notes,
                     createdAtEpochMillis, updatedAtEpochMillis
-                ) VALUES (1, 'Old Vixion', 'Yamaha', 'Vixion', 2010, '3C1', 1,
-                    45000, 1, NULL, 100, 100)
+                ) VALUES (1, 'Synthetic legacy bike', 'Yamaha', 'Vixion', 2021, '3C1', 1,
+                    12000, 1, NULL, 100, 100)
                 """.trimIndent()
             )
             close()
@@ -935,7 +998,7 @@ class AppDatabaseTest {
                     id, name, brand, model, isVariantConfirmed, currentOdometerKm,
                     hasUnknownServiceHistory, personalOilTargetKm,
                     createdAtEpochMillis, updatedAtEpochMillis
-                ) VALUES (1, 'Old Vixion', 'Yamaha', 'Vixion', 1, 45000, 1, 2000, 100, 100)
+                ) VALUES (1, 'Synthetic legacy bike', 'Yamaha', 'Vixion', 1, 12500, 1, 2500, 100, 100)
                 """.trimIndent()
             )
             execSQL(
@@ -943,7 +1006,7 @@ class AppDatabaseTest {
                 INSERT INTO maintenance_records (
                     id, motorcycleId, ruleId, componentName, activityType,
                     performedAtEpochMillis, odometerKm, inspectionOutcome, notes
-                ) VALUES (7, 1, NULL, 'Engine Oil', 'REPLACEMENT', 200, 44000, NULL, 'Legacy record')
+                ) VALUES (7, 1, NULL, 'Engine Oil', 'REPLACEMENT', 200, 12000, NULL, 'Synthetic legacy record')
                 """.trimIndent()
             )
             close()
@@ -961,8 +1024,8 @@ class AppDatabaseTest {
                 assertTrue(cursor.moveToFirst())
                 assertEquals(7L, cursor.getLong(0))
                 assertEquals("Engine Oil", cursor.getString(1))
-                assertEquals(44_000, cursor.getInt(2))
-                assertEquals("Legacy record", cursor.getString(3))
+                assertEquals(12_000, cursor.getInt(2))
+                assertEquals("Synthetic legacy record", cursor.getString(3))
                 assertTrue(cursor.isNull(4))
                 assertFalse(cursor.moveToNext())
             }
@@ -988,7 +1051,7 @@ class AppDatabaseTest {
                     createdAtEpochMillis, updatedAtEpochMillis
                 ) VALUES (
                     1, 'Synthetic Bike', 'Yamaha', 'Test Model', 2021, 'TEST', 1,
-                    12345, 0, 'TEST-PLATE', '2031-04-30',
+                    12345, 0, 'TEST-PLATE', '2032-05-12',
                     'Test Brand', '90/90-17', 2021,
                     'Test Brand', '100/80-17', 2022,
                     'synthetic-oil', 2300, 100, 200
@@ -1036,7 +1099,7 @@ class AppDatabaseTest {
                 assertTrue(cursor.moveToFirst())
                 assertTrue(cursor.isNull(0))
                 assertTrue(cursor.isNull(1))
-                assertEquals("2031-04-30", cursor.getString(2))
+                assertEquals("2032-05-12", cursor.getString(2))
                 assertEquals("Test Brand", cursor.getString(3))
                 assertEquals("90/90-17", cursor.getString(4))
                 assertEquals(2021, cursor.getInt(5))
@@ -1179,7 +1242,7 @@ class AppDatabaseTest {
                     baselineOdometerKm, baselineDateEpochMillis, isActive
                 ) VALUES (
                     9, 81, 'Drive Chain', 'REPLACEMENT', 'HYBRID',
-                    10000, 180, 'CUSTOM', 'Owner interval',
+                    10000, 180, 'CUSTOM', 'Synthetic interval',
                     9000, 100, 1
                 )
                 """.trimIndent()
@@ -1207,7 +1270,7 @@ class AppDatabaseTest {
                 assertEquals(10_000, cursor.getInt(1))
                 assertEquals(180, cursor.getInt(2))
                 assertEquals("CUSTOM", cursor.getString(3))
-                assertEquals("Owner interval", cursor.getString(4))
+                assertEquals("Synthetic interval", cursor.getString(4))
                 assertEquals(9_000, cursor.getInt(5))
                 assertEquals(100L, cursor.getLong(6))
                 for (index in 7..12) {
@@ -1246,8 +1309,8 @@ class AppDatabaseTest {
                         id, motorcycleId, position, brand, model, tireSize, dotWeek,
                         dotYear, installedAtOdometerKm, installedAtEpochMillis
                     ) VALUES (
-                        7, 1, 'FRONT', 'Pirelli', 'Diablo Rosso Sport',
-                        '90/80-17', 12, 2024, 500, 300
+                        7, 1, 'FRONT', 'Synthetic Tire', 'Test Road',
+                        '110/70-17', 7, 2021, 12000, 300
                     )
                     """.trimIndent()
                 )
@@ -1268,7 +1331,7 @@ class AppDatabaseTest {
                         personalTargetDays, limitKm, limitDays, limitSource, limitReference,
                         isActive
                     ) VALUES (
-                        11, 1, 'Synthetic component', 'REPLACEMENT', 'HYBRID',
+                        11, 1,                         'Synthetic component', 'REPLACEMENT', 'HYBRID',
                         5000, 365, 'MANUFACTURER', 'Synthetic source', 700, 80,
                         4000, 300, 6000, 400, 'CUSTOM', 'Synthetic limit', 0
                     )
@@ -1332,10 +1395,10 @@ class AppDatabaseTest {
                     assertTrue(cursor.moveToFirst())
                     assertEquals(1L, cursor.getLong(1))
                     assertEquals(TirePosition.FRONT.name, cursor.getString(2))
-                    assertEquals("90/80-17", cursor.getString(3))
-                    assertEquals(12, cursor.getInt(4))
-                    assertEquals(2024, cursor.getInt(5))
-                    assertEquals(500, cursor.getInt(6))
+                    assertEquals("110/70-17", cursor.getString(3))
+                    assertEquals(7, cursor.getInt(4))
+                    assertEquals(2021, cursor.getInt(5))
+                    assertEquals(12_000, cursor.getInt(6))
                     assertEquals(300L, cursor.getLong(7))
                     assertTrue(cursor.isNull(8))
                 }
@@ -1399,7 +1462,7 @@ class AppDatabaseTest {
                         createdAtEpochMillis, updatedAtEpochMillis
                     ) VALUES (
                         1, 'Synthetic motorcycle', 'Example', 'Commuter', 0, 12000,
-                        1, 'Legacy copy', '90/80-17', 2023, 'legacy-oil',
+                        1, 'Synthetic copy', '110/70-17', 2023, 'synthetic-oil',
                         NULL, 2000, 100, 200
                     )
                     """.trimIndent()
@@ -1418,7 +1481,7 @@ class AppDatabaseTest {
                         id, motorcycleId, position, brand, model, tireSize, dotWeek,
                         dotYear, installedAtOdometerKm, installedAtEpochMillis, tireProductId
                     ) VALUES (2, 1, 'FRONT', 'Synthetic brand', 'Synthetic model',
-                        '90/80-17', 18, 2023, 11000, 150, NULL)
+                        '110/70-17', 18, 2023, 11000, 150, NULL)
                     """.trimIndent()
                 )
                 execSQL(
@@ -1468,7 +1531,7 @@ class AppDatabaseTest {
                     """.trimIndent()
                 ).use { cursor ->
                     assertTrue(cursor.moveToFirst())
-                    assertEquals("90/80-17", cursor.getString(0))
+                    assertEquals("110/70-17", cursor.getString(0))
                     assertEquals(18, cursor.getInt(1))
                     assertEquals(2023, cursor.getInt(2))
                     assertEquals(11000, cursor.getInt(3))

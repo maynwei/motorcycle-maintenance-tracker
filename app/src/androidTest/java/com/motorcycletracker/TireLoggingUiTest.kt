@@ -91,12 +91,21 @@ class TireLoggingUiTest {
             .assertIsDisplayed()
             .performClick()
         composeTestRule.onNodeWithText(
-            context.getString(R.string.label_tire_size_for_position, "90/80-17 46S")
+            context.getString(
+                R.string.label_tire_size_for_position,
+                context.getString(R.string.label_unknown)
+            )
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            context.getString(
+                R.string.label_tire_size_for_position,
+                "130/70-17 62S"
+            )
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText(
             context.getString(
                 R.string.label_source,
-                context.getString(R.string.source_owner_data)
+                context.getString(R.string.label_tire_suspected)
             )
         ).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("input_tire_dot_front").assertIsDisplayed()

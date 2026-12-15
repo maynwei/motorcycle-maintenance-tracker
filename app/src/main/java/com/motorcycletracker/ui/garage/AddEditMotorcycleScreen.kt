@@ -363,7 +363,7 @@ fun AddEditMotorcycleScreen(
                 )
                 if (uiState.selectedModelId == "honda_genio_110") {
                     Text(
-                        text = stringResource(R.string.label_genio_tire_fitment_confirmed),
+                        text = stringResource(R.string.label_genio_tire_fitment_manual),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

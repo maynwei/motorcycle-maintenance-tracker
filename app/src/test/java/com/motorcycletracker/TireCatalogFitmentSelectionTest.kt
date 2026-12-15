@@ -22,7 +22,7 @@ class TireCatalogFitmentSelectionTest {
             descriptionResourceName = "",
             fitmentNoteResourceName = "",
             sourceReference = "Synthetic test data",
-            confidence = TireCatalogConfidence.OWNER_RECORDED,
+            confidence = TireCatalogConfidence.SUSPECTED_UNCONFIRMED,
             compound = TireCompound.UNKNOWN,
             fitments = listOf(
                 TireCatalogFitment(

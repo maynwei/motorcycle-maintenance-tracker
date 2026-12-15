@@ -61,16 +61,16 @@ class OilChangeEvaluatorTest {
         assertEquals(
             OilChangeStatus.NEED_CHANGE,
             OilChangeEvaluator.evaluate(
-                currentOdometerKm = 101_500,
-                lastChangeOdometerKm = 100_000,
+                currentOdometerKm = 11_500,
+                lastChangeOdometerKm = 10_000,
                 personalTargetKm = 2_000,
                 manufacturerIntervalKm = 3_000,
                 productMaximumKm = 1_500
             ).status
         )
         val beyondLimit = OilChangeEvaluator.evaluate(
-            currentOdometerKm = 101_501,
-            lastChangeOdometerKm = 100_000,
+            currentOdometerKm = 11_501,
+            lastChangeOdometerKm = 10_000,
             personalTargetKm = 2_000,
             manufacturerIntervalKm = 3_000,
             productMaximumKm = 1_500
@@ -110,8 +110,8 @@ class OilChangeEvaluatorTest {
     @Test
     fun genericSemiSyntheticTimeLimitStillAppliesAlongsideGenioDistanceInterval() {
         val afterGenericLimit = OilChangeEvaluator.evaluate(
-            currentOdometerKm = 100_000,
-            lastChangeOdometerKm = 100_000,
+            currentOdometerKm = 10_000,
+            lastChangeOdometerKm = 10_000,
             personalTargetKm = 3_000,
             manufacturerIntervalKm = 4_000,
             manufacturerIntervalDays = 180,
@@ -155,8 +155,8 @@ class OilChangeEvaluatorTest {
     @Test
     fun statusUsesWorstKnownAxisAndUnknownBaselineIsNotTreatedAsGood() {
         val combined = OilChangeEvaluator.evaluate(
-            currentOdometerKm = 102_000,
-            lastChangeOdometerKm = 100_000,
+            currentOdometerKm = 12_000,
+            lastChangeOdometerKm = 10_000,
             personalTargetKm = 2_000,
             manufacturerIntervalKm = 3_000,
             baseOil = "Semi-Synthetic",
@@ -168,8 +168,8 @@ class OilChangeEvaluatorTest {
         assertEquals(
             OilChangeStatus.UNKNOWN_BASELINE,
             OilChangeEvaluator.evaluate(
-                currentOdometerKm = 100_000,
-                lastChangeOdometerKm = 100_000,
+                currentOdometerKm = 10_000,
+                lastChangeOdometerKm = 10_000,
                 personalTargetKm = 2_000,
                 manufacturerIntervalKm = 3_000,
                 baseOil = "Semi-Synthetic"
@@ -178,7 +178,7 @@ class OilChangeEvaluatorTest {
         assertEquals(
             OilChangeStatus.UNKNOWN_BASELINE,
             OilChangeEvaluator.evaluate(
-                currentOdometerKm = 100_000,
+                currentOdometerKm = 10_000,
                 lastChangeOdometerKm = null,
                 personalTargetKm = 2_000,
                 manufacturerIntervalKm = 3_000,
@@ -194,7 +194,7 @@ class OilChangeEvaluatorTest {
         assertEquals(
             OilChangeStatus.UNKNOWN_BASELINE,
             OilChangeEvaluator.evaluate(
-                currentOdometerKm = 100_000,
+                currentOdometerKm = 10_000,
                 lastChangeOdometerKm = null,
                 personalTargetKm = 2_000,
                 manufacturerIntervalKm = null
@@ -208,8 +208,8 @@ class OilChangeEvaluatorTest {
         personalTargetKm: Int = 2_000,
         manufacturerIntervalKm: Int? = 3_000
     ) = OilChangeEvaluator.evaluate(
-        currentOdometerKm = 100_000 + distance,
-        lastChangeOdometerKm = 100_000,
+        currentOdometerKm = 10_000 + distance,
+        lastChangeOdometerKm = 10_000,
         personalTargetKm = personalTargetKm,
         manufacturerIntervalKm = manufacturerIntervalKm,
         baseOil = baseOil,
@@ -222,8 +222,8 @@ class OilChangeEvaluatorTest {
         baseOil: String,
         manufacturerIntervalDays: Int? = null
     ) = OilChangeEvaluator.evaluate(
-        currentOdometerKm = 100_000,
-        lastChangeOdometerKm = 100_000,
+        currentOdometerKm = 10_000,
+        lastChangeOdometerKm = 10_000,
         personalTargetKm = 2_000,
         manufacturerIntervalKm = 3_000,
         manufacturerIntervalDays = manufacturerIntervalDays,
