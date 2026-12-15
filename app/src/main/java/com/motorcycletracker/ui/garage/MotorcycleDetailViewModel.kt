@@ -87,6 +87,7 @@ data class OdometerDialogState(
 
 data class MaintenanceDialogState(
     val isOpen: Boolean = false,
+    val editingRecordId: Long? = null,
     val activityType: ActivityType = ActivityType.REPLACEMENT,
     val linkedRuleId: Long? = null,
     val componentNameInput: String = "",
@@ -422,7 +423,7 @@ class MotorcycleDetailViewModel(
         }
     }
 
-    fun updatePlateExpiry(isoDate: String) {
+    fun updatePlateExpiry(isoDate: String?) {
         viewModelScope.launch {
             garageRepository.updatePlateExpiry(motorcycleId, isoDate)
         }
@@ -584,6 +585,37 @@ class MotorcycleDetailViewModel(
                     inspectionOutcome = InspectionOutcome.GOOD
                 )
             )
+        }
+    }
+
+    fun openEditMaintenanceRecord(record: MaintenanceRecordEntity) {
+        dialogBundle.update {
+            it.copy(
+                maintenanceDialog = MaintenanceDialogState(
+                    isOpen = true,
+                    editingRecordId = record.id,
+                    activityType = record.activityType,
+                    linkedRuleId = record.ruleId,
+                    componentNameInput = record.componentName,
+                    odometerKmInput = record.odometerKm.toString(),
+                    performedAtEpochMillis = record.performedAtEpochMillis,
+                    inspectionOutcome = record.inspectionOutcome ?: InspectionOutcome.GOOD,
+                    notesInput = record.notes.orEmpty(),
+                    oilProductId = record.oilProductId
+                )
+            )
+        }
+    }
+
+    fun deleteMaintenanceRecord(recordId: Long) {
+        viewModelScope.launch {
+            maintenanceRepository.deleteMaintenanceRecord(recordId)
+        }
+    }
+
+    fun deleteCustomRule(ruleId: Long) {
+        viewModelScope.launch {
+            maintenanceRepository.deleteRule(ruleId)
         }
     }
 
@@ -866,8 +898,8 @@ class MotorcycleDetailViewModel(
         val bike = uiState.value.motorcycle ?: return
         val front = state.frontPressureInput.trim().toDoubleOrNull()
         val rear = state.rearPressureInput.trim().toDoubleOrNull()
-        val frontError = front == null || front !in 1.0..100.0
-        val rearError = rear == null || rear !in 1.0..100.0
+        val frontError = front == null || front !in 11.0..80.0
+        val rearError = rear == null || rear !in 11.0..80.0
         if (frontError || rearError) {
             dialogBundle.update {
                 it.copy(
@@ -997,32 +1029,51 @@ class MotorcycleDetailViewModel(
         }
 
         viewModelScope.launch {
-            val outcome = if (dlg.activityType == ActivityType.REPLACEMENT) {
-                maintenanceRepository.recordReplacement(
-                    motorcycleId = motorcycleId,
-                    ruleId = dlg.linkedRuleId,
-                    componentName = dlg.componentNameInput,
-                    odometerKm = parsedKm,
-                    performedAtEpochMillis = dlg.performedAtEpochMillis,
-                    notes = dlg.notesInput,
-                    expenseAmountIdr = parsedExpense,
-                    oilProductId = dlg.oilProductId
+            if (dlg.editingRecordId != null) {
+                maintenanceRepository.updateMaintenanceRecord(
+                    MaintenanceRecordEntity(
+                        id = dlg.editingRecordId,
+                        motorcycleId = motorcycleId,
+                        ruleId = dlg.linkedRuleId,
+                        componentName = dlg.componentNameInput.trim(),
+                        activityType = dlg.activityType,
+                        performedAtEpochMillis = dlg.performedAtEpochMillis,
+                        odometerKm = parsedKm,
+                        inspectionOutcome = if (dlg.activityType == ActivityType.INSPECTION) {
+                            dlg.inspectionOutcome
+                        } else {
+                            null
+                        },
+                        notes = dlg.notesInput.trim().ifEmpty { null },
+                        oilProductId = if (dlg.activityType == ActivityType.REPLACEMENT) dlg.oilProductId else null
+                    )
                 )
-            } else {
-                maintenanceRepository.recordInspection(
-                    motorcycleId = motorcycleId,
-                    ruleId = dlg.linkedRuleId,
-                    componentName = dlg.componentNameInput,
-                    odometerKm = parsedKm,
-                    performedAtEpochMillis = dlg.performedAtEpochMillis,
-                    outcome = dlg.inspectionOutcome,
-                    notes = dlg.notesInput,
-                    expenseAmountIdr = parsedExpense
-                )
-            }
-
-            if (outcome is RecordMaintenanceOutcome.Recorded) {
                 dismissMaintenanceDialog()
+            } else {
+                val outcome = if (dlg.activityType == ActivityType.REPLACEMENT) {
+                    maintenanceRepository.recordReplacement(
+                        motorcycleId = motorcycleId,
+                        ruleId = dlg.linkedRuleId,
+                        componentName = dlg.componentNameInput,
+                        odometerKm = parsedKm,
+                        performedAtEpochMillis = dlg.performedAtEpochMillis,
+                        notes = dlg.notesInput,
+                        expenseAmountIdr = parsedExpense,
+                        oilProductId = dlg.oilProductId
+                    )
+                } else {
+                    maintenanceRepository.recordInspection(
+                        motorcycleId = motorcycleId,
+                        ruleId = dlg.linkedRuleId,
+                        componentName = dlg.componentNameInput,
+                        odometerKm = parsedKm,
+                        performedAtEpochMillis = dlg.performedAtEpochMillis,
+                        outcome = dlg.inspectionOutcome,
+                        notes = dlg.notesInput,
+                        expenseAmountIdr = parsedExpense
+                    )
+                }
+                if (outcome is RecordMaintenanceOutcome.Recorded) dismissMaintenanceDialog()
             }
         }
     }

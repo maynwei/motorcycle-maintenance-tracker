@@ -1438,6 +1438,11 @@ private class InMemoryBackupStore {
         }
         override suspend fun updateRule(rule: MaintenanceRuleEntity) {}
         override suspend fun updateRuleBaseline(ruleId: Long, baselineOdometerKm: Int, baselineDateEpochMillis: Long) {}
+        override suspend fun updateRuleBaselineNullable(
+            ruleId: Long,
+            baselineOdometerKm: Int?,
+            baselineDateEpochMillis: Long?
+        ) {}
         override suspend fun deleteRuleById(ruleId: Long) {}
         override suspend fun deleteAllRules() {
             rules.value = emptyList()
@@ -1453,6 +1458,12 @@ private class InMemoryBackupStore {
         }
         override suspend fun deleteAllRecords() {
             records.value = emptyList()
+        }
+        override suspend fun updateRecord(record: MaintenanceRecordEntity) {
+            records.value = records.value.map { if (it.id == record.id) record else it }
+        }
+        override suspend fun deleteRecordById(recordId: Long) {
+            records.value = records.value.filterNot { it.id == recordId }
         }
         override suspend fun deleteRecordsForMotorcycle(motorcycleId: Long) {}
         override fun observeExpensesForMotorcycle(motorcycleId: Long): Flow<List<ExpenseEntity>> = expenses

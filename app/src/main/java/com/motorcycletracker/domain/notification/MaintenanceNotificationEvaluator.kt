@@ -84,6 +84,11 @@ data class ReminderEvaluationReport(
  * odometer reminders should notify the user.
  */
 object MaintenanceNotificationEvaluator {
+    fun isExpiryReminderDue(daysUntilExpiry: Long): Boolean = when {
+        daysUntilExpiry == 30L || daysUntilExpiry == 7L || daysUntilExpiry == 0L -> true
+        daysUntilExpiry < 0L -> (-(daysUntilExpiry) % 7L) == 0L
+        else -> false
+    }
 
     fun evaluate(
         motorcycles: List<MotorcycleEntity>,

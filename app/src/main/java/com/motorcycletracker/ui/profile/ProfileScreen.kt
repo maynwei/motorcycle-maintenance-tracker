@@ -67,6 +67,7 @@ import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.compatibleTireCatalogProducts
 import com.motorcycletracker.domain.tire.TirePressureConverter
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
+import com.motorcycletracker.domain.oil.OilCompatibilityEvaluator
 import com.motorcycletracker.ui.education.EducationArticleIds
 import com.motorcycletracker.ui.education.EducationArticleLink
 import java.time.LocalDate
@@ -187,7 +188,7 @@ private fun MotorcycleProfileCard(
     onSelectFinalDriveOil: (String?) -> Unit,
     onClearPersonalPreferences: () -> Unit,
     onUpdateRegistrationExpiry: (String) -> Unit,
-    onUpdatePlateExpiry: (String) -> Unit,
+    onUpdatePlateExpiry: (String?) -> Unit,
     onUpdateTireDotCode: (TirePosition, TireDotCode?) -> Unit,
     onLogTireChange: () -> Unit,
     onOpenEducationArticle: (String) -> Unit
@@ -351,6 +352,18 @@ private fun MotorcycleProfileCard(
                     stringResource(R.string.label_oil_compatibility_unverified),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
+                )
+            }
+            if (OilCompatibilityEvaluator.shouldShowVixionManualSaeNote(
+                    selectedModel,
+                    selectedOil?.sae
+                )
+            ) {
+                Text(
+                    stringResource(R.string.note_vixion_manual_sae),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("note_vixion_manual_sae_${motorcycle.id}")
                 )
             }
             if (motorcycle.modelId != null && availableEngineOils.isEmpty()) {

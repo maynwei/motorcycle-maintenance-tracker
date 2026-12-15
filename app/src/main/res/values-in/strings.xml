@@ -11,6 +11,15 @@
     <string name="action_edit">Ubah</string>
     <string name="action_delete">Hapus</string>
     <string name="action_cancel">Batal</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="dashboard_attention_summary">%1$d hal perlu perhatian</string>
+    <string name="dashboard_stnk_summary">%1$d dokumen kendaraan perlu perhatian</string>
+    <string name="dialog_delete_expense_title">Hapus biaya?</string>
+    <string name="dialog_delete_expense_message">Entri biaya akan dihapus. Riwayat servis dan jadwal tetap tidak berubah.</string>
+    <string name="dialog_delete_custom_rule_title">Hapus aturan custom?</string>
+    <string name="dialog_delete_custom_rule_message">Aturan jadwal custom akan dihapus. Riwayat servis dan biaya tetap ada, tetapi catatan sejarah tidak lagi terhubung dengan aturan ini.</string>
+    <string name="dialog_delete_record_title">Hapus catatan servis?</string>
+    <string name="dialog_delete_record_message">Catatan dihapus dan baseline jadwal dihitung ulang dari histori penggantian yang tersisa.</string>
     <string name="action_back">Kembali</string>
     <string name="action_update_odometer">Update Odometer</string>
     <string name="action_correct_odometer">Koreksi Odometer</string>
@@ -139,7 +148,7 @@
     <string name="audit_reason_prefix">Alasan: %1$s</string>
 
     <string name="dialog_delete_title">Hapus motor?</string>
-    <string name="dialog_delete_message">Tindakan ini menghapus %1$s beserta riwayat odometer dan aturan perawatannya di perangkat ini.</string>
+    <string name="dialog_delete_message">Tindakan ini menghapus %1$s beserta catatan servis, biaya, ban terpasang, riwayat odometer, aturan, preferensi pribadi, dan dokumen SIM yang tersimpan di perangkat ini.</string>
 
     <string name="action_log_replacement">Catat Penggantian</string>
     <string name="action_log_engine_oil">Catat ganti oli</string>
@@ -164,6 +173,7 @@
     <string name="option_oil_unspecified">Oli tidak ditentukan</string>
     <string name="label_oil_product_spec">SAE %1$s · JASO %2$s</string>
     <string name="label_oil_compatibility_unverified">Pilihan pemilik; cek label produk.</string>
+    <string name="note_vixion_manual_sae">Untuk Vixion 3C1, buku manual 3C1-F8199-B3 mencantumkan SAE 20W-40 atau 20W-50. Oli yang dipilih ini terpisah dari rujukan manual tersebut.</string>
     <string name="warning_oil_wet_clutch_incompatible">Oli JASO MB tidak kompatibel untuk mesin kopling basah.</string>
     <string name="history_oil_product">Oli: %1$s</string>
     <string name="field_optional_expense_idr">Biaya dalam IDR (opsional)</string>
@@ -219,6 +229,12 @@
     <string name="action_check_reminders_now">Periksa Pengingat Sekarang</string>
     <string name="reminder_check_result_title">Hasil Pemeriksaan Terakhir</string>
     <string name="reminder_check_result_summary">Ditemukan %1$d pengingat perawatan, %2$d pengingat odometer, dan %3$d pengingat kedaluwarsa dokumen.</string>
+    <string name="notif_stnk_expiry_title">Pengingat perpanjangan STNK</string>
+    <string name="notif_stnk_expiry_line">%1$s: STNK berlaku sampai %2$s (dalam %3$d hari)</string>
+    <string name="notif_stnk_expired_line">%1$s: STNK lewat jatuh tempo %2$s (%3$d hari lalu)</string>
+    <string name="notif_plate_expiry_title">Pengingat perpanjangan plat</string>
+    <string name="notif_plate_expiry_line">%1$s: plat berlaku sampai %2$s (dalam %3$d hari)</string>
+    <string name="notif_plate_expired_line">%1$s: plat lewat jatuh tempo %2$s (%3$d hari lalu)</string>
     <string name="notif_license_expiry_title">Pengingat perpanjangan SIM</string>
     <string name="notif_license_expiry_line">%1$s: SIM %2$s berlaku sampai %3$s (dalam %4$d hari)</string>
     <string name="notif_license_expired_line">%1$s: SIM %2$s kedaluwarsa pada %3$s (lewat %4$d hari)</string>
@@ -232,7 +248,7 @@
     <string name="desc_json_restore">Pemulihan memvalidasi versi skema, ID, relasi data, aturan jadwal, dan alasan koreksi odometer sebelum mengganti seluruh data saat ini. Tidak ada penggabungan otomatis.</string>
     <string name="action_choose_backup_json">Pilih File Cadangan untuk Dipulihkan</string>
     <string name="dialog_restore_title">Konfirmasi Pemulihan</string>
-    <string name="dialog_restore_warning">Memulihkan cadangan ini akan mengganti secara permanen seluruh data motor, jadwal, catatan servis, pengeluaran, dan pengaturan pengingat yang ada saat ini. Data tidak digabung otomatis.</string>
+    <string name="dialog_restore_warning">Pemulihan cadangan akan mengganti secara permanen motor dan preferensi pribadi, jadwal dan catatan servis, biaya, ban terpasang, riwayat odometer, serta dokumen SIM yang ada. Data tidak digabung otomatis.</string>
     <string name="dialog_restore_summary">Ringkasan cadangan: %1$d motor, %2$d log odometer, %3$d aturan jadwal, %4$d catatan servis, %5$d pengeluaran.</string>
     <string name="restore_mode_title">Mode pemulihan</string>
     <string name="restore_mode_my_data">Data saya</string>
@@ -412,7 +428,7 @@
     <string name="guide_tire_ratings_size_title">Tanda ukuran</string>
     <string name="guide_tire_ratings_size_text">Pada contoh ini, 90 adalah lebar ban dalam milimeter, sedangkan 80 berarti tinggi dinding ban sebesar delapan puluh persen dari lebarnya. Tanda minus menunjukkan konstruksi bias; R menunjukkan konstruksi radial. Angka ukuran terakhir, 17, adalah diameter velg dalam inci.</string>
     <string name="guide_tire_ratings_load_speed_title">Indeks beban dan rating kecepatan</string>
-    <string name="guide_tire_ratings_load_speed_text">Angka setelah ukuran adalah indeks beban: 54 berarti 212 kg, 62 berarti 265 kg, 59 berarti 243 kg, dan 64 berarti 280 kg. Huruf terakhir menunjukkan rating kecepatan: J berarti 100 km/jam, L 120, M 130, N 140, P 150, Q 160, R 170, S 180, T 190, U 200, H 210, V 240, dan W 270 km/jam. Contohnya, 54H berarti 212 kg pada rating kecepatan maksimum 210 km/jam.</string>
+    <string name="guide_tire_ratings_load_speed_text">Angka setelah ukuran adalah indeks beban: 41 berarti 145 kg, 46 berarti 170 kg, 49 berarti 185 kg, 54 berarti 212 kg, 62 berarti 265 kg, 59 berarti 243 kg, dan 64 berarti 280 kg. Huruf terakhir menunjukkan rating kecepatan: J berarti 100 km/jam, L 120, M 130, N 140, P 150, Q 160, R 170, S 180, T 190, U 200, H 210, V 240, dan W 270 km/jam. 41P dan 49P adalah contoh kode ban; selalu gunakan sumber produk/fitment yang tepat. Rating kecepatan bukan rekomendasi untuk berkendara.</string>
     <string name="guide_tire_ratings_check_title">Baca seluruh tanda</string>
     <string name="guide_tire_ratings_check_text">Baca seluruh tanda, jangan memilih ban hanya dari tampilannya. Cocokkan ukuran dan rating dengan buku manual motor serta label produk, lalu periksa posisi depan dan belakang secara terpisah. Jika penandaan tidak jelas, minta bantuan toko ban yang kompeten sebelum membeli. Angka tersebut menjelaskan ban yang ditandai; bukan bukti bahwa semua ban berukuran sama cocok untuk setiap motor.</string>
     <string name="guide_tire_ratings_key_point_marking">Baca seluruh tanda, jangan memilih ban hanya dari tampilannya.</string>
@@ -601,4 +617,21 @@
     <string name="tire_catalog_compare_speed_value">%1$s (maks. %2$d km/jam)</string>
     <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
     <string name="action_collapse">Tutup</string>
+    <string name="action_update_plate">Perbarui plat</string>
+    <string name="dialog_update_plate_title">Perbarui masa berlaku plat</string>
+    <string name="error_invalid_plate_date">Tanggal plat tidak valid.</string>
+    <string name="field_final_drive_product">Produk oli gardan</string>
+    <string name="field_plate_expiry">Masa berlaku plat</string>
+    <string name="hint_plate_expiry">MM.TT atau tanggal ISO</string>
+    <string name="label_custom_model">Model custom</string>
+    <string name="label_model_custom">Custom</string>
+    <string name="label_model_specification">Spesifikasi model</string>
+    <string name="label_model_templates_applied">Template model diterapkan</string>
+    <string name="label_oil_category_engine">Oli mesin</string>
+    <string name="label_oil_category_final_drive">Oli gardan</string>
+    <string name="label_plate_expires">Masa berlaku plat</string>
+    <string name="label_select_model">Pilih model</string>
+    <string name="label_unverified_short">Belum terverifikasi</string>
+    <string name="plate_expiry_overdue">Plat lewat jatuh tempo %1$d hari</string>
+    <string name="plate_expiry_soon">Plat jatuh tempo dalam %1$d hari</string>
 </resources>

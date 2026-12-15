@@ -157,6 +157,38 @@ fun GarageDashboardScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    item {
+                        val attentionCount = uiState.items.sumOf {
+                            it.overdueCount + it.dueSoonCount
+                        }
+                        val stnkCount = uiState.items.count { item ->
+                            val evaluation = RegistrationExpiryEvaluator.evaluate(
+                                item.motorcycle.registrationExpiryDate,
+                                LocalDate.now(ZoneId.of("Asia/Jakarta"))
+                            )
+                            evaluation.status == RegistrationExpiryStatus.UPCOMING ||
+                                evaluation.status == RegistrationExpiryStatus.EXPIRED
+                        }
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("garage_home_summary")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    stringResource(R.string.dashboard_attention_summary, attentionCount),
+                                    modifier = Modifier.testTag("garage_attention_summary")
+                                )
+                                Text(
+                                    stringResource(R.string.dashboard_stnk_summary, stnkCount),
+                                    modifier = Modifier.testTag("garage_stnk_summary")
+                                )
+                            }
+                        }
+                    }
                     items(
                         items = uiState.items,
                         key = { it.motorcycle.id }

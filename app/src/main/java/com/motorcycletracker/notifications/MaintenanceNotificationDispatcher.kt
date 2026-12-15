@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.motorcycletracker.MainActivity
 import com.motorcycletracker.R
 import com.motorcycletracker.domain.notification.MaintenanceDueAlert
+import com.motorcycletracker.domain.notification.MaintenanceNotificationEvaluator
 import com.motorcycletracker.domain.notification.LicenseExpiryAlert
 import com.motorcycletracker.domain.notification.OdometerStaleAlert
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
@@ -39,6 +40,22 @@ class AndroidNotificationPoster(
 
     override fun postReport(report: ReminderEvaluationReport): Int {
         if (!notificationPermissionCheck(context)) return 0
+
+        val registrationAlertsToPost = filterExpiryAlerts(
+            prefix = "expiry_stnk",
+            alerts = report.registrationAlerts.map { it.motorcycleId.toString() to it.daysUntilExpiry },
+            allowedIds = report.registrationAlerts.map { it.motorcycleId }
+        ).let { allowed ->
+            report.registrationAlerts.filter { it.motorcycleId in allowed }
+        }
+        val plateAlertsToPost = filterExpiryAlerts(
+            prefix = "expiry_plate",
+            alerts = report.plateAlerts.map { it.motorcycleId.toString() to it.daysUntilExpiry },
+            allowedIds = report.plateAlerts.map { it.motorcycleId }
+        ).let { allowed ->
+            report.plateAlerts.filter { it.motorcycleId in allowed }
+        }
+        val licenseAlertsToPost = filterLicenseExpiryAlerts(report.licenseAlerts)
 
         ensureChannels()
         val activeMaintenanceStatuses = report.maintenanceAlerts.associate {
@@ -101,10 +118,11 @@ class AndroidNotificationPoster(
             postedCount++
         }
 
-        if (report.registrationAlerts.isNotEmpty()) {
+        if (registrationAlertsToPost.isNotEmpty()) {
             val content = formatExpirySummary(
-                alerts = report.registrationAlerts,
-                lineResource = R.string.notif_stnk_expiry_line
+                alerts = registrationAlertsToPost,
+                lineResource = R.string.notif_stnk_expiry_line,
+                expiredLineResource = R.string.notif_stnk_expired_line
             )
             val notification = NotificationCompat.Builder(context, CHANNEL_REGISTRATION_EXPIRY)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -119,10 +137,11 @@ class AndroidNotificationPoster(
             postedCount++
         }
 
-        if (report.plateAlerts.isNotEmpty()) {
+        if (plateAlertsToPost.isNotEmpty()) {
             val content = formatExpirySummary(
-                alerts = report.plateAlerts,
-                lineResource = R.string.notif_plate_expiry_line
+                alerts = plateAlertsToPost,
+                lineResource = R.string.notif_plate_expiry_line,
+                expiredLineResource = R.string.notif_plate_expired_line
             )
             val notification = NotificationCompat.Builder(context, CHANNEL_REGISTRATION_EXPIRY)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -137,8 +156,8 @@ class AndroidNotificationPoster(
             postedCount++
         }
 
-        if (report.licenseAlerts.isNotEmpty()) {
-            val content = formatLicenseExpirySummary(report.licenseAlerts)
+        if (licenseAlertsToPost.isNotEmpty()) {
+            val content = formatLicenseExpirySummary(licenseAlertsToPost)
             val notification = NotificationCompat.Builder(context, CHANNEL_REGISTRATION_EXPIRY)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(context.getString(R.string.notif_license_expiry_title))
@@ -153,6 +172,49 @@ class AndroidNotificationPoster(
         }
 
         return postedCount
+    }
+
+    private fun filterExpiryAlerts(
+        prefix: String,
+        alerts: List<Pair<String, Long>>,
+        allowedIds: List<Long>
+    ): Set<Long> {
+        val editor = maintenanceStatusPrefs.edit()
+        val allowed = mutableSetOf<Long>()
+        alerts.forEach { (id, daysUntilExpiry) ->
+            val numericId = id.toLongOrNull() ?: return@forEach
+            if (numericId in allowedIds &&
+                MaintenanceNotificationEvaluator.isExpiryReminderDue(daysUntilExpiry)
+            ) {
+                val key = "${prefix}_$numericId"
+                val point = daysUntilExpiry.toString()
+                if (maintenanceStatusPrefs.getString(key, null) != point) {
+                    editor.putString(key, point)
+                    allowed += numericId
+                }
+            }
+        }
+        editor.apply()
+        return allowed
+    }
+
+    private fun filterLicenseExpiryAlerts(
+        alerts: List<LicenseExpiryAlert>
+    ): List<LicenseExpiryAlert> {
+        val editor = maintenanceStatusPrefs.edit()
+        val allowed = mutableListOf<LicenseExpiryAlert>()
+        alerts.forEach { alert ->
+            if (MaintenanceNotificationEvaluator.isExpiryReminderDue(alert.daysUntilExpiry)) {
+                val key = "expiry_license_${alert.licenseId}"
+                val point = alert.daysUntilExpiry.toString()
+                if (maintenanceStatusPrefs.getString(key, null) != point) {
+                    editor.putString(key, point)
+                    allowed += alert
+                }
+            }
+        }
+        editor.apply()
+        return allowed
     }
 
     private fun ensureChannels() {
@@ -232,15 +294,25 @@ class AndroidNotificationPoster(
 
     private fun formatExpirySummary(
         alerts: List<RegistrationExpiryAlert>,
-        lineResource: Int
+        lineResource: Int,
+        expiredLineResource: Int
     ): String =
         alerts.take(3).joinToString(separator = "\n") { alert ->
-            context.getString(
-                lineResource,
-                alert.motorcycleName,
-                alert.expiryDate,
-                alert.daysUntilExpiry.toInt()
-            )
+            if (alert.daysUntilExpiry < 0) {
+                context.getString(
+                    expiredLineResource,
+                    alert.motorcycleName,
+                    alert.expiryDate,
+                    (-alert.daysUntilExpiry).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                )
+            } else {
+                context.getString(
+                    lineResource,
+                    alert.motorcycleName,
+                    alert.expiryDate,
+                    alert.daysUntilExpiry.toInt()
+                )
+            }
         }
 
     private fun formatLicenseExpirySummary(alerts: List<LicenseExpiryAlert>): String =

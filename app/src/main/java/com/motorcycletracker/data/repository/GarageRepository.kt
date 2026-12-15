@@ -135,7 +135,7 @@ interface GarageRepository {
 
     suspend fun updatePlateExpiry(
         motorcycleId: Long,
-        isoDate: String,
+        isoDate: String?,
         updatedAtEpochMillis: Long = System.currentTimeMillis()
     ): Boolean
 
@@ -474,7 +474,7 @@ class LocalGarageRepository(
         isoDate: String,
         updatedAtEpochMillis: Long
     ): Boolean {
-        require(RegistrationExpiryEvaluator.isValidIsoDate(isoDate)) {
+        require(isoDate == null || RegistrationExpiryEvaluator.isValidIsoDate(isoDate)) {
             "Registration expiry must be a valid ISO date"
         }
         return transactionRunner.runInTransaction {
@@ -491,10 +491,10 @@ class LocalGarageRepository(
 
     override suspend fun updatePlateExpiry(
         motorcycleId: Long,
-        isoDate: String,
+        isoDate: String?,
         updatedAtEpochMillis: Long
     ): Boolean {
-        require(RegistrationExpiryEvaluator.isValidIsoDate(isoDate)) {
+        require(isoDate == null || RegistrationExpiryEvaluator.isValidIsoDate(isoDate)) {
             "Plate expiry must be a valid ISO date"
         }
         return transactionRunner.runInTransaction {

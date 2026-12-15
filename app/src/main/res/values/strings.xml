@@ -11,6 +11,15 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="dashboard_attention_summary">%1$d items need attention</string>
+    <string name="dashboard_stnk_summary">%1$d vehicle document(s) need attention</string>
+    <string name="dialog_delete_expense_title">Delete expense?</string>
+    <string name="dialog_delete_expense_message">This removes the expense entry. Maintenance history and schedules are kept unchanged.</string>
+    <string name="dialog_delete_custom_rule_title">Delete custom rule?</string>
+    <string name="dialog_delete_custom_rule_message">This removes the custom schedule rule. Existing maintenance history and expenses remain, and history entries will no longer be linked to this rule.</string>
+    <string name="dialog_delete_record_title">Delete maintenance record?</string>
+    <string name="dialog_delete_record_message">The record is removed and the linked schedule baseline is recomputed from remaining replacement history.</string>
     <string name="action_back">Back</string>
     <string name="action_update_odometer">Update Odometer</string>
     <string name="action_correct_odometer">Correct Odometer</string>
@@ -145,7 +154,7 @@
     <string name="audit_reason_prefix">Reason: %1$s</string>
 
     <string name="dialog_delete_title">Delete motorcycle?</string>
-    <string name="dialog_delete_message">This removes %1$s along with its local odometer history and maintenance rules.</string>
+    <string name="dialog_delete_message">This removes %1$s along with its maintenance records, expenses, tires, odometer history, schedules, personal preferences, and license documents stored on this device.</string>
 
     <string name="action_log_replacement">Log Replacement</string>
     <string name="action_log_engine_oil">Log oil change</string>
@@ -216,8 +225,10 @@
     <string name="notif_channel_registration_desc">Reminder when STNK, plate, or license expiry is within 30 days or already expired</string>
     <string name="notif_stnk_expiry_title">STNK renewal reminder</string>
     <string name="notif_stnk_expiry_line">%1$s: STNK valid until %2$s (%3$d days)</string>
+    <string name="notif_stnk_expired_line">%1$s: STNK expired %2$s (%3$d days ago)</string>
     <string name="notif_plate_expiry_title">Plate renewal reminder</string>
     <string name="notif_plate_expiry_line">%1$s: plate valid until %2$s (%3$d days)</string>
+    <string name="notif_plate_expired_line">%1$s: plate expired %2$s (%3$d days ago)</string>
     <string name="notif_license_expiry_title">License renewal reminder</string>
     <string name="notif_license_expiry_line">%1$s: license %2$s expires %3$s (in %4$d days)</string>
     <string name="notif_license_expired_line">%1$s: license %2$s expired %3$s (%4$d days ago)</string>
@@ -243,7 +254,7 @@
     <string name="desc_json_restore">Restore validates schema version, IDs, references, rules, and odometer audit fields before replacing all current data. No automatic merging.</string>
     <string name="action_choose_backup_json">Choose Backup File to Restore</string>
     <string name="dialog_restore_title">Confirm Restore</string>
-    <string name="dialog_restore_warning">Restoring this backup will permanently replace all existing motorcycles, schedules, records, expenses, and reminder settings. Nothing is merged automatically.</string>
+    <string name="dialog_restore_warning">Restoring this backup will permanently replace existing motorcycles and personal preferences, schedules and maintenance records, expenses, installed tires, odometer history, and license documents. Nothing is merged automatically.</string>
     <string name="dialog_restore_summary">Backup summary: %1$d motorcycle(s), %2$d odometer log(s), %3$d rule(s), %4$d record(s), %5$d expense(s).</string>
     <string name="restore_mode_title">Restore mode</string>
     <string name="restore_mode_my_data">My data</string>
@@ -293,6 +304,7 @@
     <string name="label_oil_category_engine">Engine oil</string>
     <string name="label_oil_category_final_drive">Final-drive oil</string>
     <string name="label_oil_compatibility_unverified">Owner choice; check the product label.</string>
+    <string name="note_vixion_manual_sae">For Vixion 3C1, owner manual 3C1-F8199-B3 lists SAE 20W-40 or 20W-50. This selected oil is separate from that manual reference.</string>
     <string name="label_unverified_short">unverified</string>
     <string name="label_no_compatible_oils">No oils are listed for this model yet.</string>
     <string name="field_final_drive_product">Final-drive oil product</string>
@@ -434,7 +446,7 @@
     <string name="guide_tire_ratings_size_title">Size markings</string>
     <string name="guide_tire_ratings_size_text">In this example, 90 is the tire width in millimeters, while 80 means the sidewall height is eighty percent of that width. The dash indicates bias construction; R indicates radial construction. The final size number, 17, is the wheel rim diameter in inches.</string>
     <string name="guide_tire_ratings_load_speed_title">Load and speed ratings</string>
-    <string name="guide_tire_ratings_load_speed_text">The number after the size is the load index: 54 corresponds to 212 kg, 62 to 265 kg, 59 to 243 kg, and 64 to 280 kg. The final letter is the speed rating: J means 100 km/h, L 120, M 130, N 140, P 150, Q 160, R 170, S 180, T 190, U 200, H 210, V 240, and W 270 km/h. For example, 54H means 212 kg at a maximum speed rating of 210 km/h.</string>
+    <string name="guide_tire_ratings_load_speed_text">The number after the size is the load index: 41 corresponds to 145 kg, 46 to 170 kg, 49 to 185 kg, 54 to 212 kg, 62 to 265 kg, 59 to 243 kg, and 64 to 280 kg. The final letter is the speed rating: J means 100 km/h, L 120, M 130, N 140, P 150, Q 160, R 170, S 180, T 190, U 200, H 210, V 240, and W 270 km/h. 41P and 49P are examples of tire codes; use the exact product/fitment source. Speed ratings are ratings, not driving recommendations.</string>
     <string name="guide_tire_ratings_check_title">Read the complete marking</string>
     <string name="guide_tire_ratings_check_text">Read the complete marking rather than choosing a tire by appearance. Compare the size and ratings with the motorcycle manual and the product label, and check the front and rear positions separately. If a marking is unclear, ask a qualified tire shop to explain it before buying. The numbers describe the marked tire; they do not confirm that every tire with the same size fits every motorcycle.</string>
     <string name="guide_tire_ratings_key_point_marking">Read the complete marking rather than choosing a tire by appearance.</string>

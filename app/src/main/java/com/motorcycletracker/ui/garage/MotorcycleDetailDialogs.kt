@@ -1,6 +1,7 @@
 package com.motorcycletracker.ui.garage
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -893,6 +894,7 @@ fun LogTirePressureDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.imePadding(),
         title = { Text(stringResource(R.string.dialog_log_tire_pressure)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
