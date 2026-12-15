@@ -1,13 +1,13 @@
 # Roadmap QC dan Pemisahan Data v7
 
-Dokumen ini menyimpan rincian M31 follow-up hingga M34 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif. `ARCH-01`–`ARCH-04` telah selesai; item M32–M34 tetap **Planned** di BACKLOG. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
+Dokumen ini menyimpan rincian historis M31 follow-up, M32–M33, dan rencana M35 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif, yaitu M34. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
 
 ## Status dan penomoran
 
 - M30 telah selesai; unit 146/146, build, dan instrumentation 71/71 lulus di Pixel8_API36. Catatan hasil dan hash ada di `PROGRESS.md`.
 - M31 v7 sebelumnya sudah terintegrasi pada merge `850c55c` dan tag lokal `milestone-31-verified`. Baris historis `M31-DATA-V7` tetap Done. Follow-up `ARCH-01`–`ARCH-04` selesai di branch `milestone/31-followup-data-v7` pada commit `f7501da`, `4d292e1`, dan `9116b70`; Room schema aktif v8 dan Backup JSON tetap v7. Verifikasi: unit 151/151, build lulus, instrumentation 75/75 pada Pixel8_API36.
-- M32–M34 tetap Planned dan tidak boleh dimulai sebelum menjadi blueprint aktif sesuai workflow.
-- Pemetaan item lama yang dipertahankan: L-01, U-02, L-05, dan U-14 ke M33; L-03 ke M32; U-13 ke M33.
+- M32 dan M33 telah selesai; M34 berstatus Planned dan menjadi blueprint aktif di BACKLOG. M35 tetap Planned dan rinciannya berada di dokumen ini.
+- Pemetaan item lama yang dipertahankan: L-01, U-02, L-05, dan U-14 ke M33; L-03 ke M34; U-13 ke M33.
 
 ## M31 — Follow-up Refactor Arsitektur Data 4 Domain & Backup JSON v7
 
@@ -162,20 +162,67 @@ JSON v1–v6 dibaca melalui model legacy sebelum dipetakan ke struktur v7. Resto
 - U-02: rating di layar profil harus berasal dari produk ban yang cocok dengan ban terpasang, fitment, posisi, dan sumber.
 - U-14: tentukan scope konkret sebelum implementasi; jangan mulai hanya dari deskripsi lama "pelaksanaan setelah M22–M24".
 
-## M34 — Kesiapan Rilis Play Store (Opsional)
+## M35 — Foto & Katalog User-Managed, Backup Bundle v8, dan Play Store
 
-### QC-B7 — Kebijakan Privasi
+Status: Planned. M35 mengikuti penyelesaian dan verifikasi M34. Jangan memulai implementasi M35 sebagai bagian dari M34.
 
-- Siapkan dokumen publik yang menjelaskan penyimpanan lokal, backup/restore, data yang diproses, izin notifikasi, serta kontak/retensi sesuai perilaku aplikasi sebenarnya.
-- Target: dokumen baru `docs/PRIVACY_POLICY.md`, string menu, menu More/Settings, dan tautan kebijakan.
-- URL publik harus valid dan disetujui sebelum rilis; jangan mengarang alamat.
-- Tes: tautan menu terbuka pada URL yang dikonfigurasi dan dokumen sesuai perilaku implementasi.
+Keputusan produk yang menjadi batas implementasi: APK tetap generik, katalog bawaan hanya berisi teks spesifikasi dan ikon vektor non-bermerek, sedangkan katalog custom dan foto milik pengguna adalah data personal. Foto disimpan lokal sebagai WebP terkompresi. Tidak ada backup pribadi yang boleh dimasukkan ke repo atau fixture.
 
-### QC-T11 — Hak aset
+### M35-PHOTO — Foto motor pengguna
 
-- Inventaris aset kemasan bermerek/logo/MotoGP; ganti dengan ilustrasi generik kecuali terdapat izin tertulis yang sesuai dan dapat diarsipkan.
-- Target: seluruh resource gambar dan referensi katalog yang memakai aset tersebut.
-- Verifikasi daftar lisensi/izin dan build dengan fallback aset sebelum release candidate.
+- Izinkan pengguna memilih/mengganti foto untuk motor dari template maupun motor custom.
+- Simpan hasil kompresi WebP di internal storage aplikasi; gunakan nama/lokasi internal yang tidak mengekspos data di repository.
+- Jadikan referensi media bagian dari data personal agar dapat dikemas dan dipulihkan bersama media aslinya.
+- Target awal: `ui/garage/AddEditMotorcycleScreen.kt`, `ui/garage/MotorcycleDetailScreen.kt`, model/entitas motor, penyimpanan media lokal baru, dan tes UI/repository.
+- Tes: pemilihan, penggantian, penghapusan, fallback bila file hilang, batas ukuran/kompresi, serta siklus backup-restore foto dengan fixture sintetis.
+
+### M35-CAT — Katalog produk yang dikelola pengguna
+
+- Izinkan tambah/edit produk Oli dan Ban custom dengan nama, viskositas/ukuran, dan deskripsi.
+- Pengguna boleh menempelkan foto sendiri ke produk katalog bawaan maupun produk custom. Kustomisasi foto produk bawaan disimpan sebagai preferensi personal terpisah; tidak mengubah katalog read-only APK.
+- Produk custom dan referensi foto menjadi bagian `PERSONAL_DATA`/`PERSONAL_PREFERENCES` dalam Backup Bundle.
+- Target awal: layar katalog Oli/Ban, model/DAO produk personal, matcher katalog yang memisahkan produk referensi dan custom, penyimpanan media, serta tes repository/UI.
+- Tes: CRUD custom, tampilan gabungan tanpa duplikasi, kecocokan produk, pemisahan referensi APK dari data personal, dan round-trip backup.
+
+### QC-T11 — Aset APK generik
+
+- Hapus seluruh gambar kemasan bermerek, logo pabrikan, dan MotoGP dari APK; gunakan ikon vektor generik non-bermerek.
+- Target: inventaris seluruh resource `app/src/main/res/`, resolver artwork, seed/katalog UI yang merujuk gambar, dan tes resolver/resource.
+- Pertahankan teks spesifikasi generik (viskositas/API/JASO/ukuran ban) pada katalog APK. Foto yang dipilih pengguna hanya disimpan lokal sebagai personalisasi.
+- Kriteria: tidak ada aset bermerek tanpa izin di APK; ikon generik tetap tersedia sebagai fallback untuk setiap produk.
+- Tes: pencarian resource/rujukan, pemeriksaan lisensi, tes resolver, dan `assembleDebug`.
+
+### M35-ZIP-V8 — Backup Bundle
+
+- Buat format bundle `.zip` schema v8 yang sekurang-kurangnya memuat `backup.json` dan folder `images/`.
+- `backup.json` berisi katalog custom pengguna, preferensi/urutan komponen, referensi media, data personal, serta pengenal `appCatalogVersion`; file media disertakan di `images/`.
+- Restore harus mempertahankan kompatibilitas file JSON v1–v7 dan tidak kehilangan data; jangan melakukan auto-merge. Data referensi/katalog read-only APK tidak diekspor sebagai data pemilik.
+- Target awal: `data/backup/AppBackupModels.kt`, `LegacyBackupModels.kt`, `BackupValidator.kt`, `BackupRepository.kt`, model/entitas katalog personal, penyimpanan media, serta fungsi baru untuk ekspor/impor bundle dan tes.
+- Tes: ZIP validitas/struktur, referensi media ada/hilang/duplikat, JSON sintetis v1–v7, data foto dan katalog custom round-trip, nilai nullable, dan restore atomik tanpa auto-merge.
+
+### M35-PACKER — Tool pengemas lokal
+
+- Sediakan skrip/tool lokal di `scripts/` atau `tools/`, bukan di APK, untuk mengemas JSON v7 beserta folder foto lokal menjadi `backup_v8.zip`.
+- Tool harus memvalidasi path media, mencegah path traversal/entri ZIP berbahaya, mempertahankan nama referensi yang diharapkan aplikasi, dan memberi error yang jelas bila foto yang dirujuk tidak ditemukan.
+- Jangan menaruh backup pribadi, foto pemilik, atau hasil bundle di repository. Jangan mengunggah data ke layanan pihak ketiga.
+- Tes: fixture sintetis untuk bundle sukses, file/path yang hilang, nama tidak valid, dan ekstraksi aman.
+
+### QC-B7 — Kebijakan Privasi dan rilis Play Store
+
+- Siapkan `docs/PRIVACY_POLICY.md` berdasarkan perilaku aplikasi aktual: penyimpanan lokal, data yang diproses, foto/katalog personal, backup/restore lokal, notifikasi/izin, retensi, dan kontak.
+- Tambahkan tautan dari menu aplikasi. URL publik hanya boleh diisi setelah disediakan dan disetujui pemilik; jangan mengarang domain atau memublikasikan dokumen secara otomatis.
+- Target awal: dokumen kebijakan, menu More/Settings, string EN/ID, navigasi tautan, dan checklist rilis.
+- Tes: parity string, navigasi/URL terkonfigurasi, dan audit bahwa isi kebijakan sesuai implementasi.
+- Tidak ada privatisasi/pembuatan repo baru, push, perubahan remote, atau publikasi tanpa persetujuan eksplisit pemilik.
+
+### Kriteria dan verifikasi M35
+
+- Bundle v8 dapat diekspor/diimpor dan memulihkan data personal, katalog custom, preferensi, serta foto lokal yang dirujuk.
+- File JSON v1–v7 tetap dapat dipulihkan; katalog referensi APK tidak tersalin ke data personal dan restore tetap tanpa auto-merge.
+- APK tidak menyertakan gambar bermerek tanpa izin; pengguna dapat menambahkan foto dan produk custom secara lokal.
+- Unit/instrumentation memakai data sintetis; Room instrumentation memakai `AndroidTestDatabase` in-memory. Jalankan unit, build, dan instrumentation di emulator sesuai `docs/WORKFLOW.md`.
+- Privacy grep memastikan tidak ada data pribadi pemilik di source, fixture, dokumentasi, atau tool. Backup/foto pribadi tidak di-commit.
+- Kebijakan Privasi dan URL memerlukan persetujuan pemilik. Tidak ada push atau perubahan remote.
 
 ## Gerbang lintas milestone dan privasi
 

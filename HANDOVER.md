@@ -8,9 +8,9 @@ Pengguna adalah pemula mobile development. Jelaskan istilah teknis secara prakti
 
 ## Status Saat Ini
 
-- **M1–M31, termasuk M30, terverifikasi**; ringkasan integrasi, hash tahap, dan hasil tes ada di [PROGRESS.md](PROGRESS.md). QC M30 lulus seluruh gerbang unit/build/instrumentation; tindak lanjut berikutnya adalah ARCH-01–ARCH-04 di [docs/BACKLOG.md](docs/BACKLOG.md).
+- **M1–M33 terverifikasi**; ringkasan integrasi, hash tahap, dan hasil tes ada di [PROGRESS.md](PROGRESS.md). Berikutnya adalah M34, yang masih berstatus Planned di [docs/BACKLOG.md](docs/BACKLOG.md).
 - Aplikasi mendukung multi-model dengan profil, template perawatan, katalog oli/ban, dan spesifikasi berbeda untuk Vixion dan Honda Genio. Tahun/varian Genio masih belum dikonfirmasi.
-- Room schema v7 memisahkan referensi/katalog APK dari data personal dan preferensi pemilik. Backup JSON v7 mengekspor data personal dan preferensi dalam blok terpisah; restore backup v1–v6 tetap didukung.
+- Room schema v8 memisahkan referensi/katalog APK dari data personal dan preferensi pemilik. Backup JSON v7 mengekspor data personal dan preferensi dalam blok terpisah; restore backup v1–v6 tetap didukung.
 - Aplikasi dapat menyimpan dokumen SIM milik pemegang lain: nama pemegang, jenis, tanggal kedaluwarsa, dan catatan. Aplikasi tidak menyimpan nomor SIM atau foto; data SIM tetap termasuk dalam backup.
 - Peta ringkas milestone, hash, tag, dan hasil tes ada di [PROGRESS.md](PROGRESS.md).
 - Environment, versi toolchain, dan perintah verifikasi ada di [docs/WORKFLOW.md](docs/WORKFLOW.md).
@@ -125,5 +125,10 @@ Ditunda ke luar MVP:
 - Katalog dapat menyimpan produk ban dan fitment model sebagai referensi, tetapi tidak menyimpan produk, DOT, rating, atau status pemasangan milik motor tertentu. Rating hanya dijelaskan bila produk, ukuran, posisi, dan sumber katalog cocok.
 - Penjelasan rating beban/kecepatan hanya ditampilkan jika produk, ukuran tercatat, dan posisi ban cocok persis dengan tabel fitment katalog. Sumber rating harus ditampilkan; jangan mengambil rating dari spesifikasi model atau mengubah data ban pemilik. Jika tidak cocok atau datanya tidak lengkap, jangan tampilkan penjelasan rating.
 - Spesifikasi tekanan ban ditampilkan dalam kPa dan psi; psi dibulatkan ke bilangan terdekat.
+- Katalog bawaan APK (`PRODUCT_CATALOG`) menyediakan teks spesifikasi generik—viskositas, API/JASO, dan ukuran ban—dengan ikon vektor generik non-bermerek. APK tidak menyertakan foto kemasan, logo, atau gambar MotoGP bermerek.
+- Pengguna boleh menambah/mengedit produk oli dan ban custom, mengganti foto motor, dan menempelkan foto sendiri pada produk katalog bawaan maupun custom. Foto disimpan lokal sebagai WebP terkompresi di internal storage aplikasi; foto serta produk custom adalah data personal dan masuk Backup Bundle `.zip` v8, bukan katalog read-only APK.
+- Komponen opsional/sekunder, termasuk `Spark Plug Inspection`, tidak aktif otomatis saat motor dibuat. Komponen tersebut tersedia sebagai Template Aplikasi yang dapat dipilih melalui menu "Tambah Komponen / Aturan"; template awal adalah `150cc Sport` berbasis Vixion, `110cc Matic` berbasis Genio, dan `Custom`, dengan hanya komponen inti yang aktif.
+- Urutan komponen konsisten antar motor; `Tires` dan `Tire Pressure` selalu di posisi paling bawah. Pengguna dapat mengatur urutan per motor melalui `rule_preferences.sortOrder`. Perubahan ini direncanakan untuk Room v8→v9; selama M34 Backup JSON tetap v7 dan `sortOrder` bersifat nullable/opsional.
+- Backup Bundle `.zip` v8 direncanakan untuk M35. Bundle berisi `backup.json` dan folder `images/`, menyimpan referensi media serta katalog custom, dan dapat memulihkan backup JSON v1–v7 tanpa kehilangan data atau auto-merge. Tool pengemas lokal akan menggabungkan JSON v7 dengan folder foto lokal agar restore dapat dilakukan sekali di HP.
 
 Untuk melanjutkan pekerjaan, ikuti [docs/WORKFLOW.md](docs/WORKFLOW.md) dan blueprint berikutnya di [docs/BACKLOG.md](docs/BACKLOG.md).
