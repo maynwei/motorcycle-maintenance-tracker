@@ -47,10 +47,10 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | ARCH-02 | Jadikan `motorcycle_tires` satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; hentikan penggunaan kolom ban legacy di `motorcycles`. | P1 | L | M31 | Done | `4d292e1` |
 | ARCH-03 | Verifikasi tabel preferensi oli/aturan nullable dan aksi Clear yang tidak menghapus baseline, aturan, atau histori. | P1 | M | M31 | Done | `4d292e1` |
 | ARCH-04 | Audit migrasi Room v6/v7→v8 dan JSON v7; pastikan blok personal lengkap, nullable preferences, dan restore v1–v6 tanpa auto-merge. | P1 | L | M31 | Done | `9116b70` |
-| QC-B1 | Hapus data pemilik tertanam di seed, tes, dokumen, dan mockup; fresh install mulai kosong dan menawarkan onboarding model/Restore JSON. | P1 | L | M32 | In progress | — |
-| QC-B4 | Ganti aset motor berpelat dengan ilustrasi netral dan keluarkan screenshot aplikasi lain dari repo. | P1 | M | M32 | In progress | — |
-| QC-K2 | Bersihkan teks khusus pengembang serta pilihan oli/target otomatis bawaan pengembang. | P2 | M | M32 | In progress | — |
-| PUB-01 | Dokumentasikan prosedur arsip privat dan pembuatan repo publik baru dengan satu commit orphan bersih ber-email noreply. | P2 | M | M32 | In progress | — |
+| QC-B1 | Hapus data pemilik tertanam di seed, tes, dokumen, dan mockup; fresh install mulai kosong dan menawarkan onboarding model/Restore JSON. | P1 | L | M32 | Done | `53904d7`, `5b1dd55` |
+| QC-B4 | Ganti aset motor berpelat dengan ilustrasi netral dan keluarkan screenshot aplikasi lain dari repo. | P1 | M | M32 | Done | `53904d7`, `5b1dd55` |
+| QC-K2 | Bersihkan teks khusus pengembang serta pilihan oli/target otomatis bawaan pengembang. | P2 | M | M32 | Done | `53904d7` |
+| PUB-01 | Dokumentasikan prosedur arsip privat dan pembuatan repo publik baru dengan satu commit orphan bersih ber-email noreply. | P2 | M | M32 | Done | `5b1dd55` |
 | QC-T4 | Tambahkan edit/hapus catatan servis dengan hitung ulang jadwal; hapus aturan custom; konfirmasi/Urungkan untuk hapus biaya. | P2 | L | M33 | Planned | — |
 | QC-T5 | Lengkapi daftar dampak hapus pada dialog hapus motor dan restore, termasuk servis, biaya, ban, dan SIM. | P2 | S | M33 | Planned | — |
 | QC-T8 | Lengkapi tabel indeks beban ban (termasuk `46 = 170 kg` dan kode `41P`/`49P`) serta teks Panduan. | P2 | S | M33 | Planned | — |
@@ -95,31 +95,29 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 - Buku Servis dan Garansi 2014 adalah edisi umum AHM; jangan dianggap spesifik untuk Genio 2022.
 - BPP Genio, Jadwal Perawatan Berkala hlm. 49–50: ya, jadwal memakai sumbu Bulan (2, 4, 8, hingga 48) selain km. Oli Mesin memiliki tanda ganti pada grid km/bulan; komponen terjadwal lain memakai grid yang sama. Hlm. 50 juga mencantumkan penggantian minyak rem setiap 2 tahun.
 
-## Blueprint Berikutnya — M32: Pembersihan Privasi & Persiapan Repo Publik
+## Blueprint Berikutnya — M33: Konsistensi, CRUD Pelengkap & UI/UX
 
-Status: Planned. M31 Follow-up (`ARCH-01`–`ARCH-04`) telah diverifikasi di branch `milestone/31-followup-data-v7`; perubahan implementasi dan hasil tes dicatat di [PROGRESS.md](../PROGRESS.md). Jangan mengubah status historis `M31-DATA-V7` atau memulai M33–M34 dalam M32.
+Status: Planned. Ikuti prioritas dan status item M33 pada tabel; jangan memulai M34.
 
 ### Berkas target
 
-- Data/seed dan onboarding: `app/src/main/java/com/motorcycletracker/data/seed/M8SeedCatalog.kt`, seed lain yang memuat nilai khusus developer, `ui/garage/` untuk onboarding/pilihan model atau restore, dan UI Profile untuk nilai preferensi kosong.
-- Tes/fixture: berkas relevan di `app/src/test/` dan `app/src/androidTest/`; gunakan data sintetis, bukan salinan data pemilik.
-- Dokumen dan mockup: `HANDOVER.md`, `docs/M8_SEED_CATALOG_AND_MANUAL.md`, mockup HTML terkait, `docs/assets/`, dan rujukan screenshot. Hapus aset `ui_reference_concept.jpg` bila ditemukan.
-- Aset motor: resource di `app/src/main/res/drawable-nodpi/` dan seluruh pemanggil resource untuk mengganti gambar berpelat dengan ilustrasi generik tanpa identitas.
-- Teks: `app/src/main/res/values/strings.xml`, `app/src/main/res/values-in/strings.xml`, serta layar/panduan yang memuat label khusus developer.
-- Catatan rilis privat/publik: `docs/PUBLIC_REPO_RELEASE.md` (buat bila prosedur PUB-01 belum terdokumentasi di lokasi yang sesuai).
-- Audit item `L-03`: PDF manual dan aset sumber tak terlacak di `docs/`; inventarisasi lisensi/kebutuhan lalu minta keputusan pemilik sebelum memindahkan, menghapus, atau melacaknya.
+- CRUD dan dampak penghapusan: `MaintenanceRepository.kt`, DAO/entity terkait, history/expense UI dan ViewModel, `MotorcycleDetailDialogs.kt`, `BackupAndExportScreen.kt`, serta string EN/ID.
+- Status/notifikasi/ban: evaluator STNK/plat/SIM, notification dispatcher/worker, penyimpanan state pengingat, form ban/profil, `TirePressureConverter.kt`, `TireDotCodeParser.kt`, serta `OilCompatibilityEvaluatorTest.kt`.
+- Konsistensi UI dan bahasa: helper formatter, dashboard/form terkait, `LicenseDocumentsScreen.kt`, `Theme.kt`/warna, resource status bar, `values/strings.xml`, `values-in/strings.xml`, dan `AppLanguageManager.kt`.
+- Ekspor dan aset: `CsvReportExporter.kt`/tes, resource launcher/adaptive icon, serta aset aplikasi non-bermerek yang hak pakainya jelas.
+- Verifikasi: unit test untuk baseline, formatter, notifikasi, parser, CSV, dan kontras; instrumentation untuk dialog, tanggal, keyboard, locale, dan aksesibilitas.
 
-### Aturan implementasi
+### Lingkup implementasi
 
-1. `QC-B1`: keluarkan seluruh nilai data pribadi pemilik dari source, seed, seluruh tes/fixture, `HANDOVER.md`, `M8_SEED_CATALOG_AND_MANUAL.md`, dan mockup. Fresh install harus memulai tanpa data personal; onboarding menawarkan pemilihan model atau Restore JSON. Pertahankan hanya spesifikasi/katalog referensi bersumber.
-2. `QC-B4`: gambar motor tidak boleh menampilkan plat atau identitas; hapus screenshot aplikasi pihak ketiga `ui_reference_concept.jpg` dan rujukannya.
-3. `QC-K2`: hapus teks khusus developer ("owner-confirmed", "Owner data", "(photo: 4L)") dan pilihan oli/target otomatis yang bukan referensi produk. Preferensi baru kosong kecuali berasal dari input pengguna atau backup.
-4. `PUB-01`: dokumentasikan prosedur arsip privat `motorcycle-maintenance-tracker-arsip` dan pembuatan repository publik terpisah dengan satu commit orphan bersih ber-email noreply. Lakukan audit source, file tak terlacak, lisensi, aset, rahasia, riwayat, dan remote; URL/publikasi/push memerlukan persetujuan eksplisit dan tidak termasuk lingkup milestone.
-5. `L-03`: jangan meng-commit atau menghapus PDF/aset yang hak atau kebutuhan penyimpanannya belum diputuskan pemilik.
+1. `QC-T4`/`QC-T5`: CRUD servis/aturan/biaya dengan hitung ulang baseline yang deterministik; dialog hapus motor dan restore menjelaskan kelompok data yang terdampak.
+2. `QC-T8`: lengkapi penjelasan indeks beban `46 = 170 kg` dan kode `41P`/`49P` dengan sumber.
+3. `QC-K1`/`QC-K3`/`QC-K4`/`QC-K5`/`QC-K6`/`QC-K7`: jadwal notifikasi kedaluwarsa H-30/H-7/H/mingguan, catatan SAE Vixion yang netral, validasi tekanan dan DOT, clear tanggal plat, formatter Rupiah/tanggal bersama, proteksi formula injection CSV, dan tombol kembali SIM standar.
+4. `QC-T10`: lengkapi string Indonesia serta perilaku locale sistem ketika belum ada override.
+5. `QC-U1`–`QC-U6` dan `QC-B6`/`U-13`: ringkasan beranda, DatePicker, tanggal STNK awal kosong, `imePadding`, ikon status bar, kontras AppOutline minimal 3:1, dan ikon launcher/adaptive non-bermerek.
+6. Carry-over `L-01`, `U-02`, dan `U-14`: clear tanggal plat termasuk; rating hanya dari produk/fitment/posisi ban terpasang yang cocok; tetapkan scope U-14 sebelum coding.
 
-### Tes wajib dan kriteria selesai
+### Kriteria selesai
 
-- Unit/instrumentation: fresh install tidak membuat data personal atau preferensi pilihan; onboarding model/restore berfungsi; restore fixture sintetis tetap memulihkan preferensi; resource image dapat di-resolve setelah penggantian.
-- Pemeriksaan: privacy grep pada `app/src/main`, `app/src/test`, `app/src/androidTest`, dan dokumen/aset yang berubah; cari literal teks developer dan semua rujukan `ui_reference_concept.jpg`; tinjau visual ilustrasi generik.
-- Rilis repo: audit manual memastikan prosedur memisahkan arsip privat dari snapshot publik satu-commit dan tidak ada push/URL publik tanpa izin.
-- Kriteria selesai: item M32 tervalidasi tanpa mengubah lingkup M33–M34; gerbang unit/build/instrumentation yang relevan lulus; hasil audit privasi serta keputusan `L-03` tercatat; tidak ada data pemilik atau aset tanpa izin dalam berkas yang disiapkan.
+- Tes unit dan instrumentation mencakup alur baru serta batas penting tanpa mengubah data/baseline yang tidak terkait.
+- Perubahan locale dan string EN/ID konsisten; ekspor CSV tetap RFC 4180 dan aman dari formula injection.
+- Aset memiliki izin penggunaan, dan seluruh perubahan tercatat di PROGRESS sebelum merge. Jangan push tanpa persetujuan eksplisit.
