@@ -68,15 +68,15 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | QC-U5 | Perbaiki ikon status bar agar terbaca pada mode gelap. | P2 | S | M33 | Done | `30b1e7e`, `1698f9b` |
 | QC-U6 | Pastikan kontras `AppOutline` minimal 3:1. | P2 | S | M33 | Done | `30b1e7e` |
 | QC-B6 | Tambahkan ikon aplikasi dan adaptive icon; selaraskan U-13 dengan aset aplikasi non-bermerek. | P2 | M | M33 | Done | `1698f9b` |
-| M34-U2-U3 | Gunakan DatePicker untuk STNK dan kosongkan tanggal STNK awal; hapus input tanggal manual serta auto-isi +5 tahun. | P1 | M | M34 | Planned | — |
-| M34-U4 | Terapkan imePadding dan scrolling aman pada form/dialog input agar keyboard tidak menutupi kolom. | P1 | M | M34 | Planned | — |
-| M34-U5 | Tangani tema gelap dan keterbacaan ikon status bar pada mode terang maupun gelap. | P1 | M | M34 | Planned | — |
-| M34-FILTER | Hapus artwork Oil Filter Element agar komponen memakai ikon netral. | P2 | S | M34 | Planned | — |
-| M34-CARDS | Samakan format card Final Drive Oil dengan Engine Oil dan Tires dengan Tire Pressure. | P2 | M | M34 | Planned | — |
-| M34-ORDER | Seragamkan urutan komponen, letakkan Tires/Tire Pressure paling bawah, dan dukung sortir per motor. | P1 | L | M34 | Planned | — |
-| M34-TPL | Sediakan template motor Sport 150cc, Matic 110cc, dan Custom; jadikan komponen opsional template siap pilih. | P1 | L | M34 | Planned | — |
-| M34-BACK | Hapus banner Back to Motorcycle Dashboard; gunakan panah back standar pada header motor. | P2 | S | M34 | Planned | — |
-| L-03 | Pindahkan PDF manual dan PNG sumber tak terlacak keluar dari cakupan repo Git tanpa meng-commit berkas tersebut. | P2 | S | M34 | Planned | — |
+| M34-U2-U3 | Gunakan DatePicker untuk STNK dan kosongkan tanggal STNK awal; hapus input tanggal manual serta auto-isi +5 tahun. | P1 | M | M34 | In progress | — |
+| M34-U4 | Terapkan imePadding dan scrolling aman pada form/dialog input agar keyboard tidak menutupi kolom. | P1 | M | M34 | In progress | — |
+| M34-U5 | Tangani tema gelap dan keterbacaan ikon status bar pada mode terang maupun gelap. | P1 | M | M34 | In progress | — |
+| M34-FILTER | Hapus artwork Oil Filter Element agar komponen memakai ikon netral. | P2 | S | M34 | In progress | — |
+| M34-CARDS | Samakan format card Final Drive Oil dengan Engine Oil dan Tires dengan Tire Pressure. | P2 | M | M34 | In progress | — |
+| M34-ORDER | Seragamkan urutan komponen, letakkan Tires/Tire Pressure paling bawah, dan dukung sortir per motor. | P1 | L | M34 | In progress | — |
+| M34-TPL | Sediakan template motor Sport 150cc, Matic 110cc, dan Custom; jadikan komponen opsional template siap pilih. | P1 | L | M34 | In progress | — |
+| M34-BACK | Hapus banner Back to Motorcycle Dashboard; gunakan panah back standar pada header motor. | P2 | S | M34 | In progress | — |
+| L-03 | Pindahkan PDF manual dan PNG sumber tak terlacak keluar dari cakupan repo Git tanpa meng-commit berkas tersebut. | P2 | S | M34 | In progress | — |
 | M35-PHOTO | Izinkan foto motor pengguna disimpan sebagai WebP terkompresi di internal storage. | P1 | M | M35 | Planned | — |
 | M35-CAT | Izinkan produk oli/ban custom serta foto pengguna pada katalog bawaan dan custom. | P1 | L | M35 | Planned | — |
 | QC-T11 | Ganti gambar kemasan/logo/MotoGP di APK dengan ikon vektor generik non-bermerek. | P1 | M | M35 | Planned | — |
@@ -109,7 +109,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 
 ## Blueprint Berikutnya — M34: Perbaikan UI/UX, Sortir Komponen, Template & L-03
 
-Status: Planned. M33 telah terintegrasi dan diverifikasi; M34 belum dimulai. Kerjakan hanya item M34 yang berstatus Planned.
+Status: In progress di branch `milestone/34-ui-sort-templates`; basis `main` `d693ef9`. Kerjakan hanya item M34 yang berstatus In progress.
 
 ### Berkas target
 
