@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -77,6 +79,10 @@ fun TireInformationScreen(
     var selectedProductIds by remember { mutableStateOf(emptyList<String>()) }
     var showComparison by remember { mutableStateOf(false) }
     var showLearnSheet by remember { mutableStateOf(false) }
+    var showCustomTireDialog by remember { mutableStateOf(false) }
+    var customTireName by remember { mutableStateOf("") }
+    var customTireBrand by remember { mutableStateOf("") }
+    var customTireSize by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -94,6 +100,53 @@ fun TireInformationScreen(
         }
     }
 
+    if (showCustomTireDialog) {
+        AlertDialog(
+            onDismissRequest = { showCustomTireDialog = false },
+            title = { Text(stringResource(R.string.title_add_custom_tire)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = customTireName,
+                        onValueChange = { customTireName = it },
+                        label = { Text(stringResource(R.string.field_custom_product_name)) },
+                        modifier = Modifier.testTag("input_custom_tire_name")
+                    )
+                    OutlinedTextField(
+                        value = customTireBrand,
+                        onValueChange = { customTireBrand = it },
+                        label = { Text(stringResource(R.string.field_custom_product_brand)) }
+                    )
+                    OutlinedTextField(
+                        value = customTireSize,
+                        onValueChange = { customTireSize = it },
+                        label = { Text(stringResource(R.string.field_custom_tire_size)) }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.upsertCustomTire(
+                            name = customTireName,
+                            brand = customTireBrand,
+                            size = customTireSize,
+                            description = ""
+                        )
+                        showCustomTireDialog = false
+                    },
+                    enabled = customTireName.isNotBlank(),
+                    modifier = Modifier.testTag("btn_save_custom_tire")
+                ) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomTireDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -109,6 +162,17 @@ fun TireInformationScreen(
                     }
                 },
                 actions = {
+                    TextButton(
+                        onClick = {
+                            customTireName = ""
+                            customTireBrand = ""
+                            customTireSize = ""
+                            showCustomTireDialog = true
+                        },
+                        modifier = Modifier.testTag("btn_add_custom_tire")
+                    ) {
+                        Text(stringResource(R.string.action_add_custom_tire))
+                    }
                     TextButton(
                         onClick = { showLearnSheet = true },
                         modifier = Modifier.testTag("btn_tire_catalog_learn")
@@ -155,6 +219,27 @@ fun TireInformationScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (state.customTireProducts.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.title_custom_tire_products),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.testTag("title_custom_tire_products")
+                    )
+                }
+                items(state.customTireProducts, key = { it.id }) { product ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(product.name, style = MaterialTheme.typography.titleSmall)
+                            if (product.brand.isNotBlank()) Text(product.brand)
+                            if (product.size.isNotBlank()) Text(product.size)
+                            TextButton(onClick = { viewModel.deleteCustomTire(product.id) }) {
+                                Text(stringResource(R.string.action_delete))
+                            }
+                        }
+                    }
+                }
+            }
             if (compareMode) {
                 item {
                     Text(

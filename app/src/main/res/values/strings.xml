@@ -8,6 +8,25 @@
 
     <string name="action_add_motorcycle">Add Motorcycle</string>
     <string name="action_save">Save</string>
+    <string name="action_ok">OK</string>
+    <string name="more_privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_placeholder_url">Public privacy-policy URL is pending owner approval. See docs/PRIVACY_POLICY.md in the project for the local policy draft.</string>
+    <string name="section_zip_backup_v8">Backup Bundle v8</string>
+    <string name="desc_zip_backup_v8">Export personal data and local media in a safe ZIP bundle.</string>
+    <string name="action_export_zip_v8">Export ZIP v8</string>
+    <string name="action_choose_backup_zip_v8">Restore ZIP v8 or JSON v1–v7</string>
+    <string name="action_add_custom_oil">Add Custom Oil</string>
+    <string name="action_add_custom_tire">Add Custom Tire</string>
+    <string name="title_add_custom_oil">Add custom oil</string>
+    <string name="title_add_custom_tire">Add custom tire</string>
+    <string name="title_custom_oil_products">Custom oil products</string>
+    <string name="title_custom_tire_products">Custom tire products</string>
+    <string name="field_custom_product_name">Name</string>
+    <string name="field_custom_product_brand">Brand</string>
+    <string name="field_custom_oil_sae">SAE / viscosity</string>
+    <string name="field_custom_tire_size">Tire size</string>
+    <string name="action_select_motorcycle_photo">Select motorcycle photo</string>
+    <string name="action_remove_motorcycle_photo">Remove photo</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>

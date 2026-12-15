@@ -35,6 +35,7 @@ data class MotorcycleEntity(
     val selectedOilProductId: String? = null,
     val selectedFinalDriveOilProductId: String? = null,
     val personalOilTargetKm: Int = 0,
+    val mediaRef: String? = null,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
 )

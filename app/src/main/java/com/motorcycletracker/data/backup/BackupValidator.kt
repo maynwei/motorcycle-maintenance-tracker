@@ -87,8 +87,12 @@ object BackupValidator {
         val snapshot = try {
             when {
                 sourceVersion in 1 until AppBackupSnapshot.CURRENT_SCHEMA_VERSION ->
-                    jsonCodec.decodeFromString(LegacyBackupSnapshot.serializer(), rawJson)
-                        .toCurrentSnapshot()
+                    try {
+                        jsonCodec.decodeFromString(AppBackupSnapshot.serializer(), rawJson)
+                    } catch (_: SerializationException) {
+                        jsonCodec.decodeFromString(LegacyBackupSnapshot.serializer(), rawJson)
+                            .toCurrentSnapshot()
+                    }
                 sourceVersion == AppBackupSnapshot.CURRENT_SCHEMA_VERSION ->
                     jsonCodec.decodeFromString(AppBackupSnapshot.serializer(), rawJson)
                 else -> {

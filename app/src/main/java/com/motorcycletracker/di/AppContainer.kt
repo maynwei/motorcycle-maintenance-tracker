@@ -18,6 +18,7 @@ import com.motorcycletracker.notifications.NotificationPoster
 import com.motorcycletracker.notifications.ReminderCheckRunner
 import com.motorcycletracker.notifications.ReminderScheduler
 import com.motorcycletracker.ui.AppLanguageManager
+import java.io.File
 
 /**
  * Manual dependency container for the single-user local-first MVP.
@@ -32,6 +33,7 @@ class AppContainer(
     private val onLanguageRestored: (String?) -> Unit = AppLanguageManager::setLanguageTag
 ) {
     private val appContext = context.applicationContext
+    val mediaDirectory: File get() = File(appContext.filesDir, "images")
 
     val database: AppDatabase by lazy {
         databaseFactory(appContext)
@@ -128,6 +130,7 @@ class AppContainer(
             oilProductDao = database.oilProductDao(),
             licenseDao = database.licenseDao(),
             personalPreferencesDao = database.personalPreferencesDao(),
+            customCatalogDao = database.customCatalogDao(),
             templatesForModel = { modelId ->
                 database.motorcycleModelDao().getTemplates(modelId)
             },
@@ -138,7 +141,8 @@ class AppContainer(
                     reminderScheduler.syncPeriodicSchedule(restoredSettings)
                 }
             },
-            onLanguageRestored = onLanguageRestored
+            onLanguageRestored = onLanguageRestored,
+            mediaDirectory = mediaDirectory
         )
     }
 

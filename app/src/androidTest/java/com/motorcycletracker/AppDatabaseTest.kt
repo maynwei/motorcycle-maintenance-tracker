@@ -783,7 +783,7 @@ class AppDatabaseTest {
         assertEquals(3, database.tireCatalogDao().observeAllFitments().first().size)
         assertEquals(3, database.tireCatalogDao().observeAllCompatibility().first().size)
         assertEquals(
-            "oil_castrol_power1_matic_10w30",
+            "oil_generic_illustration",
             database.oilProductDao().getAll()
                 .single { it.id == "castrol_power1_matic_10w30" }.imageResourceName
         )
@@ -796,7 +796,7 @@ class AppDatabaseTest {
             .updateImageResourceName("castrol_power1_matic_10w30", "")
         initializer.initialize(nowEpochMillis = 2_000L)
         assertEquals(
-            "oil_castrol_power1_matic_10w30",
+            "oil_generic_illustration",
             database.oilProductDao().getAll()
                 .single { it.id == "castrol_power1_matic_10w30" }.imageResourceName
         )
@@ -1704,6 +1704,56 @@ class AppDatabaseTest {
                     ).use { cursor ->
                         assertTrue(cursor.moveToFirst())
                         assertEquals(1, cursor.getInt(0))
+                }
+        }
+
+        @Test
+        fun roomV9ToV10MigrationAddsMotorcycleMediaAndCustomCatalogTables() {
+                val helper = MigrationTestHelper(
+                    InstrumentationRegistry.getInstrumentation(),
+                    AppDatabase::class.java
+                )
+                val dbName = "synthetic-v9-v10-personal-catalog-migration"
+                helper.createDatabase(dbName, 9).apply {
+                    execSQL(
+                        """
+                        INSERT INTO motorcycles (
+                            id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                            hasUnknownServiceHistory, personalOilTargetKm,
+                            createdAtEpochMillis, updatedAtEpochMillis
+                        ) VALUES (1, 'Synthetic motorcycle', 'Example', 'Commuter', 0, 12000,
+                            1, 0, 100, 200)
+                        """.trimIndent()
+                    )
+                    close()
+                }
+                helper.runMigrationsAndValidate(
+                    dbName,
+                    10,
+                    true,
+                    AppDatabase.MIGRATION_9_10
+                ).use { migrated ->
+                    migrated.query(
+                        "PRAGMA table_info(motorcycles)"
+                    ).use { cursor ->
+                        var mediaColumnFound = false
+                        while (cursor.moveToNext()) {
+                            if (cursor.getString(1) == "mediaRef") mediaColumnFound = true
+                        }
+                        assertTrue(mediaColumnFound)
+                    }
+                    migrated.query(
+                        "SELECT COUNT(*) FROM custom_oil_products"
+                    ).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals(0, cursor.getInt(0))
+                    }
+                    migrated.query(
+                        "SELECT COUNT(*) FROM custom_tire_products"
+                    ).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals(0, cursor.getInt(0))
+                    }
                 }
         }
     }

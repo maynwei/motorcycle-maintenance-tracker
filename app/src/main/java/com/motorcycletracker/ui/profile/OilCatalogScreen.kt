@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -29,6 +30,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,6 +90,10 @@ fun OilCatalogScreen(
     var selectedProductIds by remember { mutableStateOf(emptyList<String>()) }
     var showComparison by remember { mutableStateOf(false) }
     var showLearnSheet by remember { mutableStateOf(false) }
+    var showCustomOilDialog by remember { mutableStateOf(false) }
+    var customOilName by remember { mutableStateOf("") }
+    var customOilBrand by remember { mutableStateOf("") }
+    var customOilSae by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -108,6 +114,55 @@ fun OilCatalogScreen(
         }
     }
 
+    if (showCustomOilDialog) {
+        AlertDialog(
+            onDismissRequest = { showCustomOilDialog = false },
+            title = { Text(stringResource(R.string.title_add_custom_oil)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = customOilName,
+                        onValueChange = { customOilName = it },
+                        label = { Text(stringResource(R.string.field_custom_product_name)) },
+                        modifier = Modifier.testTag("input_custom_oil_name")
+                    )
+                    OutlinedTextField(
+                        value = customOilBrand,
+                        onValueChange = { customOilBrand = it },
+                        label = { Text(stringResource(R.string.field_custom_product_brand)) }
+                    )
+                    OutlinedTextField(
+                        value = customOilSae,
+                        onValueChange = { customOilSae = it },
+                        label = { Text(stringResource(R.string.field_custom_oil_sae)) }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.upsertCustomOil(
+                            name = customOilName,
+                            brand = customOilBrand,
+                            sae = customOilSae,
+                            api = "",
+                            jaso = "",
+                            description = ""
+                        )
+                        showCustomOilDialog = false
+                    },
+                    enabled = customOilName.isNotBlank(),
+                    modifier = Modifier.testTag("btn_save_custom_oil")
+                ) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomOilDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -123,6 +178,17 @@ fun OilCatalogScreen(
                     }
                 },
                 actions = {
+                    TextButton(
+                        onClick = {
+                            customOilName = ""
+                            customOilBrand = ""
+                            customOilSae = ""
+                            showCustomOilDialog = true
+                        },
+                        modifier = Modifier.testTag("btn_add_custom_oil")
+                    ) {
+                        Text(stringResource(R.string.action_add_custom_oil))
+                    }
                     TextButton(
                         onClick = { showLearnSheet = true },
                         modifier = Modifier.testTag("btn_oil_catalog_learn")
@@ -177,6 +243,27 @@ fun OilCatalogScreen(
                     onTypeSelected = { selectedType = it },
                     onCategorySelected = { selectedCategory = it }
                 )
+            }
+            if (state.customOilProducts.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.title_custom_oil_products),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.testTag("title_custom_oil_products")
+                    )
+                }
+                items(state.customOilProducts, key = { it.id }) { product ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(product.name, style = MaterialTheme.typography.titleSmall)
+                            if (product.brand.isNotBlank()) Text(product.brand)
+                            if (product.sae.isNotBlank()) Text(product.sae)
+                            TextButton(onClick = { viewModel.deleteCustomOil(product.id) }) {
+                                Text(stringResource(R.string.action_delete))
+                            }
+                        }
+                    }
+                }
             }
             if (compareMode) {
                 item {

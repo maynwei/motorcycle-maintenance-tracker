@@ -99,7 +99,7 @@ class TireCatalogTest {
         )
         assertEquals(TireCatalogConfidence.OEM_CONFIRMED, federal.confidence)
         assertTrue(federal.sourceReference.contains("p. 105"))
-        assertEquals("tire_federal_ft293", federal.imageResourceName)
+        assertEquals("tire_generic_illustration", federal.imageResourceName)
         assertTrue(TireCatalog.forModel(null).isEmpty())
         assertFalse(TireCatalog.products.any {
             it.model == "FT 293" && it.confidence == TireCatalogConfidence.SUSPECTED_UNCONFIRMED
