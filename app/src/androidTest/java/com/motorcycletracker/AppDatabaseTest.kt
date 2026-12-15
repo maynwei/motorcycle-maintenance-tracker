@@ -139,7 +139,7 @@ class AppDatabaseTest {
             }
             assertFalse("modelId" in columns)
         }
-        }
+    }
 
     @Test
     fun newModelMotorcycleActivatesOnlyCoreTemplateRules() = runTest {
@@ -1029,6 +1029,7 @@ class AppDatabaseTest {
                 assertEquals(0, cursor.getInt(0))
             }
         }
+    }
 
     @Test
     fun roomV2MigrationAddsOilProductIdWithoutChangingExistingMaintenanceRecords() {
@@ -1076,7 +1077,6 @@ class AppDatabaseTest {
                 assertFalse(cursor.moveToNext())
             }
         }
-    }
     }
 
     @Test
@@ -1706,54 +1706,49 @@ class AppDatabaseTest {
                         assertEquals(1, cursor.getInt(0))
                     }
                 }
-            }
+    }
+
     @Test
     fun roomV9ToV10MigrationAddsMotorcycleMediaAndCustomCatalogTables() {
-                val helper = MigrationTestHelper(
-                    InstrumentationRegistry.getInstrumentation(),
-                    AppDatabase::class.java
-                )
-                val dbName = "synthetic-v9-v10-personal-catalog-migration"
-                helper.createDatabase(dbName, 9).apply {
-                    execSQL(
-                        """
-                        INSERT INTO motorcycles (
-                            id, name, brand, model, isVariantConfirmed, currentOdometerKm,
-                            hasUnknownServiceHistory, personalOilTargetKm,
-                            createdAtEpochMillis, updatedAtEpochMillis
-                        ) VALUES (1, 'Synthetic motorcycle', 'Example', 'Commuter', 0, 12000,
-                            1, 0, 100, 200)
-                        """.trimIndent()
-                    )
-                    close()
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java
+        )
+        val dbName = "synthetic-v9-v10-personal-catalog-migration"
+        helper.createDatabase(dbName, 9).apply {
+            execSQL(
+                """
+                INSERT INTO motorcycles (
+                    id, name, brand, model, isVariantConfirmed, currentOdometerKm,
+                    hasUnknownServiceHistory, personalOilTargetKm,
+                    createdAtEpochMillis, updatedAtEpochMillis
+                ) VALUES (1, 'Synthetic motorcycle', 'Example', 'Commuter', 0, 12000,
+                    1, 0, 100, 200)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            dbName,
+            10,
+            true,
+            AppDatabase.MIGRATION_9_10
+        ).use { migrated ->
+            migrated.query("PRAGMA table_info(motorcycles)").use { cursor ->
+                var mediaColumnFound = false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(1) == "mediaRef") mediaColumnFound = true
                 }
-                helper.runMigrationsAndValidate(
-                    dbName,
-                    10,
-                    true,
-                    AppDatabase.MIGRATION_9_10
-                ).use { migrated ->
-                    migrated.query(
-                        "PRAGMA table_info(motorcycles)"
-                    ).use { cursor ->
-                        var mediaColumnFound = false
-                        while (cursor.moveToNext()) {
-                            if (cursor.getString(1) == "mediaRef") mediaColumnFound = true
-                        }
-                        assertTrue(mediaColumnFound)
-                    }
-                    migrated.query(
-                        "SELECT COUNT(*) FROM custom_oil_products"
-                    ).use { cursor ->
-                        assertTrue(cursor.moveToFirst())
-                        assertEquals(0, cursor.getInt(0))
-                    }
-                    migrated.query(
-                        "SELECT COUNT(*) FROM custom_tire_products"
-                    ).use { cursor ->
-                        assertTrue(cursor.moveToFirst())
-                        assertEquals(0, cursor.getInt(0))
-                    }
-                }
+                assertTrue(mediaColumnFound)
+            }
+            migrated.query("SELECT COUNT(*) FROM custom_oil_products").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+            migrated.query("SELECT COUNT(*) FROM custom_tire_products").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
     }
 }
