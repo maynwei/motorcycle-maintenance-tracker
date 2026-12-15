@@ -109,11 +109,9 @@ object ProfileCatalogGrouping {
         val model = models.firstOrNull { it.id == motorcycle.modelId }
         val front = tires.firstOrNull { it.position == TirePosition.FRONT }?.tireSize
             ?.takeIf(String::isNotBlank)
-            ?: motorcycle.frontTireSize?.takeIf(String::isNotBlank)
             ?: model?.frontTireSize
         val rear = tires.firstOrNull { it.position == TirePosition.REAR }?.tireSize
             ?.takeIf(String::isNotBlank)
-            ?: motorcycle.rearTireSize?.takeIf(String::isNotBlank)
             ?: model?.rearTireSize
         return MotorcycleTireSizes(front, rear)
     }

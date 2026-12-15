@@ -54,7 +54,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityE
         MotorcyclePreferencesEntity::class,
         RulePreferencesEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -83,7 +83,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_3_4,
                 MIGRATION_4_5,
                 MIGRATION_5_6,
-                MIGRATION_6_7
+                MIGRATION_6_7,
+                MIGRATION_7_8
             ).build()
 
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -536,6 +537,131 @@ abstract class AppDatabase : RoomDatabase() {
                             NEW.limitDays, NEW.limitSource, NEW.limitReference
                         );
                     END
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    INSERT INTO motorcycle_tires (
+                        motorcycleId, position, brand, model, tireSize, dotWeek, dotYear,
+                        installedAtOdometerKm, installedAtEpochMillis, tireProductId
+                    )
+                    SELECT bike.id, 'FRONT', bike.frontTireBrand, NULL, bike.frontTireSize,
+                        NULL, bike.frontTireProductionYear, NULL, NULL, NULL
+                    FROM motorcycles AS bike
+                    WHERE (bike.frontTireBrand IS NOT NULL OR bike.frontTireSize IS NOT NULL
+                        OR bike.frontTireProductionYear IS NOT NULL)
+                      AND NOT EXISTS (
+                        SELECT 1 FROM motorcycle_tires AS tire
+                        WHERE tire.motorcycleId = bike.id AND tire.position = 'FRONT'
+                      )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO motorcycle_tires (
+                        motorcycleId, position, brand, model, tireSize, dotWeek, dotYear,
+                        installedAtOdometerKm, installedAtEpochMillis, tireProductId
+                    )
+                    SELECT bike.id, 'REAR', bike.rearTireBrand, NULL, bike.rearTireSize,
+                        NULL, bike.rearTireProductionYear, NULL, NULL, NULL
+                    FROM motorcycles AS bike
+                    WHERE (bike.rearTireBrand IS NOT NULL OR bike.rearTireSize IS NOT NULL
+                        OR bike.rearTireProductionYear IS NOT NULL)
+                      AND NOT EXISTS (
+                        SELECT 1 FROM motorcycle_tires AS tire
+                        WHERE tire.motorcycleId = bike.id AND tire.position = 'REAR'
+                      )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    UPDATE motorcycle_tires
+                    SET brand = COALESCE(
+                            NULLIF(brand, ''),
+                            (SELECT NULLIF(frontTireBrand, '') FROM motorcycles
+                             WHERE id = motorcycleId)
+                        ),
+                        tireSize = COALESCE(
+                            NULLIF(tireSize, ''),
+                            (SELECT NULLIF(frontTireSize, '') FROM motorcycles
+                             WHERE id = motorcycleId)
+                        ),
+                        dotYear = COALESCE(
+                            dotYear,
+                            (SELECT frontTireProductionYear FROM motorcycles
+                             WHERE id = motorcycleId)
+                        )
+                    WHERE position = 'FRONT'
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    UPDATE motorcycle_tires
+                    SET brand = COALESCE(
+                            NULLIF(brand, ''),
+                            (SELECT NULLIF(rearTireBrand, '') FROM motorcycles
+                             WHERE id = motorcycleId)
+                        ),
+                        tireSize = COALESCE(
+                            NULLIF(tireSize, ''),
+                            (SELECT NULLIF(rearTireSize, '') FROM motorcycles
+                             WHERE id = motorcycleId)
+                        ),
+                        dotYear = COALESCE(
+                            dotYear,
+                            (SELECT rearTireProductionYear FROM motorcycles
+                             WHERE id = motorcycleId)
+                        )
+                    WHERE position = 'REAR'
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO motorcycle_preferences (
+                        motorcycleId, preferredOilProductId,
+                        preferredFinalDriveOilProductId, personalOilTargetKm
+                    )
+                    SELECT id, selectedOilProductId, selectedFinalDriveOilProductId,
+                        CASE WHEN personalOilTargetKm > 0 THEN personalOilTargetKm ELSE NULL END
+                    FROM motorcycles
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO rule_preferences (
+                        ruleId, personalTargetKm, personalTargetDays, personalLimitKm,
+                        personalLimitDays, personalLimitSource, personalLimitReference
+                    )
+                    SELECT id, personalTargetKm, personalTargetDays, limitKm, limitDays,
+                        limitSource, limitReference
+                    FROM maintenance_rules
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TRIGGER IF EXISTS sync_motorcycle_preferences_after_insert")
+                db.execSQL("DROP TRIGGER IF EXISTS sync_motorcycle_preferences_after_update")
+                db.execSQL("DROP TRIGGER IF EXISTS sync_rule_preferences_after_insert")
+                db.execSQL("DROP TRIGGER IF EXISTS sync_rule_preferences_after_update")
+                db.execSQL(
+                    """
+                    UPDATE motorcycles
+                    SET frontTireBrand = NULL, frontTireSize = NULL,
+                        frontTireProductionYear = NULL, rearTireBrand = NULL,
+                        rearTireSize = NULL, rearTireProductionYear = NULL,
+                        selectedOilProductId = NULL, selectedFinalDriveOilProductId = NULL,
+                        personalOilTargetKm = 0
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    UPDATE maintenance_rules
+                    SET personalTargetKm = NULL, personalTargetDays = NULL,
+                        limitKm = NULL, limitDays = NULL, limitSource = NULL,
+                        limitReference = NULL
                     """.trimIndent()
                 )
             }

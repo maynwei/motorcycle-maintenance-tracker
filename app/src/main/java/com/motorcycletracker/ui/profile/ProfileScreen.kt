@@ -192,16 +192,8 @@ private fun MotorcycleProfileCard(
     onLogTireChange: () -> Unit,
     onOpenEducationArticle: (String) -> Unit
 ) {
-    val selectedOilId = if (preferences != null) {
-        preferences.preferredOilProductId
-    } else {
-        motorcycle.selectedOilProductId
-    }
-    val selectedFinalDriveOilId = if (preferences != null) {
-        preferences.preferredFinalDriveOilProductId
-    } else {
-        motorcycle.selectedFinalDriveOilProductId
-    }
+    val selectedOilId = preferences?.preferredOilProductId
+    val selectedFinalDriveOilId = preferences?.preferredFinalDriveOilProductId
     val selectedOil = oils.firstOrNull {
         it.id == selectedOilId && it.category == OilCategory.ENGINE
     }
@@ -415,15 +407,10 @@ private fun MotorcycleProfileCard(
             }
             editingTirePosition?.let { position ->
                 val tire = if (position == TirePosition.FRONT) frontTire else rearTire
-                val legacyYear = if (position == TirePosition.FRONT) {
-                    motorcycle.frontTireProductionYear
-                } else {
-                    motorcycle.rearTireProductionYear
-                }
                 TireDotEditDialog(
                     position = position,
                     currentDotCode = TireDotCodeParser.format(tire?.dotWeek, tire?.dotYear),
-                    legacyYear = legacyYear,
+                    legacyYear = tire?.dotYear,
                     onDismiss = { editingTirePosition = null },
                     onSave = { dotCode ->
                         onUpdateTireDotCode(position, dotCode)

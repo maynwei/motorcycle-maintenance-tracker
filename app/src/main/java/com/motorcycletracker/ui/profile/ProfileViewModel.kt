@@ -185,12 +185,6 @@ class ProfileViewModel(
                     registrationExpiryDate = motorcycle.registrationExpiryDate,
                     plateExpiryDate = motorcycle.plateExpiryDate,
                     annualTaxIdr = motorcycle.annualTaxIdr,
-                    frontTireBrand = motorcycle.frontTireBrand,
-                    frontTireSize = motorcycle.frontTireSize,
-                    frontTireProductionYear = motorcycle.frontTireProductionYear,
-                    rearTireBrand = motorcycle.rearTireBrand,
-                    rearTireSize = motorcycle.rearTireSize,
-                    rearTireProductionYear = motorcycle.rearTireProductionYear,
                     selectedOilProductId = oilProductId,
                     selectedFinalDriveOilProductId = preferences?.preferredFinalDriveOilProductId,
                     personalOilTargetKm = preferences?.personalOilTargetKm,
@@ -233,12 +227,6 @@ class ProfileViewModel(
                     registrationExpiryDate = motorcycle.registrationExpiryDate,
                     plateExpiryDate = motorcycle.plateExpiryDate,
                     annualTaxIdr = motorcycle.annualTaxIdr,
-                    frontTireBrand = motorcycle.frontTireBrand,
-                    frontTireSize = motorcycle.frontTireSize,
-                    frontTireProductionYear = motorcycle.frontTireProductionYear,
-                    rearTireBrand = motorcycle.rearTireBrand,
-                    rearTireSize = motorcycle.rearTireSize,
-                    rearTireProductionYear = motorcycle.rearTireProductionYear,
                     selectedOilProductId = if (preferences != null) {
                         preferences.preferredOilProductId
                     } else {
@@ -254,33 +242,7 @@ class ProfileViewModel(
 
     fun clearPersonalPreferences(motorcycle: MotorcycleEntity) {
         viewModelScope.launch {
-            garageRepository.updateMotorcycleProfile(
-                EditMotorcycleInput(
-                    id = motorcycle.id,
-                    name = motorcycle.name,
-                    brand = motorcycle.brand,
-                    model = motorcycle.model,
-                    year = motorcycle.year,
-                    variant = motorcycle.variant,
-                    isVariantConfirmed = motorcycle.isVariantConfirmed,
-                    hasUnknownServiceHistory = motorcycle.hasUnknownServiceHistory,
-                    notes = motorcycle.notes,
-                    registrationNumber = motorcycle.registrationNumber,
-                    registrationExpiryDate = motorcycle.registrationExpiryDate,
-                    plateExpiryDate = motorcycle.plateExpiryDate,
-                    annualTaxIdr = motorcycle.annualTaxIdr,
-                    frontTireBrand = motorcycle.frontTireBrand,
-                    frontTireSize = motorcycle.frontTireSize,
-                    frontTireProductionYear = motorcycle.frontTireProductionYear,
-                    rearTireBrand = motorcycle.rearTireBrand,
-                    rearTireSize = motorcycle.rearTireSize,
-                    rearTireProductionYear = motorcycle.rearTireProductionYear,
-                    selectedOilProductId = null,
-                    selectedFinalDriveOilProductId = null,
-                    personalOilTargetKm = null,
-                    modelId = motorcycle.modelId
-                )
-            )
+            personalPreferencesDao.clearMotorcyclePreferences(motorcycle.id)
         }
     }
 }

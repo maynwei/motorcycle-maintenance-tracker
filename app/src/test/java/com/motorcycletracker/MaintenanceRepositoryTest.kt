@@ -2,10 +2,13 @@ package com.motorcycletracker
 
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
+import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
@@ -37,13 +40,26 @@ import org.junit.Test
  */
 class MaintenanceRepositoryTest {
 
-    private fun createFixture(): Triple<LocalMaintenanceRepository, Long, InMemoryMotorcycleDao> {
+    private data class Fixture(
+        val repository: LocalMaintenanceRepository,
+        val motorcycleId: Long,
+        val motorcycleDao: InMemoryMotorcycleDao,
+        val preferencesDao: TestPersonalPreferencesDao
+    )
+
+    private fun createFixture(): Fixture {
         val motorcycleDao = InMemoryMotorcycleDao()
         val maintenanceDao = InMemoryMaintenanceDao()
+        val preferencesDao = TestPersonalPreferencesDao()
         val tx = object : TransactionRunner {
             override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
         }
-        val repo = LocalMaintenanceRepository(motorcycleDao, maintenanceDao, tx)
+        val repo = LocalMaintenanceRepository(
+            motorcycleDao,
+            maintenanceDao,
+            tx,
+            personalPreferencesDao = preferencesDao
+        )
         val bikeId = motorcycleDao.seedBike(
             MotorcycleEntity(
                 name = "Vixion Harian",
@@ -57,7 +73,7 @@ class MaintenanceRepositoryTest {
                 updatedAtEpochMillis = 1_000L
             )
         )
-        return Triple(repo, bikeId, motorcycleDao)
+        return Fixture(repo, bikeId, motorcycleDao, preferencesDao)
     }
 
     @Test
@@ -119,8 +135,35 @@ class MaintenanceRepositoryTest {
     }
 
     @Test
+    fun observeAllActiveRulesProjectsNormalizedPreferences() = runTest {
+        val (repo, bikeId, _, preferencesDao) = createFixture()
+        val ruleId = (repo.addRule(
+            MaintenanceRuleEntity(
+                motorcycleId = bikeId,
+                componentName = "Spark Plug",
+                activityType = ActivityType.REPLACEMENT,
+                intervalType = IntervalType.DISTANCE,
+                intervalKm = 8_000,
+                source = ScheduleSource.GENERIC
+            )
+        ) as AddRuleOutcome.Added).ruleId
+        preferencesDao.saveRulePreferences(
+            RulePreferencesEntity(
+                ruleId = ruleId,
+                personalTargetKm = 6_000,
+                personalLimitKm = 10_000
+            )
+        )
+
+        val rule = repo.observeAllActiveRules().first().single()
+
+        assertEquals(6_000, rule.personalTargetKm)
+        assertEquals(10_000, rule.limitKm)
+    }
+
+    @Test
     fun recordReplacement_resetsOnlyMatchingReplacementRuleBaseline() = runTest {
-        val (repo, bikeId, motorcycleDao) = createFixture()
+        val (repo, bikeId, _, preferencesDao) = createFixture()
 
         val oilRuleId = (repo.addRule(
             MaintenanceRuleEntity(
@@ -174,15 +217,21 @@ class MaintenanceRepositoryTest {
         assertEquals(ActivityType.REPLACEMENT, records.first().activityType)
         assertNull(records.first().inspectionOutcome)
         assertEquals("oil-product-1", records.first().oilProductId)
-        assertEquals("oil-product-1", motorcycleDao.getById(bikeId)!!.selectedOilProductId)
+        assertEquals(
+            "oil-product-1",
+            preferencesDao.getMotorcyclePreferences(bikeId)?.preferredOilProductId
+        )
     }
 
     @Test
     fun recordReplacement_withNullOilProductId_preservesSelectedOilProductId() = runTest {
-        val (repo, bikeId, motorcycleDao) = createFixture()
+        val (repo, bikeId, _, preferencesDao) = createFixture()
         val selectedOilProductId = "oil-product-previous"
-        motorcycleDao.update(
-            motorcycleDao.getById(bikeId)!!.copy(selectedOilProductId = selectedOilProductId)
+        preferencesDao.saveMotorcyclePreferences(
+            MotorcyclePreferencesEntity(
+                motorcycleId = bikeId,
+                preferredOilProductId = selectedOilProductId
+            )
         )
 
         val outcome = repo.recordReplacement(
@@ -196,13 +245,13 @@ class MaintenanceRepositoryTest {
         assertNull(repo.observeRecords(bikeId).first().single().oilProductId)
         assertEquals(
             selectedOilProductId,
-            motorcycleDao.getById(bikeId)!!.selectedOilProductId
+            preferencesDao.getMotorcyclePreferences(bikeId)?.preferredOilProductId
         )
     }
 
     @Test
     fun recordFinalDriveOilReplacement_updatesSelection_andNullPreservesIt() = runTest {
-        val (repo, bikeId, motorcycleDao) = createFixture()
+        val (repo, bikeId, _, preferencesDao) = createFixture()
 
         val outcome = repo.recordReplacement(
             motorcycleId = bikeId,
@@ -215,7 +264,7 @@ class MaintenanceRepositoryTest {
         assertTrue(outcome is RecordMaintenanceOutcome.Recorded)
         assertEquals(
             "castrol_scooter_gear_oil",
-            motorcycleDao.getById(bikeId)!!.selectedFinalDriveOilProductId
+            preferencesDao.getMotorcyclePreferences(bikeId)?.preferredFinalDriveOilProductId
         )
 
         val nullProductOutcome = repo.recordReplacement(
@@ -228,7 +277,7 @@ class MaintenanceRepositoryTest {
         assertNull(repo.observeRecords(bikeId).first().last().oilProductId)
         assertEquals(
             "castrol_scooter_gear_oil",
-            motorcycleDao.getById(bikeId)!!.selectedFinalDriveOilProductId
+            preferencesDao.getMotorcyclePreferences(bikeId)?.preferredFinalDriveOilProductId
         )
     }
 
@@ -716,4 +765,96 @@ private class InMemoryMaintenanceDao : MaintenanceDao {
         expenses.value = emptyList()
     }
     override suspend fun deleteExpensesForMotorcycle(motorcycleId: Long) {}
+}
+
+private class TestPersonalPreferencesDao : PersonalPreferencesDao {
+    private val motorcycles = MutableStateFlow<List<MotorcyclePreferencesEntity>>(emptyList())
+    private val rules = MutableStateFlow<List<RulePreferencesEntity>>(emptyList())
+
+    override fun observeMotorcyclePreferences(): Flow<List<MotorcyclePreferencesEntity>> =
+        motorcycles
+
+    override fun observeMotorcyclePreferences(
+        motorcycleId: Long
+    ): Flow<MotorcyclePreferencesEntity?> =
+        motorcycles.map { list -> list.firstOrNull { it.motorcycleId == motorcycleId } }
+
+    override suspend fun getAllMotorcyclePreferences(): List<MotorcyclePreferencesEntity> =
+        motorcycles.value
+
+    override suspend fun getMotorcyclePreferences(motorcycleId: Long): MotorcyclePreferencesEntity? =
+        motorcycles.value.firstOrNull { it.motorcycleId == motorcycleId }
+
+    override suspend fun saveMotorcyclePreferences(preferences: MotorcyclePreferencesEntity) {
+        motorcycles.value = motorcycles.value.filterNot {
+            it.motorcycleId == preferences.motorcycleId
+        } + preferences
+    }
+
+    override suspend fun saveAllMotorcyclePreferences(preferences: List<MotorcyclePreferencesEntity>) {
+        preferences.forEach { saveMotorcyclePreferences(it) }
+    }
+
+    override suspend fun clearMotorcyclePreferences(motorcycleId: Long) {
+        val current = getMotorcyclePreferences(motorcycleId) ?: return
+        saveMotorcyclePreferences(
+            current.copy(
+                preferredOilProductId = null,
+                preferredFinalDriveOilProductId = null,
+                personalOilTargetKm = null
+            )
+        )
+    }
+
+    override fun observeRulePreferences(): Flow<List<RulePreferencesEntity>> = rules
+
+    override suspend fun getAllRulePreferences(): List<RulePreferencesEntity> = rules.value
+
+    override suspend fun getRulePreferences(ruleId: Long): RulePreferencesEntity? =
+        rules.value.firstOrNull { it.ruleId == ruleId }
+
+    override suspend fun saveRulePreferences(preferences: RulePreferencesEntity) {
+        rules.value = rules.value.filterNot { it.ruleId == preferences.ruleId } + preferences
+    }
+
+    override suspend fun saveAllRulePreferences(preferences: List<RulePreferencesEntity>) {
+        preferences.forEach { saveRulePreferences(it) }
+    }
+
+    override suspend fun clearRulePreferences(ruleId: Long) {
+        val current = getRulePreferences(ruleId) ?: return
+        saveRulePreferences(
+            current.copy(
+                personalTargetKm = null,
+                personalTargetDays = null,
+                personalLimitKm = null,
+                personalLimitDays = null,
+                personalLimitSource = null,
+                personalLimitReference = null
+            )
+        )
+    }
+
+    override suspend fun clearAllMotorcyclePreferences() {
+        motorcycles.value = motorcycles.value.map {
+            it.copy(
+                preferredOilProductId = null,
+                preferredFinalDriveOilProductId = null,
+                personalOilTargetKm = null
+            )
+        }
+    }
+
+    override suspend fun clearAllRulePreferences() {
+        rules.value = rules.value.map {
+            it.copy(
+                personalTargetKm = null,
+                personalTargetDays = null,
+                personalLimitKm = null,
+                personalLimitDays = null,
+                personalLimitSource = null,
+                personalLimitReference = null
+            )
+        }
+    }
 }

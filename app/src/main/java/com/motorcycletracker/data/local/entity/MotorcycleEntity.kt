@@ -5,6 +5,8 @@ import androidx.room.PrimaryKey
 
 /**
  * Represents a tracked motorcycle in the user's local-first garage.
+ * The legacy tire and oil preference columns remain for SQLite schema compatibility only;
+ * runtime data belongs in motorcycle_tires and motorcycle_preferences.
  */
 @Entity(tableName = "motorcycles")
 data class MotorcycleEntity(

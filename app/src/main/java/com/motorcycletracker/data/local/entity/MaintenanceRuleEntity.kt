@@ -11,6 +11,8 @@ import com.motorcycletracker.data.model.ScheduleSource
 /**
  * Maintenance schedule rule belonging to a motorcycle.
  * Null baseline values indicate unknown prior service history (never assumed serviced).
+ * Preference columns remain mapped for SQLite compatibility; runtime values are projected
+ * from rule_preferences and must not be persisted back through this entity.
  */
 @Entity(
     tableName = "maintenance_rules",

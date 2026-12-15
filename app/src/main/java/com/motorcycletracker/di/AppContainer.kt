@@ -69,7 +69,8 @@ class AppContainer(
             motorcycleDao = database.motorcycleDao(),
             maintenanceDao = database.maintenanceDao(),
             transactionRunner = transactionRunner,
-            odometerDao = database.odometerDao()
+            odometerDao = database.odometerDao(),
+            personalPreferencesDao = database.personalPreferencesDao()
         )
     }
 
@@ -104,7 +105,13 @@ class AppContainer(
             settingsSource = reminderPreferences,
             notificationPoster = notificationPoster,
             oilProductsProvider = { database.oilProductDao().getAll() },
-            motorcycleModelsProvider = { database.motorcycleModelDao().getAll() }
+            motorcycleModelsProvider = { database.motorcycleModelDao().getAll() },
+            motorcyclePreferencesProvider = {
+                database.personalPreferencesDao().getAllMotorcyclePreferences()
+            },
+            rulePreferencesProvider = {
+                database.personalPreferencesDao().getAllRulePreferences()
+            }
         )
     }
 

@@ -310,8 +310,9 @@ class M8PersonalizationUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             runBlocking {
                 withContext(Dispatchers.IO) {
-                    app.container.database.motorcycleDao().getById(genioId)
-                        ?.selectedFinalDriveOilProductId == "castrol_scooter_gear_oil"
+                    app.container.database.personalPreferencesDao()
+                        .getMotorcyclePreferences(genioId)
+                        ?.preferredFinalDriveOilProductId == "castrol_scooter_gear_oil"
                 }
             }
         }
@@ -382,7 +383,7 @@ class M8PersonalizationUiTest {
         val initialBaseline = rule.baselineOdometerKm
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+        composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("component_${rule.id}")
@@ -470,7 +471,12 @@ class M8PersonalizationUiTest {
         val app = composeTestRule.activity.applicationContext as MotorcycleTrackerApp
 
         composeTestRule.onNodeWithTag("bike_card_$seededGenioId").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("main_component_card_final_drive_oil")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithTag("main_component_card_final_drive_oil")
+            .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("main_card_final_drive_oil_selector")
             .performClick()
@@ -486,8 +492,9 @@ class M8PersonalizationUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             runBlocking {
                 withContext(Dispatchers.IO) {
-                    app.container.database.motorcycleDao().getById(seededGenioId)
-                        ?.selectedFinalDriveOilProductId == "castrol_scooter_gear_oil"
+                    app.container.database.personalPreferencesDao()
+                        .getMotorcyclePreferences(seededGenioId)
+                        ?.preferredFinalDriveOilProductId == "castrol_scooter_gear_oil"
                 }
             }
         }
@@ -536,6 +543,10 @@ class M8PersonalizationUiTest {
         composeTestRule.onNodeWithTag("expenses_motorcycle_$seededGenioId")
             .performClick()
 
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithTag("text_total_expenses_idr")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithTag("text_total_expenses_idr").assertIsDisplayed()
         composeTestRule.onNodeWithText(selectedMotorcycleName, useUnmergedTree = true)
             .assertIsDisplayed()
@@ -550,6 +561,10 @@ class M8PersonalizationUiTest {
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("history_bike_$seededBikeId")
             .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText(context.getString(R.string.empty_history))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithText(context.getString(R.string.empty_history))
             .assertIsDisplayed()
     }
@@ -757,9 +772,14 @@ class M8PersonalizationUiTest {
                 assertEquals(10, tires[com.motorcycletracker.data.model.TirePosition.FRONT]?.dotWeek)
                 assertEquals(11, tires[com.motorcycletracker.data.model.TirePosition.REAR]?.dotWeek)
                 assertEquals(null, tires[com.motorcycletracker.data.model.TirePosition.FRONT]?.installedAtOdometerKm)
-                assertEquals("ahm_mpx2_10w30", genio.selectedOilProductId)
-                assertEquals("100/90-12 59J", genio.frontTireSize)
-                assertEquals("110/90-12 64J", genio.rearTireSize)
+                assertEquals(null, genio.selectedOilProductId)
+                assertEquals(
+                    "ahm_mpx2_10w30",
+                    app.container.database.personalPreferencesDao()
+                        .getMotorcyclePreferences(genio.id)?.preferredOilProductId
+                )
+                assertNull(genio.frontTireSize)
+                assertNull(genio.rearTireSize)
             }
         }
     }
@@ -778,7 +798,10 @@ class M8PersonalizationUiTest {
         }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("main_component_more_oil_filter")
+        composeTestRule.onNodeWithTag(
+            "main_component_more_oil_filter",
+            useUnmergedTree = true
+        )
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithTag("btn_edit_tier_${rule.id}")
@@ -801,10 +824,10 @@ class M8PersonalizationUiTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
             runBlocking {
                 withContext(Dispatchers.IO) {
-                    app.container.database.maintenanceDao().getRuleById(rule.id)
-                        ?.personalTargetKm == 2000 &&
-                        app.container.database.maintenanceDao().getRuleById(rule.id)
-                            ?.limitKm == 20000
+                    app.container.database.personalPreferencesDao()
+                        .getRulePreferences(rule.id)?.personalTargetKm == 2000 &&
+                        app.container.database.personalPreferencesDao()
+                            .getRulePreferences(rule.id)?.personalLimitKm == 20000
                 }
             }
         }
@@ -828,20 +851,22 @@ class M8PersonalizationUiTest {
                 val ruleDao = app.container.database.maintenanceDao()
                 val oilFilter = ruleDao.getRulesForMotorcycle(seededBikeId)
                     .single { it.componentName == "Oil Filter Element" }
-                ruleDao.updateRule(
-                    oilFilter.copy(
+                app.container.database.personalPreferencesDao().saveRulePreferences(
+                    RulePreferencesEntity(
+                        ruleId = oilFilter.id,
                         personalTargetKm = 5_000,
-                        limitKm = 12_000,
-                        limitSource = ScheduleSource.CUSTOM
+                        personalLimitKm = 12_000,
+                        personalLimitSource = ScheduleSource.CUSTOM
                     )
                 )
                 val sparkPlug = ruleDao.getRulesForMotorcycle(seededBikeId)
                     .single { it.componentName == "Spark Plug" }
-                ruleDao.updateRule(
-                    sparkPlug.copy(
+                app.container.database.personalPreferencesDao().saveRulePreferences(
+                    RulePreferencesEntity(
+                        ruleId = sparkPlug.id,
                         personalTargetKm = 3_000,
-                        limitKm = 8_000,
-                        limitSource = ScheduleSource.CUSTOM
+                        personalLimitKm = 8_000,
+                        personalLimitSource = ScheduleSource.CUSTOM
                     )
                 )
                 oilFilter
@@ -849,30 +874,30 @@ class M8PersonalizationUiTest {
         }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("tier_personal_km_oil_filter")
+        composeTestRule.onNodeWithTag("tier_personal_km_oil_filter", useUnmergedTree = true)
             .performScrollTo()
             .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("tier_limit_km_oil_filter")
+        composeTestRule.onNodeWithTag("tier_limit_km_oil_filter", useUnmergedTree = true)
             .performScrollTo()
             .assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("main_component_more_oil_filter")
+        composeTestRule.onNodeWithTag("main_component_more_oil_filter", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
         composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithTag("tier_personal_km_${rule.id}")
+            composeTestRule.onAllNodesWithTag("tier_personal_km_${rule.id}", useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithTag("tier_personal_km_${rule.id}")
+        composeTestRule.onNodeWithTag("tier_personal_km_${rule.id}", useUnmergedTree = true)
             .performScrollTo()
         assertTrue(
-            composeTestRule.onAllNodesWithTag("tier_personal_km_${rule.id}")
+            composeTestRule.onAllNodesWithTag("tier_personal_km_${rule.id}", useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         )
-        composeTestRule.onNodeWithTag("tier_limit_km_${rule.id}")
+        composeTestRule.onNodeWithTag("tier_limit_km_${rule.id}", useUnmergedTree = true)
             .performScrollTo()
         assertTrue(
-            composeTestRule.onAllNodesWithTag("tier_limit_km_${rule.id}")
+            composeTestRule.onAllNodesWithTag("tier_limit_km_${rule.id}", useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         )
         composeTestRule.onNodeWithTag("component_status_${rule.id}")
@@ -890,11 +915,12 @@ class M8PersonalizationUiTest {
                 val dao = app.container.database.maintenanceDao()
                 val sparkPlug = dao.getRulesForMotorcycle(seededBikeId)
                     .single { it.componentName == "Spark Plug" }
-                dao.updateRule(
-                    sparkPlug.copy(
+                app.container.database.personalPreferencesDao().saveRulePreferences(
+                    RulePreferencesEntity(
+                        ruleId = sparkPlug.id,
                         personalTargetKm = 3_000,
-                        limitKm = 8_000,
-                        limitSource = ScheduleSource.CUSTOM
+                        personalLimitKm = 8_000,
+                        personalLimitSource = ScheduleSource.CUSTOM
                     )
                 )
                 sparkPlug
@@ -908,7 +934,7 @@ class M8PersonalizationUiTest {
         }
 
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+        composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("component_${rule.id}")

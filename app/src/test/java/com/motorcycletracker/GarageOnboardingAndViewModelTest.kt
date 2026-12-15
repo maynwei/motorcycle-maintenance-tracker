@@ -5,16 +5,19 @@ import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleModelDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
 import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.IntervalType
@@ -85,12 +88,14 @@ class GarageOnboardingAndViewModelTest {
             transactionRunner = tx,
             maintenanceDao = store.maintenanceDao,
             motorcycleModelDao = store.motorcycleModelDao,
-            motorcycleTireDao = store.motorcycleTireDao
+            motorcycleTireDao = store.motorcycleTireDao,
+            personalPreferencesDao = store.personalPreferencesDao
         )
         val maintenanceRepo = LocalMaintenanceRepository(
             motorcycleDao = store.motorcycleDao,
             maintenanceDao = store.maintenanceDao,
-            transactionRunner = tx
+            transactionRunner = tx,
+            personalPreferencesDao = store.personalPreferencesDao
         )
         return Triple(garageRepo, maintenanceRepo, store)
     }
@@ -215,7 +220,7 @@ class GarageOnboardingAndViewModelTest {
     }
 
     @Test
-    fun addMotorcycleFromGenioModel_createsUnknownBaselineRulesAndTireProfiles() = runTest {
+    fun addMotorcycleFromGenioModel_keepsInstalledTireDataEmptyUntilEntered() = runTest {
         val (garageRepo, maintenanceRepo, store) = createRepos()
         val vm = AddEditMotorcycleViewModel(
             motorcycleId = null,
@@ -229,8 +234,8 @@ class GarageOnboardingAndViewModelTest {
         vm.onModelSelected(MotorcycleModelIds.HONDA_GENIO_110)
         assertEquals("Honda", vm.uiState.value.brand)
         assertEquals("Genio", vm.uiState.value.model)
-        assertEquals("100/90-12 59J", vm.uiState.value.frontTireSize)
-        assertEquals("110/90-12 64J", vm.uiState.value.rearTireSize)
+        assertEquals("", vm.uiState.value.frontTireSize)
+        assertEquals("", vm.uiState.value.rearTireSize)
         assertFalse(vm.uiState.value.isVariantConfirmed)
 
         vm.onNameChange("Genio Harian")
@@ -246,9 +251,12 @@ class GarageOnboardingAndViewModelTest {
         val bikeId = savedId!!
         val bike = garageRepo.getMotorcycle(bikeId)!!
         assertEquals(MotorcycleModelIds.HONDA_GENIO_110, bike.modelId)
-        assertEquals("ahm_mpx2_10w30", bike.selectedOilProductId)
-        assertEquals(2_022, bike.frontTireProductionYear)
-        assertEquals(2_022, bike.rearTireProductionYear)
+        assertEquals(
+            "ahm_mpx2_10w30",
+            garageRepo.getMotorcyclePreferences(bikeId)?.preferredOilProductId
+        )
+        assertNull(bike.frontTireProductionYear)
+        assertNull(bike.rearTireProductionYear)
         val rules = maintenanceRepo.observeRules(bikeId).first()
         assertEquals(11, rules.size)
         assertTrue(rules.all { it.baselineOdometerKm == null && it.baselineDateEpochMillis == null })
@@ -434,6 +442,105 @@ private class TestGarageStore {
     private val rules = MutableStateFlow<List<MaintenanceRuleEntity>>(emptyList())
     private val records = MutableStateFlow<List<MaintenanceRecordEntity>>(emptyList())
     private val expenses = MutableStateFlow<List<ExpenseEntity>>(emptyList())
+    private val motorcyclePreferences =
+        MutableStateFlow<List<MotorcyclePreferencesEntity>>(emptyList())
+    private val rulePreferences = MutableStateFlow<List<RulePreferencesEntity>>(emptyList())
+
+    val personalPreferencesDao = object : PersonalPreferencesDao {
+        override fun observeMotorcyclePreferences(): Flow<List<MotorcyclePreferencesEntity>> =
+            motorcyclePreferences
+
+        override fun observeMotorcyclePreferences(
+            motorcycleId: Long
+        ): Flow<MotorcyclePreferencesEntity?> =
+            motorcyclePreferences.map { list -> list.firstOrNull { it.motorcycleId == motorcycleId } }
+
+        override suspend fun getAllMotorcyclePreferences(): List<MotorcyclePreferencesEntity> =
+            motorcyclePreferences.value
+
+        override suspend fun getMotorcyclePreferences(
+            motorcycleId: Long
+        ): MotorcyclePreferencesEntity? =
+            motorcyclePreferences.value.firstOrNull { it.motorcycleId == motorcycleId }
+
+        override suspend fun saveMotorcyclePreferences(preferences: MotorcyclePreferencesEntity) {
+            motorcyclePreferences.value = motorcyclePreferences.value.filterNot {
+                it.motorcycleId == preferences.motorcycleId
+            } + preferences
+        }
+
+        override suspend fun saveAllMotorcyclePreferences(
+            preferences: List<MotorcyclePreferencesEntity>
+        ) {
+            preferences.forEach { saveMotorcyclePreferences(it) }
+        }
+
+        override suspend fun clearMotorcyclePreferences(motorcycleId: Long) {
+            val current = getMotorcyclePreferences(motorcycleId) ?: return
+            saveMotorcyclePreferences(
+                current.copy(
+                    preferredOilProductId = null,
+                    preferredFinalDriveOilProductId = null,
+                    personalOilTargetKm = null
+                )
+            )
+        }
+
+        override fun observeRulePreferences(): Flow<List<RulePreferencesEntity>> = rulePreferences
+
+        override suspend fun getAllRulePreferences(): List<RulePreferencesEntity> =
+            rulePreferences.value
+
+        override suspend fun getRulePreferences(ruleId: Long): RulePreferencesEntity? =
+            rulePreferences.value.firstOrNull { it.ruleId == ruleId }
+
+        override suspend fun saveRulePreferences(preferences: RulePreferencesEntity) {
+            rulePreferences.value = rulePreferences.value.filterNot {
+                it.ruleId == preferences.ruleId
+            } + preferences
+        }
+
+        override suspend fun saveAllRulePreferences(preferences: List<RulePreferencesEntity>) {
+            preferences.forEach { saveRulePreferences(it) }
+        }
+
+        override suspend fun clearRulePreferences(ruleId: Long) {
+            val current = getRulePreferences(ruleId) ?: return
+            saveRulePreferences(
+                current.copy(
+                    personalTargetKm = null,
+                    personalTargetDays = null,
+                    personalLimitKm = null,
+                    personalLimitDays = null,
+                    personalLimitSource = null,
+                    personalLimitReference = null
+                )
+            )
+        }
+
+        override suspend fun clearAllMotorcyclePreferences() {
+            motorcyclePreferences.value = motorcyclePreferences.value.map {
+                it.copy(
+                    preferredOilProductId = null,
+                    preferredFinalDriveOilProductId = null,
+                    personalOilTargetKm = null
+                )
+            }
+        }
+
+        override suspend fun clearAllRulePreferences() {
+            rulePreferences.value = rulePreferences.value.map {
+                it.copy(
+                    personalTargetKm = null,
+                    personalTargetDays = null,
+                    personalLimitKm = null,
+                    personalLimitDays = null,
+                    personalLimitSource = null,
+                    personalLimitReference = null
+                )
+            }
+        }
+    }
 
     val motorcycleDao = object : MotorcycleDao {
         override fun observeAll(): Flow<List<MotorcycleEntity>> = bikes
