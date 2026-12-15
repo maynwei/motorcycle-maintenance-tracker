@@ -57,6 +57,17 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MaintenanceNotificationEvaluatorTest {
+    @Test
+    fun expiryReminderScheduleOnlyPostsThirtySevenAndZeroThenWeekly() {
+        assertTrue(MaintenanceNotificationEvaluator.isExpiryReminderDue(30))
+        assertTrue(MaintenanceNotificationEvaluator.isExpiryReminderDue(7))
+        assertTrue(MaintenanceNotificationEvaluator.isExpiryReminderDue(0))
+        assertTrue(MaintenanceNotificationEvaluator.isExpiryReminderDue(-7))
+        assertTrue(MaintenanceNotificationEvaluator.isExpiryReminderDue(-14))
+        assertFalse(MaintenanceNotificationEvaluator.isExpiryReminderDue(29))
+        assertFalse(MaintenanceNotificationEvaluator.isExpiryReminderDue(-1))
+        assertFalse(MaintenanceNotificationEvaluator.isExpiryReminderDue(-8))
+    }
 
     private val jakartaZone: ZoneId = ZoneId.of("Asia/Jakarta")
     private val testDispatcher = StandardTestDispatcher()

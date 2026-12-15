@@ -31,6 +31,14 @@ class OilCompatibilityEvaluatorTest {
     }
 
     @Test
+    fun vixionManualSaeNoteOnlyAppearsOutsideManualSae() {
+        assertFalse(OilCompatibilityEvaluator.shouldShowVixionManualSaeNote(vixion, "20W-40"))
+        assertFalse(OilCompatibilityEvaluator.shouldShowVixionManualSaeNote(vixion, "20W-50"))
+        assertTrue(OilCompatibilityEvaluator.shouldShowVixionManualSaeNote(vixion, "10W-40"))
+        assertFalse(OilCompatibilityEvaluator.shouldShowVixionManualSaeNote(genio, "10W-40"))
+    }
+
+    @Test
     fun genioGearOilHasFinalDriveCompatibilityRow() {
         val compatibility = MotorcycleModelCatalog.oilCompatibility.single {
             it.modelId == MotorcycleModelIds.HONDA_GENIO_110 &&

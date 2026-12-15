@@ -21,6 +21,18 @@ class TireRatingCodeParserTest {
             TireRatingCodeParser.fromTireSize("110/90-12 64J")?.toTriple()
         )
         assertEquals(
+            Triple("46P", 170, 150),
+            TireRatingCodeParser.parse("46P")?.toTriple()
+        )
+        assertEquals(
+            Triple("41P", 145, 150),
+            TireRatingCodeParser.fromTireSize("2.75-17 41P")?.toTriple()
+        )
+        assertEquals(
+            Triple("49P", 185, 150),
+            TireRatingCodeParser.fromTireSize("90/90-17 49P")?.toTriple()
+        )
+        assertEquals(
             Triple("62S", 265, 180),
             TireRatingCodeParser.fromTireSize("130/70-17 62S")?.toTriple()
         )

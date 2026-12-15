@@ -1,5 +1,7 @@
 package com.motorcycletracker.domain.tire
 
+import java.time.LocalDate
+
 data class TireDotCode(
     val week: Int,
     val year: Int
@@ -10,6 +12,10 @@ object TireDotCodeParser {
     private val compactPattern = Regex("""^(\d{2})(\d{2})$""")
 
     fun parse(value: String): TireDotCode? {
+        return parse(value, LocalDate.now().year)
+    }
+
+    fun parse(value: String, currentYear: Int): TireDotCode? {
         val input = value.trim()
         val match = separatedPattern.matchEntire(input)
         val compactMatch = compactPattern.matchEntire(input)
@@ -29,6 +35,7 @@ object TireDotCodeParser {
         val rawYear = yearText.toIntOrNull() ?: return null
         val year = if (yearText.length == 2) 2_000 + rawYear else rawYear
         if (week !in 1..53 || year !in 2_000..2_099) return null
+        if (year > currentYear) return null
         if (TireScheduleEvaluator.dotWeekStartDate(week, year) == null) return null
         return TireDotCode(week = week, year = year)
     }

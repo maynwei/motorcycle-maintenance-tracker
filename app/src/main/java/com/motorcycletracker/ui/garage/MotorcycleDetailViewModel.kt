@@ -423,7 +423,7 @@ class MotorcycleDetailViewModel(
         }
     }
 
-    fun updatePlateExpiry(isoDate: String) {
+    fun updatePlateExpiry(isoDate: String?) {
         viewModelScope.launch {
             garageRepository.updatePlateExpiry(motorcycleId, isoDate)
         }
@@ -892,8 +892,8 @@ class MotorcycleDetailViewModel(
         val bike = uiState.value.motorcycle ?: return
         val front = state.frontPressureInput.trim().toDoubleOrNull()
         val rear = state.rearPressureInput.trim().toDoubleOrNull()
-        val frontError = front == null || front !in 1.0..100.0
-        val rearError = rear == null || rear !in 1.0..100.0
+        val frontError = front == null || front !in 11.0..80.0
+        val rearError = rear == null || rear !in 11.0..80.0
         if (frontError || rearError) {
             dialogBundle.update {
                 it.copy(

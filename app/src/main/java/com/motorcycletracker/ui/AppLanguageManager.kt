@@ -2,6 +2,7 @@ package com.motorcycletracker.ui
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import java.util.Locale
 
 enum class AppLanguage(val tag: String) {
     ENGLISH("en"),
@@ -14,7 +15,11 @@ enum class AppLanguage(val tag: String) {
 object AppLanguageManager {
     fun currentLanguage(): AppLanguage {
         val locales = AppCompatDelegate.getApplicationLocales()
-        val firstTag = locales.get(0)?.language?.lowercase()
+        val firstTag = if (locales.isEmpty) {
+            Locale.getDefault().language.lowercase()
+        } else {
+            locales.get(0)?.language?.lowercase()
+        }
         return if (firstTag == "id" || firstTag == "in") {
             AppLanguage.INDONESIAN
         } else {

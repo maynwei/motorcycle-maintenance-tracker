@@ -171,7 +171,7 @@ class GarageDashboardViewModel(
         initialValue = GarageDashboardUiState()
     )
 
-    fun updatePlateExpiry(motorcycleId: Long, isoDate: String) {
+    fun updatePlateExpiry(motorcycleId: Long, isoDate: String?) {
         viewModelScope.launch {
             garageRepository.updatePlateExpiry(motorcycleId, isoDate)
         }

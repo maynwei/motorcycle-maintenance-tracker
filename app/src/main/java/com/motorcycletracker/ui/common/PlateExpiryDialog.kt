@@ -19,7 +19,7 @@ import com.motorcycletracker.domain.notification.PlateExpiryDateFormatter
 fun PlateExpiryDialog(
     currentExpiryDate: String?,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit
+    onSave: (String?) -> Unit
 ) {
     var monthYearInput by remember(currentExpiryDate) {
         mutableStateOf(PlateExpiryDateFormatter.suggestedRenewalInput(currentExpiryDate))
@@ -49,18 +49,28 @@ fun PlateExpiryDialog(
             )
         },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    val isoDate = PlateExpiryDateFormatter.toIsoDate(monthYearInput)
-                    if (isoDate != null) {
-                        onSave(isoDate)
-                    } else {
-                        hasInvalidDate = true
+            androidx.compose.foundation.layout.Row {
+                if (currentExpiryDate != null) {
+                    TextButton(
+                        onClick = { onSave(null) },
+                        modifier = Modifier.testTag("btn_clear_plate_expiry")
+                    ) {
+                        Text(stringResource(R.string.action_clear))
                     }
-                },
-                modifier = Modifier.testTag("btn_save_plate_expiry")
-            ) {
-                Text(stringResource(R.string.action_save))
+                }
+                TextButton(
+                    onClick = {
+                        val isoDate = PlateExpiryDateFormatter.toIsoDate(monthYearInput)
+                        if (isoDate != null) {
+                            onSave(isoDate)
+                        } else {
+                            hasInvalidDate = true
+                        }
+                    },
+                    modifier = Modifier.testTag("btn_save_plate_expiry")
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
             }
         },
         dismissButton = {

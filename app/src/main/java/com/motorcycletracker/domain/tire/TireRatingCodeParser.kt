@@ -11,7 +11,9 @@ data class TireRating(
 object TireRatingCodeParser {
     private val codePattern = Regex("""^(\d{2,3})([A-Z])$""")
     private val loadLimitsKg = mapOf(
-        "46" to 159,
+        "41" to 145,
+        "46" to 170,
+        "49" to 185,
         "62" to 265,
         "59" to 243,
         "64" to 280

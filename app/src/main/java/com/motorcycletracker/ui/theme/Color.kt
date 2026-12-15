@@ -18,7 +18,7 @@ val AppSurface = Color(0xFFFFFFFF)
 val AppSurfaceVariant = Color(0xFFEEECE4)
 val AppOnSurface = BrandPrimary
 val AppOnSurfaceVariant = Color(0xFF5B574F)
-val AppOutline = Color(0xFFC0BDB1)
+val AppOutline = Color(0xFF777268)
 
 val StatusOkContainer = Color(0xFFE6F4EA)
 val StatusOkContent = Color(0xFF176B36)
