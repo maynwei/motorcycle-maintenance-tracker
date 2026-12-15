@@ -1704,11 +1704,13 @@ class AppDatabaseTest {
                     ).use { cursor ->
                         assertTrue(cursor.moveToFirst())
                         assertEquals(1, cursor.getInt(0))
+                    }
                 }
+            }
         }
 
-        @Test
-        fun roomV9ToV10MigrationAddsMotorcycleMediaAndCustomCatalogTables() {
+    @Test
+    fun roomV9ToV10MigrationAddsMotorcycleMediaAndCustomCatalogTables() {
                 val helper = MigrationTestHelper(
                     InstrumentationRegistry.getInstrumentation(),
                     AppDatabase::class.java
@@ -1755,6 +1757,4 @@ class AppDatabaseTest {
                         assertEquals(0, cursor.getInt(0))
                     }
                 }
-        }
-    }
 }
