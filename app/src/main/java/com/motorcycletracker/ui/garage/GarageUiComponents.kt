@@ -29,6 +29,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.motorcycletracker.domain.format.AppFormatters
 
 private val TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
 private val INDONESIAN_LOCALE = Locale.forLanguageTag("id-ID")
@@ -37,8 +38,7 @@ fun formatEpochDateTime(epochMillis: Long, zoneId: ZoneId = ZoneId.systemDefault
     Instant.ofEpochMilli(epochMillis).atZone(zoneId).format(TIMESTAMP_FORMATTER)
 
 fun formatIdr(amountIdr: Long): String {
-    val formatted = NumberFormat.getNumberInstance(INDONESIAN_LOCALE).format(amountIdr)
-    return "Rp $formatted"
+    return AppFormatters.formatRupiah(amountIdr)
 }
 
 @Composable

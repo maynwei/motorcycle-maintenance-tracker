@@ -613,6 +613,12 @@ class MotorcycleDetailViewModel(
         }
     }
 
+    fun deleteCustomRule(ruleId: Long) {
+        viewModelScope.launch {
+            maintenanceRepository.deleteRule(ruleId)
+        }
+    }
+
     fun openTireChangeDialog() {
         val bike = uiState.value.motorcycle ?: return
         dialogBundle.update {

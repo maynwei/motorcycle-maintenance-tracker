@@ -12,6 +12,14 @@
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_clear">Clear</string>
+    <string name="dashboard_attention_summary">%1$d items need attention</string>
+    <string name="dashboard_stnk_summary">%1$d vehicle document(s) need attention</string>
+    <string name="dialog_delete_expense_title">Delete expense?</string>
+    <string name="dialog_delete_expense_message">This removes the expense entry. Maintenance history and schedules are kept unchanged.</string>
+    <string name="dialog_delete_custom_rule_title">Delete custom rule?</string>
+    <string name="dialog_delete_custom_rule_message">This removes the custom schedule rule. Existing maintenance history and expenses remain, and history entries will no longer be linked to this rule.</string>
+    <string name="dialog_delete_record_title">Delete maintenance record?</string>
+    <string name="dialog_delete_record_message">The record is removed and the linked schedule baseline is recomputed from remaining replacement history.</string>
     <string name="action_back">Back</string>
     <string name="action_update_odometer">Update Odometer</string>
     <string name="action_correct_odometer">Correct Odometer</string>
@@ -146,7 +154,7 @@
     <string name="audit_reason_prefix">Reason: %1$s</string>
 
     <string name="dialog_delete_title">Delete motorcycle?</string>
-    <string name="dialog_delete_message">This removes %1$s along with its local odometer history and maintenance rules.</string>
+    <string name="dialog_delete_message">This removes %1$s along with its maintenance records, expenses, tires, odometer history, schedules, personal preferences, and license documents stored on this device.</string>
 
     <string name="action_log_replacement">Log Replacement</string>
     <string name="action_log_engine_oil">Log oil change</string>
@@ -246,7 +254,7 @@
     <string name="desc_json_restore">Restore validates schema version, IDs, references, rules, and odometer audit fields before replacing all current data. No automatic merging.</string>
     <string name="action_choose_backup_json">Choose Backup File to Restore</string>
     <string name="dialog_restore_title">Confirm Restore</string>
-    <string name="dialog_restore_warning">Restoring this backup will permanently replace all existing motorcycles, schedules, records, expenses, and reminder settings. Nothing is merged automatically.</string>
+    <string name="dialog_restore_warning">Restoring this backup will permanently replace existing motorcycles and personal preferences, schedules and maintenance records, expenses, installed tires, odometer history, and license documents. Nothing is merged automatically.</string>
     <string name="dialog_restore_summary">Backup summary: %1$d motorcycle(s), %2$d odometer log(s), %3$d rule(s), %4$d record(s), %5$d expense(s).</string>
     <string name="restore_mode_title">Restore mode</string>
     <string name="restore_mode_my_data">My data</string>

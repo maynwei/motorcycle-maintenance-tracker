@@ -137,6 +137,8 @@ fun MotorcycleDetailScreen(
     var tirePickerPosition by remember { mutableStateOf<TirePosition?>(null) }
     var manualTireCorrectionPosition by remember { mutableStateOf<TirePosition?>(null) }
     var tireCorrectionFailed by remember { mutableStateOf(false) }
+    var expenseDeleteTargetId by remember { mutableStateOf<Long?>(null) }
+    var customRuleDeleteTargetId by remember { mutableStateOf<Long?>(null) }
     val registrationExpiry = bike?.let {
         RegistrationExpiryEvaluator.evaluate(
             it.registrationExpiryDate,
@@ -667,7 +669,12 @@ fun MotorcycleDetailScreen(
                                             else -> viewModel.openInspectionDialog(rule)
                                         }
                                     },
-                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) }
+                                    onEditTier = { rule -> viewModel.openRuleTierDialog(rule) },
+                                    onDeleteCustomRule = { rule ->
+                                        if (rule.source == ScheduleSource.CUSTOM) {
+                                            customRuleDeleteTargetId = rule.id
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -695,7 +702,9 @@ fun MotorcycleDetailScreen(
                                 oilProductName = item.oilProduct?.let { "${it.brand} ${it.productName}" },
                                 onLogReplacementFromInspection = {
                                     viewModel.openReplacementFromInspection(item.record)
-                                }
+                                },
+                                onEdit = { viewModel.openEditMaintenanceRecord(item.record) },
+                                onDelete = { viewModel.deleteMaintenanceRecord(item.record.id) }
                             )
                         }
                     }
@@ -716,7 +725,7 @@ fun MotorcycleDetailScreen(
                         ) { expense ->
                             ExpenseCard(
                                 expense = expense,
-                                onDelete = { viewModel.deleteExpense(expense.id) }
+                                onDelete = { expenseDeleteTargetId = expense.id }
                             )
                         }
                     }
@@ -930,6 +939,46 @@ fun MotorcycleDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = viewModel::dismissDelete) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+    customRuleDeleteTargetId?.let { ruleId ->
+        AlertDialog(
+            onDismissRequest = { customRuleDeleteTargetId = null },
+            title = { Text(stringResource(R.string.dialog_delete_custom_rule_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_custom_rule_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteCustomRule(ruleId)
+                    customRuleDeleteTargetId = null
+                }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { customRuleDeleteTargetId = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+    expenseDeleteTargetId?.let { expenseId ->
+        AlertDialog(
+            onDismissRequest = { expenseDeleteTargetId = null },
+            title = { Text(stringResource(R.string.dialog_delete_expense_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_expense_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteExpense(expenseId)
+                    expenseDeleteTargetId = null
+                }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { expenseDeleteTargetId = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }
@@ -2142,7 +2191,8 @@ private fun ScheduleRuleCard(
     onSelectTire: (TirePosition) -> Unit,
     onSelectFinalDriveOil: (String?) -> Unit,
     onLogRule: (MaintenanceRuleEntity) -> Unit,
-    onEditTier: (MaintenanceRuleEntity) -> Unit
+    onEditTier: (MaintenanceRuleEntity) -> Unit,
+    onDeleteCustomRule: (MaintenanceRuleEntity) -> Unit = {}
 ) {
     val rule = item.rule
     val eval = item.evaluation
@@ -2367,6 +2417,14 @@ private fun ScheduleRuleCard(
                     ) {
                         Text(stringResource(R.string.action_log_now))
                     }
+                    if (rule.source == ScheduleSource.CUSTOM) {
+                        TextButton(
+                            onClick = { onDeleteCustomRule(rule) },
+                            modifier = Modifier.testTag("btn_delete_custom_rule_${rule.id}")
+                        ) {
+                            Text(stringResource(R.string.action_delete))
+                        }
+                    }
                 }
             }
 
@@ -2399,9 +2457,12 @@ internal fun componentTemplate(
 private fun MaintenanceHistoryCard(
     item: MaintenanceRecordWithExpense,
     oilProductName: String?,
-    onLogReplacementFromInspection: () -> Unit
+    onLogReplacementFromInspection: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val record = item.record
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -2467,6 +2528,45 @@ private fun MaintenanceHistoryCard(
 
             record.notes?.let { notes ->
                 Text(text = notes, style = MaterialTheme.typography.bodyMedium)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                    onClick = onEdit,
+                    modifier = Modifier.testTag("btn_edit_record_${record.id}")
+                ) {
+                    Text(stringResource(R.string.action_edit))
+                }
+                TextButton(
+                    onClick = { showDeleteConfirmation = true },
+                    modifier = Modifier.testTag("btn_delete_record_${record.id}")
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            }
+
+            if (showDeleteConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirmation = false },
+                    title = { Text(stringResource(R.string.dialog_delete_record_title)) },
+                    text = { Text(stringResource(R.string.dialog_delete_record_message)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showDeleteConfirmation = false
+                            onDelete()
+                        }) {
+                            Text(stringResource(R.string.action_delete))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteConfirmation = false }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    }
+                )
             }
 
             if (record.activityType == ActivityType.INSPECTION &&

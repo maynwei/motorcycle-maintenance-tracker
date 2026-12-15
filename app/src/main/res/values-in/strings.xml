@@ -12,6 +12,14 @@
     <string name="action_delete">Hapus</string>
     <string name="action_cancel">Batal</string>
     <string name="action_clear">Kosongkan</string>
+    <string name="dashboard_attention_summary">%1$d hal perlu perhatian</string>
+    <string name="dashboard_stnk_summary">%1$d dokumen kendaraan perlu perhatian</string>
+    <string name="dialog_delete_expense_title">Hapus biaya?</string>
+    <string name="dialog_delete_expense_message">Entri biaya akan dihapus. Riwayat servis dan jadwal tetap tidak berubah.</string>
+    <string name="dialog_delete_custom_rule_title">Hapus aturan custom?</string>
+    <string name="dialog_delete_custom_rule_message">Aturan jadwal custom akan dihapus. Riwayat servis dan biaya tetap ada, tetapi catatan sejarah tidak lagi terhubung dengan aturan ini.</string>
+    <string name="dialog_delete_record_title">Hapus catatan servis?</string>
+    <string name="dialog_delete_record_message">Catatan dihapus dan baseline jadwal dihitung ulang dari histori penggantian yang tersisa.</string>
     <string name="action_back">Kembali</string>
     <string name="action_update_odometer">Update Odometer</string>
     <string name="action_correct_odometer">Koreksi Odometer</string>
@@ -140,7 +148,7 @@
     <string name="audit_reason_prefix">Alasan: %1$s</string>
 
     <string name="dialog_delete_title">Hapus motor?</string>
-    <string name="dialog_delete_message">Tindakan ini menghapus %1$s beserta riwayat odometer dan aturan perawatannya di perangkat ini.</string>
+    <string name="dialog_delete_message">Tindakan ini menghapus %1$s beserta catatan servis, biaya, ban terpasang, riwayat odometer, aturan, preferensi pribadi, dan dokumen SIM yang tersimpan di perangkat ini.</string>
 
     <string name="action_log_replacement">Catat Penggantian</string>
     <string name="action_log_engine_oil">Catat ganti oli</string>
@@ -240,7 +248,7 @@
     <string name="desc_json_restore">Pemulihan memvalidasi versi skema, ID, relasi data, aturan jadwal, dan alasan koreksi odometer sebelum mengganti seluruh data saat ini. Tidak ada penggabungan otomatis.</string>
     <string name="action_choose_backup_json">Pilih File Cadangan untuk Dipulihkan</string>
     <string name="dialog_restore_title">Konfirmasi Pemulihan</string>
-    <string name="dialog_restore_warning">Memulihkan cadangan ini akan mengganti secara permanen seluruh data motor, jadwal, catatan servis, pengeluaran, dan pengaturan pengingat yang ada saat ini. Data tidak digabung otomatis.</string>
+    <string name="dialog_restore_warning">Pemulihan cadangan akan mengganti secara permanen motor dan preferensi pribadi, jadwal dan catatan servis, biaya, ban terpasang, riwayat odometer, serta dokumen SIM yang ada. Data tidak digabung otomatis.</string>
     <string name="dialog_restore_summary">Ringkasan cadangan: %1$d motor, %2$d log odometer, %3$d aturan jadwal, %4$d catatan servis, %5$d pengeluaran.</string>
     <string name="restore_mode_title">Mode pemulihan</string>
     <string name="restore_mode_my_data">Data saya</string>
