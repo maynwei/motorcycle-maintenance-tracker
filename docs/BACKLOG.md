@@ -33,16 +33,16 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | M25.1-01 | Restore dokumen SIM dari backup v5 serta pertahankan data perangkat untuk backup v4 tanpa SIM. | P1 | S | M25.1 | Done | `0d85f1a` |
 | M29.1-01 | Ringkas kartu Tires di Components dan sederhanakan label menu/katalog oli. | P2 | S | M29.1 | Done | `434f450`, `7fc3d12`, merge `1f91655` |
 | M31-DATA-V7 | Pisahkan domain referensi, katalog, data personal, dan preferensi; Room v7 serta Backup JSON v7 yang kompatibel mundur. | P1 | L | M31 | Done | `a750bcb`, `53b94eb`, `6b36abf`, merge `850c55c` |
-| QC-T12 | Isolasi seluruh `androidTest` dengan Room in-memory/test container; jangan menghapus tabel database aplikasi produksi. | P1 | L | M30 | Planned | — |
-| QC-B2 | Hapus aksi reset profil bawaan Vixion dan seluruh logic pemulihan profil tersebut. | P1 | S | M30 | Planned | — |
-| QC-B3 | Pastikan restore hanya menulis data dari file backup; hapus penyemaian Genio otomatis setelah restore. | P1 | S | M30 | Planned | — |
-| QC-T1 | Jangan tandai notifikasi terkirim sebelum izin posting notifikasi tersedia. | P1 | S | M30 | Planned | — |
-| QC-T2 | Satukan evaluasi status oli UI/worker; cocokkan 4 tier, batas km/hari, dan isi pesan dengan sumber interval. | P1 | L | M30 | Planned | — |
-| QC-T9 | Kirim notifikasi SIM untuk status `EXPIRED`; perpanjangan meminta tanggal baru yang dibaca dari kartu, bukan menghitung otomatis. | P1 | M | M30 | Planned | — |
-| QC-B5 | Untuk motor generik, agregasikan semua aturan aktif dengan status terburuk; "Belum ada data" hanya bila semua baseline kosong. | P1 | L | M30 | Planned | — |
-| QC-T3 | Tambahkan pemilih tanggal servis; catatan susulan hanya memajukan baseline bila tanggal dan odometer lebih baru dari baseline aktif. | P1 | M | M30 | Planned | — |
-| QC-T6 | Satukan sumber data ban pada Edit Motor dan tab Ban ke `motorcycle_tires`; perubahan harus tersimpan atau menampilkan pesan gagal. | P1 | M | M30 | Planned | — |
-| QC-T7 | Dialog penggantian ban katalog tidak memilih produk otomatis dan menyimpan ukuran produk yang dipilih, bukan ukuran OEM model. | P1 | M | M30 | Planned | — |
+| QC-T12 | Isolasi seluruh `androidTest` dengan Room in-memory/test container; jangan menghapus tabel database aplikasi produksi. | P1 | L | M30 | In progress | — |
+| QC-B2 | Hapus aksi reset profil bawaan Vixion dan seluruh logic pemulihan profil tersebut. | P1 | S | M30 | In progress | — |
+| QC-B3 | Pastikan restore hanya menulis data dari file backup; hapus penyemaian Genio otomatis setelah restore. | P1 | S | M30 | In progress | — |
+| QC-T1 | Jangan tandai notifikasi terkirim sebelum izin posting notifikasi tersedia. | P1 | S | M30 | In progress | — |
+| QC-T2 | Satukan evaluasi status oli UI/worker; cocokkan 4 tier, batas km/hari, dan isi pesan dengan sumber interval. | P1 | L | M30 | In progress | — |
+| QC-T9 | Kirim notifikasi SIM untuk status `EXPIRED`; perpanjangan meminta tanggal baru yang dibaca dari kartu, bukan menghitung otomatis. | P1 | M | M30 | In progress | — |
+| QC-B5 | Untuk motor generik, agregasikan semua aturan aktif dengan status terburuk; "Belum ada data" hanya bila semua baseline kosong. | P1 | L | M30 | In progress | — |
+| QC-T3 | Tambahkan pemilih tanggal servis; catatan susulan hanya memajukan baseline bila tanggal dan odometer lebih baru dari baseline aktif. | P1 | M | M30 | In progress | — |
+| QC-T6 | Satukan sumber data ban pada Edit Motor dan tab Ban ke `motorcycle_tires`; perubahan harus tersimpan atau menampilkan pesan gagal. | P1 | M | M30 | In progress | — |
+| QC-T7 | Dialog penggantian ban katalog tidak memilih produk otomatis dan menyimpan ukuran produk yang dipilih, bukan ukuran OEM model. | P1 | M | M30 | In progress | — |
 | ARCH-01 | Audit katalog ban mandiri Room: `tire_products` tanpa `modelId`, `tire_fitments`, dan relasi kompatibilitas N:M. | P1 | M | M31 | Planned | — |
 | ARCH-02 | Jadikan `motorcycle_tires` satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; hentikan penggunaan kolom ban legacy di `motorcycles`. | P1 | L | M31 | Planned | — |
 | ARCH-03 | Verifikasi tabel preferensi oli/aturan nullable dan aksi Clear yang tidak menghapus baseline, aturan, atau histori. | P1 | M | M31 | Planned | — |
@@ -97,7 +97,7 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 
 ## Blueprint Berikutnya — M30: Keamanan Data & Bug Fungsional Kritis
 
-Status: Planned; prioritas eksekusi "Sekarang". M31 v7 yang tercatat Done tetap menjadi histori; `ARCH-01`–`ARCH-04` adalah rencana follow-up terhadap kontrak arsitektur yang diperluas pada ROADMAP, bukan perubahan status atau penggeseran milestone yang telah selesai.
+Status: In progress; branch `milestone/30-critical-qc-fixes`. M31 v7 yang tercatat Done tetap menjadi histori; `ARCH-01`–`ARCH-04` adalah rencana follow-up terhadap kontrak arsitektur yang diperluas pada ROADMAP, bukan perubahan status atau penggeseran milestone yang telah selesai.
 
 ### Berkas target M30
 
