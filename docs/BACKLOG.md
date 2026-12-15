@@ -47,10 +47,10 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | ARCH-02 | Jadikan `motorcycle_tires` satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; hentikan penggunaan kolom ban legacy di `motorcycles`. | P1 | L | M31 | Done | `4d292e1` |
 | ARCH-03 | Verifikasi tabel preferensi oli/aturan nullable dan aksi Clear yang tidak menghapus baseline, aturan, atau histori. | P1 | M | M31 | Done | `4d292e1` |
 | ARCH-04 | Audit migrasi Room v6/v7→v8 dan JSON v7; pastikan blok personal lengkap, nullable preferences, dan restore v1–v6 tanpa auto-merge. | P1 | L | M31 | Done | `9116b70` |
-| QC-B1 | Hapus data pemilik tertanam di seed, tes, dokumen, dan mockup; fresh install mulai kosong dan menawarkan onboarding model/Restore JSON. | P1 | L | M32 | Planned | — |
-| QC-B4 | Ganti aset motor berpelat dengan ilustrasi netral dan keluarkan screenshot aplikasi lain dari repo. | P1 | M | M32 | Planned | — |
-| QC-K2 | Bersihkan teks khusus pengembang serta pilihan oli/target otomatis bawaan pengembang. | P2 | M | M32 | Planned | — |
-| PUB-01 | Dokumentasikan prosedur arsip privat dan pembuatan repo publik baru dengan satu commit orphan bersih ber-email noreply. | P2 | M | M32 | Planned | — |
+| QC-B1 | Hapus data pemilik tertanam di seed, tes, dokumen, dan mockup; fresh install mulai kosong dan menawarkan onboarding model/Restore JSON. | P1 | L | M32 | In progress | — |
+| QC-B4 | Ganti aset motor berpelat dengan ilustrasi netral dan keluarkan screenshot aplikasi lain dari repo. | P1 | M | M32 | In progress | — |
+| QC-K2 | Bersihkan teks khusus pengembang serta pilihan oli/target otomatis bawaan pengembang. | P2 | M | M32 | In progress | — |
+| PUB-01 | Dokumentasikan prosedur arsip privat dan pembuatan repo publik baru dengan satu commit orphan bersih ber-email noreply. | P2 | M | M32 | In progress | — |
 | QC-T4 | Tambahkan edit/hapus catatan servis dengan hitung ulang jadwal; hapus aturan custom; konfirmasi/Urungkan untuk hapus biaya. | P2 | L | M33 | Planned | — |
 | QC-T5 | Lengkapi daftar dampak hapus pada dialog hapus motor dan restore, termasuk servis, biaya, ban, dan SIM. | P2 | S | M33 | Planned | — |
 | QC-T8 | Lengkapi tabel indeks beban ban (termasuk `46 = 170 kg` dan kode `41P`/`49P`) serta teks Panduan. | P2 | S | M33 | Planned | — |
