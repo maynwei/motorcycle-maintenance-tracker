@@ -43,10 +43,10 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 | QC-T3 | Tambahkan pemilih tanggal servis; catatan susulan hanya memajukan baseline bila tanggal dan odometer lebih baru dari baseline aktif. | P1 | M | M30 | Done | `88d63da` |
 | QC-T6 | Satukan sumber data ban pada Edit Motor dan tab Ban ke `motorcycle_tires`; perubahan harus tersimpan atau menampilkan pesan gagal. | P1 | M | M30 | Done | `035a9c4` |
 | QC-T7 | Dialog penggantian ban katalog tidak memilih produk otomatis dan menyimpan ukuran produk yang dipilih, bukan ukuran OEM model. | P1 | M | M30 | Done | `035a9c4`, `e9c146c` |
-| ARCH-01 | Audit katalog ban mandiri Room: `tire_products` tanpa `modelId`, `tire_fitments`, dan relasi kompatibilitas N:M. | P1 | M | M31 | Planned | — |
-| ARCH-02 | Jadikan `motorcycle_tires` satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; hentikan penggunaan kolom ban legacy di `motorcycles`. | P1 | L | M31 | Planned | — |
-| ARCH-03 | Verifikasi tabel preferensi oli/aturan nullable dan aksi Clear yang tidak menghapus baseline, aturan, atau histori. | P1 | M | M31 | Planned | — |
-| ARCH-04 | Audit migrasi Room v6→v7 dan JSON v7; pastikan blok personal lengkap, nullable preferences, dan restore v1–v6 tanpa auto-merge. | P1 | L | M31 | Planned | — |
+| ARCH-01 | Audit katalog ban mandiri Room: `tire_products` tanpa `modelId`, `tire_fitments`, dan relasi kompatibilitas N:M. | P1 | M | M31 | In progress | — |
+| ARCH-02 | Jadikan `motorcycle_tires` satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; hentikan penggunaan kolom ban legacy di `motorcycles`. | P1 | L | M31 | In progress | — |
+| ARCH-03 | Verifikasi tabel preferensi oli/aturan nullable dan aksi Clear yang tidak menghapus baseline, aturan, atau histori. | P1 | M | M31 | In progress | — |
+| ARCH-04 | Audit migrasi Room v6→v7 dan JSON v7; pastikan blok personal lengkap, nullable preferences, dan restore v1–v6 tanpa auto-merge. | P1 | L | M31 | In progress | — |
 | QC-B1 | Hapus data pemilik tertanam di seed, tes, dokumen, dan mockup; fresh install mulai kosong dan menawarkan onboarding model/Restore JSON. | P1 | L | M32 | Planned | — |
 | QC-B4 | Ganti aset motor berpelat dengan ilustrasi netral dan keluarkan screenshot aplikasi lain dari repo. | P1 | M | M32 | Planned | — |
 | QC-K2 | Bersihkan teks khusus pengembang serta pilihan oli/target otomatis bawaan pengembang. | P2 | M | M32 | Planned | — |
@@ -97,21 +97,21 @@ Keputusan produk tetap mengacu pada [HANDOVER.md](../HANDOVER.md). Aturan pengel
 
 ## Blueprint Berikutnya — M31 Follow-up: Refactor Data 4 Domain & Backup JSON v7
 
-Status: Planned; `ARCH-01`–`ARCH-04` adalah follow-up yang terpisah dari milestone M31 v7 yang sudah selesai (`850c55c`). Ikuti [ROADMAP_QC_V7.md](ROADMAP_QC_V7.md); jangan mengubah status historis atau menggeser nomor milestone yang sudah Done.
+Status: In progress; `ARCH-01`–`ARCH-04` adalah follow-up yang terpisah dari milestone M31 v7 yang sudah selesai (`850c55c`). Ikuti [ROADMAP_QC_V7.md](ROADMAP_QC_V7.md); jangan mengubah status historis atau menggeser nomor milestone yang sudah Done.
 
 ### Berkas target
 
-- Room/katalog ban: `app/src/main/java/com/motorcycletracker/data/local/AppDatabase.kt`, `data/local/entity/TireProductEntity.kt`, `TireFitmentEntity.kt`, `MotorcycleModelTireCompatibilityEntity.kt`, `MotorcycleTireEntity.kt`, `MotorcycleEntity.kt`, `data/local/dao/TireCatalogDao.kt`, seed katalog ban, schema Room, dan tes migrasi.
-- Ban terpasang: `data/repository/GarageRepository.kt`, `TireRepository.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `AddEditMotorcycleViewModel.kt`, `MotorcycleDetailViewModel.kt`, `MotorcycleDetailScreen.kt`, `ui/profile/ProfileViewModel.kt`, mapper backup, serta tes UI.
-- Preferensi: entitas/DAO `motorcycle_preferences` dan `rule_preferences`, `GarageRepository.kt`, `ProfileViewModel.kt`, `MotorcycleDetailViewModel.kt`, UI Profile/Components, serta mapper backup.
-- Backup: model `AppBackupModels.kt` dan `LegacyBackupModels.kt`, `BackupRepository.kt`, `BackupValidator.kt`, `RestoreMode.kt`, schema Room 7, fixture sintetis dan tes round-trip/restore.
+- Room/katalog ban: `app/src/main/java/com/motorcycletracker/data/local/AppDatabase.kt`, `data/local/dao/TireCatalogDao.kt`, `data/local/entity/MotorcycleEntity.kt`, `data/local/entity/MaintenanceRuleEntity.kt`, `data/seed/TireCatalog.kt`, `data/seed/TireCompoundScheduleDefaults.kt`, `data/seed/M8DataInitializer.kt`, schema Room aktif, dan `app/src/androidTest/java/com/motorcycletracker/AppDatabaseTest.kt`.
+- Ban terpasang: `data/repository/GarageRepository.kt`, `data/repository/TireRepository.kt`, `di/AppContainer.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `AddEditMotorcycleViewModel.kt`, `MotorcycleDetailViewModel.kt`, `MotorcycleDetailScreen.kt`, `ui/profile/ProfileViewModel.kt`, `ProfileScreen.kt`, `ProfileCatalogGrouping.kt`, `domain/tire/TireFitmentRatingMatcher.kt`, serta tes repository/UI.
+- Preferensi: `data/repository/MaintenanceRepository.kt`, `domain/notification/MaintenanceNotificationEvaluator.kt`, `notifications/ReminderCheckRunner.kt`, `GarageRepository.kt`, `ProfileViewModel.kt`, `MotorcycleDetailViewModel.kt`, UI Profile/Components, serta mapper backup.
+- Backup: model `AppBackupModels.kt` dan `LegacyBackupModels.kt`, `BackupRepository.kt`, `BackupValidator.kt`, `RestoreMode.kt`, migrasi Room v7→v8 untuk menonaktifkan trigger salinan legacy tanpa mengubah kontrak JSON v7, fixture sintetis, dan tes round-trip/restore.
 
 ### Aturan implementasi
 
-1. `ARCH-01`: katalog ban APK read-only memakai `tire_products` tanpa `modelId`, `tire_fitments`, dan relasi kompatibilitas N:M; ID stabil tidak memuat nama motor.
-2. `ARCH-02`: `motorcycle_tires` menjadi satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; data custom, ukuran, DOT, baseline pemasangan, dan histori tetap terjaga. Kolom legacy hanya boleh dipertahankan inert bila rebuild aman belum memungkinkan.
-3. `ARCH-03`: preferensi oli dan override aturan nullable; aksi Clear hanya menghapus preferensi, bukan rule, baseline, atau histori.
-4. `ARCH-04`: Room v6→v7 dan JSON v1–v6→v7 tetap kompatibel; JSON v7 memisahkan `personalData`/`personalPreferences` dan tidak mengekspor katalog APK. Jangan menggunakan atau memasukkan backup pribadi ke source, fixture, atau dokumen.
+1. `ARCH-01`: katalog ban APK read-only memakai `tire_products` tanpa `modelId`, `tire_fitments`, dan relasi kompatibilitas N:M; ID stabil tidak memuat nama motor. Runtime membaca katalog dari Room, bukan daftar statis.
+2. `ARCH-02`: `motorcycle_tires` menjadi satu-satunya sumber ban terpasang, dengan FK nullable `tireProductId`; data custom, ukuran, DOT, baseline pemasangan, dan histori tetap terjaga. Kolom legacy pada `motorcycles` hanya boleh dipertahankan sebagai kolom deprecated/inert bila rebuild aman belum memungkinkan; jalur aktif tidak boleh membaca/menulisnya.
+3. `ARCH-03`: preferensi oli dan override aturan nullable di tabel preferensi; aksi Clear hanya mengosongkan nilai preferensi, bukan menghapus baris motor/rule, baseline, atau histori. Salinan kolom legacy harus inert.
+4. `ARCH-04`: migrasi Room v6/v7 ke skema aktif dan JSON v1–v6→v7 tetap kompatibel; JSON v7 memisahkan `personalData`/`personalPreferences` dan tidak mengekspor katalog APK. Restore `MY_DATA` mempertahankan preferensi dan status aktif/nonaktif rule; restore tidak melakukan auto-merge. Jangan menggunakan atau memasukkan backup pribadi ke source, fixture, atau dokumen.
 
 ### Tes wajib dan kriteria selesai
 
