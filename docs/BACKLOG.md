@@ -113,12 +113,14 @@ Status: In progress di branch `milestone/34-ui-sort-templates`; basis `main` `d6
 
 ### Berkas target
 
-- Tanggal dan keyboard: `ui/common/RegistrationExpiryDialog.kt`, `ui/profile/ProfileScreen.kt`, `ui/documents/LicenseDocumentsScreen.kt`, `ui/garage/MotorcycleDetailScreen.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `ui/garage/MotorcycleDetailDialogs.kt`, serta form/dialog lain yang memuat input.
-- Tema dan ilustrasi: `ui/theme/Theme.kt`, `ui/theme/Color.kt`, `ui/garage/ComponentArtworkResolver.kt`, `app/src/main/res/drawable-nodpi/component_oil_filter.webp`, dan tes resolver terkait.
-- Konsistensi kartu dan navigasi: `ui/garage/MotorcycleDetailScreen.kt`, `ui/garage/GarageUiComponents.kt`, string EN/ID, dan tes UI detail motor.
-- Urutan: `data/local/entity/RulePreferencesEntity.kt`, `data/local/dao/PersonalPreferencesDao.kt`, `data/local/AppDatabase.kt`, schema Room 9, repository/ViewModel/UI komponen, serta `data/backup/AppBackupModels.kt`, `LegacyBackupModels.kt`, dan tes backup.
-- Template: `data/seed/M8SeedCatalog.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `ui/garage/AddEditMotorcycleViewModel.kt`, katalog/template model terkait, dan tes onboarding.
-- L-03: hanya berkas PDF manual dan PNG sumber yang saat pelaksanaan terinventarisasi sebagai tak terlacak di `docs/`; pindahkan ke lokasi lokal yang diabaikan Git atau ke luar repo. Jangan meng-commit berkas tersebut.
+- Tanggal dan keyboard: `app/src/main/java/com/motorcycletracker/ui/common/RegistrationExpiryDialog.kt`, `PlateExpiryDialog.kt`, `ui/profile/ProfileScreen.kt`, `ui/documents/LicenseDocumentsScreen.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `MotorcycleDetailScreen.kt`, `MotorcycleDetailDialogs.kt`, dan `ui/navigation/AppNavGraph.kt`.
+- Tema dan ilustrasi: `ui/theme/Theme.kt`, `Color.kt`, `MainActivity.kt`, `ui/garage/ComponentArtworkResolver.kt`, `app/src/main/res/drawable-nodpi/component_oil_filter.webp`, serta tes resolver terkait.
+- Konsistensi kartu/navigasi: `ui/garage/MotorcycleDetailScreen.kt`, `GarageUiComponents.kt`, `ui/navigation/AppNavGraph.kt`, string EN/ID di `app/src/main/res/values/strings.xml` dan `values-in/strings.xml`, serta tes UI detail motor.
+- Urutan: `data/local/entity/RulePreferencesEntity.kt`, `data/local/dao/PersonalPreferencesDao.kt`, `data/local/AppDatabase.kt`, `app/schemas/com.motorcycletracker.data.local.AppDatabase/9.json`, `data/repository/MaintenanceRepository.kt`, `ui/garage/MotorcycleDetailViewModel.kt` dan `MotorcycleDetailScreen.kt`, serta `data/backup/AppBackupModels.kt`, `BackupRepository.kt`, `LegacyBackupModels.kt`, dan tes backup.
+- Template: `data/seed/M8SeedCatalog.kt`, `domain/template/MaintenanceTemplateCatalog.kt`, `ui/garage/AddEditMotorcycleScreen.kt`, `AddEditMotorcycleViewModel.kt`, `GaragePrimaryScreens.kt`, `MotorcycleDetailDialogs.kt`, dan tes onboarding/template.
+- L-03: berkas saat ini `docs/BPP_Genio.pdf`, `docs/service-honda-genio.pdf`, `docs/ERD-Architecture_Target.svg`, dan enam PNG di `docs/assets/m8_seed/`; pindahkan ke `local_reference_archive/` yang diabaikan Git setelah memastikan target aman. Jangan meng-commit atau menghapusnya.
+
+Tes target: `app/src/test/java/com/motorcycletracker/M8SeedCatalogTest.kt`, `MaintenanceTemplateCatalogTest.kt`, `BackupSerializerAndValidatorTest.kt`, `app/src/test/java/com/motorcycletracker/ui/garage/ComponentArtworkResolverTest.kt`, serta `app/src/androidTest/java/com/motorcycletracker/AndroidTestDatabase.kt`, `AppDatabaseTest.kt`, `BackupAndExportUiTest.kt`, `M8PersonalizationUiTest.kt`, `LicenseDocumentsUiTest.kt`, `GarageFlowUiTest.kt`, dan tes UI motor terkait. Semua tes Room instrumentation memakai `AndroidTestDatabase`.
 
 ### Scope implementasi
 
