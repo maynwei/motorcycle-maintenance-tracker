@@ -370,6 +370,32 @@ fun MotorcycleDetailScreen(
                         ).status
                     } ?: OilChangeStatus.UNKNOWN_BASELINE
                     val secondaryStatus = secondaryComponentStatus
+                    val overallStatusDetails = uiState.schedules.map { scheduleItem ->
+                        val status = when {
+                            engineOilItem?.rule?.id == scheduleItem.rule.id ->
+                                oilStatus.toScheduleStatus(scheduleItem.evaluation.status)
+                            secondaryComponentItem?.rule?.id == scheduleItem.rule.id ->
+                                secondaryStatus ?: scheduleItem.evaluation.status
+                            else -> scheduleItem.evaluation.status
+                        }
+                        scheduleItem to status
+                    }
+                    val genericOverallStatus = evaluateNonCatalogOverallStatus(
+                        modelId = bike.modelId,
+                        activeRuleStatuses = overallStatusDetails.map { it.second }
+                    )
+                    val genericOverallComponent = if (genericOverallStatus != null) {
+                        overallStatusDetails.firstOrNull {
+                            it.second == genericOverallStatus
+                        }?.first
+                    } else {
+                        null
+                    }
+                    val genericOverallComponentKey = genericOverallComponent?.rule?.let { rule ->
+                        componentTemplate(rule, bike.modelId)?.componentKey ?: rule.componentName
+                    }
+                    val genericOverallComponentFallback =
+                        genericOverallComponent?.rule?.componentName
                     val expandedMainItem = when (expandedComponentId) {
                         engineOilItem?.rule?.id -> engineOilItem?.let { it to true }
                         secondaryComponentItem?.rule?.id ->
@@ -384,6 +410,9 @@ fun MotorcycleDetailScreen(
                             oilComponentName = engineOilItem?.rule?.componentName,
                             secondaryComponentName = secondaryComponentName,
                             otherComponentStatusSummary = otherComponentStatusSummary,
+                            overallStatusOverride = genericOverallStatus,
+                            overallStatusComponentKey = genericOverallComponentKey,
+                            overallStatusComponentFallback = genericOverallComponentFallback,
                             onNormalUpdate = viewModel::openNormalUpdateDialog,
                             onOpenComponents = { viewModel.selectTab(DetailTab.COMPONENTS) }
                         )
@@ -909,10 +938,23 @@ private fun BikeStatusCard(
     oilComponentName: String?,
     secondaryComponentName: String?,
     otherComponentStatusSummary: OtherComponentStatusSummary,
+    overallStatusOverride: ScheduleStatus?,
+    overallStatusComponentKey: String?,
+    overallStatusComponentFallback: String?,
     onNormalUpdate: () -> Unit,
     onOpenComponents: () -> Unit
 ) {
-    val overallStatus = when {
+    val overallStatusComponentName = if (
+        overallStatusOverride != null && overallStatusComponentKey != null
+    ) {
+        localizedComponentName(
+            overallStatusComponentKey,
+            overallStatusComponentFallback.orEmpty()
+        )
+    } else {
+        null
+    }
+    val legacyOverallStatus = when {
         oilStatus == OilChangeStatus.OVERDUE || secondaryStatus == ScheduleStatus.OVERDUE ->
             ScheduleStatus.OVERDUE
         oilStatus == OilChangeStatus.NEED_ATTENTION ->
@@ -923,7 +965,25 @@ private fun BikeStatusCard(
             ScheduleStatus.OK
         else -> ScheduleStatus.UNKNOWN_BASELINE
     }
-    val statusMessage = when {
+    val overallStatus = overallStatusOverride ?: legacyOverallStatus
+    val statusMessage = if (overallStatusOverride != null) {
+        when (overallStatus) {
+            ScheduleStatus.OVERDUE -> stringResource(
+                R.string.dashboard_service_overdue,
+                overallStatusComponentName.orEmpty()
+            )
+            ScheduleStatus.NEED_ATTENTION -> stringResource(
+                R.string.dashboard_service_attention,
+                overallStatusComponentName.orEmpty()
+            )
+            ScheduleStatus.DUE_SOON -> stringResource(
+                R.string.dashboard_service_due,
+                overallStatusComponentName.orEmpty()
+            )
+            ScheduleStatus.OK -> stringResource(R.string.dashboard_service_all_good)
+            ScheduleStatus.UNKNOWN_BASELINE -> stringResource(R.string.dashboard_service_unknown)
+        }
+    } else when {
         oilStatus == OilChangeStatus.OVERDUE -> stringResource(
             R.string.dashboard_service_overdue,
             oilComponentName.orEmpty()
@@ -966,12 +1026,16 @@ private fun BikeStatusCard(
                     stringResource(R.string.section_maintenance_status),
                     style = MaterialTheme.typography.titleMedium
                 )
-                if (oilStatus == OilChangeStatus.NEED_ATTENTION &&
+                if (overallStatusOverride == null &&
+                    oilStatus == OilChangeStatus.NEED_ATTENTION &&
                     secondaryStatus != ScheduleStatus.OVERDUE
                 ) {
                     OilChangeStatusBadge(OilChangeStatus.NEED_ATTENTION)
                 } else {
-                    ScheduleStatusBadge(status = overallStatus)
+                    ScheduleStatusBadge(
+                        status = overallStatus,
+                        modifier = Modifier.testTag("detail_overall_status")
+                    )
                 }
             }
             Text(

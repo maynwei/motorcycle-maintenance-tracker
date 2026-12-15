@@ -267,6 +267,16 @@ private fun GarageMotorcycleCard(
                     ),
                     status = item.oilChange.status
                 )
+                item.overallStatus?.let { status ->
+                    GarageStatusBadge(
+                        label = stringResource(
+                            R.string.garage_overall_status,
+                            scheduleStatusLabel(status)
+                        ),
+                        status = status,
+                        modifier = Modifier.testTag("garage_overall_status_${bike.id}")
+                    )
+                }
                 item.secondaryComponent?.let { component ->
                     GarageStatusBadge(
                         label = stringResource(

@@ -12,7 +12,15 @@ enum class ScheduleStatus {
     NEED_ATTENTION,
     DUE_SOON,
     OK,
-    UNKNOWN_BASELINE
+    UNKNOWN_BASELINE;
+
+    companion object {
+        fun worstOf(statuses: Iterable<ScheduleStatus>): ScheduleStatus =
+            statuses
+                .filterNot { it == UNKNOWN_BASELINE }
+                .minByOrNull { it.ordinal }
+                ?: UNKNOWN_BASELINE
+    }
 }
 
 enum class DueTrigger {

@@ -109,7 +109,7 @@
     <string name="status_overdue">Terlambat</string>
     <string name="status_due_soon">Segera Jatuh Tempo</string>
     <string name="status_ok">Baik</string>
-    <string name="status_unknown_baseline">Baseline Tidak Diketahui</string>
+    <string name="status_unknown_baseline">Belum ada data</string>
 
     <string name="outcome_good">Good</string>
     <string name="outcome_needs_attention">Needs Attention</string>
@@ -333,7 +333,7 @@
     <string name="dashboard_oil_recommendations_without_personal">%1$s: %2$,d km · %3$s: %4$,d km</string>
     <string name="dashboard_oil_time_limit">Batas waktu efektif (%1$s): %2$d hari</string>
     <string name="dashboard_service_overdue">%1$s sudah melewati jadwal</string>
-    <string name="dashboard_service_attention">%1$s sudah melewati interval pabrikan</string>
+    <string name="dashboard_service_attention">%1$s perlu diperhatikan</string>
     <string name="dashboard_service_due">%1$s mendekati waktu ganti</string>
     <string name="dashboard_service_all_good">Perawatan utama masih aman</string>
     <string name="dashboard_service_unknown">Catat servis terakhir untuk melihat status perawatan</string>
@@ -347,6 +347,7 @@
     <string name="tab_log_history">Log History</string>
     <string name="tab_more">Lainnya</string>
     <string name="garage_engine_oil_status">Oli Mesin · %1$s</string>
+    <string name="garage_overall_status">Status keseluruhan · %1$s</string>
     <string name="garage_component_status">%1$s · %2$s</string>
     <string name="component_oil_filter_element">Elemen Filter Oli</string>
     <string name="component_oil_filter">Filter Oli</string>

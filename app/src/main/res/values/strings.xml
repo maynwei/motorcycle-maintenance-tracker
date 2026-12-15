@@ -112,7 +112,7 @@
     <string name="status_overdue">Overdue</string>
     <string name="status_due_soon">Due Soon</string>
     <string name="status_ok">Good</string>
-    <string name="status_unknown_baseline">Unknown Baseline</string>
+    <string name="status_unknown_baseline">No data yet</string>
 
     <string name="outcome_good">Good</string>
     <string name="outcome_needs_attention">Needs Attention</string>
@@ -352,7 +352,7 @@
     <string name="dashboard_oil_recommendations_without_personal">%1$s: %2$,d km · %3$s: %4$,d km</string>
     <string name="dashboard_oil_time_limit">Effective time boundary (%1$s): %2$d days</string>
     <string name="dashboard_service_overdue">%1$s is overdue</string>
-    <string name="dashboard_service_attention">%1$s has crossed the manufacturer interval</string>
+    <string name="dashboard_service_attention">%1$s needs attention</string>
     <string name="dashboard_service_due">%1$s is approaching its service interval</string>
     <string name="dashboard_service_all_good">Main maintenance is in good condition</string>
     <string name="dashboard_service_unknown">Record a recent service to see its status</string>
@@ -374,6 +374,7 @@
     <string name="tab_log_history">Log History</string>
     <string name="tab_more">More</string>
     <string name="garage_engine_oil_status">Engine Oil · %1$s</string>
+    <string name="garage_overall_status">Overall status · %1$s</string>
     <string name="garage_component_status">%1$s · %2$s</string>
     <string name="component_oil_filter_element">Oil Filter Element</string>
     <string name="component_oil_filter">Oil Filter</string>
