@@ -139,7 +139,7 @@ class AppDatabaseTest {
             }
             assertFalse("modelId" in columns)
         }
-    }
+        }
 
     @Test
     fun newModelMotorcycleActivatesOnlyCoreTemplateRules() = runTest {
@@ -1029,7 +1029,6 @@ class AppDatabaseTest {
                 assertEquals(0, cursor.getInt(0))
             }
         }
-    }
 
     @Test
     fun roomV2MigrationAddsOilProductIdWithoutChangingExistingMaintenanceRecords() {
@@ -1077,6 +1076,7 @@ class AppDatabaseTest {
                 assertFalse(cursor.moveToNext())
             }
         }
+    }
     }
 
     @Test
@@ -1707,8 +1707,6 @@ class AppDatabaseTest {
                     }
                 }
             }
-        }
-
     @Test
     fun roomV9ToV10MigrationAddsMotorcycleMediaAndCustomCatalogTables() {
                 val helper = MigrationTestHelper(
@@ -1757,4 +1755,5 @@ class AppDatabaseTest {
                         assertEquals(0, cursor.getInt(0))
                     }
                 }
+    }
 }
