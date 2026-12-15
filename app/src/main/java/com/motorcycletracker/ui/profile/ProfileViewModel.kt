@@ -11,6 +11,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity
 import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.seed.TireCatalogProduct
@@ -36,6 +37,7 @@ data class ProfileUiState(
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val motorcyclePreferences: List<MotorcyclePreferencesEntity> = emptyList(),
     val tireCatalogProducts: List<TireCatalogProduct> = emptyList(),
+    val tireCompatibility: List<MotorcycleModelTireCompatibilityEntity> = emptyList(),
     val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
     val tirePressureSpecifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
     val isLoading: Boolean = true,
@@ -54,9 +56,13 @@ class ProfileViewModel(
 
     private val tireCatalog = combine(
         tireCatalogDao.observeAllProducts(),
-        tireCatalogDao.observeAllFitments()
-    ) { products, fitments ->
-        tireCatalogProducts(products, fitments)
+        tireCatalogDao.observeAllFitments(),
+        tireCatalogDao.observeAllCompatibility()
+    ) { products, fitments, compatibility ->
+        TireCatalogSnapshot(
+            products = tireCatalogProducts(products, fitments),
+            compatibility = compatibility
+        )
     }
 
     private val profileData = combine(
@@ -68,7 +74,10 @@ class ProfileViewModel(
     ) { motorcycles, oils, models, compatibility, tires ->
         ProfileDataSnapshot(motorcycles, oils, models, compatibility, tires)
     }.combine(tireCatalog) { data, catalogProducts ->
-        data.copy(tireCatalogProducts = catalogProducts)
+        data.copy(
+            tireCatalogProducts = catalogProducts.products,
+            tireCompatibility = catalogProducts.compatibility
+        )
     }.combine(personalPreferencesDao.observeMotorcyclePreferences()) { data, preferences ->
         data.copy(motorcyclePreferences = preferences)
     }
@@ -85,6 +94,7 @@ class ProfileViewModel(
             oilCompatibility = data.oilCompatibility,
             motorcyclePreferences = data.motorcyclePreferences,
             tireCatalogProducts = data.tireCatalogProducts,
+            tireCompatibility = data.tireCompatibility,
             motorcycleTires = data.tires,
             tirePressureSpecifications = tirePressureSpecifications,
             isLoading = false
@@ -102,9 +112,14 @@ class ProfileViewModel(
         val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
         val tires: List<MotorcycleTireEntity>,
         val tireCatalogProducts: List<TireCatalogProduct> = emptyList(),
+        val tireCompatibility: List<MotorcycleModelTireCompatibilityEntity> = emptyList(),
         val motorcyclePreferences: List<MotorcyclePreferencesEntity> = emptyList()
     )
 
+    private data class TireCatalogSnapshot(
+        val products: List<TireCatalogProduct>,
+        val compatibility: List<MotorcycleModelTireCompatibilityEntity>
+    )
     fun clearMessage() = actions.update { it.copy(message = null) }
 
     fun updateRegistrationExpiry(motorcycleId: Long, isoDate: String) {

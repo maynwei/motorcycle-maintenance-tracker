@@ -12,6 +12,7 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelTirePressureEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
+import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
@@ -22,7 +23,6 @@ import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.seed.MotorcycleModelIds
-import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.fitmentSizeFor
 import com.motorcycletracker.data.repository.AddRuleOutcome
 import com.motorcycletracker.data.repository.EvaluatedScheduleItem
@@ -43,11 +43,13 @@ import com.motorcycletracker.domain.tire.toScheduleEvaluation
 import com.motorcycletracker.domain.schedule.RuleValidationError
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -204,6 +206,7 @@ data class MotorcycleDetailUiState(
     val oilProducts: List<OilProductEntity> = emptyList(),
     val oilCompatibility: List<MotorcycleModelOilCompatibilityEntity> = emptyList(),
     val motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
+    val tireCatalogProducts: List<TireCatalogProduct> = emptyList(),
     val tirePressureSpecifications: List<MotorcycleModelTirePressureEntity> = emptyList(),
     val expenses: List<ExpenseEntity> = emptyList(),
     val totalExpensesIdr: Long = 0L,
@@ -224,7 +227,8 @@ private data class DetailDataSnapshot(
     val records: List<MaintenanceRecordEntity>,
     val expenses: List<ExpenseEntity>,
     val odometerHistory: List<OdometerEntryEntity>,
-    val tireSnapshot: DetailTireSnapshot
+    val tireSnapshot: DetailTireSnapshot,
+    val tireCatalogProducts: List<TireCatalogProduct> = emptyList()
 )
 
 private data class DetailTireSnapshot(
@@ -295,8 +299,18 @@ class MotorcycleDetailViewModel(
         )
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val catalogFlow = garageRepository.observeMotorcycle(motorcycleId)
+        .flatMapLatest { bike ->
+            tireRepository?.observeCompatibleCatalog(bike?.modelId) ?: flowOf(emptyList())
+        }
+
+    private val dataWithCatalogFlow = combine(dataFlow, catalogFlow) { data, products ->
+        data.copy(tireCatalogProducts = products)
+    }
+
     val uiState: StateFlow<MotorcycleDetailUiState> = combine(
-        dataFlow,
+        dataWithCatalogFlow,
         oilProductsFlow,
         motorcycleModelsFlow,
         oilCompatibilityFlow,
@@ -366,6 +380,7 @@ class MotorcycleDetailViewModel(
             oilProducts = oilProducts,
             oilCompatibility = oilCompatibility,
             motorcycleTires = snapshot.tireSnapshot.tires,
+            tireCatalogProducts = snapshot.tireCatalogProducts,
             tirePressureSpecifications = snapshot.tireSnapshot.pressureSpecifications
                 .filter { it.modelId == bike?.modelId },
             expenses = snapshot.expenses,
@@ -579,7 +594,7 @@ class MotorcycleDetailViewModel(
         onComplete: (Boolean) -> Unit
     ) {
         val bike = uiState.value.motorcycle ?: return
-        val product = TireCatalog.forModel(bike.modelId)
+        val product = uiState.value.tireCatalogProducts
             .singleOrNull { it.id == productId }
             ?: error("Tire product $productId is not available for model ${bike.modelId}")
         val fitment = product.fitments.singleOrNull { it.position == position }
@@ -726,7 +741,7 @@ class MotorcycleDetailViewModel(
     fun submitTireChangeDialog() {
         val state = dialogBundle.value.tireChangeDialog
         val bike = uiState.value.motorcycle ?: return
-        val product = TireCatalog.forModel(bike.modelId)
+        val product = uiState.value.tireCatalogProducts
             .firstOrNull { it.id == state.catalogProductId }
         val installations = mutableListOf<TireInstallationInput>()
         var frontBrandError = false

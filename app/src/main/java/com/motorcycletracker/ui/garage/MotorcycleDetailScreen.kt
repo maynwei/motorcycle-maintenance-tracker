@@ -534,6 +534,7 @@ fun MotorcycleDetailScreen(
                                 bike = bike,
                                 isEngineOil = isEngineOil,
                                 installedTires = uiState.motorcycleTires,
+                                tireCatalogProducts = uiState.tireCatalogProducts,
                                 oilProducts = uiState.oilProducts,
                                 oilCompatibility = uiState.oilCompatibility,
                                 manufacturerIntervalKm = manufacturerOilIntervalKm(
@@ -613,6 +614,7 @@ fun MotorcycleDetailScreen(
                                         item = component,
                                         bike = bike,
                                         installedTires = uiState.motorcycleTires,
+                                        tireCatalogProducts = uiState.tireCatalogProducts,
                                         oilProducts = uiState.oilProducts,
                                         oilCompatibility = uiState.oilCompatibility,
                                         modifier = Modifier
@@ -640,6 +642,7 @@ fun MotorcycleDetailScreen(
                                     specification = componentTemplate(item.rule, bike.modelId),
                                     bike = bike,
                                     installedTires = uiState.motorcycleTires,
+                                    tireCatalogProducts = uiState.tireCatalogProducts,
                                     oilProducts = uiState.oilProducts,
                                     oilCompatibility = uiState.oilCompatibility,
                                     onSelectTire = { position ->
@@ -787,7 +790,7 @@ fun MotorcycleDetailScreen(
     if (uiState.tireChangeDialog.isOpen && bike != null) {
         LogTireChangeDialog(
             state = uiState.tireChangeDialog,
-            catalog = com.motorcycletracker.data.seed.TireCatalog.forModel(bike.modelId),
+            catalog = uiState.tireCatalogProducts,
             onPositionChange = viewModel::onTirePositionSelectionChange,
             onCatalogSelectionChange = viewModel::onTireCatalogSelectionChange,
             onManualInputChange = viewModel::onTireManualInputChange,
@@ -801,7 +804,7 @@ fun MotorcycleDetailScreen(
         tirePickerPosition?.let { position ->
             TireProductPickerDialog(
                 initialPosition = position,
-                catalog = TireCatalog.forModel(bike.modelId),
+                catalog = uiState.tireCatalogProducts,
                 onSelectProduct = { selectedPosition, productId ->
                     viewModel.correctInstalledTireFromCatalog(selectedPosition, productId) { saved ->
                         if (saved) {
@@ -1338,6 +1341,7 @@ private fun MainMaintenanceDetailsPanel(
     bike: MotorcycleEntity,
     isEngineOil: Boolean,
     installedTires: List<MotorcycleTireEntity>,
+    tireCatalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     oilProducts: List<OilProductEntity>,
     oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     manufacturerIntervalKm: Int?,
@@ -1410,6 +1414,7 @@ private fun MainMaintenanceDetailsPanel(
                 specification = componentTemplate(item.rule, bike.modelId),
                 bike = bike,
                 installedTires = installedTires,
+                tireCatalogProducts = tireCatalogProducts,
                 oilProducts = oilProducts,
                 oilCompatibility = oilCompatibility,
                 onSelectTire = onSelectTire,
@@ -1844,13 +1849,19 @@ private fun MotorcycleProfileCard(
 private fun InstalledTirePositionSummary(
     bike: MotorcycleEntity,
     installedTires: List<MotorcycleTireEntity>,
+    catalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     position: TirePosition,
     tagPrefix: String
 ) {
     val recordedTire = installedTires.singleOrNull {
         it.motorcycleId == bike.id && it.position == position
     }
-    val product = TireFitmentRatingMatcher.matchProduct(bike, position, installedTires)
+    val product = TireFitmentRatingMatcher.matchProduct(
+        bike,
+        position,
+        installedTires,
+        catalogProducts
+    )
     val recordedName = if (recordedTire != null) {
         listOfNotNull(recordedTire.brand, recordedTire.model)
             .filter(String::isNotBlank)
@@ -2000,6 +2011,7 @@ private fun ComponentSummaryCard(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
     installedTires: List<MotorcycleTireEntity>,
+    tireCatalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     oilProducts: List<OilProductEntity>,
     oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     modifier: Modifier = Modifier,
@@ -2110,6 +2122,7 @@ private fun ScheduleRuleCard(
     specification: MaintenanceComponentTemplateEntity?,
     bike: MotorcycleEntity,
     installedTires: List<MotorcycleTireEntity>,
+    tireCatalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     oilProducts: List<OilProductEntity>,
     oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     onSelectTire: (TirePosition) -> Unit,
@@ -2206,12 +2219,14 @@ private fun ScheduleRuleCard(
                     InstalledTirePositionSummary(
                         bike = bike,
                         installedTires = installedTires,
+                        catalogProducts = tireCatalogProducts,
                         position = TirePosition.FRONT,
                         tagPrefix = "component_panel"
                     )
                     InstalledTirePositionSummary(
                         bike = bike,
                         installedTires = installedTires,
+                        catalogProducts = tireCatalogProducts,
                         position = TirePosition.REAR,
                         tagPrefix = "component_panel"
                     )

@@ -98,9 +98,17 @@ class M8DataInitializer(
     private suspend fun linkInstalledTiresToCatalog() {
         val motorcycles = motorcycleDao.getAll().associateBy { it.id }
         val allTires = motorcycleTireDao.getAll()
+        val products = tireCatalogDao.getAllProducts()
+        val fitments = tireCatalogDao.getAllFitments()
+        val compatibility = tireCatalogDao.getAllCompatibility()
+        val catalogProducts = tireCatalogProducts(products, fitments)
         allTires.filter { it.tireProductId == null }.forEach { tire ->
             val bike = motorcycles[tire.motorcycleId] ?: return@forEach
-            val compatibleProducts = TireCatalog.forModel(bike.modelId)
+            val compatibleProducts = compatibleTireCatalogProducts(
+                products = catalogProducts,
+                compatibility = compatibility,
+                modelId = bike.modelId
+            )
             val recordedName = listOfNotNull(
                 tire.brand?.trim()?.takeIf(String::isNotEmpty),
                 tire.model?.trim()?.takeIf(String::isNotEmpty)
@@ -123,10 +131,21 @@ class M8DataInitializer(
             MotorcycleModelIds.YAMAHA_VIXION_3C1 to 10_000,
             MotorcycleModelIds.HONDA_GENIO_110 to 20_000
         )
+        val catalogProducts = tireCatalogProducts(
+            products = tireCatalogDao.getAllProducts(),
+            fitments = tireCatalogDao.getAllFitments()
+        )
+        val compatibility = tireCatalogDao.getAllCompatibility()
         transactionRunner.runInTransaction {
             previousDefaults.forEach { (modelId, previousDefaultKm) ->
+                val compatibleProducts = compatibleTireCatalogProducts(
+                    products = catalogProducts,
+                    compatibility = compatibility,
+                    modelId = modelId
+                )
                 val newDefaultKm = TireCompoundScheduleDefaults
-                    .intervalForModel(modelId) ?: return@forEach
+                    .intervalForCompounds(compatibleProducts.map { it.compound })
+                    ?: return@forEach
                 motorcycleModelDao.updateTireTemplateIntervalIfMatches(
                     modelId = modelId,
                     oldIntervalKm = previousDefaultKm,

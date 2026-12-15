@@ -63,6 +63,8 @@ import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.domain.tire.TireFitmentRatingMatch
 import com.motorcycletracker.domain.tire.TireFitmentRatingMatcher
+import com.motorcycletracker.data.seed.TireCatalogProduct
+import com.motorcycletracker.data.seed.compatibleTireCatalogProducts
 import com.motorcycletracker.domain.tire.TirePressureConverter
 import com.motorcycletracker.domain.tire.TireScheduleEvaluator
 import com.motorcycletracker.ui.education.EducationArticleIds
@@ -136,6 +138,11 @@ fun ProfileScreen(
                     oils = state.oilProducts,
                     motorcycleModels = state.motorcycleModels,
                     oilCompatibility = state.oilCompatibility,
+                    tireCatalogProducts = compatibleTireCatalogProducts(
+                        products = state.tireCatalogProducts,
+                        compatibility = state.tireCompatibility,
+                        modelId = bike.modelId
+                    ),
                     tires = state.motorcycleTires.filter { it.motorcycleId == bike.id },
                     tirePressureSpecifications = state.tirePressureSpecifications
                         .filter { it.modelId == bike.modelId },
@@ -171,6 +178,7 @@ private fun MotorcycleProfileCard(
     oils: List<OilProductEntity>,
     motorcycleModels: List<MotorcycleModelEntity>,
     oilCompatibility: List<MotorcycleModelOilCompatibilityEntity>,
+    tireCatalogProducts: List<TireCatalogProduct>,
     tires: List<MotorcycleTireEntity>,
     tirePressureSpecifications: List<MotorcycleModelTirePressureEntity>,
     onOpenOilCatalog: () -> Unit,
@@ -290,6 +298,7 @@ private fun MotorcycleProfileCard(
             TireSpecificationsBlock(
                 motorcycle = motorcycle,
                 tires = tires,
+                tireCatalogProducts = tireCatalogProducts,
                 tireSizes = tireSizes,
                 pressureSpecifications = tirePressureSpecifications,
                 onEditDot = { editingTirePosition = it },
@@ -461,6 +470,7 @@ private fun MotorcycleProfileCard(
 private fun TireSpecificationsBlock(
     motorcycle: MotorcycleEntity,
     tires: List<MotorcycleTireEntity>,
+    tireCatalogProducts: List<TireCatalogProduct>,
     tireSizes: MotorcycleTireSizes,
     pressureSpecifications: List<MotorcycleModelTirePressureEntity>,
     onEditDot: (TirePosition) -> Unit,
@@ -480,8 +490,18 @@ private fun TireSpecificationsBlock(
             val isFront = position == TirePosition.FRONT
             val tire = tires.firstOrNull { it.position == position }
             val size = if (isFront) tireSizes.front else tireSizes.rear
-            val ratingMatch = TireFitmentRatingMatcher.match(motorcycle, position, tires)
-            val catalogProduct = TireFitmentRatingMatcher.matchProduct(motorcycle, position, tires)
+            val ratingMatch = TireFitmentRatingMatcher.match(
+                motorcycle,
+                position,
+                tires,
+                tireCatalogProducts
+            )
+            val catalogProduct = TireFitmentRatingMatcher.matchProduct(
+                motorcycle,
+                position,
+                tires,
+                tireCatalogProducts
+            )
             val productName = catalogProduct?.let { "${it.brand} ${it.model}" }
                 ?: listOfNotNull(
                     tire?.brand?.takeIf(String::isNotBlank),

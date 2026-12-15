@@ -35,6 +35,7 @@ import com.motorcycletracker.data.seed.M8SeedCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelCatalog
 import com.motorcycletracker.data.seed.MotorcycleModelIds
 import com.motorcycletracker.data.seed.TireCompoundScheduleDefaults
+import com.motorcycletracker.data.seed.tireCatalogProductsForModel
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -98,6 +99,43 @@ class AppDatabaseTest {
             preset = MotorcycleTemplatePreset.CUSTOM_EMPTY,
             recordedAtEpochMillis = 1L
         )
+    }
+
+    @Test
+    fun tireCatalogPersistsIndependentProductsAndModelFitmentRelations() = runTest {
+        createM8DataInitializer().initialize(nowEpochMillis = 1L)
+
+        val dao = database.tireCatalogDao()
+        val products = dao.getAllProducts()
+        val fitments = dao.getAllFitments()
+        val compatibility = dao.getAllCompatibility()
+        val vixionCatalog = tireCatalogProductsForModel(
+            products,
+            fitments,
+            compatibility,
+            MotorcycleModelIds.YAMAHA_VIXION_3C1
+        )
+        val genioCatalog = tireCatalogProductsForModel(
+            products,
+            fitments,
+            compatibility,
+            MotorcycleModelIds.HONDA_GENIO_110
+        )
+
+        assertEquals(listOf("pirelli_diablo_rosso_sport"), vixionCatalog.map { it.id })
+        assertEquals(listOf("federal_ft_293"), genioCatalog.map { it.id })
+        assertTrue(vixionCatalog.single().fitments.all {
+            it.id.startsWith("pirelli_diablo_rosso_sport_")
+        })
+        assertTrue(genioCatalog.single().fitments.all {
+            it.id.startsWith("federal_ft_293_")
+        })
+        database.openHelper.writableDatabase.query("PRAGMA table_info(tire_products)").use { cursor ->
+            val columns = buildSet {
+                while (cursor.moveToNext()) add(cursor.getString(1))
+            }
+            assertFalse("modelId" in columns)
+        }
     }
 
     @Test

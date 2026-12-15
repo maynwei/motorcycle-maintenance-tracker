@@ -78,7 +78,8 @@ class AppContainer(
             motorcycleDao = database.motorcycleDao(),
             motorcycleTireDao = database.motorcycleTireDao(),
             maintenanceDao = database.maintenanceDao(),
-            transactionRunner = transactionRunner
+            transactionRunner = transactionRunner,
+            tireCatalogDao = database.tireCatalogDao()
         )
     }
 

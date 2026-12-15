@@ -3,6 +3,7 @@ package com.motorcycletracker.data.repository
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
+import com.motorcycletracker.data.local.dao.TireCatalogDao
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
@@ -14,8 +15,12 @@ import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
 import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
 import com.motorcycletracker.data.seed.TireCompoundScheduleDefaults
+import com.motorcycletracker.data.seed.tireCatalogProductsForModel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 
 data class TireInstallationInput(
@@ -34,6 +39,8 @@ sealed interface TireRecordOutcome {
 interface TireRepository {
     fun observeTires(motorcycleId: Long): Flow<List<MotorcycleTireEntity>>
     fun observeAllTires(): Flow<List<MotorcycleTireEntity>>
+    fun observeCompatibleCatalog(modelId: String?): Flow<List<TireCatalogProduct>> =
+        flowOf(emptyList())
     suspend fun recordTireChange(
         motorcycleId: Long,
         installations: List<TireInstallationInput>,
@@ -67,13 +74,27 @@ class LocalTireRepository(
     private val motorcycleDao: MotorcycleDao,
     private val motorcycleTireDao: MotorcycleTireDao,
     private val maintenanceDao: MaintenanceDao,
-    private val transactionRunner: TransactionRunner
+    private val transactionRunner: TransactionRunner,
+    private val tireCatalogDao: TireCatalogDao? = null
 ) : TireRepository {
     override fun observeTires(motorcycleId: Long): Flow<List<MotorcycleTireEntity>> =
         motorcycleTireDao.observeForMotorcycle(motorcycleId)
 
     override fun observeAllTires(): Flow<List<MotorcycleTireEntity>> =
         motorcycleTireDao.observeAll()
+
+    override fun observeCompatibleCatalog(
+        modelId: String?
+    ): Flow<List<TireCatalogProduct>> {
+        val dao = tireCatalogDao ?: return flowOf(emptyList())
+        return combine(
+            dao.observeAllProducts(),
+            dao.observeAllFitments(),
+            dao.observeAllCompatibility()
+        ) { products, fitments, compatibility ->
+            tireCatalogProductsForModel(products, fitments, compatibility, modelId)
+        }
+    }
 
     override suspend fun recordTireChange(
         motorcycleId: Long,

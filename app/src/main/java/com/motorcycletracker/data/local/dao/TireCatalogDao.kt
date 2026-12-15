@@ -14,6 +14,9 @@ interface TireCatalogDao {
     @Query("SELECT * FROM tire_products ORDER BY brand, model")
     fun observeAllProducts(): Flow<List<TireProductEntity>>
 
+    @Query("SELECT * FROM tire_products ORDER BY brand, model")
+    suspend fun getAllProducts(): List<TireProductEntity>
+
     @Query(
         """
         SELECT DISTINCT tire_products.* FROM tire_products
@@ -29,8 +32,14 @@ interface TireCatalogDao {
     @Query("SELECT * FROM tire_fitments ORDER BY tireProductId, position")
     fun observeAllFitments(): Flow<List<TireFitmentEntity>>
 
+    @Query("SELECT * FROM tire_fitments ORDER BY tireProductId, position")
+    suspend fun getAllFitments(): List<TireFitmentEntity>
+
     @Query("SELECT * FROM motorcycle_model_tire_compatibility")
     fun observeAllCompatibility(): Flow<List<MotorcycleModelTireCompatibilityEntity>>
+
+    @Query("SELECT * FROM motorcycle_model_tire_compatibility")
+    suspend fun getAllCompatibility(): List<MotorcycleModelTireCompatibilityEntity>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertProducts(products: List<TireProductEntity>)

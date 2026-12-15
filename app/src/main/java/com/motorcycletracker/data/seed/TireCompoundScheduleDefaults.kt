@@ -16,7 +16,7 @@ object TireCompoundScheduleDefaults {
         return compounds.mapNotNull { it.defaultIntervalKm }.minOrNull()
     }
 
-    fun intervalForModel(modelId: String?): Int? {
+    fun seedIntervalForModel(modelId: String?): Int? {
         val products = TireCatalog.forModel(modelId)
         if (products.isEmpty()) return null
         return intervalForCompounds(products.map { it.compound })
