@@ -31,7 +31,7 @@ class OilCatalogUiTest {
             .targetContext.applicationContext as MotorcycleTrackerApp
         runBlocking {
             withContext(Dispatchers.IO) {
-                app.container.database.clearAllTables()
+                app.resetForAndroidTest()
                 app.container.initializeM8Data()
             }
         }

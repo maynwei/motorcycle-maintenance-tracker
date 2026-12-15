@@ -28,7 +28,7 @@ class GarageFlowUiTest {
     @Before
     fun clearDatabase() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MotorcycleTrackerApp
-        app.container.database.clearAllTables()
+        app.resetForAndroidTest()
     }
 
     @Test

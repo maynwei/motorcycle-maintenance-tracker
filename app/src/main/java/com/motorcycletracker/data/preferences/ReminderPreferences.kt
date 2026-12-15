@@ -41,8 +41,14 @@ interface ReminderSettingsSource {
 /**
  * Persists local reminder preferences in SharedPreferences while exposing a reactive StateFlow.
  */
-class ReminderPreferences(context: Context) : ReminderSettingsSource {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+class ReminderPreferences(
+    context: Context,
+    preferencesName: String = DEFAULT_PREFERENCES_NAME
+) : ReminderSettingsSource {
+    private val prefs = context.applicationContext.getSharedPreferences(
+        preferencesName,
+        Context.MODE_PRIVATE
+    )
     private val _settingsFlow = MutableStateFlow(readFromPrefs())
     override val settingsFlow: StateFlow<ReminderSettings> = _settingsFlow.asStateFlow()
 
@@ -141,8 +147,8 @@ class ReminderPreferences(context: Context) : ReminderSettingsSource {
     private fun android.content.SharedPreferences.getNullableInt(key: String): Int? =
         if (contains(key)) getInt(key, 0) else null
 
-    private companion object {
-        const val PREFS_NAME = "reminder_preferences"
+    companion object {
+        const val DEFAULT_PREFERENCES_NAME = "reminder_preferences"
         const val KEY_MAINTENANCE_ENABLED = "maintenance_enabled"
         const val KEY_ODOMETER_ENABLED = "odometer_enabled"
         const val KEY_ODOMETER_INTERVAL_DAYS = "odometer_interval_days"
