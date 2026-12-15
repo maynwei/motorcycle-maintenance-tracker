@@ -4,6 +4,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.motorcycletracker.R
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import java.time.LocalDate
@@ -26,12 +29,14 @@ fun RegistrationExpiryDialog(
     fieldLabelResource: Int = R.string.field_registration_expiry,
     invalidDateErrorResource: Int = R.string.error_invalid_registration_date,
     inputTestTag: String = "registration_expiry_input",
-    saveButtonTestTag: String = "btn_save_registration_expiry"
+    saveButtonTestTag: String = "btn_save_registration_expiry",
+    messageResource: Int? = null,
+    suggestDefaultDate: Boolean = true
 ) {
-    var dateInput by remember(currentExpiryDate, initialDate) {
+    var dateInput by remember(currentExpiryDate, initialDate, suggestDefaultDate) {
         mutableStateOf(
             initialDate?.takeIf(RegistrationExpiryEvaluator::isValidIsoDate)
-                ?: defaultRegistrationExpiry(currentExpiryDate)
+                ?: if (suggestDefaultDate) defaultRegistrationExpiry(currentExpiryDate) else ""
         )
     }
     var hasInvalidDate by remember { mutableStateOf(false) }
@@ -40,23 +45,31 @@ fun RegistrationExpiryDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(titleResource)) },
         text = {
-            OutlinedTextField(
-                value = dateInput,
-                onValueChange = {
-                    dateInput = it
-                    hasInvalidDate = false
-                },
-                label = { Text(stringResource(fieldLabelResource)) },
-                placeholder = { Text(stringResource(R.string.hint_iso_date)) },
-                singleLine = true,
-                isError = hasInvalidDate,
-                supportingText = if (hasInvalidDate) {
-                    { Text(stringResource(invalidDateErrorResource)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.testTag(inputTestTag)
-            )
+            Column {
+                messageResource?.let {
+                    Text(
+                        text = stringResource(it),
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+                OutlinedTextField(
+                    value = dateInput,
+                    onValueChange = {
+                        dateInput = it
+                        hasInvalidDate = false
+                    },
+                    label = { Text(stringResource(fieldLabelResource)) },
+                    placeholder = { Text(stringResource(R.string.hint_iso_date)) },
+                    singleLine = true,
+                    isError = hasInvalidDate,
+                    supportingText = if (hasInvalidDate) {
+                        { Text(stringResource(invalidDateErrorResource)) }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.testTag(inputTestTag)
+                )
+            }
         },
         confirmButton = {
             TextButton(

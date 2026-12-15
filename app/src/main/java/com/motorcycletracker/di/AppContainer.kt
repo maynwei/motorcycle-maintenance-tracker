@@ -101,7 +101,9 @@ class AppContainer(
             motorcycleTireDao = database.motorcycleTireDao(),
             licenseDao = database.licenseDao(),
             settingsSource = reminderPreferences,
-            notificationPoster = notificationPoster
+            notificationPoster = notificationPoster,
+            oilProductsProvider = { database.oilProductDao().getAll() },
+            motorcycleModelsProvider = { database.motorcycleModelDao().getAll() }
         )
     }
 

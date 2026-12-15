@@ -197,14 +197,21 @@ class AndroidNotificationPoster(
 
     private fun formatMaintenanceSummary(alerts: List<MaintenanceDueAlert>): String =
         alerts.take(4).joinToString(separator = "\n") { alert ->
-            val statusLabel = context.getString(
-                when (alert.status) {
+            val statusResource = when (alert.oilStatus) {
+                com.motorcycletracker.domain.oil.OilChangeStatus.NEED_CHANGE ->
+                    R.string.oil_status_need_change
+                com.motorcycletracker.domain.oil.OilChangeStatus.NEED_ATTENTION ->
+                    R.string.oil_status_need_attention
+                com.motorcycletracker.domain.oil.OilChangeStatus.OVERDUE ->
+                    R.string.oil_status_overdue
+                else -> when (alert.status) {
                     ScheduleStatus.OVERDUE -> R.string.status_overdue
                     ScheduleStatus.NEED_ATTENTION -> R.string.oil_status_need_attention
                     ScheduleStatus.DUE_SOON -> R.string.status_due_soon
                     else -> R.string.status_due_soon
                 }
-            )
+            }
+            val statusLabel = context.getString(statusResource)
             val triggerLabel = when (alert.dueTrigger) {
                 DueTrigger.DISTANCE -> context.getString(R.string.due_trigger_distance)
                 DueTrigger.TIME -> context.getString(R.string.due_trigger_time)
@@ -238,13 +245,23 @@ class AndroidNotificationPoster(
 
     private fun formatLicenseExpirySummary(alerts: List<LicenseExpiryAlert>): String =
         alerts.take(3).joinToString(separator = "\n") { alert ->
-            context.getString(
-                R.string.notif_license_expiry_line,
-                alert.holderName,
-                alert.licenseType,
-                alert.expiryDate,
-                alert.daysUntilExpiry.toInt()
-            )
+            if (alert.daysUntilExpiry < 0) {
+                context.getString(
+                    R.string.notif_license_expired_line,
+                    alert.holderName,
+                    alert.licenseType,
+                    alert.expiryDate,
+                    (-alert.daysUntilExpiry).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                )
+            } else {
+                context.getString(
+                    R.string.notif_license_expiry_line,
+                    alert.holderName,
+                    alert.licenseType,
+                    alert.expiryDate,
+                    alert.daysUntilExpiry.toInt()
+                )
+            }
         }
 
     companion object {

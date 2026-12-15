@@ -26,14 +26,10 @@ class LicenseExpiryEvaluatorTest {
     }
 
     @Test
-    fun invalidDateIsUnknownAndRenewalAddsFiveYearsToExistingDate() {
+    fun invalidDateIsUnknown() {
         assertEquals(
             LicenseExpiryStatus.UNKNOWN,
             LicenseExpiryEvaluator.evaluate("2026-02-31", LocalDate.of(2026, 1, 1)).status
-        )
-        assertEquals(
-            "2031-02-28",
-            LicenseExpiryEvaluator.renewalDateFiveYearsLater("2026-02-28")
         )
     }
 }

@@ -221,6 +221,7 @@
     <string name="reminder_check_result_summary">Ditemukan %1$d pengingat perawatan, %2$d pengingat odometer, dan %3$d pengingat kedaluwarsa dokumen.</string>
     <string name="notif_license_expiry_title">Pengingat perpanjangan SIM</string>
     <string name="notif_license_expiry_line">%1$s: SIM %2$s berlaku sampai %3$s (dalam %4$d hari)</string>
+    <string name="notif_license_expired_line">%1$s: SIM %2$s kedaluwarsa pada %3$s (lewat %4$d hari)</string>
     <string name="workmanager_delay_disclaimer">Catatan: Android dapat menunda pekerjaan latar belakang WorkManager demi penghematan baterai (Doze / App Standby). Notifikasi tidak dijanjikan muncul tepat pada satu menit tertentu.</string>
 
     <string name="title_backup_export">Cadangan &amp; Ekspor</string>
@@ -396,8 +397,8 @@
     <string name="dialog_edit_license_title">Ubah SIM</string>
     <string name="dialog_delete_license_title">Hapus SIM?</string>
     <string name="dialog_delete_license_message">Hapus dokumen SIM milik %1$s?</string>
-    <string name="dialog_renew_license_title">Konfirmasi tanggal perpanjangan</string>
-    <string name="dialog_renew_license_message">Ubah tanggal berlaku SIM %2$s milik %1$s dari %3$s menjadi %4$s?</string>
+    <string name="dialog_renew_license_title">Masukkan tanggal berlaku SIM yang baru</string>
+    <string name="dialog_renew_license_message">Gunakan tanggal berlaku yang tercantum pada kartu SIM baru.</string>
     <string name="error_license_holder_required">Masukkan nama pemegang.</string>
     <string name="error_license_type_required">Pilih atau masukkan jenis SIM.</string>
     <string name="guide_article_not_found">Artikel Panduan ini tidak tersedia.</string>

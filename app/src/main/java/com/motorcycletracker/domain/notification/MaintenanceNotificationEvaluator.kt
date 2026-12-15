@@ -3,10 +3,19 @@ package com.motorcycletracker.domain.notification
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.model.ActivityType
+import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
+import com.motorcycletracker.data.model.ScheduleSource
 import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.preferences.ReminderSettings
+import com.motorcycletracker.domain.oil.OilChangeEvaluation
+import com.motorcycletracker.domain.oil.OilChangeEvaluator
+import com.motorcycletracker.domain.oil.OilChangeStatus
+import com.motorcycletracker.domain.oil.toScheduleStatus
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import com.motorcycletracker.domain.schedule.ScheduleStatus
@@ -23,7 +32,8 @@ data class MaintenanceDueAlert(
     val status: ScheduleStatus,
     val dueTrigger: DueTrigger,
     val remainingKm: Int?,
-    val remainingDays: Long?
+    val remainingDays: Long?,
+    val oilStatus: OilChangeStatus? = null
 )
 
 data class OdometerStaleAlert(
@@ -81,10 +91,14 @@ object MaintenanceNotificationEvaluator {
         nowEpochMillis: Long,
         motorcycleTires: List<MotorcycleTireEntity> = emptyList(),
         licenses: List<LicenseEntity> = emptyList(),
+        oilProducts: List<OilProductEntity> = emptyList(),
+        motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
         zoneId: ZoneId = ZoneId.of("Asia/Jakarta")
     ): ReminderEvaluationReport {
         val bikesById = motorcycles.associateBy { it.id }
         val tiresByBikeId = motorcycleTires.groupBy { it.motorcycleId }
+        val oilProductsById = oilProducts.associateBy { it.id }
+        val modelsById = motorcycleModels.associateBy { it.id }
 
         val maintenanceAlerts = if (!settings.maintenanceRemindersEnabled) {
             emptyList()
@@ -121,15 +135,56 @@ object MaintenanceNotificationEvaluator {
                             dueSoonDaysThreshold = settings.dueSoonDaysThreshold,
                             zoneId = zoneId
                         )
+                        val oilEvaluation = if (
+                            rule.componentName.equals(
+                                ENGINE_OIL_COMPONENT_NAME,
+                                ignoreCase = true
+                            ) && rule.activityType == ActivityType.REPLACEMENT
+                        ) {
+                            val model = bike.modelId?.let(modelsById::get)
+                            val oil = bike.selectedOilProductId?.let(oilProductsById::get)
+                            OilChangeEvaluator.evaluate(
+                                currentOdometerKm = bike.currentOdometerKm,
+                                lastChangeOdometerKm = rule.baselineOdometerKm,
+                                personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 },
+                                manufacturerIntervalKm = model?.manufacturerEngineOilIntervalKm
+                                    ?: rule.intervalKm?.takeIf {
+                                        rule.source == ScheduleSource.MANUFACTURER
+                                    },
+                                manufacturerIntervalDays = model?.manufacturerEngineOilIntervalDays
+                                    ?: rule.intervalDays?.takeIf {
+                                        rule.source == ScheduleSource.MANUFACTURER
+                                    },
+                                productMaximumKm = oil?.oilMaxKm,
+                                baseOil = oil?.baseOil,
+                                baselineDateEpochMillis = rule.baselineDateEpochMillis,
+                                nowEpochMillis = nowEpochMillis
+                            )
+                        } else {
+                            null
+                        }
+                        val evaluatedOil = oilEvaluation?.takeUnless {
+                            it.status == OilChangeStatus.UNKNOWN_BASELINE
+                        }
+                        val oilStatus = oilEvaluation?.status?.takeUnless {
+                            it == OilChangeStatus.GOOD ||
+                                it == OilChangeStatus.UNKNOWN_BASELINE
+                        }
                         MaintenanceDueAlert(
                             motorcycleId = bike.id,
                             motorcycleName = bike.name,
                             ruleId = rule.id,
                             componentName = rule.componentName,
-                            status = scheduleEvaluation.status,
-                            dueTrigger = scheduleEvaluation.dueTrigger,
-                            remainingKm = scheduleEvaluation.remainingKm,
-                            remainingDays = scheduleEvaluation.remainingDays
+                            status = evaluatedOil?.status?.toScheduleStatus(
+                                scheduleEvaluation.status
+                            ) ?: scheduleEvaluation.status,
+                            dueTrigger = evaluatedOil?.toDueTrigger()
+                                ?: scheduleEvaluation.dueTrigger,
+                            remainingKm = evaluatedOil?.remainingKm
+                                ?: scheduleEvaluation.remainingKm,
+                            remainingDays = evaluatedOil?.remainingDays
+                                ?: scheduleEvaluation.remainingDays,
+                            oilStatus = oilStatus
                         )
                     }
                     if (eval.status == ScheduleStatus.OVERDUE ||
@@ -205,7 +260,10 @@ object MaintenanceNotificationEvaluator {
         )
         val licenseAlerts = licenses.mapNotNull { license ->
             val evaluation = LicenseExpiryEvaluator.evaluate(license.expiryDate, today)
-            if (evaluation.status == LicenseExpiryStatus.DUE_SOON) {
+            if (
+                evaluation.status == LicenseExpiryStatus.DUE_SOON ||
+                evaluation.status == LicenseExpiryStatus.EXPIRED
+            ) {
                 LicenseExpiryAlert(
                     licenseId = license.id,
                     holderName = license.holderName,
@@ -229,4 +287,23 @@ object MaintenanceNotificationEvaluator {
 
     const val REGISTRATION_REMINDER_LEAD_DAYS =
         RegistrationExpiryEvaluator.REGISTRATION_REMINDER_LEAD_DAYS
+
+    private fun OilChangeEvaluation.toDueTrigger(): DueTrigger {
+        val distanceTriggered = distanceStatus.isActionable()
+        val timeTriggered = timeStatus?.isActionable() == true
+        return when {
+            distanceTriggered && timeTriggered -> DueTrigger.BOTH
+            distanceTriggered -> DueTrigger.DISTANCE
+            timeTriggered -> DueTrigger.TIME
+            else -> DueTrigger.NONE
+        }
+    }
+
+    private fun OilChangeStatus.isActionable(): Boolean = when (this) {
+        OilChangeStatus.NEED_CHANGE,
+        OilChangeStatus.NEED_ATTENTION,
+        OilChangeStatus.OVERDUE -> true
+        OilChangeStatus.GOOD,
+        OilChangeStatus.UNKNOWN_BASELINE -> false
+    }
 }

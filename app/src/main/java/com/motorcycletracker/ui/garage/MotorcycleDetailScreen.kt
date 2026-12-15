@@ -99,6 +99,7 @@ import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.OtherComponentStatusSummary
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeEvaluator
+import com.motorcycletracker.domain.oil.toScheduleStatus
 import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.oil.OilFilterStatusEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluation
@@ -1068,21 +1069,16 @@ private fun MainMaintenanceCard(
         null
     }
     val componentTagSuffix = componentTestTagSuffix(componentKey)
-    val status = when (oilEvaluation?.status) {
-        OilChangeStatus.GOOD -> ScheduleStatus.OK
-        OilChangeStatus.NEED_CHANGE -> ScheduleStatus.DUE_SOON
-        OilChangeStatus.NEED_ATTENTION -> ScheduleStatus.DUE_SOON
-        OilChangeStatus.OVERDUE -> ScheduleStatus.OVERDUE
-        OilChangeStatus.UNKNOWN_BASELINE -> item.evaluation.status
-        null -> if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
-            OilFilterStatusEvaluator.evaluate(
-                bike.currentOdometerKm,
-                item.rule.baselineOdometerKm,
-                item.rule.intervalKm
-            )
-        } else {
-            item.evaluation.status
-        }
+    val status = if (oilEvaluation != null) {
+        oilEvaluation.status.toScheduleStatus(item.evaluation.status)
+    } else if (componentKey == "oil_filter_element" || componentKey == "oil_filter") {
+        OilFilterStatusEvaluator.evaluate(
+            bike.currentOdometerKm,
+            item.rule.baselineOdometerKm,
+            item.rule.intervalKm
+        )
+    } else {
+        item.evaluation.status
     }
     val distanceSinceChange = if (isEngineOil) {
         oilEvaluation?.kilometersSinceChange
@@ -1417,11 +1413,13 @@ private fun OilChangeRecommendations(
 ) {
     val genericLimit = OilChangeEvaluator.genericLimitFor(oil.baseOil)
     manufacturerIntervalKm?.let { manufacturerKm ->
-        val limitSource = if (oil.oilMaxKm != null) {
-            stringResource(R.string.source_brand)
-        } else {
-            stringResource(R.string.source_generic)
-        }
+        val limitSource = stringResource(
+            when {
+                oil.oilMaxKm != null -> R.string.source_brand
+                genericLimit != null -> R.string.source_generic
+                else -> R.string.source_manufacturer
+            }
+        )
         val limitKm = oil.oilMaxKm ?: genericLimit?.maximumKm ?: manufacturerKm
         val personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 }
         Text(

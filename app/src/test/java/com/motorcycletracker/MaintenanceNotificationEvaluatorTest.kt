@@ -10,6 +10,7 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.model.ActivityType
@@ -23,6 +24,7 @@ import com.motorcycletracker.domain.notification.ExpiryDocumentType
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import com.motorcycletracker.domain.notification.RegistrationExpiryStatus
 import com.motorcycletracker.domain.notification.ReminderEvaluationReport
+import com.motorcycletracker.domain.oil.OilChangeStatus
 import com.motorcycletracker.domain.schedule.DueTrigger
 import com.motorcycletracker.domain.schedule.ScheduleStatus
 import com.motorcycletracker.notifications.NotificationPoster
@@ -121,6 +123,24 @@ class MaintenanceNotificationEvaluatorTest {
 
     private fun epochAt(year: Int, month: Int, day: Int): Long =
         LocalDate.of(year, month, day).atStartOfDay(jakartaZone).toInstant().toEpochMilli()
+
+    private fun testOilProduct(id: String, baseOil: String) = OilProductEntity(
+        id = id,
+        brand = "Test Brand",
+        productName = "Test Oil",
+        sae = "10W-40",
+        baseOil = baseOil,
+        api = "API SL",
+        jaso = "MA",
+        packaging = "1 L",
+        imageResourceName = "",
+        wetClutchCompatible = true,
+        oilMaxKm = null
+    )
+
+    private companion object {
+        const val MILLIS_PER_DAY = 86_400_000L
+    }
 
     @Test
     fun evaluator_detectsOverdueDueSoonAndStaleOdometer_andSkipsUnknownOrOk() {
@@ -331,6 +351,11 @@ class MaintenanceNotificationEvaluatorTest {
             createdAt = epochAt(2026, 1, 1),
             updatedAt = epochAt(2026, 1, 1)
         )
+        val expiredLicense = license.copy(
+            id = 8L,
+            holderName = "Expired Test Holder",
+            expiryDate = "2026-11-30"
+        )
         val report = MaintenanceNotificationEvaluator.evaluate(
             motorcycles = emptyList(),
             activeRules = emptyList(),
@@ -340,14 +365,94 @@ class MaintenanceNotificationEvaluatorTest {
                 odometerRemindersEnabled = false
             ),
             nowEpochMillis = epochAt(2026, 12, 1),
-            licenses = listOf(license),
+            licenses = listOf(license, expiredLicense),
             zoneId = jakartaZone
         )
 
         assertTrue(report.hasAnyAlert)
-        assertEquals(1, report.licenseAlerts.size)
-        assertEquals(30L, report.licenseAlerts.single().daysUntilExpiry)
-        assertEquals(7L, report.licenseAlerts.single().licenseId)
+        assertEquals(2, report.licenseAlerts.size)
+        assertEquals(30L, report.licenseAlerts.single { it.licenseId == 7L }.daysUntilExpiry)
+        assertEquals(-1L, report.licenseAlerts.single { it.licenseId == 8L }.daysUntilExpiry)
+    }
+
+    @Test
+    fun engineOilNotificationsUseTheSameFourTierDistanceAndTimeLimits() {
+        val bike = MotorcycleEntity(
+            id = 1L,
+            name = "Test Motorcycle",
+            brand = "Test Brand",
+            model = "Test Model",
+            currentOdometerKm = 43_001,
+            personalOilTargetKm = 2_000,
+            selectedOilProductId = "test_semi_synthetic",
+            createdAtEpochMillis = 0L,
+            updatedAtEpochMillis = 0L
+        )
+        val rule = MaintenanceRuleEntity(
+            id = 1L,
+            motorcycleId = bike.id,
+            componentName = "Engine Oil",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.HYBRID,
+            intervalKm = 3_000,
+            source = ScheduleSource.MANUFACTURER,
+            baselineOdometerKm = 40_000,
+            baselineDateEpochMillis = 0L
+        )
+        val semiSynthetic = testOilProduct("test_semi_synthetic", "Semi-Synthetic")
+        val fullSynthetic = testOilProduct("test_full_synthetic", "Full Synthetic")
+
+        fun evaluate(
+            currentOdometerKm: Int = 40_000,
+            nowEpochMillis: Long = 0L,
+            oil: OilProductEntity = semiSynthetic
+        ) = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(
+                bike.copy(
+                    currentOdometerKm = currentOdometerKm,
+                    selectedOilProductId = oil.id
+                )
+            ),
+            activeRules = listOf(rule),
+            odometerEntries = emptyList(),
+            settings = ReminderSettings(),
+            nowEpochMillis = nowEpochMillis,
+            oilProducts = listOf(oil),
+            zoneId = jakartaZone
+        ).maintenanceAlerts.single()
+
+        val attentionAtManufacturerBoundary = evaluate(currentOdometerKm = 43_001)
+        assertEquals(OilChangeStatus.NEED_ATTENTION, attentionAtManufacturerBoundary.oilStatus)
+        assertEquals(ScheduleStatus.DUE_SOON, attentionAtManufacturerBoundary.status)
+        assertEquals(DueTrigger.DISTANCE, attentionAtManufacturerBoundary.dueTrigger)
+
+        val overdueAtSemiSyntheticLimit = evaluate(currentOdometerKm = 45_001)
+        assertEquals(OilChangeStatus.OVERDUE, overdueAtSemiSyntheticLimit.oilStatus)
+        assertEquals(ScheduleStatus.OVERDUE, overdueAtSemiSyntheticLimit.status)
+
+        val semiSyntheticAt120Days = evaluate(
+            nowEpochMillis = 120L * MILLIS_PER_DAY
+        )
+        assertEquals(OilChangeStatus.NEED_ATTENTION, semiSyntheticAt120Days.oilStatus)
+        assertEquals(DueTrigger.TIME, semiSyntheticAt120Days.dueTrigger)
+        assertEquals(
+            OilChangeStatus.OVERDUE,
+            evaluate(nowEpochMillis = 121L * MILLIS_PER_DAY).oilStatus
+        )
+        assertEquals(
+            OilChangeStatus.NEED_ATTENTION,
+            evaluate(
+                nowEpochMillis = 180L * MILLIS_PER_DAY,
+                oil = fullSynthetic
+            ).oilStatus
+        )
+        assertEquals(
+            OilChangeStatus.OVERDUE,
+            evaluate(
+                nowEpochMillis = 181L * MILLIS_PER_DAY,
+                oil = fullSynthetic
+            ).oilStatus
+        )
     }
 
     @Test
