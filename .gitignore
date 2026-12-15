@@ -13,3 +13,4 @@
 *.keystore
 backups/
 *.backup.json
+local_reference_archive/
