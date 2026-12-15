@@ -14,3 +14,4 @@
 backups/
 *.backup.json
 local_reference_archive/
+scripts/__pycache__/
