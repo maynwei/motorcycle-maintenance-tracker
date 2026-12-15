@@ -1,10 +1,10 @@
 # Roadmap QC dan Pemisahan Data v7
 
-Dokumen ini menyimpan rincian M31–M34 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif, yaitu M30. Semua ID baru berstatus **Planned** di BACKLOG. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
+Dokumen ini menyimpan rincian M31 follow-up hingga M34 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif. Semua ID baru berstatus **Planned** di BACKLOG. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
 
 ## Status dan penomoran
 
-- M30 adalah pekerjaan berikutnya sesuai urutan eksekusi; blueprint dan Definition of Ready berada di BACKLOG.
+- M30 telah selesai; unit 146/146, build, dan instrumentation 71/71 lulus di Pixel8_API36. Catatan hasil dan hash ada di `PROGRESS.md`.
 - M31 v7 sebelumnya sudah terintegrasi pada merge `850c55c` dan tag lokal `milestone-31-verified`. Baris historis `M31-DATA-V7` tetap Done. `ARCH-01`–`ARCH-04` adalah rencana follow-up atas kontrak arsitektur yang diperluas; status Planned tidak mengubah atau menggeser milestone historis.
 - M32–M34 tetap Planned dan tidak boleh dimulai sebelum menjadi blueprint aktif sesuai workflow.
 - Pemetaan item lama yang dipertahankan: L-01, U-02, L-05, dan U-14 ke M33; L-03 ke M32; U-13 ke M33.
