@@ -7,12 +7,51 @@ import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogFitment
 import com.motorcycletracker.data.seed.TireCompound
 import com.motorcycletracker.data.seed.TireFitmentRatingSource
+import com.motorcycletracker.data.seed.tireCatalogProductsForModel
+import com.motorcycletracker.data.seed.toEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TireCatalogTest {
+    @Test
+    fun catalogMappingUsesFitmentLevelModelCompatibility() {
+        val databaseProducts = TireCatalog.products.map { it.toEntity() }
+
+        val vixionProducts = tireCatalogProductsForModel(
+            products = databaseProducts,
+            fitments = TireCatalog.fitments,
+            compatibility = TireCatalog.compatibility,
+            modelId = MotorcycleModelIds.YAMAHA_VIXION_3C1
+        )
+        val genioProducts = tireCatalogProductsForModel(
+            products = databaseProducts,
+            fitments = TireCatalog.fitments,
+            compatibility = TireCatalog.compatibility,
+            modelId = MotorcycleModelIds.HONDA_GENIO_110
+        )
+
+        assertEquals(listOf("pirelli_diablo_rosso_sport"), vixionProducts.map { it.id })
+        assertEquals(
+            setOf("pirelli_diablo_rosso_sport_front", "pirelli_diablo_rosso_sport_rear"),
+            vixionProducts.single().fitments.map { it.id }.toSet()
+        )
+        assertEquals(listOf("federal_ft_293"), genioProducts.map { it.id })
+        assertEquals(
+            setOf("federal_ft_293_front", "federal_ft_293_rear"),
+            genioProducts.single().fitments.map { it.id }.toSet()
+        )
+        assertTrue(
+            tireCatalogProductsForModel(
+                products = databaseProducts,
+                fitments = TireCatalog.fitments,
+                compatibility = TireCatalog.compatibility,
+                modelId = null
+            ).isEmpty()
+        )
+    }
+
     @Test
     fun catalogContainsStandaloneProductsAndCompatibleFitments() {
         assertEquals(2, TireCatalog.products.size)

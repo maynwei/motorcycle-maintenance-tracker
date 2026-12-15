@@ -1,11 +1,11 @@
 # Roadmap QC dan Pemisahan Data v7
 
-Dokumen ini menyimpan rincian M31 follow-up hingga M34 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif. Semua ID baru berstatus **Planned** di BACKLOG. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
+Dokumen ini menyimpan rincian M31 follow-up hingga M34 agar [BACKLOG.md](BACKLOG.md) hanya memuat satu blueprint aktif. `ARCH-01`–`ARCH-04` telah selesai; item M32–M34 tetap **Planned** di BACKLOG. Jangan menyalin data backup pemilik ke source, tes, screenshot, mockup, atau dokumen.
 
 ## Status dan penomoran
 
 - M30 telah selesai; unit 146/146, build, dan instrumentation 71/71 lulus di Pixel8_API36. Catatan hasil dan hash ada di `PROGRESS.md`.
-- M31 v7 sebelumnya sudah terintegrasi pada merge `850c55c` dan tag lokal `milestone-31-verified`. Baris historis `M31-DATA-V7` tetap Done. `ARCH-01`–`ARCH-04` adalah rencana follow-up atas kontrak arsitektur yang diperluas; status Planned tidak mengubah atau menggeser milestone historis.
+- M31 v7 sebelumnya sudah terintegrasi pada merge `850c55c` dan tag lokal `milestone-31-verified`. Baris historis `M31-DATA-V7` tetap Done. Follow-up `ARCH-01`–`ARCH-04` selesai di branch `milestone/31-followup-data-v7` pada commit `f7501da`, `4d292e1`, dan `9116b70`; Room schema aktif v8 dan Backup JSON tetap v7. Verifikasi: unit 151/151, build lulus, instrumentation 75/75 pada Pixel8_API36.
 - M32–M34 tetap Planned dan tidak boleh dimulai sebelum menjadi blueprint aktif sesuai workflow.
 - Pemetaan item lama yang dipertahankan: L-01, U-02, L-05, dan U-14 ke M33; L-03 ke M32; U-13 ke M33.
 
@@ -32,10 +32,28 @@ Dokumen ini menyimpan rincian M31 follow-up hingga M34 agar [BACKLOG.md](BACKLOG
 
 ### ARCH-04 — Migrasi Room dan kontrak JSON
 
-- Ruang lingkup: audit migrasi Room v6→v7 dan ekspor JSON v7 dengan blok terpisah `personalData` dan `personalPreferences`, serta `appCatalogVersion`. Data asli pemilik wajib diekspor lengkap dari sumber lokal/backup; jangan mengambil atau menyimpan salinan backup privat di repository. Restore v1–v6 tetap kompatibel, memakai guard lisensi sejak schema v5 dan tidak melakukan auto-merge.
-- Target: `AppDatabase.kt`, schema Room 7, `AppBackupModels.kt`, `LegacyBackupModels.kt`, `BackupRepository.kt`, `BackupValidator.kt`, `RestoreMode.kt`, tes migrasi, tes serializer/validator, dan tes restore UI.
-- Tes: fixture sintetis Room v6→v7, round-trip v7, import fixtures v1–v6, lisensi v1–v4/v5+, preferensi null, rule nonaktif, audit odometer, serta `MY_DATA` yang mempertahankan semua preferensi.
+- Ruang lingkup: audit migrasi Room v6/v7→v8 dan ekspor JSON v7 dengan blok terpisah `personalData` dan `personalPreferences`, serta `appCatalogVersion`. Data asli pemilik wajib diekspor lengkap dari sumber lokal/backup; jangan mengambil atau menyimpan salinan backup privat di repository. Restore v1–v6 tetap kompatibel, memakai guard lisensi sejak schema v5 dan tidak melakukan auto-merge.
+- Target: `AppDatabase.kt`, schema Room 8, `AppBackupModels.kt`, `LegacyBackupModels.kt`, `BackupRepository.kt`, `BackupValidator.kt`, `RestoreMode.kt`, tes migrasi, tes serializer/validator, dan tes restore UI.
+- Tes: fixture sintetis Room v6→v8 dan skema v7→v8, round-trip v7, import fixtures v1–v6, lisensi v1–v4/v5+, preferensi null, rule nonaktif, audit odometer, serta `MY_DATA` yang mempertahankan semua preferensi.
 - Kriteria: dokumentasikan pemetaan setiap field lawas ke blok v7 dan bukti bahwa referensi/katalog APK tidak diekspor sebagai data pemilik.
+
+#### Pemetaan field Backup JSON lawas ke blok v7
+
+| Field sebelum v7 | Field JSON v7 | Aturan migrasi |
+|---|---|---|
+| `motorcycles` (identitas motor, dokumen, odometer saat ini, catatan, `modelId`) | `personalData.motorcycles` | Dipertahankan sebagai data motor personal. |
+| `motorcycles.frontTire*` / `rearTire*` | `personalData.motorcycles[].tires[]` | Dinormalisasi menjadi satu entri per posisi; ukuran, DOT, dan odometer/tanggal pemasangan yang sudah ada dipertahankan. |
+| `motorcycles.selectedOilProductId` | `personalPreferences.motorcycles[].preferredOilProductId` | Dipindahkan sebagai preferensi nullable; tidak divalidasi terhadap keanggotaan katalog. |
+| `motorcycles.selectedFinalDriveOilProductId` | `personalPreferences.motorcycles[].preferredFinalDriveOilProductId` | Dipindahkan sebagai preferensi nullable; tidak divalidasi terhadap keanggotaan katalog. |
+| `motorcycles.personalOilTargetKm` | `personalPreferences.motorcycles[].personalOilTargetKm` | Nilai non-positif lama dinormalisasi menjadi `null`; nilai positif dipertahankan. |
+| `maintenanceRules` (komponen, interval, sumber, baseline, aktif/nonaktif) | `personalData.maintenanceRules` | Aturan, baseline, sumber, ID, dan `isActive` dipertahankan tanpa reset. |
+| `maintenanceRules.personalTargetKm/Days` | `personalPreferences.maintenanceRules[].personalTargetKm/Days` | Dipindahkan sebagai override nullable. |
+| `maintenanceRules.limitKm/Days`, `limitSource`, `limitReference` | `personalPreferences.maintenanceRules[].personalLimitKm/Days`, `personalLimitSource`, `personalLimitReference` | Dipetakan satu-ke-satu dan nullable; nilai interval/baseline dasar tetap di `personalData`. |
+| Odometer, riwayat servis, biaya, dan SIM pada versi yang memilikinya | Blok terkait di `personalData` | Riwayat dan relasi dipertahankan. SIM hanya diganti oleh restore jika `schemaVersion >= LICENSES_SINCE_SCHEMA_VERSION` (`5`). |
+| `reminderSettings` | `personalPreferences.reminderSettings` | Seluruh pilihan nullable dipertahankan. |
+| Produk, fitment, kompatibilitas, dan spesifikasi APK | Tidak diekspor | Tetap menjadi referensi/katalog read-only di APK; `appCatalogVersion` hanya mencatat versi katalog. |
+
+JSON v1–v6 dibaca melalui model legacy sebelum dipetakan ke struktur v7. Restore mengganti blok data sesuai kontrak tanpa auto-merge; restore mode `MY_DATA` hanya memperbarui referensi jadwal yang tersedia dan tetap mempertahankan blok preferensi serta status aktif/nonaktif rule.
 
 ## M32 — Pembersihan Privasi dan Persiapan Repo Publik
 

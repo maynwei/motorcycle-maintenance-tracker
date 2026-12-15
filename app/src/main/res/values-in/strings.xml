@@ -271,6 +271,7 @@
     <string name="backup_err_invalid_license_date">Tanggal habis berlaku SIM tidak valid.</string>
     <string name="backup_err_invalid_tire_data">Data DOT atau pemasangan ban tidak valid.</string>
     <string name="backup_err_duplicate_tire_position">Terdapat lebih dari satu ban untuk posisi yang sama.</string>
+    <string name="backup_err_missing_preference_entry">Entri preferensi untuk motor atau aturan perawatan tidak tersedia.</string>
     <string name="section_my_motorcycle">Motor saya</string>
     <string name="label_registration">Nopol: %1$s</string>
     <string name="label_registration_expires">STNK berlaku sampai: %1$s</string>

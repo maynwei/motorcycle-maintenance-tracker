@@ -77,6 +77,7 @@ import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceComponentTemplateEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
@@ -359,6 +360,7 @@ fun MotorcycleDetailScreen(
                             bike = bike,
                             item = it,
                             oilProducts = uiState.oilProducts,
+                            preferences = uiState.motorcyclePreferences,
                             manufacturerIntervalKm = manufacturerOilIntervalKm(
                                 uiState.motorcycleModel?.manufacturerEngineOilIntervalKm,
                                 it
@@ -472,6 +474,7 @@ fun MotorcycleDetailScreen(
                                 MainMaintenanceCard(
                                     item = item,
                                     bike = bike,
+                                    preferences = uiState.motorcyclePreferences,
                                     isEngineOil = true,
                                     oilProducts = uiState.oilProducts,
                                     oilCompatibility = uiState.oilCompatibility,
@@ -502,6 +505,7 @@ fun MotorcycleDetailScreen(
                                 MainMaintenanceCard(
                                     item = item,
                                     bike = bike,
+                                    preferences = uiState.motorcyclePreferences,
                                     isEngineOil = false,
                                     componentKey = secondaryComponentKey,
                                     oilProducts = uiState.oilProducts,
@@ -532,8 +536,10 @@ fun MotorcycleDetailScreen(
                             MainMaintenanceDetailsPanel(
                                 item = scheduleItem,
                                 bike = bike,
+                                preferences = uiState.motorcyclePreferences,
                                 isEngineOil = isEngineOil,
                                 installedTires = uiState.motorcycleTires,
+                                tireCatalogProducts = uiState.tireCatalogProducts,
                                 oilProducts = uiState.oilProducts,
                                 oilCompatibility = uiState.oilCompatibility,
                                 manufacturerIntervalKm = manufacturerOilIntervalKm(
@@ -612,7 +618,9 @@ fun MotorcycleDetailScreen(
                                     ComponentSummaryCard(
                                         item = component,
                                         bike = bike,
+                                        preferences = uiState.motorcyclePreferences,
                                         installedTires = uiState.motorcycleTires,
+                                        tireCatalogProducts = uiState.tireCatalogProducts,
                                         oilProducts = uiState.oilProducts,
                                         oilCompatibility = uiState.oilCompatibility,
                                         modifier = Modifier
@@ -639,7 +647,9 @@ fun MotorcycleDetailScreen(
                                     item = item,
                                     specification = componentTemplate(item.rule, bike.modelId),
                                     bike = bike,
+                                    preferences = uiState.motorcyclePreferences,
                                     installedTires = uiState.motorcycleTires,
+                                    tireCatalogProducts = uiState.tireCatalogProducts,
                                     oilProducts = uiState.oilProducts,
                                     oilCompatibility = uiState.oilCompatibility,
                                     onSelectTire = { position ->
@@ -787,7 +797,7 @@ fun MotorcycleDetailScreen(
     if (uiState.tireChangeDialog.isOpen && bike != null) {
         LogTireChangeDialog(
             state = uiState.tireChangeDialog,
-            catalog = com.motorcycletracker.data.seed.TireCatalog.forModel(bike.modelId),
+            catalog = uiState.tireCatalogProducts,
             onPositionChange = viewModel::onTirePositionSelectionChange,
             onCatalogSelectionChange = viewModel::onTireCatalogSelectionChange,
             onManualInputChange = viewModel::onTireManualInputChange,
@@ -801,7 +811,7 @@ fun MotorcycleDetailScreen(
         tirePickerPosition?.let { position ->
             TireProductPickerDialog(
                 initialPosition = position,
-                catalog = TireCatalog.forModel(bike.modelId),
+                catalog = uiState.tireCatalogProducts,
                 onSelectProduct = { selectedPosition, productId ->
                     viewModel.correctInstalledTireFromCatalog(selectedPosition, productId) { saved ->
                         if (saved) {
@@ -1093,6 +1103,7 @@ private fun BikeStatusCard(
 private fun MainMaintenanceCard(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
+    preferences: MotorcyclePreferencesEntity?,
     isEngineOil: Boolean,
     componentKey: String? = null,
     oilProducts: List<OilProductEntity>,
@@ -1107,13 +1118,14 @@ private fun MainMaintenanceCard(
     onEditTier: (MaintenanceRuleEntity) -> Unit
 ) {
     val selectedOil = if (isEngineOil) {
-        oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
+        oilProducts.firstOrNull { it.id == preferences?.preferredOilProductId }
     } else {
         null
     }
     val selectedFinalDriveOil = if (componentKey == "final_drive_oil") {
         oilProducts.firstOrNull {
-            it.id == bike.selectedFinalDriveOilProductId && it.category == OilCategory.FINAL_DRIVE
+            it.id == preferences?.preferredFinalDriveOilProductId &&
+                it.category == OilCategory.FINAL_DRIVE
         }
     } else {
         null
@@ -1123,6 +1135,7 @@ private fun MainMaintenanceCard(
             bike,
             item,
             oilProducts,
+            preferences,
             manufacturerIntervalKm,
             manufacturerIntervalDays
         )
@@ -1336,8 +1349,10 @@ private fun MainMaintenanceCard(
 private fun MainMaintenanceDetailsPanel(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
+    preferences: MotorcyclePreferencesEntity?,
     isEngineOil: Boolean,
     installedTires: List<MotorcycleTireEntity>,
+    tireCatalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     oilProducts: List<OilProductEntity>,
     oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     manufacturerIntervalKm: Int?,
@@ -1357,7 +1372,7 @@ private fun MainMaintenanceDetailsPanel(
             null
         }
     val selectedOil = if (isEngineOil) {
-        oilProducts.firstOrNull { it.id == bike.selectedOilProductId }
+        oilProducts.firstOrNull { it.id == preferences?.preferredOilProductId }
     } else {
         null
     }
@@ -1377,7 +1392,7 @@ private fun MainMaintenanceDetailsPanel(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (isEngineOil) {
-                bike.personalOilTargetKm.takeIf { it > 0 }?.let { targetKm ->
+                preferences?.personalOilTargetKm?.let { targetKm ->
                     Text(
                         stringResource(R.string.dashboard_oil_personal_target, targetKm),
                         style = MaterialTheme.typography.bodySmall
@@ -1389,6 +1404,7 @@ private fun MainMaintenanceDetailsPanel(
                         bike = bike,
                         item = item,
                         oil = it,
+                        personalOilTargetKm = preferences?.personalOilTargetKm,
                         manufacturerIntervalKm = manufacturerIntervalKm,
                         manufacturerIntervalDays = manufacturerIntervalDays
                     )
@@ -1409,7 +1425,9 @@ private fun MainMaintenanceDetailsPanel(
                 item = item,
                 specification = componentTemplate(item.rule, bike.modelId),
                 bike = bike,
+                preferences = preferences,
                 installedTires = installedTires,
+                tireCatalogProducts = tireCatalogProducts,
                 oilProducts = oilProducts,
                 oilCompatibility = oilCompatibility,
                 onSelectTire = onSelectTire,
@@ -1469,6 +1487,7 @@ private fun OilChangeRecommendations(
     bike: MotorcycleEntity,
     item: EvaluatedScheduleItem,
     oil: OilProductEntity,
+    personalOilTargetKm: Int?,
     manufacturerIntervalKm: Int?,
     manufacturerIntervalDays: Int?
 ) {
@@ -1482,7 +1501,7 @@ private fun OilChangeRecommendations(
             }
         )
         val limitKm = oil.oilMaxKm ?: genericLimit?.maximumKm ?: manufacturerKm
-        val personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 }
+        val personalTargetKm = personalOilTargetKm
         Text(
             if (personalTargetKm == null) {
                 stringResource(
@@ -1711,13 +1730,14 @@ private fun evaluateEngineOil(
     bike: MotorcycleEntity,
     item: EvaluatedScheduleItem,
     oilProducts: List<OilProductEntity>,
+    preferences: MotorcyclePreferencesEntity?,
     manufacturerIntervalKm: Int?,
     manufacturerIntervalDays: Int?
-) = oilProducts.firstOrNull { it.id == bike.selectedOilProductId }.let { oil ->
+) = oilProducts.firstOrNull { it.id == preferences?.preferredOilProductId }.let { oil ->
     OilChangeEvaluator.evaluate(
         currentOdometerKm = bike.currentOdometerKm,
         lastChangeOdometerKm = item.rule.baselineOdometerKm,
-        personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 },
+        personalTargetKm = preferences?.personalOilTargetKm,
         manufacturerIntervalKm = manufacturerIntervalKm,
         manufacturerIntervalDays = manufacturerIntervalDays,
         productMaximumKm = oil?.oilMaxKm,
@@ -1844,13 +1864,19 @@ private fun MotorcycleProfileCard(
 private fun InstalledTirePositionSummary(
     bike: MotorcycleEntity,
     installedTires: List<MotorcycleTireEntity>,
+    catalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     position: TirePosition,
     tagPrefix: String
 ) {
     val recordedTire = installedTires.singleOrNull {
         it.motorcycleId == bike.id && it.position == position
     }
-    val product = TireFitmentRatingMatcher.matchProduct(bike, position, installedTires)
+    val product = TireFitmentRatingMatcher.matchProduct(
+        bike,
+        position,
+        installedTires,
+        catalogProducts
+    )
     val recordedName = if (recordedTire != null) {
         listOfNotNull(recordedTire.brand, recordedTire.model)
             .filter(String::isNotBlank)
@@ -1999,7 +2025,9 @@ private fun FinalDriveOilCardContent(
 private fun ComponentSummaryCard(
     item: EvaluatedScheduleItem,
     bike: MotorcycleEntity,
+    preferences: MotorcyclePreferencesEntity?,
     installedTires: List<MotorcycleTireEntity>,
+    tireCatalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     oilProducts: List<OilProductEntity>,
     oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     modifier: Modifier = Modifier,
@@ -2013,7 +2041,8 @@ private fun ComponentSummaryCard(
     val isFinalDriveOil =
         item.rule.componentName.equals(FINAL_DRIVE_OIL_COMPONENT_NAME, ignoreCase = true)
     val selectedFinalDriveOil = oilProducts.firstOrNull {
-        it.id == bike.selectedFinalDriveOilProductId && it.category == OilCategory.FINAL_DRIVE
+        it.id == preferences?.preferredFinalDriveOilProductId &&
+            it.category == OilCategory.FINAL_DRIVE
     }
     val finalDriveOptions = finalDriveOilOptions(
         modelId = bike.modelId,
@@ -2109,7 +2138,9 @@ private fun ScheduleRuleCard(
     item: EvaluatedScheduleItem,
     specification: MaintenanceComponentTemplateEntity?,
     bike: MotorcycleEntity,
+    preferences: MotorcyclePreferencesEntity?,
     installedTires: List<MotorcycleTireEntity>,
+    tireCatalogProducts: List<com.motorcycletracker.data.seed.TireCatalogProduct>,
     oilProducts: List<OilProductEntity>,
     oilCompatibility: List<com.motorcycletracker.data.local.entity.MotorcycleModelOilCompatibilityEntity>,
     onSelectTire: (TirePosition) -> Unit,
@@ -2126,7 +2157,8 @@ private fun ScheduleRuleCard(
         ignoreCase = true
     )
     val selectedFinalDriveOil = oilProducts.firstOrNull {
-        it.id == bike.selectedFinalDriveOilProductId && it.category == OilCategory.FINAL_DRIVE
+        it.id == preferences?.preferredFinalDriveOilProductId &&
+            it.category == OilCategory.FINAL_DRIVE
     }
     val finalDriveOptions = finalDriveOilOptions(
         modelId = bike.modelId,
@@ -2206,12 +2238,14 @@ private fun ScheduleRuleCard(
                     InstalledTirePositionSummary(
                         bike = bike,
                         installedTires = installedTires,
+                        catalogProducts = tireCatalogProducts,
                         position = TirePosition.FRONT,
                         tagPrefix = "component_panel"
                     )
                     InstalledTirePositionSummary(
                         bike = bike,
                         installedTires = installedTires,
+                        catalogProducts = tireCatalogProducts,
                         position = TirePosition.REAR,
                         tagPrefix = "component_panel"
                     )

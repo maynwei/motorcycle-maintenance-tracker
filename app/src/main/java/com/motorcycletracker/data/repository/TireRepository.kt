@@ -3,9 +3,11 @@ package com.motorcycletracker.data.repository
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
+import com.motorcycletracker.data.local.dao.TireCatalogDao
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.local.entity.TireProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.TirePosition
@@ -13,9 +15,12 @@ import com.motorcycletracker.data.model.TIRES_COMPONENT_NAME
 import com.motorcycletracker.data.model.TIRE_PRESSURE_COMPONENT_NAME
 import com.motorcycletracker.domain.tire.TireDotCode
 import com.motorcycletracker.domain.tire.TireDotCodeParser
-import com.motorcycletracker.data.seed.TireCatalog
+import com.motorcycletracker.data.seed.TireCatalogProduct
 import com.motorcycletracker.data.seed.TireCompound
 import com.motorcycletracker.data.seed.TireCompoundScheduleDefaults
+import com.motorcycletracker.data.seed.tireCatalogProductsForModel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 
 data class TireInstallationInput(
@@ -23,7 +28,8 @@ data class TireInstallationInput(
     val brand: String,
     val model: String,
     val tireSize: String?,
-    val dotCode: TireDotCode
+    val dotCode: TireDotCode,
+    val tireProductId: String? = null
 )
 
 sealed interface TireRecordOutcome {
@@ -34,6 +40,8 @@ sealed interface TireRecordOutcome {
 interface TireRepository {
     fun observeTires(motorcycleId: Long): Flow<List<MotorcycleTireEntity>>
     fun observeAllTires(): Flow<List<MotorcycleTireEntity>>
+    fun observeCompatibleCatalog(modelId: String?): Flow<List<TireCatalogProduct>> =
+        flowOf(emptyList())
     suspend fun recordTireChange(
         motorcycleId: Long,
         installations: List<TireInstallationInput>,
@@ -59,7 +67,8 @@ interface TireRepository {
         brand: String,
         model: String,
         tireSize: String?,
-        updatedAtEpochMillis: Long
+        updatedAtEpochMillis: Long,
+        tireProductId: String? = null
     ): Boolean
 }
 
@@ -67,13 +76,27 @@ class LocalTireRepository(
     private val motorcycleDao: MotorcycleDao,
     private val motorcycleTireDao: MotorcycleTireDao,
     private val maintenanceDao: MaintenanceDao,
-    private val transactionRunner: TransactionRunner
+    private val transactionRunner: TransactionRunner,
+    private val tireCatalogDao: TireCatalogDao? = null
 ) : TireRepository {
     override fun observeTires(motorcycleId: Long): Flow<List<MotorcycleTireEntity>> =
         motorcycleTireDao.observeForMotorcycle(motorcycleId)
 
     override fun observeAllTires(): Flow<List<MotorcycleTireEntity>> =
         motorcycleTireDao.observeAll()
+
+    override fun observeCompatibleCatalog(
+        modelId: String?
+    ): Flow<List<TireCatalogProduct>> {
+        val dao = tireCatalogDao ?: return flowOf(emptyList())
+        return combine(
+            dao.observeAllProducts(),
+            dao.observeAllFitments(),
+            dao.observeAllCompatibility()
+        ) { products, fitments, compatibility ->
+            tireCatalogProductsForModel(products, fitments, compatibility, modelId)
+        }
+    }
 
     override suspend fun recordTireChange(
         motorcycleId: Long,
@@ -105,7 +128,8 @@ class LocalTireRepository(
                     dotWeek = installation.dotCode.week,
                     dotYear = installation.dotCode.year,
                     installedAtOdometerKm = odometerKm,
-                    installedAtEpochMillis = performedAtEpochMillis
+                    installedAtEpochMillis = performedAtEpochMillis,
+                    tireProductId = installation.tireProductId
                 )
             }
             val rules = maintenanceDao.getRulesForMotorcycle(motorcycleId)
@@ -133,7 +157,6 @@ class LocalTireRepository(
             motorcycleTireDao.insertAll(changedTires)
             tireRule?.let { rule ->
                 val compoundIntervalKm = compoundIntervalForInstalledTires(
-                    modelId = bike.modelId,
                     priorTires = priorTires,
                     changedTires = changedTires
                 )
@@ -153,19 +176,9 @@ class LocalTireRepository(
                     )
                 }
             }
-            val frontTire = changedTires.firstOrNull { it.position == TirePosition.FRONT }
-                ?: priorTires[TirePosition.FRONT]
-            val rearTire = changedTires.firstOrNull { it.position == TirePosition.REAR }
-                ?: priorTires[TirePosition.REAR]
             motorcycleDao.update(
                 bike.copy(
                     currentOdometerKm = maxOf(bike.currentOdometerKm, odometerKm),
-                    frontTireBrand = frontTire?.brand ?: bike.frontTireBrand,
-                    frontTireSize = frontTire?.tireSize ?: bike.frontTireSize,
-                    frontTireProductionYear = frontTire?.dotYear ?: bike.frontTireProductionYear,
-                    rearTireBrand = rearTire?.brand ?: bike.rearTireBrand,
-                    rearTireSize = rearTire?.tireSize ?: bike.rearTireSize,
-                    rearTireProductionYear = rearTire?.dotYear ?: bike.rearTireProductionYear,
                     updatedAtEpochMillis = maxOf(bike.updatedAtEpochMillis, performedAtEpochMillis)
                 )
             )
@@ -234,29 +247,17 @@ class LocalTireRepository(
             val tire = existing ?: MotorcycleTireEntity(
                 motorcycleId = motorcycleId,
                 position = position,
-                brand = if (position == TirePosition.FRONT) bike.frontTireBrand else bike.rearTireBrand,
+                brand = null,
                 model = null,
-                tireSize = if (position == TirePosition.FRONT) bike.frontTireSize else bike.rearTireSize,
+                tireSize = null,
                 dotWeek = null,
-                dotYear = if (position == TirePosition.FRONT) {
-                    bike.frontTireProductionYear
-                } else {
-                    bike.rearTireProductionYear
-                },
+                dotYear = null,
                 installedAtOdometerKm = null,
                 installedAtEpochMillis = null
             )
             val updatedTire = tire.copy(dotWeek = dotCode?.week, dotYear = dotCode?.year)
             motorcycleTireDao.insertAll(listOf(updatedTire))
-            motorcycleDao.update(
-                bike.copy(
-                    frontTireProductionYear = if (position == TirePosition.FRONT) dotCode?.year
-                        else bike.frontTireProductionYear,
-                    rearTireProductionYear = if (position == TirePosition.REAR) dotCode?.year
-                        else bike.rearTireProductionYear,
-                    updatedAtEpochMillis = updatedAtEpochMillis
-                )
-            )
+            motorcycleDao.update(bike.copy(updatedAtEpochMillis = updatedAtEpochMillis))
             true
         }
     }
@@ -267,7 +268,8 @@ class LocalTireRepository(
         brand: String,
         model: String,
         tireSize: String?,
-        updatedAtEpochMillis: Long
+        updatedAtEpochMillis: Long,
+        tireProductId: String?
     ): Boolean {
         require(brand.isNotBlank()) { "Tire brand must not be blank" }
         require(model.isNotBlank()) { "Tire model must not be blank" }
@@ -278,13 +280,17 @@ class LocalTireRepository(
             val existing = motorcycleTireDao.getForMotorcycle(motorcycleId)
                 .singleOrNull { it.position == position }
             val recordedSize = existing?.tireSize?.takeIf { it.isNotBlank() }
-                ?: if (position == TirePosition.FRONT) bike.frontTireSize else bike.rearTireSize
-            val resolvedSize = recordedSize?.trim()?.takeIf(String::isNotEmpty)
-                ?: tireSize?.trim()?.takeIf(String::isNotEmpty)
+            val requestedSize = tireSize?.trim()?.takeIf(String::isNotEmpty)
+            val resolvedSize = if (tireProductId != null) {
+                requestedSize
+            } else {
+                recordedSize?.trim()?.takeIf(String::isNotEmpty) ?: requestedSize
+            }
             val correctedTire = existing?.copy(
                 brand = brand.trim(),
                 model = model.trim(),
-                tireSize = resolvedSize
+                tireSize = resolvedSize,
+                tireProductId = tireProductId
             ) ?: MotorcycleTireEntity(
                 motorcycleId = motorcycleId,
                 position = position,
@@ -292,40 +298,13 @@ class LocalTireRepository(
                 model = model.trim(),
                 tireSize = resolvedSize,
                 dotWeek = null,
-                dotYear = if (position == TirePosition.FRONT) {
-                    bike.frontTireProductionYear
-                } else {
-                    bike.rearTireProductionYear
-                },
+                dotYear = null,
                 installedAtOdometerKm = null,
-                installedAtEpochMillis = null
+                installedAtEpochMillis = null,
+                tireProductId = tireProductId
             )
             motorcycleTireDao.insertAll(listOf(correctedTire))
-            motorcycleDao.update(
-                bike.copy(
-                    frontTireBrand = if (position == TirePosition.FRONT) {
-                        correctedTire.brand
-                    } else {
-                        bike.frontTireBrand
-                    },
-                    frontTireSize = if (position == TirePosition.FRONT) {
-                        correctedTire.tireSize
-                    } else {
-                        bike.frontTireSize
-                    },
-                    rearTireBrand = if (position == TirePosition.REAR) {
-                        correctedTire.brand
-                    } else {
-                        bike.rearTireBrand
-                    },
-                    rearTireSize = if (position == TirePosition.REAR) {
-                        correctedTire.tireSize
-                    } else {
-                        bike.rearTireSize
-                    },
-                    updatedAtEpochMillis = updatedAtEpochMillis
-                )
-            )
+            motorcycleDao.update(bike.copy(updatedAtEpochMillis = updatedAtEpochMillis))
             true
         }
     }
@@ -335,25 +314,21 @@ class LocalTireRepository(
         TirePosition.REAR -> "Rear"
     }
 
-    private fun compoundIntervalForInstalledTires(
-        modelId: String?,
+    private suspend fun compoundIntervalForInstalledTires(
         priorTires: Map<TirePosition, MotorcycleTireEntity>,
         changedTires: List<MotorcycleTireEntity>
     ): Int? {
-        val catalog = TireCatalog.forModel(modelId)
-        if (catalog.isEmpty()) return null
+        val products = tireCatalogDao?.getAllProducts()
+            ?.associateBy(TireProductEntity::id)
+            ?: return null
         val changedByPosition = changedTires.associateBy { it.position }
         val compounds = TirePosition.entries.map { position ->
             val tire = changedByPosition[position] ?: priorTires[position]
-            if (tire == null) {
-                catalog.singleOrNull()?.compound ?: TireCompound.UNKNOWN
-            } else {
-                val fullName = "${tire.brand.orEmpty()} ${tire.model.orEmpty()}"
-                catalog.firstOrNull { product ->
-                    fullName.contains(product.brand, ignoreCase = true) &&
-                        fullName.contains(product.model, ignoreCase = true)
-                }?.compound ?: TireCompound.UNKNOWN
-            }
+            tire?.tireProductId
+                ?.let(products::get)
+                ?.compound
+                ?.let(TireCompound::valueOf)
+                ?: TireCompound.UNKNOWN
         }
         return TireCompoundScheduleDefaults.intervalForCompounds(compounds)
     }

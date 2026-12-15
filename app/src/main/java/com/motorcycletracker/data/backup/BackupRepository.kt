@@ -79,24 +79,13 @@ class LocalBackupRepository(
                     motorcycles = motorcycles.map { bike ->
                         motorcyclePreferences[bike.id]?.toBackup()
                             ?: BackupMotorcyclePreferences(
-                                motorcycleId = bike.id,
-                                preferredOilProductId = bike.selectedOilProductId,
-                                preferredFinalDriveOilProductId =
-                                    bike.selectedFinalDriveOilProductId,
-                                personalOilTargetKm =
-                                    bike.personalOilTargetKm.takeIf { it > 0 }
+                                motorcycleId = bike.id
                             )
                     },
                     maintenanceRules = rules.map { rule ->
                         rulePreferences[rule.id]?.toBackup()
                             ?: BackupRulePreferences(
-                                ruleId = rule.id,
-                                personalTargetKm = rule.personalTargetKm,
-                                personalTargetDays = rule.personalTargetDays,
-                                personalLimitKm = rule.limitKm,
-                                personalLimitDays = rule.limitDays,
-                                personalLimitSource = rule.limitSource,
-                                personalLimitReference = rule.limitReference
+                                ruleId = rule.id
                             )
                     },
                     reminderSettings = reminderSettingsSource.currentSettings().toBackup()
@@ -125,29 +114,6 @@ class LocalBackupRepository(
             emptyMap()
         }
         val restoredSnapshot = snapshot.withRestoreMode(mode, templatesByModel)
-        val motorcyclePreferencesById = restoredSnapshot.personalPreferences.motorcycles
-            .associateBy { it.motorcycleId }
-        val restoredMotorcycles = restoredSnapshot.motorcycles.map { bike ->
-            val preferences = motorcyclePreferencesById[bike.id]
-            bike.copy(
-                selectedOilProductId = preferences?.preferredOilProductId,
-                selectedFinalDriveOilProductId = preferences?.preferredFinalDriveOilProductId,
-                personalOilTargetKm = preferences?.personalOilTargetKm
-            )
-        }
-        val rulePreferencesById = restoredSnapshot.personalPreferences.maintenanceRules
-            .associateBy { it.ruleId }
-        val restoredRules = restoredSnapshot.maintenanceRules.map { rule ->
-            val preferences = rulePreferencesById[rule.id]
-            rule.copy(
-                personalTargetKm = preferences?.personalTargetKm,
-                personalTargetDays = preferences?.personalTargetDays,
-                limitKm = preferences?.personalLimitKm,
-                limitDays = preferences?.personalLimitDays,
-                limitSource = preferences?.personalLimitSource,
-                limitReference = preferences?.personalLimitReference
-            )
-        }
 
         // Replace all existing data atomically; never auto-merge with current state.
         transactionRunner.runInTransaction {
@@ -163,10 +129,12 @@ class LocalBackupRepository(
                 licenseDao.deleteAll()
             }
 
-            motorcycleDao.insertAll(restoredMotorcycles.map { it.toEntity() })
-            motorcycleTireDao.insertAll(restoredMotorcycles.flatMap { it.toTireEntities() })
+            motorcycleDao.insertAll(restoredSnapshot.motorcycles.map { it.toEntity() })
+            motorcycleTireDao.insertAll(
+                restoredSnapshot.motorcycles.flatMap { it.toTireEntities() }
+            )
             odometerDao.insertAll(restoredSnapshot.odometerEntries.map { it.toEntity() })
-            maintenanceDao.insertRules(restoredRules.map { it.toEntity() })
+            maintenanceDao.insertRules(restoredSnapshot.maintenanceRules.map { it.toEntity() })
             personalPreferencesDao.saveAllMotorcyclePreferences(
                 restoredSnapshot.personalPreferences.motorcycles.map {
                     it.toEntity()

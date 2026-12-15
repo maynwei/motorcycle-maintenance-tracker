@@ -3,7 +3,6 @@ package com.motorcycletracker.domain.tire
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.model.TirePosition
-import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.seed.TireCatalogConfidence
 import com.motorcycletracker.data.seed.TireCatalogFitment
 import com.motorcycletracker.data.seed.TireCatalogProduct
@@ -21,7 +20,7 @@ object TireFitmentRatingMatcher {
         motorcycle: MotorcycleEntity,
         position: TirePosition,
         installedTires: List<MotorcycleTireEntity>,
-        products: List<TireCatalogProduct> = TireCatalog.products
+        products: List<TireCatalogProduct> = emptyList()
     ): TireFitmentRatingMatch? {
         val product = matchProduct(motorcycle, position, installedTires, products)
         val tire = installedTires.singleOrNull {
@@ -41,21 +40,20 @@ object TireFitmentRatingMatcher {
         motorcycle: MotorcycleEntity,
         position: TirePosition,
         installedTires: List<MotorcycleTireEntity>,
-        products: List<TireCatalogProduct> = TireCatalog.products
+        products: List<TireCatalogProduct> = emptyList()
     ): TireCatalogProduct? {
         val tire = installedTires.singleOrNull {
             it.motorcycleId == motorcycle.id && it.position == position
         }
+        tire?.tireProductId?.let { productId ->
+            products.singleOrNull { it.id == productId }?.let { return it }
+        }
         val brand = tire?.brand
         if (brand.isNullOrBlank()) return null
 
-        val compatibleProductIds = TireCatalog.forModel(motorcycle.modelId)
-            .mapTo(mutableSetOf()) { it.id }
-        return products.asSequence()
-            .filter { it.id in compatibleProductIds }
-            .singleOrNull { candidate ->
-                candidate.matchesRecordedProduct(brand, tire.model)
-            }
+        return products.singleOrNull { candidate ->
+            candidate.matchesRecordedProduct(brand, tire.model)
+        }
     }
 
     private fun TireCatalogProduct.matchesRecordedProduct(brand: String, model: String?): Boolean {

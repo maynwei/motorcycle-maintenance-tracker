@@ -3,11 +3,15 @@ package com.motorcycletracker
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.MotorcycleTireDao
+import com.motorcycletracker.data.local.dao.TireCatalogDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
+import com.motorcycletracker.data.local.entity.MotorcycleModelTireCompatibilityEntity
+import com.motorcycletracker.data.local.entity.TireFitmentEntity
+import com.motorcycletracker.data.local.entity.TireProductEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.InspectionOutcome
 import com.motorcycletracker.data.model.IntervalType
@@ -25,6 +29,7 @@ import com.motorcycletracker.domain.tire.TireDotCode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -64,7 +69,8 @@ class TireRepositoryTest {
             motorcycleDao,
             TestMotorcycleTireDao(),
             maintenanceDao,
-            DirectTransactionRunner
+            DirectTransactionRunner,
+            tireCatalogDao = federalTireCatalogDao()
         )
 
         val outcome = repository.recordTireChange(
@@ -75,7 +81,16 @@ class TireRepositoryTest {
                     brand = "Federal",
                     model = "FT 293",
                     tireSize = "100/90-12 59J",
-                    dotCode = TireDotCode(16, 2022)
+                    dotCode = TireDotCode(16, 2022),
+                    tireProductId = "federal_ft_293"
+                ),
+                TireInstallationInput(
+                    position = TirePosition.REAR,
+                    brand = "Federal",
+                    model = "FT 293",
+                    tireSize = "110/90-12 64J",
+                    dotCode = TireDotCode(16, 2022),
+                    tireProductId = "federal_ft_293"
                 )
             ),
             odometerKm = bike.currentOdometerKm,
@@ -152,10 +167,6 @@ class TireRepositoryTest {
             brand = "Yamaha",
             model = "V-IXION",
             currentOdometerKm = 50_000,
-            frontTireBrand = "Old Front",
-            rearTireBrand = "Old Rear",
-            rearTireSize = "130/70-17",
-            rearTireProductionYear = 2021,
             createdAtEpochMillis = 1L,
             updatedAtEpochMillis = 1L
         )
@@ -226,8 +237,6 @@ class TireRepositoryTest {
         assertEquals(2, maintenanceDao.getRecordsForMotorcycle(bike.id).size)
         assertEquals(oldHistory, maintenanceDao.getRecordsForMotorcycle(bike.id).first { it.id == oldHistory.id })
         assertEquals(50_000, maintenanceDao.getRuleById(tireRule.id)!!.baselineOdometerKm)
-        assertEquals(2023, motorcycleDao.getById(bike.id)!!.frontTireProductionYear)
-        assertEquals("Old Rear", motorcycleDao.getById(bike.id)!!.rearTireBrand)
     }
 
     @Test
@@ -277,24 +286,43 @@ class TireRepositoryTest {
     }
 
     @Test
-    fun updatingDotCodePreservesLegacyTireFieldsAndCanClearTheCode() = runTest {
+    fun updatingDotCodePreservesInstalledTireFieldsAndCanClearTheCode() = runTest {
         val bike = MotorcycleEntity(
             id = 3L,
             name = "Vixion",
             brand = "Yamaha",
             model = "V-IXION",
-            frontTireBrand = "Pirelli",
-            frontTireSize = "90/80-17",
-            frontTireProductionYear = 2022,
-            rearTireBrand = "Pirelli",
-            rearTireSize = "130/70-17",
-            rearTireProductionYear = 2021,
             currentOdometerKm = 0,
             createdAtEpochMillis = 1L,
             updatedAtEpochMillis = 1L
         )
         val motorcycleDao = TestMotorcycleDao(bike)
-        val tireDao = TestMotorcycleTireDao()
+        val tireDao = TestMotorcycleTireDao(
+            listOf(
+                MotorcycleTireEntity(
+                    motorcycleId = bike.id,
+                    position = TirePosition.FRONT,
+                    brand = "Pirelli",
+                    model = "Diablo Rosso Sport",
+                    tireSize = "90/80-17",
+                    dotWeek = null,
+                    dotYear = 2022,
+                    installedAtOdometerKm = 0,
+                    installedAtEpochMillis = 1L
+                ),
+                MotorcycleTireEntity(
+                    motorcycleId = bike.id,
+                    position = TirePosition.REAR,
+                    brand = "Pirelli",
+                    model = "Diablo Rosso Sport",
+                    tireSize = "130/70-17",
+                    dotWeek = null,
+                    dotYear = 2021,
+                    installedAtOdometerKm = 0,
+                    installedAtEpochMillis = 1L
+                )
+            )
+        )
         val repository = LocalTireRepository(
             motorcycleDao,
             tireDao,
@@ -310,13 +338,14 @@ class TireRepositoryTest {
                 updatedAtEpochMillis = 10L
             )
         )
-        val front = tireDao.getForMotorcycle(bike.id).single()
+        val front = tireDao.getForMotorcycle(bike.id).single { it.position == TirePosition.FRONT }
         assertEquals("Pirelli", front.brand)
         assertEquals("90/80-17", front.tireSize)
         assertEquals(17, front.dotWeek)
         assertEquals(2022, front.dotYear)
-        assertEquals("Pirelli", motorcycleDao.getById(bike.id)!!.rearTireBrand)
-        assertEquals(2021, motorcycleDao.getById(bike.id)!!.rearTireProductionYear)
+        val rear = tireDao.getForMotorcycle(bike.id).single { it.position == TirePosition.REAR }
+        assertEquals("Pirelli", rear.brand)
+        assertEquals(2021, rear.dotYear)
 
         repository.updateDotCode(
             bike.id,
@@ -324,10 +353,11 @@ class TireRepositoryTest {
             dotCode = null,
             updatedAtEpochMillis = 20L
         )
-        val cleared = tireDao.getForMotorcycle(bike.id).single()
+        val cleared = tireDao.getForMotorcycle(bike.id).single {
+            it.position == TirePosition.FRONT
+        }
         assertEquals(null, cleared.dotWeek)
         assertEquals(null, cleared.dotYear)
-        assertEquals(null, motorcycleDao.getById(bike.id)!!.frontTireProductionYear)
     }
 
     @Test
@@ -388,7 +418,7 @@ class TireRepositoryTest {
             )
         )
 
-        val corrected = tireDao.getForMotorcycle(bike.id).single()
+        val corrected = tireDao.getForMotorcycle(bike.id).single { it.position == TirePosition.FRONT }
         assertEquals("Pirelli", corrected.brand)
         assertEquals("Diablo Rosso Sport", corrected.model)
         assertEquals("90/80-17", corrected.tireSize)
@@ -433,12 +463,43 @@ class TireRepositoryTest {
         )
 
         assertEquals("110/90-12 64J", tireDao.getForMotorcycle(bike.id).single().tireSize)
-        assertEquals("110/90-12 64J", motorcycleDao.getById(bike.id)!!.rearTireSize)
     }
 }
 
 private object DirectTransactionRunner : TransactionRunner {
     override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+}
+
+private fun federalTireCatalogDao(): TireCatalogDao {
+    val products = listOf(
+        TireProductEntity(
+            id = "federal_ft_293",
+            brand = "Federal",
+            model = "FT 293",
+            imageResourceName = "",
+            descriptionResourceName = "",
+            fitmentNoteResourceName = "",
+            sourceReference = "",
+            confidence = "OEM_CONFIRMED",
+            compound = "HARD"
+        )
+    )
+    return object : TireCatalogDao {
+        override fun observeAllProducts() = flowOf(products)
+        override suspend fun getAllProducts() = products
+        override fun observeProductsForModel(modelId: String) = flowOf(products)
+        override fun observeAllFitments() = flowOf(emptyList<TireFitmentEntity>())
+        override suspend fun getAllFitments() = emptyList<TireFitmentEntity>()
+        override fun observeAllCompatibility() =
+            flowOf(emptyList<MotorcycleModelTireCompatibilityEntity>())
+        override suspend fun getAllCompatibility() =
+            emptyList<MotorcycleModelTireCompatibilityEntity>()
+        override suspend fun insertProducts(products: List<TireProductEntity>) = Unit
+        override suspend fun insertFitments(fitments: List<TireFitmentEntity>) = Unit
+        override suspend fun insertCompatibility(
+            compatibility: List<MotorcycleModelTireCompatibilityEntity>
+        ) = Unit
+    }
 }
 
 private class TestMotorcycleDao(initial: MotorcycleEntity) : MotorcycleDao {

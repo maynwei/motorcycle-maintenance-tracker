@@ -10,6 +10,8 @@ import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.LicenseEntity
 import com.motorcycletracker.data.local.entity.MotorcycleEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
@@ -418,6 +420,13 @@ class MaintenanceNotificationEvaluatorTest {
             settings = ReminderSettings(),
             nowEpochMillis = nowEpochMillis,
             oilProducts = listOf(oil),
+            motorcyclePreferences = listOf(
+                MotorcyclePreferencesEntity(
+                    motorcycleId = bike.id,
+                    preferredOilProductId = oil.id,
+                    personalOilTargetKm = 2_000
+                )
+            ),
             zoneId = jakartaZone
         ).maintenanceAlerts.single()
 
@@ -452,6 +461,56 @@ class MaintenanceNotificationEvaluatorTest {
                 nowEpochMillis = 181L * MILLIS_PER_DAY,
                 oil = fullSynthetic
             ).oilStatus
+        )
+    }
+
+    @Test
+    fun notificationRulesUseNullableRulePreferencesInsteadOfLegacyRuleColumns() {
+        val bike = MotorcycleEntity(
+            id = 5L,
+            name = "Synthetic Motorcycle",
+            brand = "Example",
+            model = "Commuter",
+            currentOdometerKm = 1_100,
+            createdAtEpochMillis = 0L,
+            updatedAtEpochMillis = 0L
+        )
+        val rule = MaintenanceRuleEntity(
+            id = 6L,
+            motorcycleId = bike.id,
+            componentName = "Drive Chain",
+            activityType = ActivityType.REPLACEMENT,
+            intervalType = IntervalType.DISTANCE,
+            intervalKm = 5_000,
+            source = ScheduleSource.CUSTOM,
+            baselineOdometerKm = 0,
+            personalTargetKm = 1_000
+        )
+        val settings = ReminderSettings()
+        val withoutPreference = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(bike),
+            activeRules = listOf(rule),
+            odometerEntries = emptyList(),
+            settings = settings,
+            nowEpochMillis = 0L,
+            zoneId = jakartaZone
+        )
+        val withPreference = MaintenanceNotificationEvaluator.evaluate(
+            motorcycles = listOf(bike),
+            activeRules = listOf(rule.copy(personalTargetKm = null)),
+            odometerEntries = emptyList(),
+            settings = settings,
+            nowEpochMillis = 0L,
+            rulePreferences = listOf(
+                RulePreferencesEntity(ruleId = rule.id, personalTargetKm = 1_000)
+            ),
+            zoneId = jakartaZone
+        )
+
+        assertTrue(withoutPreference.maintenanceAlerts.isEmpty())
+        assertEquals(
+            ScheduleStatus.DUE_SOON,
+            withPreference.maintenanceAlerts.single().status
         )
     }
 

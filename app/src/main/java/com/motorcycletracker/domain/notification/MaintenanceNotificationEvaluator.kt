@@ -7,6 +7,8 @@ import com.motorcycletracker.data.local.entity.MotorcycleModelEntity
 import com.motorcycletracker.data.local.entity.MotorcycleTireEntity
 import com.motorcycletracker.data.local.entity.OilProductEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.ScheduleSource
@@ -93,12 +95,16 @@ object MaintenanceNotificationEvaluator {
         licenses: List<LicenseEntity> = emptyList(),
         oilProducts: List<OilProductEntity> = emptyList(),
         motorcycleModels: List<MotorcycleModelEntity> = emptyList(),
+        motorcyclePreferences: List<MotorcyclePreferencesEntity> = emptyList(),
+        rulePreferences: List<RulePreferencesEntity> = emptyList(),
         zoneId: ZoneId = ZoneId.of("Asia/Jakarta")
     ): ReminderEvaluationReport {
         val bikesById = motorcycles.associateBy { it.id }
         val tiresByBikeId = motorcycleTires.groupBy { it.motorcycleId }
         val oilProductsById = oilProducts.associateBy { it.id }
         val modelsById = motorcycleModels.associateBy { it.id }
+        val preferencesByMotorcycleId = motorcyclePreferences.associateBy { it.motorcycleId }
+        val preferencesByRuleId = rulePreferences.associateBy { it.ruleId }
 
         val maintenanceAlerts = if (!settings.maintenanceRemindersEnabled) {
             emptyList()
@@ -106,7 +112,16 @@ object MaintenanceNotificationEvaluator {
             activeRules
                 .asSequence()
                 .filter { it.isActive }
-                .mapNotNull { rule ->
+                .mapNotNull { storedRule ->
+                    val rulePreferences = preferencesByRuleId[storedRule.id]
+                    val rule = storedRule.copy(
+                        personalTargetKm = rulePreferences?.personalTargetKm,
+                        personalTargetDays = rulePreferences?.personalTargetDays,
+                        limitKm = rulePreferences?.personalLimitKm,
+                        limitDays = rulePreferences?.personalLimitDays,
+                        limitSource = rulePreferences?.personalLimitSource,
+                        limitReference = rulePreferences?.personalLimitReference
+                    )
                     val bike = bikesById[rule.motorcycleId] ?: return@mapNotNull null
                     val eval = if (rule.componentName.equals(TIRES_COMPONENT_NAME, ignoreCase = true)) {
                         val tireEvaluation = TireScheduleEvaluator.evaluate(
@@ -142,11 +157,12 @@ object MaintenanceNotificationEvaluator {
                             ) && rule.activityType == ActivityType.REPLACEMENT
                         ) {
                             val model = bike.modelId?.let(modelsById::get)
-                            val oil = bike.selectedOilProductId?.let(oilProductsById::get)
+                            val preferences = preferencesByMotorcycleId[bike.id]
+                            val oil = preferences?.preferredOilProductId?.let(oilProductsById::get)
                             OilChangeEvaluator.evaluate(
                                 currentOdometerKm = bike.currentOdometerKm,
                                 lastChangeOdometerKm = rule.baselineOdometerKm,
-                                personalTargetKm = bike.personalOilTargetKm.takeIf { it > 0 },
+                                personalTargetKm = preferences?.personalOilTargetKm,
                                 manufacturerIntervalKm = model?.manufacturerEngineOilIntervalKm
                                     ?: rule.intervalKm?.takeIf {
                                         rule.source == ScheduleSource.MANUFACTURER

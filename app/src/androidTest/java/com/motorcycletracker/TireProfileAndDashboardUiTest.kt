@@ -588,6 +588,11 @@ class TireProfileAndDashboardUiTest {
             .performScrollToNode(hasTestTag("btn_log_tire_change_profile_$seededBikeId"))
         composeTestRule.onNodeWithTag("btn_log_tire_change_profile_$seededBikeId")
             .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText(
+                context.getString(R.string.dialog_log_tire_change)
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithText(context.getString(R.string.dialog_log_tire_change))
             .assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_select_tire_catalog")
@@ -597,7 +602,7 @@ class TireProfileAndDashboardUiTest {
     @Test
     fun componentPanelShowsSpecificationAndManualSource() {
         composeTestRule.onNodeWithTag("bike_card_$seededBikeId").performClick()
-        composeTestRule.onNodeWithTag("motorcycle_detail_list")
+        composeTestRule.onNodeWithTag("motorcycle_detail_list", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("btn_open_components"))
         composeTestRule.onNodeWithTag("btn_open_components").performClick()
         composeTestRule.onNodeWithTag("motorcycle_detail_list")

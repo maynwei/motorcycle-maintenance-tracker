@@ -150,12 +150,6 @@ data class BackupMotorcycle(
     val plateExpiryDate: String? = null,
     val modelId: String? = null,
     val annualTaxIdr: Long? = null,
-    val frontTireBrand: String? = null,
-    val frontTireSize: String? = null,
-    val frontTireProductionYear: Int? = null,
-    val rearTireBrand: String? = null,
-    val rearTireSize: String? = null,
-    val rearTireProductionYear: Int? = null,
     val tires: List<BackupMotorcycleTire> = emptyList(),
     @Transient val selectedOilProductId: String? = null,
     @Transient val selectedFinalDriveOilProductId: String? = null,
@@ -276,16 +270,7 @@ fun MotorcycleEntity.toBackup(
     plateExpiryDate = plateExpiryDate,
     modelId = modelId,
     annualTaxIdr = annualTaxIdr,
-    frontTireBrand = frontTireBrand,
-    frontTireSize = frontTireSize,
-    frontTireProductionYear = frontTireProductionYear,
-    rearTireBrand = rearTireBrand,
-    rearTireSize = rearTireSize,
-    rearTireProductionYear = rearTireProductionYear,
     tires = tires.map { it.toBackup() },
-    selectedOilProductId = selectedOilProductId,
-    selectedFinalDriveOilProductId = selectedFinalDriveOilProductId,
-    personalOilTargetKm = personalOilTargetKm,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
 )
@@ -306,15 +291,6 @@ fun BackupMotorcycle.toEntity() = MotorcycleEntity(
     plateExpiryDate = plateExpiryDate?.trim()?.ifEmpty { null },
     modelId = modelId?.trim()?.ifEmpty { null },
     annualTaxIdr = annualTaxIdr,
-    frontTireBrand = frontTireBrand?.trim()?.ifEmpty { null },
-    frontTireSize = frontTireSize?.trim()?.ifEmpty { null },
-    frontTireProductionYear = frontTireProductionYear,
-    rearTireBrand = rearTireBrand?.trim()?.ifEmpty { null },
-    rearTireSize = rearTireSize?.trim()?.ifEmpty { null },
-    rearTireProductionYear = rearTireProductionYear,
-    selectedOilProductId = selectedOilProductId?.trim()?.ifEmpty { null },
-    selectedFinalDriveOilProductId = selectedFinalDriveOilProductId?.trim()?.ifEmpty { null },
-    personalOilTargetKm = personalOilTargetKm ?: 0,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis
 )
@@ -353,45 +329,7 @@ fun MotorcycleTireEntity.toBackup() = BackupMotorcycleTire(
 )
 
 fun BackupMotorcycle.toTireEntities(): List<MotorcycleTireEntity> {
-    if (tires.isNotEmpty()) {
-        return tires.map { it.toEntity(motorcycleId = id) }
-    }
-
-    return listOfNotNull(
-        legacyTire(
-            position = TirePosition.FRONT,
-            brand = frontTireBrand,
-            tireSize = frontTireSize,
-            dotYear = frontTireProductionYear
-        ),
-        legacyTire(
-            position = TirePosition.REAR,
-            brand = rearTireBrand,
-            tireSize = rearTireSize,
-            dotYear = rearTireProductionYear
-        )
-    )
-}
-
-private fun BackupMotorcycle.legacyTire(
-    position: TirePosition,
-    brand: String?,
-    tireSize: String?,
-    dotYear: Int?
-): MotorcycleTireEntity? {
-    if (brand == null && tireSize == null && dotYear == null) return null
-    return MotorcycleTireEntity(
-        motorcycleId = id,
-        position = position,
-        brand = brand?.trim()?.ifEmpty { null },
-        model = null,
-        tireSize = tireSize?.trim()?.ifEmpty { null },
-        dotWeek = null,
-        dotYear = dotYear,
-        installedAtOdometerKm = null,
-        installedAtEpochMillis = null,
-        tireProductId = null
-    )
+    return tires.map { it.toEntity(motorcycleId = id) }
 }
 
 fun BackupMotorcycleTire.toEntity(motorcycleId: Long) = MotorcycleTireEntity(
@@ -440,12 +378,6 @@ fun MaintenanceRuleEntity.toBackup() = BackupMaintenanceRule(
     sourceReference = sourceReference,
     baselineOdometerKm = baselineOdometerKm,
     baselineDateEpochMillis = baselineDateEpochMillis,
-    personalTargetKm = personalTargetKm,
-    personalTargetDays = personalTargetDays,
-    limitKm = limitKm,
-    limitDays = limitDays,
-    limitSource = limitSource,
-    limitReference = limitReference,
     isActive = isActive
 )
 
@@ -461,12 +393,6 @@ fun BackupMaintenanceRule.toEntity() = MaintenanceRuleEntity(
     sourceReference = sourceReference?.trim()?.ifEmpty { null },
     baselineOdometerKm = baselineOdometerKm,
     baselineDateEpochMillis = baselineDateEpochMillis,
-    personalTargetKm = personalTargetKm,
-    personalTargetDays = personalTargetDays,
-    limitKm = limitKm,
-    limitDays = limitDays,
-    limitSource = limitSource,
-    limitReference = limitReference?.trim()?.ifEmpty { null },
     isActive = isActive
 )
 

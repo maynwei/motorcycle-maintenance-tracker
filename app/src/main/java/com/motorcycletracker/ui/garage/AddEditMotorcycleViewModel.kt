@@ -9,7 +9,6 @@ import com.motorcycletracker.data.repository.EditMotorcycleInput
 import com.motorcycletracker.data.repository.GarageRepository
 import com.motorcycletracker.data.repository.NewMotorcycleInput
 import com.motorcycletracker.data.repository.TireRepository
-import com.motorcycletracker.data.seed.TireCatalog
 import com.motorcycletracker.data.model.TirePosition
 import com.motorcycletracker.domain.notification.PlateExpiryDateFormatter
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
@@ -133,12 +132,6 @@ class AddEditMotorcycleViewModel(
                             plateExpiryText = PlateExpiryDateFormatter
                                 .toMonthYear(existing.plateExpiryDate).orEmpty(),
                             annualTaxText = existing.annualTaxIdr?.toString().orEmpty(),
-                            frontTireBrand = existing.frontTireBrand.orEmpty(),
-                            frontTireSize = existing.frontTireSize.orEmpty(),
-                            frontTireProductionYear = existing.frontTireProductionYear?.toString().orEmpty(),
-                            rearTireBrand = existing.rearTireBrand.orEmpty(),
-                            rearTireSize = existing.rearTireSize.orEmpty(),
-                            rearTireProductionYear = existing.rearTireProductionYear?.toString().orEmpty(),
                             selectedOilProductId = if (preferences != null) {
                                 preferences.preferredOilProductId
                             } else {
@@ -249,38 +242,17 @@ class AddEditMotorcycleViewModel(
                     model = "",
                     variant = "",
                     isVariantConfirmed = false,
-                    frontTireBrand = "",
-                    frontTireModel = "",
-                    frontTireSize = "",
-                    frontTireProductionYear = "",
-                    frontTireDotText = "",
-                    rearTireBrand = "",
-                    rearTireModel = "",
-                    rearTireSize = "",
-                    rearTireProductionYear = "",
-                    rearTireDotText = "",
                     selectedOilProductId = null,
                     personalOilTargetText = ""
                 )
             }
         } else {
-            val tireProduct = TireCatalog.forModel(selected.id).firstOrNull()
             current.copy(
                 selectedModelId = selected.id,
                 brand = selected.manufacturer,
                 model = selected.modelName,
                 variant = selected.modelCode.orEmpty(),
                 isVariantConfirmed = selected.modelCode != null,
-                frontTireBrand = tireProduct?.brand.orEmpty(),
-                frontTireModel = tireProduct?.model.orEmpty(),
-                frontTireSize = selected.frontTireSize.orEmpty(),
-                frontTireProductionYear = "",
-                frontTireDotText = "",
-                rearTireBrand = tireProduct?.brand.orEmpty(),
-                rearTireModel = tireProduct?.model.orEmpty(),
-                rearTireSize = selected.rearTireSize.orEmpty(),
-                rearTireProductionYear = "",
-                rearTireDotText = "",
                 selectedOilProductId = null,
                 personalOilTargetText = current.personalOilTargetText
             )

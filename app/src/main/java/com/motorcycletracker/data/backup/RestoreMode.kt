@@ -33,8 +33,7 @@ fun AppBackupSnapshot.withRestoreMode(
             intervalKm = template.intervalKm,
             intervalDays = template.intervalDays,
             source = template.source,
-            sourceReference = template.sourceReference,
-            isActive = true
+            sourceReference = template.sourceReference
         )
     }
 

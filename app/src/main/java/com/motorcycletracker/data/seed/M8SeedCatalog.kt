@@ -116,7 +116,7 @@ object MotorcycleModelCatalog {
     const val GENIO_TIRE_SPECIFICATION =
         "Distance is measured from each tire's installation odometer; age is measured from its DOT week and year. Factory-fitted, owner-confirmed; matches the manual, p. 105."
     private val VIXION_TIRES_REFERENCE = TireCompoundScheduleDefaults.genericReference(
-        TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+        TireCompoundScheduleDefaults.seedIntervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
             ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM
     )
     private const val TIRE_PRESSURE_REFERENCE =
@@ -206,7 +206,7 @@ object MotorcycleModelCatalog {
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
             IntervalType.HYBRID,
-            TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
+            TireCompoundScheduleDefaults.seedIntervalForModel(MotorcycleModelIds.YAMAHA_VIXION_3C1)
                 ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
             TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             VIXION_TIRES_REFERENCE,
@@ -329,11 +329,11 @@ object MotorcycleModelCatalog {
             TIRES_COMPONENT_NAME,
             ActivityType.REPLACEMENT,
             IntervalType.HYBRID,
-            TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
+            TireCompoundScheduleDefaults.seedIntervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
                 ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM,
             TireCompoundScheduleDefaults.DEFAULT_AGE_INTERVAL_DAYS,
             TireCompoundScheduleDefaults.genericReference(
-                TireCompoundScheduleDefaults.intervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
+                TireCompoundScheduleDefaults.seedIntervalForModel(MotorcycleModelIds.HONDA_GENIO_110)
                     ?: TireCompoundScheduleDefaults.DEFAULT_INTERVAL_KM
             ),
             ScheduleSource.GENERIC,

@@ -3,10 +3,13 @@ package com.motorcycletracker.data.repository
 import com.motorcycletracker.data.local.dao.MaintenanceDao
 import com.motorcycletracker.data.local.dao.MotorcycleDao
 import com.motorcycletracker.data.local.dao.OdometerDao
+import com.motorcycletracker.data.local.dao.PersonalPreferencesDao
 import com.motorcycletracker.data.local.entity.ExpenseEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRecordEntity
 import com.motorcycletracker.data.local.entity.MaintenanceRuleEntity
 import com.motorcycletracker.data.local.entity.OdometerEntryEntity
+import com.motorcycletracker.data.local.entity.MotorcyclePreferencesEntity
+import com.motorcycletracker.data.local.entity.RulePreferencesEntity
 import com.motorcycletracker.data.model.ActivityType
 import com.motorcycletracker.data.model.ENGINE_OIL_COMPONENT_NAME
 import com.motorcycletracker.data.model.FINAL_DRIVE_OIL_COMPONENT_NAME
@@ -18,6 +21,8 @@ import com.motorcycletracker.domain.schedule.ScheduleCalculator
 import com.motorcycletracker.domain.schedule.ScheduleEvaluation
 import com.motorcycletracker.domain.schedule.ScheduleSourcePolicy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 enum class MaintenanceRejectionReason {
@@ -132,14 +137,27 @@ class LocalMaintenanceRepository(
     private val motorcycleDao: MotorcycleDao,
     private val maintenanceDao: MaintenanceDao,
     private val transactionRunner: TransactionRunner,
-    private val odometerDao: OdometerDao? = null
+    private val odometerDao: OdometerDao? = null,
+    private val personalPreferencesDao: PersonalPreferencesDao? = null
 ) : MaintenanceRepository {
 
     override fun observeAllActiveRules(): Flow<List<MaintenanceRuleEntity>> =
-        maintenanceDao.observeAllActiveRules()
+        combine(
+            maintenanceDao.observeAllActiveRules(),
+            personalPreferencesDao?.observeRulePreferences() ?: flowOf(emptyList())
+        ) { rules, preferences ->
+            val preferencesByRuleId = preferences.associateBy { it.ruleId }
+            rules.map { rule -> rule.withPreferences(preferencesByRuleId[rule.id]) }
+        }
 
     override fun observeRules(motorcycleId: Long): Flow<List<MaintenanceRuleEntity>> =
-        maintenanceDao.observeRulesForMotorcycle(motorcycleId)
+        combine(
+            maintenanceDao.observeRulesForMotorcycle(motorcycleId),
+            personalPreferencesDao?.observeRulePreferences() ?: flowOf(emptyList())
+        ) { rules, preferences ->
+            val preferencesByRuleId = preferences.associateBy { it.ruleId }
+            rules.map { rule -> rule.withPreferences(preferencesByRuleId[rule.id]) }
+        }
 
     override fun observeRecords(motorcycleId: Long): Flow<List<MaintenanceRecordEntity>> =
         maintenanceDao.observeRecordsForMotorcycle(motorcycleId)
@@ -158,7 +176,7 @@ class LocalMaintenanceRepository(
         currentOdometerKm: Int,
         nowEpochMillis: Long
     ): Flow<List<EvaluatedScheduleItem>> =
-        maintenanceDao.observeRulesForMotorcycle(motorcycleId).map { rules ->
+        observeRules(motorcycleId).map { rules ->
             rules.filter { it.isActive }.map { rule ->
                 EvaluatedScheduleItem(
                     rule = rule,
@@ -217,9 +235,35 @@ class LocalMaintenanceRepository(
                 validationErrors = validation.errors
             )
         }
-        maintenanceDao.updateRule(updated)
+        requireNotNull(personalPreferencesDao) {
+            "PersonalPreferencesDao is required to update rule preferences"
+        }.saveRulePreferences(
+            RulePreferencesEntity(
+                ruleId = ruleId,
+                personalTargetKm = personalTargetKm,
+                personalTargetDays = personalTargetDays,
+                personalLimitKm = limitKm,
+                personalLimitDays = limitDays,
+                personalLimitSource = if (limitKm != null || limitDays != null) {
+                    ScheduleSource.CUSTOM
+                } else {
+                    null
+                }
+            )
+        )
         UpdateTierOutcome.Updated
     }
+
+    private fun MaintenanceRuleEntity.withPreferences(
+        preferences: RulePreferencesEntity?
+    ): MaintenanceRuleEntity = copy(
+        personalTargetKm = preferences?.personalTargetKm,
+        personalTargetDays = preferences?.personalTargetDays,
+        limitKm = preferences?.personalLimitKm,
+        limitDays = preferences?.personalLimitDays,
+        limitSource = preferences?.personalLimitSource,
+        limitReference = preferences?.personalLimitReference
+    )
 
     override suspend fun deleteRule(ruleId: Long) {
         maintenanceDao.deleteRuleById(ruleId)
@@ -374,22 +418,26 @@ class LocalMaintenanceRepository(
                 trimmedComponent.equals(ENGINE_OIL_COMPONENT_NAME, ignoreCase = true) &&
                 oilProductId != null
             ) {
-                motorcycleDao.update(
-                    bike.copy(
-                        selectedOilProductId = oilProductId,
-                        updatedAtEpochMillis = maxOf(bike.updatedAtEpochMillis, performedAtEpochMillis)
-                    )
+                val preferencesDao = requireNotNull(personalPreferencesDao) {
+                    "PersonalPreferencesDao is required to save the selected engine oil"
+                }
+                preferencesDao.saveMotorcyclePreferences(
+                    (preferencesDao.getMotorcyclePreferences(motorcycleId)
+                        ?: MotorcyclePreferencesEntity(motorcycleId = motorcycleId))
+                        .copy(preferredOilProductId = oilProductId)
                 )
             }
             if (activityType == ActivityType.REPLACEMENT &&
                 trimmedComponent.equals(FINAL_DRIVE_OIL_COMPONENT_NAME, ignoreCase = true) &&
                 oilProductId != null
             ) {
-                motorcycleDao.update(
-                    bike.copy(
-                        selectedFinalDriveOilProductId = oilProductId,
-                        updatedAtEpochMillis = maxOf(bike.updatedAtEpochMillis, performedAtEpochMillis)
-                    )
+                val preferencesDao = requireNotNull(personalPreferencesDao) {
+                    "PersonalPreferencesDao is required to save the selected final-drive oil"
+                }
+                preferencesDao.saveMotorcyclePreferences(
+                    (preferencesDao.getMotorcyclePreferences(motorcycleId)
+                        ?: MotorcyclePreferencesEntity(motorcycleId = motorcycleId))
+                        .copy(preferredFinalDriveOilProductId = oilProductId)
                 )
             }
 

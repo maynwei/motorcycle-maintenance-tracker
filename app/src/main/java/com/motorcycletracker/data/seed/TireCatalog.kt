@@ -195,3 +195,30 @@ fun tireCatalogProducts(
         )
     }
 }
+
+fun compatibleTireCatalogProducts(
+    products: List<TireCatalogProduct>,
+    compatibility: List<MotorcycleModelTireCompatibilityEntity>,
+    modelId: String?
+): List<TireCatalogProduct> {
+    if (modelId == null) return emptyList()
+    val compatibleFitmentIds = compatibility.asSequence()
+        .filter { it.modelId == modelId }
+        .mapTo(mutableSetOf()) { it.fitmentId }
+    return products.mapNotNull { product ->
+        product.fitments.filter { it.id in compatibleFitmentIds }
+            .takeIf { it.isNotEmpty() }
+            ?.let { product.copy(fitments = it) }
+    }
+}
+
+fun tireCatalogProductsForModel(
+    products: List<TireProductEntity>,
+    fitments: List<TireFitmentEntity>,
+    compatibility: List<MotorcycleModelTireCompatibilityEntity>,
+    modelId: String?
+): List<TireCatalogProduct> = compatibleTireCatalogProducts(
+    products = tireCatalogProducts(products, fitments),
+    compatibility = compatibility,
+    modelId = modelId
+)

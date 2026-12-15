@@ -13,6 +13,9 @@ interface PersonalPreferencesDao {
     @Query("SELECT * FROM motorcycle_preferences ORDER BY motorcycleId")
     fun observeMotorcyclePreferences(): Flow<List<MotorcyclePreferencesEntity>>
 
+    @Query("SELECT * FROM motorcycle_preferences WHERE motorcycleId = :motorcycleId")
+    fun observeMotorcyclePreferences(motorcycleId: Long): Flow<MotorcyclePreferencesEntity?>
+
     @Query("SELECT * FROM motorcycle_preferences ORDER BY motorcycleId")
     suspend fun getAllMotorcyclePreferences(): List<MotorcyclePreferencesEntity>
 

@@ -21,6 +21,7 @@ import com.motorcycletracker.domain.template.MaintenanceTemplateCatalog
 import com.motorcycletracker.domain.template.MotorcycleTemplatePreset
 import com.motorcycletracker.domain.notification.RegistrationExpiryEvaluator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Abstraction for executing database operations atomically, testable without Room runtime.
@@ -100,6 +101,9 @@ data class EditMotorcycleInput(
 interface GarageRepository {
     fun observeMotorcycles(): Flow<List<MotorcycleEntity>>
     fun observeMotorcycle(motorcycleId: Long): Flow<MotorcycleEntity?>
+    fun observeMotorcyclePreferences(
+        motorcycleId: Long
+    ): Flow<MotorcyclePreferencesEntity?>
     fun observeOdometerHistory(motorcycleId: Long): Flow<List<OdometerEntryEntity>>
 
     suspend fun getMotorcycle(motorcycleId: Long): MotorcycleEntity?
@@ -170,6 +174,11 @@ class LocalGarageRepository(
     override fun observeMotorcycle(motorcycleId: Long): Flow<MotorcycleEntity?> =
         motorcycleDao.observeById(motorcycleId)
 
+    override fun observeMotorcyclePreferences(
+        motorcycleId: Long
+    ): Flow<MotorcyclePreferencesEntity?> =
+        personalPreferencesDao?.observeMotorcyclePreferences(motorcycleId) ?: flowOf(null)
+
     override fun observeOdometerHistory(motorcycleId: Long): Flow<List<OdometerEntryEntity>> =
         odometerDao.observeForMotorcycle(motorcycleId)
 
@@ -228,16 +237,7 @@ class LocalGarageRepository(
                     registrationExpiryDate = input.registrationExpiryDate?.trim()?.ifEmpty { null },
                     plateExpiryDate = input.plateExpiryDate?.trim()?.ifEmpty { null },
                     annualTaxIdr = input.annualTaxIdr,
-                    frontTireBrand = input.frontTireBrand?.trim()?.ifEmpty { null },
-                    frontTireSize = input.frontTireSize?.trim()?.ifEmpty { null },
-                    frontTireProductionYear = input.frontTireProductionYear,
-                    rearTireBrand = input.rearTireBrand?.trim()?.ifEmpty { null },
-                    rearTireSize = input.rearTireSize?.trim()?.ifEmpty { null },
-                    rearTireProductionYear = input.rearTireProductionYear,
-                    selectedOilProductId = input.selectedOilProductId,
-                    selectedFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
                     modelId = input.modelId,
-                    personalOilTargetKm = input.personalOilTargetKm ?: 0,
                     createdAtEpochMillis = recordedAtEpochMillis,
                     updatedAtEpochMillis = recordedAtEpochMillis
                 )
@@ -374,15 +374,6 @@ class LocalGarageRepository(
                     plateExpiryDate = input.plateExpiryDate?.trim()?.ifEmpty { null }
                         ?: existing.plateExpiryDate,
                     annualTaxIdr = input.annualTaxIdr,
-                    frontTireBrand = input.frontTireBrand?.trim()?.ifEmpty { null },
-                    frontTireSize = input.frontTireSize?.trim()?.ifEmpty { null },
-                    frontTireProductionYear = input.frontTireProductionYear,
-                    rearTireBrand = input.rearTireBrand?.trim()?.ifEmpty { null },
-                    rearTireSize = input.rearTireSize?.trim()?.ifEmpty { null },
-                    rearTireProductionYear = input.rearTireProductionYear,
-                    selectedOilProductId = input.selectedOilProductId,
-                    selectedFinalDriveOilProductId = input.selectedFinalDriveOilProductId,
-                    personalOilTargetKm = input.personalOilTargetKm ?: 0,
                     modelId = input.modelId ?: existing.modelId,
                     updatedAtEpochMillis = updatedAtEpochMillis
                 )
@@ -444,6 +435,11 @@ class LocalGarageRepository(
         val cleanedSize = tireSize?.trim()?.ifEmpty { null }
         val dotWeek = dotCode?.week
         val dotYear = dotCode?.year ?: productionYear
+        val existingProductId = existing?.takeIf {
+            it.brand == cleanedBrand &&
+                it.model == cleanedModel &&
+                it.tireSize == cleanedSize
+        }?.tireProductId
         if (existing == null &&
             cleanedBrand == null &&
             cleanedModel == null &&
@@ -468,7 +464,8 @@ class LocalGarageRepository(
             model = cleanedModel,
             tireSize = cleanedSize,
             dotWeek = dotWeek,
-            dotYear = dotYear
+            dotYear = dotYear,
+            tireProductId = existingProductId
         )
     }
 

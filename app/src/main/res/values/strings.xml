@@ -279,6 +279,7 @@
     <string name="backup_err_invalid_license_date">Contains an invalid license expiry date.</string>
     <string name="backup_err_invalid_tire_data">Contains an invalid tire DOT or installation value.</string>
     <string name="backup_err_duplicate_tire_position">Contains more than one tire for the same position.</string>
+    <string name="backup_err_missing_preference_entry">Is missing a preference entry for a motorcycle or maintenance rule.</string>
     <string name="section_my_motorcycle">My motorcycle</string>
     <string name="label_registration">Plate: %1$s</string>
     <string name="label_registration_expires">STNK valid until: %1$s</string>

@@ -191,7 +191,10 @@ class M8SeedCatalogTest {
                 it.modelId == modelId && it.componentName == TIRES_COMPONENT_NAME
             }
             assertEquals(IntervalType.HYBRID, tireTemplate.intervalType)
-            assertEquals(TireCompoundScheduleDefaults.intervalForModel(modelId), tireTemplate.intervalKm)
+            assertEquals(
+                TireCompoundScheduleDefaults.seedIntervalForModel(modelId),
+                tireTemplate.intervalKm
+            )
             assertEquals(
                 if (modelId == MotorcycleModelIds.YAMAHA_VIXION_3C1) 15_000 else 20_000,
                 tireTemplate.intervalKm
