@@ -617,4 +617,21 @@
     <string name="tire_catalog_compare_speed_value">%1$s (maks. %2$d km/jam)</string>
     <string name="action_back_to_dashboard">Kembali ke dashboard motor</string>
     <string name="action_collapse">Tutup</string>
+    <string name="action_update_plate">Perbarui plat</string>
+    <string name="dialog_update_plate_title">Perbarui masa berlaku plat</string>
+    <string name="error_invalid_plate_date">Tanggal plat tidak valid.</string>
+    <string name="field_final_drive_product">Produk oli gardan</string>
+    <string name="field_plate_expiry">Masa berlaku plat</string>
+    <string name="hint_plate_expiry">MM.TT atau tanggal ISO</string>
+    <string name="label_custom_model">Model custom</string>
+    <string name="label_model_custom">Custom</string>
+    <string name="label_model_specification">Spesifikasi model</string>
+    <string name="label_model_templates_applied">Template model diterapkan</string>
+    <string name="label_oil_category_engine">Oli mesin</string>
+    <string name="label_oil_category_final_drive">Oli gardan</string>
+    <string name="label_plate_expires">Masa berlaku plat</string>
+    <string name="label_select_model">Pilih model</string>
+    <string name="label_unverified_short">Belum terverifikasi</string>
+    <string name="plate_expiry_overdue">Plat lewat jatuh tempo %1$d hari</string>
+    <string name="plate_expiry_soon">Plat jatuh tempo dalam %1$d hari</string>
 </resources>
